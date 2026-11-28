@@ -347,6 +347,13 @@ constexpr carrier_t<E> via_member(carrier_t<E> x) {
 }
 
 
+// Two requirements no rule reads: the first decides, the survey names both.
+template <typename E>
+  requires(!std::same_as<E, bool>) && (Mon<E> || assoc<E>)
+constexpr int twice_unread(E) {  // undecided: a negation, also a disjunction
+  return 0;
+}
+
 // A total order: its archetype has == and the four comparisons, giving
 // bool, and nothing else: no three-way comparison, no default value.
 template <typename T>
