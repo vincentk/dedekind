@@ -163,7 +163,7 @@ def main():
     if a.expect:
         want = [tuple(l.split()) for l in a.expect.read_text().splitlines()
                 if l.strip() and not l.startswith("#")]
-        got = [(name, level) for name, _, level, _, _, _ in rows]
+        got = [(name, level) for name, _, level, *_ in rows]
         if want != got:
             # Occurrence by occurrence, in order: a name may stand twice.
             import difflib
