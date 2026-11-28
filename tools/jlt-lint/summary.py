@@ -20,7 +20,9 @@ that the paper's table cannot drift from the code.
 or undecided, ranked by how many definitions it alone holds back (they would
 be shown if it went), with N of them each as a remark in the compiler's style,
 path:line:col: remark: ..., and stops: where
-to start when raising the coverage.  jlt_lint.py --diagnostic prints the same
+to start when raising the coverage.  For the definitions the type check
+leaves undecided it ranks the type check's own reasons the same way, the
+names in them taken out: which rule the archetype generator lacks.  jlt_lint.py --diagnostic prints the same
 for the part it lints.
 
 Every run also prints, for each body, the most frequent reasons of its
@@ -32,6 +34,7 @@ made of, and how much of each one reason alone accounts for.
 """
 import argparse
 import collections
+import re
 import json
 import pathlib
 import sys
@@ -161,7 +164,51 @@ def diagnostic(levels, member=lambda key: True, examples=3):
             # or a CI problem matcher can jump to them.
             out += [f"{path}:{line}:1: remark: {name} is {level} by {w} alone [jlt-lint-diagnostic]"
                     for path, line, name in where[w]]
+    out += by_type_causes(levels, member, examples)
     return "\n".join(out) + "\n"
+
+
+def cause_kind(cause):
+    """A reason of the type check with the names it mentions taken out, so
+    that one rule of the archetype generator counts once: "no archetype for
+    template parameter T" and "... U" are one cause, and so are a requirement's
+    form met in two concepts."""
+    if not cause:
+        return "no reason given"
+    cause = re.sub(r"(template parameter|parameter|concept|member|name|type) [^\s,;:()]+", r"\1 _", cause)
+    # The concept a requirement was met in, "(in IsSetObject > ...)", says
+    # where, not which rule: one cause wherever it is met.
+    cause = re.sub(r"\s*\(in [^)]*\)", "", cause)
+    return re.sub(r"'[^']*'|`[^`]*`", "_", cause)
+
+
+def by_type_causes(levels, member=lambda key: True, examples=3):
+    """For the definitions the type check leaves undecided, its reasons,
+    each ranked as a reason above is: how many definitions it alone holds
+    back (the type check the only thing between them and being shown), then
+    how many it is given for.  Where to extend the archetype generator."""
+    count, alone, where = collections.Counter(), collections.Counter(), collections.defaultdict(list)
+    for key, defs in levels.items():
+        if not member(key):
+            continue
+        path = key.split()[0]
+        for name, line, lv, why, bt, *rest in defs:
+            if bt != "undecided" or lv in ("FJlt", "Jlt"):
+                continue
+            c = cause_kind(rest[1] if len(rest) > 1 else None)
+            count[c] += 1
+            if blockers(why, bt, rest[0] if rest else []) == ["by type"]:
+                alone[c] += 1
+                if len(where[c]) < examples:
+                    where[c].append((path, line, name))
+    if not count:
+        return []
+    out = [f"  undecided by type ({sum(count.values())}), by the type check's reason:"]
+    for c, n in sorted(count.items(), key=lambda cn: (-alone[cn[0]], -cn[1], cn[0])):
+        out.append(f"    {alone[c]:>5} alone of {n:>5}  {c}")
+        out += [f"{path}:{line}:1: remark: {name} is undecided by type alone: {c} [jlt-lint-diagnostic]"
+                for path, line, name in where[c]]
+    return out
 
 
 def diagnose(levels, examples=3):

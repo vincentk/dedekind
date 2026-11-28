@@ -64,13 +64,19 @@ def classify(where, classes):
     for l in where.get("rule2-by-type", []):
         m = LOCATION.match(l)
         admitted[(int(m["line"]), int(m["col"]))] = "not admitted"
+    # The type check's reason for an undecided outcome, "name undecided:
+    # why", kept beside it for the diagnostic: which rule of the archetype
+    # generator is missing.
+    causes = {}
     for l in where.get("undecided-by-type", []):
         m = LOCATION.match(l)
         admitted[(int(m["line"]), int(m["col"]))] = "undecided"
+        causes[(int(m["line"]), int(m["col"]))] = (m["rest"] or "").partition(" undecided: ")[2]
     out = []
     for name, a, b, kinds in defs:
         cls = {k: classes.get(k, "open") for k in kinds}
         by_type = next((v for pos, v in admitted.items() if a <= pos <= b), None)
+        cause = next((v for pos, v in causes.items() if a <= pos <= b), None) if by_type == "undecided" else None
         deny = sorted({r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"})
         if deny:
             level, why = "refused", ", ".join(deny)
@@ -89,7 +95,7 @@ def classify(where, classes):
         # refused by one rule "alone" has none.
         said = {w.strip() for w in why.split(",")}
         also = sorted(k for k, c in cls.items() if c in ("refused", "open") and k not in said)
-        out.append((name, a[0], level, why, by_type, also))
+        out.append((name, a[0], level, why, by_type, also, cause))
     return out
 
 
@@ -117,7 +123,7 @@ def latex(rows):
     by type and its level; every other definition (shapes, laws, types and
     their entries) summed by level, the names of those not in FJlt given."""
     lines, rest = [], {}
-    for name, _, level, why, by_type, _also in rows:
+    for name, _, level, why, by_type, *_ in rows:
         if by_type is not None:
             lines.append(f"\\texttt{{{name.replace('_', '\\_')}}} & {by_type} & {level}"
                          + (f" ({readable(why).replace('_', '\\_')})" if why else "") + " \\\\")
@@ -152,12 +158,12 @@ def main():
     if counts is None or counts == "absent":
         sys.exit(f"levels.py: the linter did not run on {a.file}:\n{out[:2000]}")
     rows = classify(where, admission.admission())
-    for name, line, level, why, by_type, _also in rows:
+    for name, line, level, why, by_type, *_ in rows:
         print(f"{line:5d}  {level:10s} {by_type or '':13s} {name}" + (f"  ({why})" if why else ""))
     if a.expect:
         want = [tuple(l.split()) for l in a.expect.read_text().splitlines()
                 if l.strip() and not l.startswith("#")]
-        got = [(name, level) for name, _, level, _, _, _ in rows]
+        got = [(name, level) for name, _, level, *_ in rows]
         if want != got:
             # Occurrence by occurrence, in order: a name may stand twice.
             import difflib
