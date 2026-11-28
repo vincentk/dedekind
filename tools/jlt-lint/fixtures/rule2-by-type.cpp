@@ -347,6 +347,62 @@ constexpr carrier_t<E> via_member(carrier_t<E> x) {
 }
 
 
+// A total order: its archetype has == and the four comparisons, giving
+// bool, and nothing else: no three-way comparison, no default value.
+template <typename T>
+  requires std::totally_ordered<T>
+constexpr bool between(T a, T b, T c) {
+  return a <= b && b <= c;  // admitted: the comparisons are promised
+}
+template <typename T>
+  requires std::totally_ordered<T>
+constexpr auto three_way(T a, T b) {
+  return a <=> b;  // not admitted: <=> is not promised
+}
+template <typename T>
+  requires std::totally_ordered<T>
+constexpr T zero_of(T) {
+  return T{};  // not admitted: no default value
+}
+template <typename T>
+  requires std::totally_ordered<T> && std::regular<T>
+constexpr T smaller_or_default(T a, T b) {
+  return a < b ? a : T{};  // admitted: an order and a default value
+}
+
+// A result type that asks only what the template states: Run<T> under the
+// same Stepped<T> and copyable<T>.  It cannot ask more, so where the
+// archetype fails it, the archetype misses a stated constraint (no rule
+// builds step for it): undecided, not a refusal, unlike commuted above.
+template <typename T>
+  requires std::unsigned_integral<T>
+constexpr T step(const T& t) {
+  return t + 1;
+}
+template <typename T>
+concept Stepped = requires(const T& n) {
+  { step(n) } -> std::convertible_to<T>;
+};
+template <Stepped T>
+  requires std::copyable<T>
+struct Run {
+  T at;
+};
+template <Stepped T>
+  requires std::copyable<T>
+constexpr Run<T> run_at(T x) {
+  return {x};
+}
+
+// The same law asked of another argument: Commuted<E> asks comm<E>, the
+// template states comm<F> only, so the result asks more (review of #1242:
+// atoms compared without their arguments would have excused it).
+template <typename E, typename F>
+  requires Mon<E> && Mon<F> && comm<F>
+constexpr Commuted<E> commuted_other(carrier_t<E> x, carrier_t<F>) {
+  return {x};
+}
+
 // A conjunction where an operator&& of the program is visible, as dedekind's
 // predicate algebra declares one: clang keeps Mon<E> && assoc<E>, its right
 // operand type-dependent, as an overloaded call, which the constraint still

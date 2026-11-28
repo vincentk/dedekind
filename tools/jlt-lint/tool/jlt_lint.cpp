@@ -2435,9 +2435,11 @@ struct Facts {
   std::map<Param, std::optional<Param>> range;          // R, its elements
   std::set<Param> sized;                                // R is a sized_range
   std::set<Param> comparable;                           // C_E has ==
+  std::set<Param> ordered;  // C_E has == and < > <= >= (std::totally_ordered)
   std::set<Param> defaulted;  // C_E or T has a default value (semiregular)
   // T is a carrier itself: a parameter only the standard's foundational
-  // concepts constrain (copyable, equality_comparable, semiregular, regular).
+  // concepts constrain (copyable, equality_comparable, totally_ordered,
+  // semiregular, regular).
   std::set<Param> plain;
   // same_as between member types of parameters and parameters: equations,
   // one carrier per class (Cod<F> == Dom<G> in Compose).
@@ -2808,12 +2810,17 @@ void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
         const bool copies = n == "copyable" || n == "copy_constructible" ||
                             n == "movable" || n == "move_constructible" ||
                             n == "destructible";
-        const bool eq = n == "equality_comparable" || n == "regular";
+        // An order is its comparisons, each a call (Jlt) as equality is:
+        // ==, !=, <, >, <=, >=, and no three-way comparison, which
+        // totally_ordered does not promise.
+        const bool ord = n == "totally_ordered";
+        const bool eq = n == "equality_comparable" || n == "regular" || ord;
         const bool def = n == "semiregular" || n == "regular" ||
                          n == "default_initializable";
         if (copies || eq || def) {
           if (par) f.plain.insert(q);
           if (eq) f.comparable.insert(q);
+          if (ord) f.ordered.insert(q);
           if (def) f.defaulted.insert(q);
           return;
         }
@@ -3259,10 +3266,12 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     if (auto it = carrier.find(p); it != carrier.end()) return it->second;
     const std::string tag = "Tag" + std::to_string(carrier.size());
     const std::string name = "C" + std::to_string(carrier.size());
-    const bool eq = f.comparable.count(p), def = f.defaulted.count(p);
+    const bool eq = f.comparable.count(p), def = f.defaulted.count(p),
+               ord = f.ordered.count(p);
     types += "struct " + tag + ";\nusing " + name + " = ::jlt::archetype::" +
-             (def ? (eq ? "regular_carrier" : "semiregular_carrier")
-                  : (eq ? "comparable_carrier" : "carrier")) +
+             (ord ? (def ? "ordered_regular_carrier" : "ordered_carrier")
+                  : def ? (eq ? "regular_carrier" : "semiregular_carrier")
+                        : (eq ? "comparable_carrier" : "carrier")) +
              "<" + tag + ">;\n";
     carrier[p] = name;
     return name;
@@ -3616,6 +3625,76 @@ struct SecondStageCost {
   double seconds = 0;
 } secondStageCost;
 
+/// The atoms of a template's associated constraints, through conjunctions,
+/// with their arguments: each a concept or a law (a variable template) by
+/// declaration, applied to template parameters only, each parameter mapped
+/// by `to` (the function's own parameters, or the result template's mapped
+/// onto the return type's arguments).  False where an atom is of another
+/// form or has another argument, C<std::vector<T>> or comm<const E>: such a
+/// constraint is then not compared, and a refusal stands (review of #1242:
+/// an atom by declaration alone, comm<F> for comm<E>, would have excused a
+/// true refusal).
+using ConstraintAtom = std::pair<const clang::Decl*, std::vector<Param>>;
+bool constraintAtoms(const clang::TemplateDecl* t,
+                     const std::function<std::optional<Param>(Param)>& to,
+                     std::set<ConstraintAtom>& out) {
+  llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
+  t->getAssociatedConstraints(ac);
+  bool known = true;
+  auto args = [&](llvm::ArrayRef<clang::TemplateArgument> as, std::vector<Param>& ps) {
+    for (const clang::TemplateArgument& a : as) {
+      if (a.getKind() != clang::TemplateArgument::Type) return false;
+      const auto* tp = a.getAsType().getCanonicalType()->getAs<clang::TemplateTypeParmType>();
+      if (!tp) return false;
+      const auto m = to({tp->getDepth(), tp->getIndex()});
+      if (!m) return false;
+      ps.push_back(*m);
+    }
+    return !ps.empty();
+  };
+  std::function<void(const clang::Expr*)> walk = [&](const clang::Expr* e) {
+    if (!e || !known) return;
+    e = e->IgnoreParenImpCasts();
+    if (const auto lr = logical(e, true)) {
+      walk(lr->first);
+      walk(lr->second);
+      return;
+    }
+    std::vector<Param> ps;
+    if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e)) {
+      if (args(cs->getTemplateArguments(), ps)) {
+        out.insert({cs->getNamedConcept()->getCanonicalDecl(), ps});
+        return;
+      }
+    } else if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(e)) {
+      const clang::Decl* v = nullptr;
+      if (const auto* spec = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(d->getDecl()))
+        v = spec->getSpecializedTemplate();
+      else if (const auto* var = llvm::dyn_cast<clang::VarDecl>(d->getDecl()))
+        v = var->getDescribedVarTemplate();
+      std::vector<clang::TemplateArgument> as;
+      for (const clang::TemplateArgumentLoc& a : d->template_arguments()) as.push_back(a.getArgument());
+      if (v && args(as, ps)) {
+        out.insert({v->getCanonicalDecl(), ps});
+        return;
+      }
+    } else if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e)) {
+      const clang::Decl* v = nullptr;
+      for (const clang::NamedDecl* d : u->decls())
+        if (llvm::isa<clang::VarTemplateDecl>(d)) v = d;
+      std::vector<clang::TemplateArgument> as;
+      for (const clang::TemplateArgumentLoc& a : u->template_arguments()) as.push_back(a.getArgument());
+      if (v && args(as, ps)) {
+        out.insert({v->getCanonicalDecl(), ps});
+        return;
+      }
+    }
+    known = false;
+  };
+  for (const clang::AssociatedConstraint& c : ac) walk(c.ConstraintExpr);
+  return known;
+}
+
 Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
   Facts f;
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
@@ -3746,10 +3825,33 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
       rt && !paramShares && errors.inAppendix &&
       errors.first.rfind("constraints not satisfied for class template '" +
                              rt->getName().str() + "'",
-                         0) == 0)
+                         0) == 0) {
+    // That verdict rests on the archetypes satisfying every stated
+    // constraint.  Where the result's constraints name only concepts and
+    // laws the template states itself, the result cannot ask more, and the
+    // failure is an archetype that misses a stated one: undecided, not a
+    // refusal (slice of chain.cppm, its result Slice<C> under HasNNOStep<C>,
+    // whose successor no archetype rule builds).
+    // The result template's parameter k is the return type's argument k,
+    // compared only where that argument is a parameter of the function.
+    const auto asResult = [&](Param q) -> std::optional<Param> {
+      if (q.second >= resultArgs.size() || resultArgs[q.second].getKind() != clang::TemplateArgument::Type)
+        return std::nullopt;
+      const auto* tp = resultArgs[q.second].getAsType().getCanonicalType()->getAs<clang::TemplateTypeParmType>();
+      if (!tp) return std::nullopt;
+      return Param{tp->getDepth(), tp->getIndex()};
+    };
+    const auto asItself = [](Param q) -> std::optional<Param> { return q; };
+    std::set<ConstraintAtom> asked, stated;
+    if (constraintAtoms(rt, asResult, asked) && constraintAtoms(ft, asItself, stated) &&
+        std::includes(stated.begin(), stated.end(), asked.begin(), asked.end()))
+      return {Outcome::Undecided,
+              "the archetypes miss a stated constraint, which the result type " +
+                  rt->getName().str() + " asks too: " + errors.first};
     return {Outcome::NotAdmitted,
             "the result type " + rt->getName().str() +
                 " asks more than the constraints: " + errors.first};
+  }
   if (errors.inAppendix)
     return {Outcome::Undecided,
             "the appendix did not compile: " + errors.first};

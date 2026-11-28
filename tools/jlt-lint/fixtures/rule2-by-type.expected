@@ -39,6 +39,13 @@ as_int not admitted | bit_cast
 twice_plain undecided | UnaryOperator
 via_plain undecided | negated constraint
 via_member undecided | negated constraint
+between admitted
+three_way not admitted
+zero_of not admitted
+smaller_or_default admitted
+step admitted
+run_at undecided | miss a stated constraint
+commuted_other not admitted | asks more
 operator&& undecided | same_as
 operator|| undecided | same_as
 twice_overloaded admitted
