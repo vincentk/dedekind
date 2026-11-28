@@ -171,10 +171,14 @@ def diagnostic(levels, member=lambda key: True, examples=3):
 def cause_kind(cause):
     """A reason of the type check with the names it mentions taken out, so
     that one rule of the archetype generator counts once: "no archetype for
-    template parameter T" and "... U" are one cause."""
+    template parameter T" and "... U" are one cause, and so are a requirement's
+    form met in two concepts."""
     if not cause:
         return "no reason given"
     cause = re.sub(r"(template parameter|parameter|concept|member|name|type) [^\s,;:()]+", r"\1 _", cause)
+    # The concept a requirement was met in, "(in IsSetObject > ...)", says
+    # where, not which rule: one cause wherever it is met.
+    cause = re.sub(r"\s*\(in [^)]*\)", "", cause)
     return re.sub(r"'[^']*'|`[^`]*`", "_", cause)
 
 
