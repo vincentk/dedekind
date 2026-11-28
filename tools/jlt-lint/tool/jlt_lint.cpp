@@ -489,6 +489,25 @@ bool inStd(const clang::Decl* d) {
   return false;
 }
 
+/// The two sides of a constraint's conjunction (conj) or disjunction: the
+/// built-in && or ||, or the overloaded call clang keeps for it in a template
+/// where an operator&& or operator|| of the program is visible and an operand
+/// is type-dependent (dedekind's predicate algebra declares both).  A
+/// constraint normalizes either as the logical operation, its atoms being of
+/// type bool, so that no overload takes part ([temp.constr.normal],
+/// [temp.constr.atomic]); clang's own normalization reads both alike.
+std::optional<std::pair<const clang::Expr*, const clang::Expr*>> logical(const clang::Expr* e, bool conj) {
+  if (!e) return std::nullopt;
+  e = e->IgnoreParenImpCasts();
+  if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e))
+    if (b->getOpcode() == (conj ? clang::BO_LAnd : clang::BO_LOr))
+      return std::pair{b->getLHS(), b->getRHS()};
+  if (const auto* o = llvm::dyn_cast<clang::CXXOperatorCallExpr>(e))
+    if (o->getOperator() == (conj ? clang::OO_AmpAmp : clang::OO_PipePipe) && o->getNumArgs() == 2)
+      return std::pair{o->getArg(0), o->getArg(1)};
+  return std::nullopt;
+}
+
 /// Whether a class has a constructor that list-initialisation prefers
 /// ([over.match.list]): one whose first parameter is std::initializer_list,
 /// by value or by reference, the rest defaulted.  T{x} would choose it where
@@ -1076,9 +1095,8 @@ class Definition : public clang::ASTConsumer {
       // operation instead, and is not a constraint (#1068).
       static bool typeConstraint(const clang::Expr* e) {
         e = e->IgnoreParenImpCasts();
-        if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e))
-          return b->getOpcode() == clang::BO_LAnd &&
-                 typeConstraint(b->getLHS()) && typeConstraint(b->getRHS());
+        if (const auto lr = logical(e, true)) return typeConstraint(lr->first) && typeConstraint(lr->second);
+        if (llvm::isa<clang::BinaryOperator>(e) || logical(e, false)) return false;
         const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e);
         if (!cs) return false;
         for (const clang::TemplateArgument& a : cs->getTemplateArguments())
@@ -1392,12 +1410,12 @@ void boundedConjuncts(const clang::Expr* e,
                       std::set<std::pair<unsigned, unsigned>>& out) {
   if (!e) return;
   e = e->IgnoreParens();
-  if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e)) {
-    if (b->getOpcode() != clang::BO_LAnd) return;
-    boundedConjuncts(b->getLHS(), out);
-    boundedConjuncts(b->getRHS(), out);
+  if (const auto lr = logical(e, true)) {
+    boundedConjuncts(lr->first, out);
+    boundedConjuncts(lr->second, out);
     return;
   }
+  if (llvm::isa<clang::BinaryOperator>(e) || logical(e, false)) return;
   const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e);
   if (!cs || !isBoundedConcept(cs->getNamedConcept())) return;
   llvm::ArrayRef<clang::TemplateArgument> args = cs->getTemplateArguments();
@@ -1592,13 +1610,13 @@ void gatherResults(const clang::Expr* e, ResultTypes& r,
     gatherResults(c->getConstraintExpr(), r, inner);
     return;
   }
-  if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e)) {
-    // Only a conjunction guarantees both sides; a disjunct may not hold.
-    if (b->getOpcode() != clang::BO_LAnd) return;
-    gatherResults(b->getLHS(), r, args);
-    gatherResults(b->getRHS(), r, args);
+  // Only a conjunction guarantees both sides; a disjunct may not hold.
+  if (const auto lr = logical(e, true)) {
+    gatherResults(lr->first, r, args);
+    gatherResults(lr->second, r, args);
     return;
   }
+  if (llvm::isa<clang::BinaryOperator>(e) || logical(e, false)) return;
   const auto* q = llvm::dyn_cast<clang::RequiresExpr>(e);
   if (!q) return;
   for (const clang::concepts::Requirement* req : q->getRequirements()) {
@@ -1973,13 +1991,14 @@ void guaranteed(const clang::Expr* e, bool positive, std::vector<Atom>& out,
                 bool follow, const Subst& subst, int depth = 0) {
   if (!e || depth > 16) return;
   e = e->IgnoreParenImpCasts();
-  if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e)) {
-    if (positive && b->getOpcode() == clang::BO_LAnd) {
-      guaranteed(b->getLHS(), true, out, follow, subst, depth + 1);
-      guaranteed(b->getRHS(), true, out, follow, subst, depth + 1);
+  if (const auto lr = logical(e, true)) {
+    if (positive) {
+      guaranteed(lr->first, true, out, follow, subst, depth + 1);
+      guaranteed(lr->second, true, out, follow, subst, depth + 1);
     }
-    return;  // ||, or && under a negation: no single atom is guaranteed
+    return;  // && under a negation: no single atom is guaranteed
   }
+  if (llvm::isa<clang::BinaryOperator>(e) || logical(e, false)) return;  // ||: none either
   if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(e)) {
     if (u->getOpcode() == clang::UO_LNot) {
       const clang::Expr* sub = u->getSubExpr()->IgnoreParenImpCasts();
@@ -2680,13 +2699,12 @@ void findAtoms(const clang::Expr* e, const TermSubst& s, Facts& f,
                int depth = 0) {
   if (!e || depth > 32) return;
   e = e->IgnoreParenImpCasts();
-  if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e)) {
-    if (b->getOpcode() == clang::BO_LAnd) {
-      findAtoms(b->getLHS(), s, f, depth + 1);
-      findAtoms(b->getRHS(), s, f, depth + 1);
-    }
+  if (const auto lr = logical(e, true)) {
+    findAtoms(lr->first, s, f, depth + 1);
+    findAtoms(lr->second, s, f, depth + 1);
     return;
   }
+  if (llvm::isa<clang::BinaryOperator>(e) || logical(e, false)) return;
   const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e);
   if (!cs) return;
   const clang::ConceptDecl* c = cs->getNamedConcept();
@@ -2750,13 +2768,19 @@ void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
     return;
   }
   e = e->IgnoreParenImpCasts();
+  if (const auto lr = logical(e, true)) {
+    readConstraint(lr->first, s, f, depth + 1);
+    readConstraint(lr->second, s, f, depth + 1);
+    return;
+  }
+  if (logical(e, false)) {
+    f.undecided = "a disjunction in a constraint";
+    return;
+  }
+  // Any other operator is an atom of its own, sizeof(T) > 1: not a
+  // disjunction, as it was once reported.
   if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e)) {
-    if (b->getOpcode() != clang::BO_LAnd) {
-      f.undecided = "a disjunction in a constraint";
-      return;
-    }
-    readConstraint(b->getLHS(), s, f, depth + 1);
-    readConstraint(b->getRHS(), s, f, depth + 1);
+    f.undecided = "a constraint of another form: BinaryOperator " + b->getOpcodeStr().str() + f.where();
     return;
   }
   if (const auto* r = llvm::dyn_cast<clang::RequiresExpr>(e)) {
