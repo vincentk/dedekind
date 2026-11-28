@@ -43,6 +43,8 @@ between admitted
 three_way not admitted
 zero_of not admitted
 smaller_or_default admitted
+step admitted
+run_at undecided | miss a stated constraint
 operator&& undecided | same_as
 operator|| undecided | same_as
 twice_overloaded admitted

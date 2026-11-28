@@ -3625,6 +3625,46 @@ struct SecondStageCost {
   double seconds = 0;
 } secondStageCost;
 
+/// The atoms of a template's associated constraints, through conjunctions:
+/// the concepts and the laws (variable templates) they name, by declaration.
+/// False where an atom is of another form, which is then not compared.
+bool constraintAtoms(const clang::TemplateDecl* t, std::set<const clang::Decl*>& out) {
+  llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
+  t->getAssociatedConstraints(ac);
+  bool known = true;
+  std::function<void(const clang::Expr*)> walk = [&](const clang::Expr* e) {
+    if (!e) return;
+    e = e->IgnoreParenImpCasts();
+    if (const auto lr = logical(e, true)) {
+      walk(lr->first);
+      walk(lr->second);
+      return;
+    }
+    if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e)) {
+      out.insert(cs->getNamedConcept()->getCanonicalDecl());
+      return;
+    }
+    if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(e)) {
+      const clang::Decl* v = d->getDecl();
+      if (const auto* spec = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(v))
+        v = spec->getSpecializedTemplate();
+      else if (const auto* var = llvm::dyn_cast<clang::VarDecl>(v); var && var->getDescribedVarTemplate())
+        v = var->getDescribedVarTemplate();
+      out.insert(v->getCanonicalDecl());
+      return;
+    }
+    if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e))
+      for (const clang::NamedDecl* d : u->decls())
+        if (llvm::isa<clang::VarTemplateDecl>(d)) {
+          out.insert(d->getCanonicalDecl());
+          return;
+        }
+    known = false;
+  };
+  for (const clang::AssociatedConstraint& c : ac) walk(c.ConstraintExpr);
+  return known;
+}
+
 Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
   Facts f;
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
@@ -3755,10 +3795,23 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
       rt && !paramShares && errors.inAppendix &&
       errors.first.rfind("constraints not satisfied for class template '" +
                              rt->getName().str() + "'",
-                         0) == 0)
+                         0) == 0) {
+    // That verdict rests on the archetypes satisfying every stated
+    // constraint.  Where the result's constraints name only concepts and
+    // laws the template states itself, the result cannot ask more, and the
+    // failure is an archetype that misses a stated one: undecided, not a
+    // refusal (slice of chain.cppm, its result Slice<C> under HasNNOStep<C>,
+    // whose successor no archetype rule builds).
+    std::set<const clang::Decl*> asked, stated;
+    if (constraintAtoms(rt, asked) && constraintAtoms(ft, stated) &&
+        std::includes(stated.begin(), stated.end(), asked.begin(), asked.end()))
+      return {Outcome::Undecided,
+              "the archetypes miss a stated constraint, which the result type " +
+                  rt->getName().str() + " asks too: " + errors.first};
     return {Outcome::NotAdmitted,
             "the result type " + rt->getName().str() +
                 " asks more than the constraints: " + errors.first};
+  }
   if (errors.inAppendix)
     return {Outcome::Undecided,
             "the appendix did not compile: " + errors.first};

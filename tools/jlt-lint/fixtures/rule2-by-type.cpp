@@ -370,6 +370,30 @@ constexpr T smaller_or_default(T a, T b) {
   return a < b ? a : T{};  // admitted: an order and a default value
 }
 
+// A result type that asks only what the template states: Run<T> under the
+// same Stepped<T> and copyable<T>.  It cannot ask more, so where the
+// archetype fails it, the archetype misses a stated constraint (no rule
+// builds step for it): undecided, not a refusal, unlike commuted above.
+template <typename T>
+  requires std::unsigned_integral<T>
+constexpr T step(const T& t) {
+  return t + 1;
+}
+template <typename T>
+concept Stepped = requires(const T& n) {
+  { step(n) } -> std::convertible_to<T>;
+};
+template <Stepped T>
+  requires std::copyable<T>
+struct Run {
+  T at;
+};
+template <Stepped T>
+  requires std::copyable<T>
+constexpr Run<T> run_at(T x) {
+  return {x};
+}
+
 // A conjunction where an operator&& of the program is visible, as dedekind's
 // predicate algebra declares one: clang keeps Mon<E> && assoc<E>, its right
 // operand type-dependent, as an overloaded call, which the constraint still
