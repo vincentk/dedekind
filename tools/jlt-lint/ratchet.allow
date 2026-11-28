@@ -2,3 +2,5 @@
 # reason: <rule> <file> <reason>.  Read by ratchet.py; emptied once merged.
 rule1-local-state src/main/modules/dedekind/algebra/polynomial.cppm front(), back() and at() of a std::vector in a template are now judged as the resolved calls are, an index not shown in range (#1239)
 rule1-local-state src/main/modules/dedekind/order/runs.cppm front(), back() and at() of a std::vector in a template are now judged as the resolved calls are, an index not shown in range (#1239)
+rule2-by-type src/main/modules/dedekind/ieee/ieee.cppm ieee_map and ieee_bind call an unconstrained Func: the signature promises no call, now seen with Func's archetype the carrier (#1244)
+rule2-by-type src/main/modules/dedekind/relational/dyadic.cppm diag builds 𝔸<std::pair<A, A>, L>, which asks more of A and L than the signature states, now seen with L's archetype the carrier (#1244)
