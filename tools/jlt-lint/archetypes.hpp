@@ -89,6 +89,41 @@ struct regular_carrier {
   bool operator==(const regular_carrier&) const;
 };
 
+/// A carrier a shape asks a total order of (std::totally_ordered): copyable,
+/// ==, and <, >, <=, >=, each giving bool, and nothing else.  No three-way
+/// comparison, which would satisfy three_way_comparable, more than the shape
+/// promises; no default value.
+template <typename Tag>
+struct ordered_carrier {
+  ordered_carrier() = delete;
+  ordered_carrier(const ordered_carrier&) = default;
+  ordered_carrier(ordered_carrier&&) = default;
+  ordered_carrier& operator=(const ordered_carrier&) = default;
+  ordered_carrier& operator=(ordered_carrier&&) = default;
+  ~ordered_carrier() = default;
+  bool operator==(const ordered_carrier&) const;
+  bool operator<(const ordered_carrier&) const;
+  bool operator>(const ordered_carrier&) const;
+  bool operator<=(const ordered_carrier&) const;
+  bool operator>=(const ordered_carrier&) const;
+};
+
+/// std::regular and std::totally_ordered: regular_carrier with the order.
+template <typename Tag>
+struct ordered_regular_carrier {
+  ordered_regular_carrier() = default;
+  ordered_regular_carrier(const ordered_regular_carrier&) = default;
+  ordered_regular_carrier(ordered_regular_carrier&&) = default;
+  ordered_regular_carrier& operator=(const ordered_regular_carrier&) = default;
+  ordered_regular_carrier& operator=(ordered_regular_carrier&&) = default;
+  ~ordered_regular_carrier() = default;
+  bool operator==(const ordered_regular_carrier&) const;
+  bool operator<(const ordered_regular_carrier&) const;
+  bool operator>(const ordered_regular_carrier&) const;
+  bool operator<=(const ordered_regular_carrier&) const;
+  bool operator>=(const ordered_regular_carrier&) const;
+};
+
 /// A function object whose call gives a C: a monoid named by its unit.
 template <typename C>
 struct nullary {
@@ -218,6 +253,12 @@ static_assert(std::semiregular<semiregular_carrier<tag>> &&
               !std::regular<semiregular_carrier<tag>>);
 static_assert(std::regular<regular_carrier<tag>> &&
               !std::totally_ordered<regular_carrier<tag>>);
+static_assert(std::totally_ordered<ordered_carrier<tag>> && std::copyable<ordered_carrier<tag>> &&
+              !std::default_initializable<ordered_carrier<tag>> &&
+              !std::three_way_comparable<ordered_carrier<tag>>);
+static_assert(std::regular<ordered_regular_carrier<tag>> &&
+              std::totally_ordered<ordered_regular_carrier<tag>> &&
+              !std::three_way_comparable<ordered_regular_carrier<tag>>);
 static_assert(std::same_as<std::invoke_result_t<nullary<c>>, c>);
 static_assert(std::same_as<std::invoke_result_t<binary<c>, c, c>, c>);
 static_assert(std::convertible_to<converts_to<c>, c> &&

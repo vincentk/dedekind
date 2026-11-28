@@ -2435,9 +2435,11 @@ struct Facts {
   std::map<Param, std::optional<Param>> range;          // R, its elements
   std::set<Param> sized;                                // R is a sized_range
   std::set<Param> comparable;                           // C_E has ==
+  std::set<Param> ordered;  // C_E has == and < > <= >= (std::totally_ordered)
   std::set<Param> defaulted;  // C_E or T has a default value (semiregular)
   // T is a carrier itself: a parameter only the standard's foundational
-  // concepts constrain (copyable, equality_comparable, semiregular, regular).
+  // concepts constrain (copyable, equality_comparable, totally_ordered,
+  // semiregular, regular).
   std::set<Param> plain;
   // same_as between member types of parameters and parameters: equations,
   // one carrier per class (Cod<F> == Dom<G> in Compose).
@@ -2808,12 +2810,17 @@ void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
         const bool copies = n == "copyable" || n == "copy_constructible" ||
                             n == "movable" || n == "move_constructible" ||
                             n == "destructible";
-        const bool eq = n == "equality_comparable" || n == "regular";
+        // An order is its comparisons, each a call (Jlt) as equality is:
+        // ==, !=, <, >, <=, >=, and no three-way comparison, which
+        // totally_ordered does not promise.
+        const bool ord = n == "totally_ordered";
+        const bool eq = n == "equality_comparable" || n == "regular" || ord;
         const bool def = n == "semiregular" || n == "regular" ||
                          n == "default_initializable";
         if (copies || eq || def) {
           if (par) f.plain.insert(q);
           if (eq) f.comparable.insert(q);
+          if (ord) f.ordered.insert(q);
           if (def) f.defaulted.insert(q);
           return;
         }
@@ -3259,10 +3266,12 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     if (auto it = carrier.find(p); it != carrier.end()) return it->second;
     const std::string tag = "Tag" + std::to_string(carrier.size());
     const std::string name = "C" + std::to_string(carrier.size());
-    const bool eq = f.comparable.count(p), def = f.defaulted.count(p);
+    const bool eq = f.comparable.count(p), def = f.defaulted.count(p),
+               ord = f.ordered.count(p);
     types += "struct " + tag + ";\nusing " + name + " = ::jlt::archetype::" +
-             (def ? (eq ? "regular_carrier" : "semiregular_carrier")
-                  : (eq ? "comparable_carrier" : "carrier")) +
+             (ord ? (def ? "ordered_regular_carrier" : "ordered_carrier")
+                  : def ? (eq ? "regular_carrier" : "semiregular_carrier")
+                        : (eq ? "comparable_carrier" : "carrier")) +
              "<" + tag + ">;\n";
     carrier[p] = name;
     return name;

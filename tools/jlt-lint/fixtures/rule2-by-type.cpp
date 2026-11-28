@@ -347,6 +347,29 @@ constexpr carrier_t<E> via_member(carrier_t<E> x) {
 }
 
 
+// A total order: its archetype has == and the four comparisons, giving
+// bool, and nothing else: no three-way comparison, no default value.
+template <typename T>
+  requires std::totally_ordered<T>
+constexpr bool between(T a, T b, T c) {
+  return a <= b && b <= c;  // admitted: the comparisons are promised
+}
+template <typename T>
+  requires std::totally_ordered<T>
+constexpr auto three_way(T a, T b) {
+  return a <=> b;  // not admitted: <=> is not promised
+}
+template <typename T>
+  requires std::totally_ordered<T>
+constexpr T zero_of(T) {
+  return T{};  // not admitted: no default value
+}
+template <typename T>
+  requires std::totally_ordered<T> && std::regular<T>
+constexpr T smaller_or_default(T a, T b) {
+  return a < b ? a : T{};  // admitted: an order and a default value
+}
+
 // A conjunction where an operator&& of the program is visible, as dedekind's
 // predicate algebra declares one: clang keeps Mon<E> && assoc<E>, its right
 // operand type-dependent, as an overloaded call, which the constraint still
