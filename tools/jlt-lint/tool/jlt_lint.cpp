@@ -3269,6 +3269,48 @@ bool overloaded(const clang::FunctionTemplateDecl* ft) {
   return false;
 }
 
+/// A type parameter that nothing constrains and the signature names only
+/// bare: no constraint of the template mentions it (its type-constraint, its
+/// requires clauses), and each parameter type and a declared result type is
+/// the parameter itself, cv- and ref-qualified, or does not mention it.  Its
+/// archetype is the carrier, which promises nothing but the copy every
+/// carrier has: System F's type variable.  A parameter met inside another
+/// type, const Power<C, F, N>&, is constrained by that type's template, which
+/// the archetype would have to satisfy: not bare.
+bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp) {
+  if (tp->hasTypeConstraint() || tp->isParameterPack()) return false;
+  struct Mentions : clang::RecursiveASTVisitor<Mentions> {
+    unsigned depth, index;
+    bool found = false;
+    bool VisitTemplateTypeParmType(clang::TemplateTypeParmType* t) {
+      if (t->getDepth() == depth && t->getIndex() == index) found = true;
+      return !found;
+    }
+  };
+  const auto mentions = [&](auto&& traverse) {
+    Mentions m;
+    m.depth = tp->getDepth();
+    m.index = tp->getIndex();
+    traverse(m);
+    return m.found;
+  };
+  llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
+  ft->getAssociatedConstraints(ac);
+  for (const clang::AssociatedConstraint& c : ac)
+    if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
+  const auto bare = [&](clang::QualType q) {
+    q = q.getNonReferenceType().getUnqualifiedType();
+    if (const auto* p = q->getAs<clang::TemplateTypeParmType>())
+      if (p->getDepth() == tp->getDepth() && p->getIndex() == tp->getIndex()) return true;
+    return !mentions([&](Mentions& m) { m.TraverseType(q); });
+  };
+  const clang::FunctionDecl* fd = ft->getTemplatedDecl();
+  for (const clang::ParmVarDecl* pv : fd->parameters())
+    if (!bare(pv->getType())) return false;
+  const clang::QualType r = fd->getReturnType();
+  return r->getContainedDeducedType() || bare(r);
+}
+
 /// The appendix for one template: archetypes, the traits' entries at them,
 /// and a use that makes the compiler instantiate the body.  Empty, with
 /// `why` set, when some parameter has no archetype.
@@ -3391,6 +3433,9 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
+    } else if (unconstrainedBare(ft, tp)) {
+      // Nothing constrains it, the signature names it bare: the carrier.
+      a = carrierName(p);
     } else {
       why = "no archetype for template parameter " + tp->getName().str();
       return {};
