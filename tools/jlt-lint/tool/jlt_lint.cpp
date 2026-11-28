@@ -3625,40 +3625,70 @@ struct SecondStageCost {
   double seconds = 0;
 } secondStageCost;
 
-/// The atoms of a template's associated constraints, through conjunctions:
-/// the concepts and the laws (variable templates) they name, by declaration.
-/// False where an atom is of another form, which is then not compared.
-bool constraintAtoms(const clang::TemplateDecl* t, std::set<const clang::Decl*>& out) {
+/// The atoms of a template's associated constraints, through conjunctions,
+/// with their arguments: each a concept or a law (a variable template) by
+/// declaration, applied to template parameters only, each parameter mapped
+/// by `to` (the function's own parameters, or the result template's mapped
+/// onto the return type's arguments).  False where an atom is of another
+/// form or has another argument, C<std::vector<T>> or comm<const E>: such a
+/// constraint is then not compared, and a refusal stands (review of #1242:
+/// an atom by declaration alone, comm<F> for comm<E>, would have excused a
+/// true refusal).
+using ConstraintAtom = std::pair<const clang::Decl*, std::vector<Param>>;
+bool constraintAtoms(const clang::TemplateDecl* t,
+                     const std::function<std::optional<Param>(Param)>& to,
+                     std::set<ConstraintAtom>& out) {
   llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
   t->getAssociatedConstraints(ac);
   bool known = true;
+  auto args = [&](llvm::ArrayRef<clang::TemplateArgument> as, std::vector<Param>& ps) {
+    for (const clang::TemplateArgument& a : as) {
+      if (a.getKind() != clang::TemplateArgument::Type) return false;
+      const auto* tp = a.getAsType().getCanonicalType()->getAs<clang::TemplateTypeParmType>();
+      if (!tp) return false;
+      const auto m = to({tp->getDepth(), tp->getIndex()});
+      if (!m) return false;
+      ps.push_back(*m);
+    }
+    return !ps.empty();
+  };
   std::function<void(const clang::Expr*)> walk = [&](const clang::Expr* e) {
-    if (!e) return;
+    if (!e || !known) return;
     e = e->IgnoreParenImpCasts();
     if (const auto lr = logical(e, true)) {
       walk(lr->first);
       walk(lr->second);
       return;
     }
+    std::vector<Param> ps;
     if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e)) {
-      out.insert(cs->getNamedConcept()->getCanonicalDecl());
-      return;
-    }
-    if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(e)) {
-      const clang::Decl* v = d->getDecl();
-      if (const auto* spec = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(v))
+      if (args(cs->getTemplateArguments(), ps)) {
+        out.insert({cs->getNamedConcept()->getCanonicalDecl(), ps});
+        return;
+      }
+    } else if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(e)) {
+      const clang::Decl* v = nullptr;
+      if (const auto* spec = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(d->getDecl()))
         v = spec->getSpecializedTemplate();
-      else if (const auto* var = llvm::dyn_cast<clang::VarDecl>(v); var && var->getDescribedVarTemplate())
+      else if (const auto* var = llvm::dyn_cast<clang::VarDecl>(d->getDecl()))
         v = var->getDescribedVarTemplate();
-      out.insert(v->getCanonicalDecl());
-      return;
-    }
-    if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e))
+      std::vector<clang::TemplateArgument> as;
+      for (const clang::TemplateArgumentLoc& a : d->template_arguments()) as.push_back(a.getArgument());
+      if (v && args(as, ps)) {
+        out.insert({v->getCanonicalDecl(), ps});
+        return;
+      }
+    } else if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e)) {
+      const clang::Decl* v = nullptr;
       for (const clang::NamedDecl* d : u->decls())
-        if (llvm::isa<clang::VarTemplateDecl>(d)) {
-          out.insert(d->getCanonicalDecl());
-          return;
-        }
+        if (llvm::isa<clang::VarTemplateDecl>(d)) v = d;
+      std::vector<clang::TemplateArgument> as;
+      for (const clang::TemplateArgumentLoc& a : u->template_arguments()) as.push_back(a.getArgument());
+      if (v && args(as, ps)) {
+        out.insert({v->getCanonicalDecl(), ps});
+        return;
+      }
+    }
     known = false;
   };
   for (const clang::AssociatedConstraint& c : ac) walk(c.ConstraintExpr);
@@ -3802,8 +3832,18 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
     // failure is an archetype that misses a stated one: undecided, not a
     // refusal (slice of chain.cppm, its result Slice<C> under HasNNOStep<C>,
     // whose successor no archetype rule builds).
-    std::set<const clang::Decl*> asked, stated;
-    if (constraintAtoms(rt, asked) && constraintAtoms(ft, stated) &&
+    // The result template's parameter k is the return type's argument k,
+    // compared only where that argument is a parameter of the function.
+    const auto asResult = [&](Param q) -> std::optional<Param> {
+      if (q.second >= resultArgs.size() || resultArgs[q.second].getKind() != clang::TemplateArgument::Type)
+        return std::nullopt;
+      const auto* tp = resultArgs[q.second].getAsType().getCanonicalType()->getAs<clang::TemplateTypeParmType>();
+      if (!tp) return std::nullopt;
+      return Param{tp->getDepth(), tp->getIndex()};
+    };
+    const auto asItself = [](Param q) -> std::optional<Param> { return q; };
+    std::set<ConstraintAtom> asked, stated;
+    if (constraintAtoms(rt, asResult, asked) && constraintAtoms(ft, asItself, stated) &&
         std::includes(stated.begin(), stated.end(), asked.begin(), asked.end()))
       return {Outcome::Undecided,
               "the archetypes miss a stated constraint, which the result type " +

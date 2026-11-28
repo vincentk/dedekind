@@ -90,7 +90,9 @@ struct regular_carrier {
 };
 
 /// A carrier a shape asks a total order of (std::totally_ordered): copyable,
-/// ==, and <, >, <=, >=, each giving bool, and nothing else.  No three-way
+/// ==, and <, >, <=, >=, each giving bool, and nothing else.  Each gives bool
+/// itself where the standard asks only boolean-testable, as
+/// comparable_carrier's == does: the kernel's truth value.  No three-way
 /// comparison, which would satisfy three_way_comparable, more than the shape
 /// promises; no default value.
 template <typename Tag>

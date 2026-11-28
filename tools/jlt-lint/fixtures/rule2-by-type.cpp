@@ -394,6 +394,15 @@ constexpr Run<T> run_at(T x) {
   return {x};
 }
 
+// The same law asked of another argument: Commuted<E> asks comm<E>, the
+// template states comm<F> only, so the result asks more (review of #1242:
+// atoms compared without their arguments would have excused it).
+template <typename E, typename F>
+  requires Mon<E> && Mon<F> && comm<F>
+constexpr Commuted<E> commuted_other(carrier_t<E> x, carrier_t<F>) {
+  return {x};
+}
+
 // A conjunction where an operator&& of the program is visible, as dedekind's
 // predicate algebra declares one: clang keeps Mon<E> && assoc<E>, its right
 // operand type-dependent, as an overloaded call, which the constraint still
