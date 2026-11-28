@@ -39,3 +39,7 @@ as_int not admitted | bit_cast
 twice_plain undecided | UnaryOperator
 via_plain undecided | negated constraint
 via_member undecided | negated constraint
+twice_overloaded admitted
+doubled_overloaded not admitted | invalid operands
+either_overloaded undecided | a disjunction
+sized undecided | BinaryOperator >

@@ -346,4 +346,44 @@ constexpr carrier_t<E> via_member(carrier_t<E> x) {
   return Strict<E>{}(x);
 }
 
+
+// A conjunction where an operator&& of the program is visible, as dedekind's
+// predicate algebra declares one: clang keeps Mon<E> && assoc<E>, its right
+// operand type-dependent, as an overloaded call, which the constraint still
+// normalizes as a conjunction ([temp.constr.normal]); the same for ||.
+struct Pred {};
+template <typename P, typename Q>
+  requires std::same_as<P, Pred> && std::same_as<Q, Pred>
+constexpr Pred operator&&(P, Q) {
+  return {};
+}
+template <typename P, typename Q>
+  requires std::same_as<P, Pred> && std::same_as<Q, Pred>
+constexpr Pred operator||(P, Q) {
+  return {};
+}
+template <typename E>
+concept MonLaw = Mon<E> && assoc<E>;
+template <typename E>
+  requires MonLaw<E>
+constexpr carrier_t<E> twice_overloaded(carrier_t<E> x) {
+  return op_t<E>{}(x, x);  // admitted: read through the overloaded &&
+}
+template <typename E>
+  requires MonLaw<E>
+constexpr carrier_t<E> doubled_overloaded(carrier_t<E> x) {
+  return x + x;  // not admitted: + is not promised, behind the overloaded && too
+}
+template <typename E>
+  requires Mon<E> || assoc<E>
+constexpr int either_overloaded(E) {  // undecided: a disjunction, overloaded
+  return 0;
+}
+// Another operator is an atom, not a disjunction.
+template <typename E>
+  requires Mon<E> && (sizeof(E) > 1)
+constexpr int sized(E) {  // undecided: an atom of another form
+  return 0;
+}
+
 }  // namespace jlt_listing
