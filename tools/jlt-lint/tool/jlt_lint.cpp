@@ -2461,6 +2461,18 @@ struct Facts {
   std::set<Param> opUnconfirmed;
   std::optional<Param> lastOp;
   std::string undecided;          // the first requirement no rule reads
+  // The survey: where a requirement no rule reads would stop the reader, it
+  // is recorded in causes and the reading goes on, so that every such
+  // requirement of a template is known, not only its first.  Used only to
+  // report; the outcome comes from the reading that stops (admit).
+  bool survey = false;
+  std::vector<std::string> causes;
+  void flush() {
+    if (survey && !undecided.empty()) {
+      causes.push_back(undecided);
+      undecided.clear();
+    }
+  }
   std::vector<std::string> path;  // the shapes followed to reach it
   // Parameters a shape constrains to the count atom (std::unsigned_integral):
   // their archetype is a count, std::size_t, and a constraint on them alone is
@@ -2549,6 +2561,7 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
   for (const clang::ParmVarDecl* p : r->getLocalParameters())
     locals[p] = classify(p->getType(), s);
   for (const clang::concepts::Requirement* req : r->getRequirements()) {
+    f.flush();
     if (!f.undecided.empty()) return;
     if (const auto* er =
             llvm::dyn_cast<clang::concepts::ExprRequirement>(req)) {
@@ -2763,6 +2776,7 @@ bool onlyAtoms(const clang::Expr* e, const TermSubst& s, const Facts& f) {
 
 void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
                     int depth) {
+  f.flush();
   if (!e || !f.undecided.empty()) return;
   if (!f.atoms.empty() && onlyAtoms(e, s, f)) return;  // the compiler decides
   if (depth > 32) {
@@ -2866,6 +2880,7 @@ void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
         inner[{tp->getDepth(), tp->getIndex()}] = args[k];
     f.path.push_back(c->getName().str());
     readConstraint(c->getConstraintExpr(), inner, f, depth + 1);
+    f.flush();
     if (f.undecided.empty()) f.path.pop_back();
     return;
   }
@@ -3614,7 +3629,8 @@ void readImplied(const clang::FunctionDecl* fd, Facts& f) {
         }
     findAtoms(cps->getRequiresClause(), sub, g);
     readConstraint(cps->getRequiresClause(), sub, g);
-    if (g.undecided.empty()) f = std::move(g);
+    // A survey's causes in an implied constraint are none of the template's.
+    if (g.undecided.empty() && g.causes.size() == f.causes.size()) f = std::move(g);
   }
 }
 
@@ -3698,20 +3714,34 @@ bool constraintAtoms(const clang::TemplateDecl* t,
 Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
   Facts f;
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
-  for (const clang::NamedDecl* p : *ft->getTemplateParameters())
-    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
-      if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
-        findAtoms(tc->getImmediatelyDeclaredConstraint(), {}, f);
-  findAtoms(ft->getTemplateParameters()->getRequiresClause(), {}, f);
-  findAtoms(fd->getTrailingRequiresClause().ConstraintExpr, {}, f);
-  for (const clang::NamedDecl* p : *ft->getTemplateParameters())
-    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
-      if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
-        readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, f);
-  readConstraint(ft->getTemplateParameters()->getRequiresClause(), {}, f);
-  readConstraint(fd->getTrailingRequiresClause().ConstraintExpr, {}, f);
-  readImplied(fd, f);
-  if (!f.undecided.empty()) return {Outcome::Undecided, f.undecided};
+  const auto read = [&](Facts& into) {
+    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          findAtoms(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    findAtoms(ft->getTemplateParameters()->getRequiresClause(), {}, into);
+    findAtoms(fd->getTrailingRequiresClause().ConstraintExpr, {}, into);
+    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    readConstraint(ft->getTemplateParameters()->getRequiresClause(), {}, into);
+    readConstraint(fd->getTrailingRequiresClause().ConstraintExpr, {}, into);
+    readImplied(fd, into);
+  };
+  read(f);
+  if (!f.undecided.empty()) {
+    // The other requirements no rule reads, after the first: the survey.
+    Facts all;
+    all.survey = true;
+    read(all);
+    all.flush();
+    std::string why = f.undecided;
+    std::set<std::string> said{f.undecided};
+    for (const std::string& c : all.causes)
+      if (said.insert(c).second) why += " | also: " + c;
+    return {Outcome::Undecided, why};
+  }
   if (!f.opUnconfirmed.empty())
     return {Outcome::Undecided,
             "a required operation whose result is not constrained to its "

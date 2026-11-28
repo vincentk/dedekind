@@ -182,12 +182,17 @@ def cause_kind(cause):
     return re.sub(r"'[^']*'|`[^`]*`", "_", cause)
 
 
-def by_type_causes(levels, member=lambda key: True, examples=3):
-    """For the definitions the type check leaves undecided, its reasons,
-    each ranked as a reason above is: how many definitions it alone holds
-    back (the type check the only thing between them and being shown), then
-    how many it is given for.  Where to extend the archetype generator."""
+def by_type_causes(levels, member=lambda key: True, examples=3, plan=8):
+    """For the definitions the type check leaves undecided, its reasons:
+    every requirement no rule of the archetype generator reads, not only the
+    first ("first | also: second | also: ..."), the names in them taken out.
+    Each ranked as a reason above is: how many definitions it alone holds
+    back (it the type check's only reason, the type check the only thing
+    between them and being shown), then how many it is given for.  Then a
+    plan: the reasons in the order that frees the most definitions when
+    fixed together, each with the number it adds."""
     count, alone, where = collections.Counter(), collections.Counter(), collections.defaultdict(list)
+    held = []  # the reasons of each definition the type check alone holds back
     for key, defs in levels.items():
         if not member(key):
             continue
@@ -195,19 +200,34 @@ def by_type_causes(levels, member=lambda key: True, examples=3):
         for name, line, lv, why, bt, *rest in defs:
             if bt != "undecided" or lv in ("FJlt", "Jlt"):
                 continue
-            c = cause_kind(rest[1] if len(rest) > 1 else None)
-            count[c] += 1
+            text = rest[1] if len(rest) > 1 else None
+            cs = sorted({cause_kind(c) for c in (text.split(" | also: ") if text else [None])})
+            count.update(cs)
             if blockers(why, bt, rest[0] if rest else []) == ["by type"]:
-                alone[c] += 1
-                if len(where[c]) < examples:
-                    where[c].append((path, line, name))
+                held.append(frozenset(cs))
+                if len(cs) == 1:
+                    alone[cs[0]] += 1
+                    if len(where[cs[0]]) < examples:
+                        where[cs[0]].append((path, line, name))
     if not count:
         return []
-    out = [f"  undecided by type ({sum(count.values())}), by the type check's reason:"]
+    out = [f"  undecided by type ({sum(1 for _ in held)} held back by it alone), by the type check's reasons:"]
     for c, n in sorted(count.items(), key=lambda cn: (-alone[cn[0]], -cn[1], cn[0])):
         out.append(f"    {alone[c]:>5} alone of {n:>5}  {c}")
         out += [f"{path}:{line}:1: remark: {name} is undecided by type alone: {c} [jlt-lint-diagnostic]"
                 for path, line, name in where[c]]
+    if held and plan:
+        out.append("  the reasons fixed together, in the order that frees the most:")
+        chosen, freed = set(), 0
+        for _ in range(plan):
+            best = max(set().union(*held) - chosen, default=None,
+                       key=lambda c: (sum(1 for h in held if h <= chosen | {c}), c))
+            if best is None:
+                break
+            chosen.add(best)
+            now = sum(1 for h in held if h <= chosen)
+            out.append(f"    +{now - freed:>4}  ({now:>4} in all)  {best}")
+            freed = now
     return out
 
 
