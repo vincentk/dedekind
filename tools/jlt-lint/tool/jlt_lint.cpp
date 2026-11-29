@@ -3148,13 +3148,14 @@ bool perConcept(std::map<const clang::ConceptDecl*, int>& memo,
   memo[c] = r ? 1 : 0;
   return r;
 }
-std::map<const clang::ConceptDecl*, int> lawMemo, negationMemo;
+std::map<const clang::ConceptDecl*, int> lawMemo, negationMemo, negationAtomMemo;
 /// The memo is keyed by declarations of one AST: cleared for every new one
 /// (the first parse and each admission reparse), so that a concept of a later
 /// AST at a reused address cannot inherit an answer (Copilot on #1214).
 void forgetConcepts() {
   lawMemo.clear();
   negationMemo.clear();
+  negationAtomMemo.clear();
 }
 
 /// The expressions inside a requires-expression, whose children() are none:
@@ -3206,8 +3207,12 @@ bool readsLaw(const clang::Expr* e, int depth = 0) {
 }
 
 /// Whether a constraint expression contains a negation, followed through the
-/// concepts it names (depth-limited).
-bool containsNegation(const clang::Expr* e, int depth = 0) {
+/// concepts it names (depth-limited).  atClass: the callee is called at a
+/// class archetype; elsewhere (a count atom, std::size_t, and the program's
+/// own types) a negated concept of the standard is evaluated at the type the
+/// check takes for every caller, as each constraint on the atom is.
+bool containsNegation(const clang::Expr* e, bool atClass = true,
+                      int depth = 0) {
   if (!e || depth > 16) return false;
   e = e->IgnoreParenImpCasts();
   // A negation that reads a law of the program, directly or through the
@@ -3225,22 +3230,24 @@ bool containsNegation(const clang::Expr* e, int depth = 0) {
       // more fails it.  A concept of the standard: !std::integral<T> holds
       // at a carrier, which a caller may meet with int (both, review of
       // #1249).
-      if (llvm::isa<clang::RequiresExpr>(s) ||
-          llvm::isa<clang::ConceptSpecializationExpr>(s))
-        return true;
+      if (llvm::isa<clang::RequiresExpr>(s)) return true;
+      if (const auto* n = llvm::dyn_cast<clang::ConceptSpecializationExpr>(s))
+        if (atClass || !inStd(n->getNamedConcept())) return true;
       return readsLaw(s);
     }
   if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e))
     if (!inStd(cs->getNamedConcept()) &&
-        perConcept(negationMemo, cs->getNamedConcept(),
-                   [](const clang::Expr* b) { return containsNegation(b); }))
+        perConcept(atClass ? negationMemo : negationAtomMemo,
+                   cs->getNamedConcept(), [atClass](const clang::Expr* b) {
+                     return containsNegation(b, atClass);
+                   }))
       return true;
   if (const auto* r = llvm::dyn_cast<clang::RequiresExpr>(e))
     for (const clang::Expr* x : requiresParts(r))
-      if (containsNegation(x, depth + 1)) return true;
+      if (containsNegation(x, atClass, depth + 1)) return true;
   for (const clang::Stmt* c : e->children())
     if (const auto* ce = llvm::dyn_cast_or_null<clang::Expr>(c))
-      if (containsNegation(ce, depth + 1)) return true;
+      if (containsNegation(ce, atClass, depth + 1)) return true;
   return false;
 }
 
@@ -3376,8 +3383,31 @@ class MarkedUse : public clang::ASTConsumer {
         if (const clang::Expr* rc =
                 member->getTrailingRequiresClause().ConstraintExpr)
           ac.push_back(clang::AssociatedConstraint(rc));
+        // At a class archetype, or only at types the same at every caller:
+        // a count atom (std::size_t) and the program's own types.  An
+        // archetype is a type of the appendix's namespaces.
+        bool atClass = true;
+        if (const clang::TemplateArgumentList* targs =
+                callee->getTemplateSpecializationArgs()) {
+          atClass = false;
+          std::function<void(const clang::TemplateArgument&)> see =
+              [&](const clang::TemplateArgument& t) {
+                if (t.getKind() == clang::TemplateArgument::Pack)
+                  for (const clang::TemplateArgument& q : t.pack_elements())
+                    see(q);
+                else if (t.getKind() == clang::TemplateArgument::Type) {
+                  const std::string n =
+                      t.getAsType().getCanonicalType().getAsString();
+                  if (n.find("jlt_admit::") != std::string::npos ||
+                      n.find("jlt::archetype::") != std::string::npos)
+                    atClass = true;
+                }
+              };
+          for (const clang::TemplateArgument& t : targs->asArray()) see(t);
+        }
         for (const clang::AssociatedConstraint& a : ac)
-          if (containsNegation(a.ConstraintExpr)) sel.negatedCallee = true;
+          if (containsNegation(a.ConstraintExpr, atClass))
+            sel.negatedCallee = true;
         return true;
       }
       bool VisitInitListExpr(clang::InitListExpr* l) {
