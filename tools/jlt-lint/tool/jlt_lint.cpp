@@ -2777,23 +2777,31 @@ bool onlyAtoms(const clang::Expr* e, const TermSubst& s, const Facts& f) {
 /// An atomic constraint ([temp.constr.atomic]): an expression with its
 /// parameter mapping, the concepts of the program it was reached through, and
 /// its place in the constraint read left to right.  `compiler` marks a part
-/// whose parameters are all count atoms, left to the compiler at that type.
+/// whose parameters are all count atoms, left to the compiler at that type;
+/// `underDisjunction` an atom met in an operand of ||; an atom without an
+/// expression stands for a part no rule normalizes, `why` its reason, so that
+/// what lies to its left is still read (review of #1245).
 struct NormalAtom {
   const clang::Expr* e;
   TermSubst s;
   std::vector<std::string> path;
   unsigned ord;
   bool compiler = false;
+  bool underDisjunction = false;
+  std::string why;
 };
-/// A constraint's normal form ([temp.constr.normal]) in disjunctive form:
-/// its clauses, each a conjunction of atoms, and the places of the
-/// disjunctions met.  Normalized as the standard says: (E) as E, E1 && E2 as
-/// the conjunction and E1 || E2 as the disjunction of theirs (built-in or an
-/// overloaded call, logical()), a concept-id of the program as its
-/// constraint-expression under the parameter mapping of its arguments, and
-/// anything else an atom.  Two departures: a concept of the standard is an
-/// atom, read by its specification and not by the library's definition, and
-/// a part whose parameters are all count atoms is one atom for the compiler.
+/// A constraint's normal form ([temp.constr.normal]), the tree of
+/// conjunctions and disjunctions over atoms, kept in disjunctive form as
+/// [temp.constr.order] converts it: its clauses, each a conjunction of atoms,
+/// and the places of the disjunctions met.  Normalized as the standard says:
+/// (E) as E, E1 && E2 as the conjunction and E1 || E2 as the disjunction of
+/// theirs (built-in or an overloaded call, logical()), a concept-id of the
+/// program as its constraint-expression under the parameter mapping of its
+/// arguments, and anything else an atom.  Departures: a concept of the
+/// standard is an atom, read by its specification and not by the library's
+/// definition; a part whose parameters are all count atoms is one atom for
+/// the compiler; nesting deeper than 32 is an atom with its reason; and past
+/// 64 clauses only the first is kept (tooLarge).
 struct NormalForm {
   std::vector<std::vector<NormalAtom>> clauses;
   std::vector<unsigned> disjunctions;
@@ -2802,26 +2810,23 @@ struct NormalForm {
 constexpr std::size_t kMaxClauses = 64;
 NormalForm normalize(const clang::Expr* e, const TermSubst& s, const Facts& f,
                      const std::vector<std::string>& path, int depth, unsigned& ord,
-                     std::string& why) {
+                     bool under = false) {
   NormalForm nf;
+  const auto atom = [&](const clang::Expr* x, bool compiler, std::string why = {}) {
+    NormalAtom a{x, s, path, ord++, compiler, under, std::move(why)};
+    nf.clauses.push_back({std::move(a)});
+    return nf;
+  };
   if (!e) {
     nf.clauses.push_back({});
     return nf;
   }
-  if (!f.atoms.empty() && onlyAtoms(e, s, f)) {
-    nf.clauses.push_back({NormalAtom{e, s, path, ord++, true}});
-    return nf;
-  }
-  if (depth > 32) {
-    why = "constraints nested too deep";
-    return nf;
-  }
+  if (!f.atoms.empty() && onlyAtoms(e, s, f)) return atom(e, true);
+  if (depth > 32) return atom(nullptr, false, "constraints nested too deep");
   e = e->IgnoreParenImpCasts();
   if (const auto lr = logical(e, true)) {
-    NormalForm l = normalize(lr->first, s, f, path, depth + 1, ord, why);
-    if (!why.empty()) return nf;
-    NormalForm r = normalize(lr->second, s, f, path, depth + 1, ord, why);
-    if (!why.empty()) return nf;
+    NormalForm l = normalize(lr->first, s, f, path, depth + 1, ord, under);
+    NormalForm r = normalize(lr->second, s, f, path, depth + 1, ord, under);
     nf.disjunctions = l.disjunctions;
     nf.disjunctions.insert(nf.disjunctions.end(), r.disjunctions.begin(), r.disjunctions.end());
     nf.tooLarge = l.tooLarge || r.tooLarge || l.clauses.size() * r.clauses.size() > kMaxClauses;
@@ -2840,10 +2845,8 @@ NormalForm normalize(const clang::Expr* e, const TermSubst& s, const Facts& f,
   }
   if (const auto lr = logical(e, false)) {
     const unsigned at = ord++;
-    NormalForm l = normalize(lr->first, s, f, path, depth + 1, ord, why);
-    if (!why.empty()) return nf;
-    NormalForm r = normalize(lr->second, s, f, path, depth + 1, ord, why);
-    if (!why.empty()) return nf;
+    NormalForm l = normalize(lr->first, s, f, path, depth + 1, ord, true);
+    NormalForm r = normalize(lr->second, s, f, path, depth + 1, ord, true);
     nf.disjunctions = {at};
     nf.disjunctions.insert(nf.disjunctions.end(), l.disjunctions.begin(), l.disjunctions.end());
     nf.disjunctions.insert(nf.disjunctions.end(), r.disjunctions.begin(), r.disjunctions.end());
@@ -2867,60 +2870,49 @@ NormalForm normalize(const clang::Expr* e, const TermSubst& s, const Facts& f,
             args[k].getKind() == clang::TemplateArgument::Type ? classify(args[k].getAsType(), s) : Term{};
     auto deeper = path;
     deeper.push_back(c->getName().str());
-    return normalize(c->getConstraintExpr(), inner, f, deeper, depth + 1, ord, why);
+    return normalize(c->getConstraintExpr(), inner, f, deeper, depth + 1, ord, under);
   }
-  nf.clauses.push_back({NormalAtom{e, s, path, ord++}});
-  return nf;
+  return atom(e, false);
 }
 
 void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f);
 
 /// A constraint read through its normal form: each atom of its one clause, in
-/// order.  A constraint of several clauses is a disjunction, which no rule
-/// reads yet: the atoms common to every clause that come before the first
-/// disjunction are read, as a walk from the left would meet them, and then
-/// the disjunction is the reason.
+/// order.  A constraint with a disjunction, which no rule reads yet: the
+/// atoms outside every operand of || are read, as a walk from the left met
+/// them; the disjunction is the reason where the first one stands, and in a
+/// survey the atoms outside after it are read too.
 void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
                     int depth) {
   f.flush();
   if (!e || !f.undecided.empty()) return;
-  std::string why;
   unsigned ord = 0;
-  const NormalForm nf = normalize(e, s, f, f.path, depth, ord, why);
-  if (!why.empty()) {
-    f.undecided = why;
-    return;
-  }
-  const bool several = nf.clauses.size() > 1 || nf.tooLarge || !nf.disjunctions.empty();
-  const unsigned first = nf.disjunctions.empty() ? ~0u
-                         : *std::min_element(nf.disjunctions.begin(), nf.disjunctions.end());
-  const auto inAll = [&](const NormalAtom& x) {
-    for (const auto& c : nf.clauses)
-      if (std::none_of(c.begin(), c.end(), [&](const NormalAtom& y) { return y.ord == x.ord; })) return false;
-    return true;
-  };
+  const NormalForm nf = normalize(e, s, f, f.path, depth, ord);
+  const bool several = !nf.disjunctions.empty();
+  const unsigned first = several ? *std::min_element(nf.disjunctions.begin(), nf.disjunctions.end()) : ~0u;
   const auto saved = f.path;
   bool disjunctionSaid = false;
   for (const NormalAtom& x : nf.clauses.front()) {
     f.flush();
     if (!f.undecided.empty()) break;
-    if (several) {
-      if (!inAll(x)) continue;
-      if (x.ord > first && !disjunctionSaid) {
-        f.undecided = "a disjunction in a constraint";
-        disjunctionSaid = true;
-        f.flush();
-        if (!f.undecided.empty()) break;
-      }
+    if (x.underDisjunction) continue;
+    if (several && x.ord > first && !disjunctionSaid) {
+      f.undecided = "a disjunction in a constraint";
+      disjunctionSaid = true;
+      f.flush();
+      if (!f.undecided.empty()) break;
     }
     if (x.compiler) continue;
+    if (!x.e) {
+      f.undecided = x.why;
+      continue;
+    }
     f.path = x.path;
     readAtom(x.e, x.s, f);
     f.flush();
     f.path = saved;
   }
   if (several && !disjunctionSaid && f.undecided.empty()) f.undecided = "a disjunction in a constraint";
-  if (f.undecided.empty()) f.path = saved;
 }
 
 /// One atom of a constraint's normal form.

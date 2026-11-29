@@ -374,6 +374,20 @@ constexpr int inside(carrier_t<E>, const Commuted<T>&) {  // admitted: T from Co
   return 0;
 }
 
+// The reason's place around a disjunction, as a walk from the left meets
+// it: the disjunction before an unread atom to its right, an unread atom to
+// its left before the disjunction.
+template <typename E>
+  requires(Mon<E> || (sizeof(E) == 1)) && std::same_as<E, int>
+constexpr int disjunction_first(E) {  // undecided: a disjunction, also same_as
+  return 0;
+}
+template <typename E>
+  requires std::same_as<E, int> && (Mon<E> || (sizeof(E) == 1))
+constexpr int same_as_first(E) {  // undecided: same_as, also a disjunction
+  return 0;
+}
+
 // A total order: its archetype has == and the four comparisons, giving
 // bool, and nothing else: no three-way comparison, no default value.
 template <typename T>

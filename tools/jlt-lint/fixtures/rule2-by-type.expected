@@ -40,6 +40,8 @@ twice_plain undecided | UnaryOperator
 via_plain undecided | negated constraint
 via_member undecided | negated constraint
 twice_unread undecided | also: a disjunction
+disjunction_first undecided | a disjunction in a constraint | also: the standard's same_as
+same_as_first undecided | the standard's same_as at these arguments | also: a disjunction
 passed admitted
 added not admitted | invalid operands
 inside admitted
