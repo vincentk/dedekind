@@ -9,7 +9,7 @@ The third shows a dependency on a law that a signature must declare.
 The fourth shows a fact that the compiler works out from facts it was given.
 Six words recur, and Section~\ref{sec:kernel} defines each.
 A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}, and an \emph{arrow} a function object, a \cppinline{struct} with a call operator.
-A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type, in the kernel a conjunction of calls and laws (Figure~\ref{fig:fjlt-syntax}).
+A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type, joined in the kernel by \cppinline{&&} (Figure~\ref{fig:fjlt-syntax}).
 A \emph{trait} is a value read at a type, a variable template, and an \emph{entry} is its specialisation at one type.
 The \emph{image} of a definition is the term of System~F it translates to.
 Each listing has its code on the left, the tests of that code on the right, and below them what the code becomes under the translation of Section~\ref{sec:translation}.
