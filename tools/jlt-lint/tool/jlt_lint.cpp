@@ -2779,7 +2779,7 @@ bool onlyAtoms(const clang::Expr* e, const TermSubst& s, const Facts& f) {
 /// its place in the constraint read left to right.  `compiler` marks a part
 /// whose parameters are all count atoms, left to the compiler at that type;
 /// `underDisjunction` an atom met in an operand of ||; an atom without an
-/// expression stands for a part no rule normalizes, `why` its reason, so that
+/// expression stands for a part nested deeper than 32, `why` its reason, so that
 /// what lies to its left is still read (review of #1245).
 struct NormalAtom {
   const clang::Expr* e;
