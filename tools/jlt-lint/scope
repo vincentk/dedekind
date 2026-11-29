@@ -49,9 +49,9 @@ rule1-const-member-functions  tools/jlt-lint/fixtures/members.cpp  jlt_listing  
 rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  3
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
-rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  17
+rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  18
 undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  17
-admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  16
+admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  18
 
 # The paper's listings: gated.
 rule3-no-loops               src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
@@ -1242,7 +1242,7 @@ admitted                     src/main/modules/dedekind/category/cartesian.cppm  
 admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  2
 admitted                     src/main/modules/dedekind/category/concrete.cppm  category  1
 admitted                     src/main/modules/dedekind/category/discrete.cppm  category  1
-admitted                     src/main/modules/dedekind/category/f_algebra.cppm  category  9
+admitted                     src/main/modules/dedekind/category/f_algebra.cppm  category  11
 admitted                     src/main/modules/dedekind/category/lattice.cppm  category  4
 admitted                     src/main/modules/dedekind/category/morphism.cppm  category  5
 admitted                     src/main/modules/dedekind/category/natural.cppm  category  3
@@ -1278,7 +1278,7 @@ undecided-by-type            src/main/modules/dedekind/category/comprehension.cp
 undecided-by-type            src/main/modules/dedekind/category/concrete.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/equivalence.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/etcs.cppm  category  6
-undecided-by-type            src/main/modules/dedekind/category/f_algebra.cppm  category  13
+undecided-by-type            src/main/modules/dedekind/category/f_algebra.cppm  category  11
 undecided-by-type            src/main/modules/dedekind/category/functor.cppm  category  10
 undecided-by-type            src/main/modules/dedekind/category/image.cppm  category  1
 undecided-by-type            src/main/modules/dedekind/category/involution.cppm  category  2
@@ -1305,7 +1305,8 @@ undecided-by-type            src/main/modules/dedekind/geometry/inner_product.cp
 undecided-by-type            src/main/modules/dedekind/geometry/linear_map.cppm  geometry  14
 undecided-by-type            src/main/modules/dedekind/geometry/outer_product.cppm  geometry  2
 undecided-by-type            src/main/modules/dedekind/ieee/approx.cppm  ieee  1
-undecided-by-type            src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
+undecided-by-type            src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
+rule2-by-type                src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
 undecided-by-type            src/main/modules/dedekind/linear_algebra/diagonal.cppm  linear_algebra  2
 undecided-by-type            src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  4
 undecided-by-type            src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  2
@@ -1330,7 +1331,8 @@ undecided-by-type            src/main/modules/dedekind/order/inclusion.cppm  ord
 undecided-by-type            src/main/modules/dedekind/order/lattice.cppm  order  1
 undecided-by-type            src/main/modules/dedekind/order/powerset.cppm  order  3
 undecided-by-type            src/main/modules/dedekind/order/runs.cppm  order  13
-undecided-by-type            src/main/modules/dedekind/relational/dyadic.cppm  relational  9
+undecided-by-type            src/main/modules/dedekind/relational/dyadic.cppm  relational  8
+rule2-by-type                src/main/modules/dedekind/relational/dyadic.cppm  relational  1
 undecided-by-type            src/main/modules/dedekind/relational/graph.cppm  relational  10
 undecided-by-type            src/main/modules/dedekind/relational/rows.cppm  relational  2
 undecided-by-type            src/main/modules/dedekind/relational/tables.cppm  relational  6

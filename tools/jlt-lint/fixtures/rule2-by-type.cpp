@@ -354,6 +354,26 @@ constexpr int twice_unread(E) {  // undecided: a negation, also a disjunction
   return 0;
 }
 
+// A parameter nothing constrains, named bare: System F's type variable, the
+// carrier, which promises a copy and nothing else.  Met inside another
+// type, it is not bare: there its archetype comes from that type's own
+// constraints, read as implied ones (Commuted<T>: Mon<T> && comm<T>).
+template <typename E, typename T>
+  requires Mon<E>
+constexpr T passed(carrier_t<E>, T t) {
+  return t;  // admitted: a T is only passed on
+}
+template <typename E, typename T>
+  requires Mon<E>
+constexpr T added(carrier_t<E>, T t) {
+  return t + t;  // not admitted: nothing promises + on T
+}
+template <typename E, typename T>
+  requires Mon<E>
+constexpr int inside(carrier_t<E>, const Commuted<T>&) {  // admitted: T from Commuted's constraints
+  return 0;
+}
+
 // A total order: its archetype has == and the four comparisons, giving
 // bool, and nothing else: no three-way comparison, no default value.
 template <typename T>
