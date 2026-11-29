@@ -2460,6 +2460,9 @@ struct Facts {
   // carrier: until then it is unconfirmed (Copilot on #1211).
   std::set<Param> opUnconfirmed;
   std::optional<Param> lastOp;
+  // The parameter whose member call f(d) this requirement registered: only
+  // its result's constraint gives that call its codomain (review of #1249).
+  std::optional<Param> lastMemberCall;
   std::string undecided;          // the first requirement no rule reads
   // The survey: where a requirement no rule reads would stop the reader, it
   // is recorded in causes and the reading goes on, so that every such
@@ -2521,7 +2524,7 @@ void readRequiredCall(const clang::Expr* e,
                       const TermSubst& s, Facts& f) {
   const auto* call = llvm::dyn_cast<clang::CallExpr>(e->IgnoreParenImpCasts());
   if (!call) {
-    f.undecided = "a requirement that is not a call";
+    f.undecided = "a requirement that is not a call" + f.where();
     return;
   }
   const clang::Expr* callee = call->getCallee()->IgnoreParenImpCasts();
@@ -2555,7 +2558,7 @@ void readRequiredCall(const clang::Expr* e,
         return;
       }
     }
-    f.undecided = "a call of a constructed value of another form";
+    f.undecided = "a call of a constructed value of another form" + f.where();
     return;
   }
   // f(x): an arrow between two carriers, or, with x of one of f's member
@@ -2566,6 +2569,7 @@ void readRequiredCall(const clang::Expr* e,
     if (x.kind == Term::Member && x.p == fn.p) {
       f.members[fn.p].insert(x.member);
       f.memberCall[fn.p] = {x.member, ""};  // the result from the constraint
+      f.lastMemberCall = fn.p;
       return;
     }
     if (x.kind == Term::CarrierOf) {
@@ -2579,11 +2583,16 @@ void readRequiredCall(const clang::Expr* e,
   // called at the archetypes.
   if (callByName(call)) return;
   if (llvm::isa<clang::CXXOperatorCallExpr>(call)) {
-    f.undecided = "a required operator call";
+    f.undecided = "a required operator call" + f.where();
+    return;
+  }
+  if (const auto* ul = llvm::dyn_cast<clang::UnresolvedLookupExpr>(callee);
+      ul && ul->decls().empty()) {
+    f.undecided = "a call found only by argument-dependent lookup" + f.where();
     return;
   }
   f.undecided = std::string("a required call of another form: ") +
-                callee->getStmtClassName();
+                callee->getStmtClassName() + f.where();
 }
 
 void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
@@ -2600,6 +2609,7 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         return;
       }
       f.lastOp.reset();
+      f.lastMemberCall.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
       // A call no rule reads is the requirement's reason: its result's
       // constraint is not read after it, nor its reason replaced.
@@ -2641,7 +2651,8 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
                                    s);
           const auto* mc = llvm::dyn_cast<clang::CallExpr>(
               er->getExpr()->IgnoreParenImpCasts());
-          if (mc && to.kind == Term::Member &&
+          if (mc && to.kind == Term::Member && f.lastMemberCall &&
+              *f.lastMemberCall == to.p &&
               (rn == "same_as" || rn == "convertible_to" || rn == "Presents"))
             if (auto it = f.memberCall.find(to.p);
                 it != f.memberCall.end() && it->second.second.empty()) {
@@ -2729,7 +2740,8 @@ bool readLaw(const clang::Expr* e, const TermSubst& s, Facts& f) {
   llvm::ArrayRef<clang::TemplateArgumentLoc> args;
   if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e)) {
     for (const clang::NamedDecl* d : u->decls())
-      if ((vt = llvm::dyn_cast<clang::VarTemplateDecl>(d))) break;
+      if ((vt = llvm::dyn_cast<clang::VarTemplateDecl>(d->getUnderlyingDecl())))
+        break;
     args = u->template_arguments();
   } else if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(e)) {
     if (const auto* spec =
@@ -3176,7 +3188,9 @@ bool readsLaw(const clang::Expr* e, int depth = 0) {
       if (!inStd(v->getSpecializedTemplate())) return true;
   if (const auto* ul = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e))
     for (const clang::NamedDecl* d : ul->decls())
-      if (llvm::isa<clang::VarTemplateDecl>(d) && !inStd(d)) return true;
+      if (const clang::NamedDecl* u = d->getUnderlyingDecl();
+          llvm::isa<clang::VarTemplateDecl>(u) && !inStd(u))
+        return true;
   if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e))
     if (!inStd(cs->getNamedConcept()) &&
         perConcept(lawMemo, cs->getNamedConcept(),
@@ -3201,14 +3215,19 @@ bool containsNegation(const clang::Expr* e, int depth = 0) {
   // false there by default.  A negation of a structural concept of the
   // program, !Nullary<carrier_t<E>>, is as unsafe: an archetype has only what
   // a shape promises, so it meets the negation where a model with more does
-  // not (Copilot on #1213).  Only a negation of the standard's concepts
-  // (!std::same_as<N, bool>) is left to the type, at the atoms the check
-  // enumerates.
+  // not (Copilot on #1213).  A negation of the standard's concepts is no
+  // safer, at a carrier (review of #1249).
   if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(e))
     if (u->getOpcode() == clang::UO_LNot) {
       const clang::Expr* s = u->getSubExpr()->IgnoreParenImpCasts();
-      if (const auto* n = llvm::dyn_cast<clang::ConceptSpecializationExpr>(s))
-        if (!inStd(n->getNamedConcept())) return true;
+      // A requires-expression: an archetype has only what its shapes
+      // promise, so !requires { x.size(); } holds there where a model with
+      // more fails it.  A concept of the standard: !std::integral<T> holds
+      // at a carrier, which a caller may meet with int (both, review of
+      // #1249).
+      if (llvm::isa<clang::RequiresExpr>(s) ||
+          llvm::isa<clang::ConceptSpecializationExpr>(s))
+        return true;
       return readsLaw(s);
     }
   if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e))

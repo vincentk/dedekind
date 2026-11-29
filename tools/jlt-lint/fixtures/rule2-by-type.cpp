@@ -646,4 +646,84 @@ constexpr int add_size_plain(T a, T b) {
 }
 }  // namespace ops
 
+// The library's arrow gets its codomain only from its own call's result: a
+// result constraint on another call, of another function or of another
+// parameter's arrow, does not give it one.
+template <class G>
+typename G::Codomain probe_codomain(G);
+template <class F>
+concept Weird = requires(F f, typename F::Domain d) {
+  f(d);
+  { probe_codomain(f) } -> std::same_as<typename F::Codomain>;
+};
+template <Weird F>
+constexpr typename F::Codomain run_weird(F f, typename F::Domain d) {
+  return f(d);  // undecided: f(d) has no result type
+}
+template <class F, class G>
+concept Crossed =
+    requires(F f, typename F::Domain d, G g, typename G::Domain e) {
+      g(e);
+      { f(d) } -> std::same_as<typename G::Codomain>;
+    };
+template <class F, class G>
+  requires Crossed<F, G>
+constexpr typename G::Codomain run_crossed(G g, typename G::Domain e) {
+  return g(e);  // undecided: g(e) has no result type
+}
+
+// A negated requires-expression and a negated concept of the standard in a
+// callee: each holds at the archetype, which has only what is promised, and
+// fails at a model with more (int, a type with size()).
+template <std::regular T>
+  requires(!requires(T x) { x.size(); })
+constexpr int k(T) {
+  return 0;
+}
+template <std::regular T>
+  requires requires(T x) { x.size(); }
+constexpr std::array<int, 1> k(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_k(T x) {
+  return k(x) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::regular T>
+  requires(!std::integral<T>)
+constexpr int kint(T) {
+  return 0;
+}
+template <std::integral T>
+constexpr std::array<int, 1> kint(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_kint(T x) {
+  return kint(x) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// A negated law named through a using-declaration.
+namespace lib {
+template <class T>
+inline constexpr bool idem_u = false;
+}  // namespace lib
+using lib::idem_u;
+template <class T>
+concept NotIdemU = requires { requires !idem_u<T>; };
+template <std::regular T>
+  requires NotIdemU<T>
+constexpr int hu(T) {
+  return 0;
+}
+template <std::regular T>
+  requires lib::idem_u<T>
+constexpr std::array<int, 1> hu(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_hu(T x) {
+  return hu(x) + 1;  // undecided: a callee asks a negated constraint
+}
+
 }  // namespace jlt_listing

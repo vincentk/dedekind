@@ -78,3 +78,14 @@ use_h undecided | negated constraint
 operator+ admitted
 add_size undecided | operator call
 add_size_plain undecided | operator call
+run_weird undecided | without a result type
+run_crossed undecided | without a result type
+k undecided
+k undecided
+use_k undecided | negated constraint
+kint undecided
+kint admitted
+use_kint undecided | negated constraint
+hu undecided
+hu admitted
+use_hu undecided | negated constraint
