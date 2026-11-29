@@ -476,6 +476,21 @@ template <typename E>
 constexpr int either_overloaded(E) {  // undecided: a disjunction, overloaded
   return 0;
 }
+// A disjunction read clause by clause: each clause its own archetypes, the
+// body checked at each.  Admitted where every clause admits it; not
+// admitted where one does not, a caller meeting only that clause could
+// break it.
+template <typename E>
+  requires Mon<E> || MonLaw<E>
+constexpr carrier_t<E> twice_either(carrier_t<E> x) {
+  return op_t<E>{}(x, x);  // admitted: the operation in both clauses
+}
+template <typename E>
+  requires Mon<E> || MonLaw<E>
+constexpr carrier_t<E> doubled_either(carrier_t<E> x) {
+  return x + x;  // not admitted: + in neither clause
+}
+
 // Another operator is an atom, not a disjunction.
 template <typename E>
   requires Mon<E> && (sizeof(E) > 1)
