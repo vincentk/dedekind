@@ -8,8 +8,8 @@ The second shows an optimisation that a declared law permits.
 The third shows a dependency on a law that a signature must declare.
 The fourth shows a fact that the compiler works out from facts it was given.
 Six words recur, and Section~\ref{sec:kernel} defines each.
-A \emph{carrier} is a type of values, the universe of an algebra~\cite[\S II.1]{burris1981universalalgebra}, and an \emph{arrow} a function object, a \cppinline{struct} with a call operator.
-A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type, atomic constraints under conjunction in the standard's normal form~\cite[{\texttt{temp.constr.normal}}]{cpp23standard}.
+A \emph{carrier} is a type of values, the values of one sort of an algebra~\cite{goguen1985completeness}, and an \emph{arrow} a function object, a \cppinline{struct} with a call operator.
+A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type, in the kernel a conjunction of atomic constraints (Figure~\ref{fig:fjlt-syntax}).
 A \emph{trait} is a value read at a type, a variable template, and an \emph{entry} is its specialisation at one type.
 The \emph{image} of a definition is the term of System~F it translates to.
 Each listing has its code on the left, the tests of that code on the right, and below them what the code becomes under the translation of Section~\ref{sec:translation}.
@@ -308,7 +308,7 @@ The lines of Listing~\ref{lst:power} are in Jlt as written, the fold over a coun
 
 The lower panels show a law selecting a case.
 Where the operation is idempotent, $x \cdot x = x$, as conjunction and the larger of two counts are, a power is the value itself.
-A second case of \cppinline{power}, on the same signature with one more law, says so in one step, and the compiler selects it wherever that law is declared, as the more constrained of the two, by the standard's order of subsumption~\cite[{\texttt{temp.constr.order}}]{cpp23standard}.
+A second case of \cppinline{power}, on the same signature with one more law, says so in one step, and the compiler selects it wherever that law is declared, as the more constrained of the two (\emph{Overload resolution}, Appendix~\ref{app:fjlt:typing}).
 Its axiom is checked at one point beside it, as the unit's is.
 
 \subsection{What a signature must declare}
