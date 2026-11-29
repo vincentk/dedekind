@@ -2601,6 +2601,9 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
       }
       f.lastOp.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
+      // A call no rule reads is the requirement's reason: its result's
+      // constraint is not read after it, nor its reason replaced.
+      if (!f.undecided.empty()) continue;
       const auto& ret = er->getReturnTypeRequirement();
       if (ret.isTypeConstraint()) {
         // -> same_as<carrier_t<E>> on an operation: its result is the carrier.
