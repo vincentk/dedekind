@@ -4,6 +4,7 @@
 // admitted: finding 1), and one under a disjunction no rule reads
 // (undecided: finding 2).  Standalone.
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <concepts>
 #include <ranges>
@@ -538,6 +539,40 @@ constexpr T added_either(T t) {
 template <typename E>
   requires Mon<E> && (sizeof(E) > 1)
 constexpr int sized(E) {  // undecided: an atom of another form
+  return 0;
+}
+
+// A required call of a function of the program, by name, its result
+// constrained by a concept other than same_as or convertible_to: the
+// function is called at the archetypes, and the compiler checks the result.
+template <std::regular T>
+constexpr std::array<T, 2> pair_of(T x) {
+  return {x, x};  // admitted
+}
+template <typename T>
+concept Paired = std::regular<T> && requires(T x) {
+  { pair_of(x) } -> std::ranges::input_range;
+};
+template <typename T>
+  requires Paired<T>
+constexpr bool paired_nonempty(T x) {
+  const auto p = pair_of(x);
+  return std::ranges::begin(p) != std::ranges::end(p);  // admitted
+}
+template <typename T>
+  requires Paired<T>
+constexpr T paired_sum(T x) {
+  const auto p = pair_of(x);
+  return *std::ranges::begin(p) + x;  // not admitted: + is not promised
+}
+// A result the archetypes' call misses: the use does not resolve.
+template <typename T>
+concept PairedCount = std::regular<T> && requires(T x) {
+  { pair_of(x) } -> std::integral;
+};
+template <typename T>
+  requires PairedCount<T>
+constexpr int paired_count(T) {  // undecided: the appendix did not compile
   return 0;
 }
 

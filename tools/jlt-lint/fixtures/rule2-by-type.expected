@@ -66,3 +66,7 @@ run_either undecided
 either_param admitted
 added_either not admitted | clause 1 of 2 of a disjunction
 sized undecided | BinaryOperator >
+pair_of admitted
+paired_nonempty admitted
+paired_sum not admitted | invalid operands
+paired_count undecided | did not compile

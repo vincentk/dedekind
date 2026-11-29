@@ -2628,6 +2628,20 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         }
         const bool converts =
             cs && cs->getNamedConcept()->getName() == "convertible_to";
+        // A call to a function of the program by name builds nothing: the
+        // function itself is called at the archetypes.  Its result's
+        // constraint, of any concept, is then the compiler's to check, where
+        // it checks the use's constraints at the archetypes: a result that
+        // misses it leaves the use unresolved, and the outcome undecided.
+        // The call carries the hypothesis of every call by name in a shape,
+        // that it resolves at a caller's types as at the archetypes.
+        const auto* named = llvm::dyn_cast<clang::CallExpr>(
+            er->getExpr()->IgnoreParenImpCasts());
+        if (cs && named &&
+            llvm::isa<clang::UnresolvedLookupExpr>(
+                named->getCallee()->IgnoreParenImpCasts()) &&
+            cs->getNamedConcept()->getName() != "same_as" && !converts)
+          continue;
         if (!cs ||
             (cs->getNamedConcept()->getName() != "same_as" && !converts)) {
           f.undecided =
