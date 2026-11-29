@@ -66,10 +66,10 @@ constexpr IEEE<F> ieee_unit(F value) noexcept {
 }
 
 /** @brief Functor map in the IEEE effect context.  @c f is called on the
- *  resolved value, and its result converted back to @c F: both stated. */
+ *  resolved value, and an @c F constructed from its result: both stated. */
 export template <std::floating_point F, typename Func>
   requires std::invocable<Func&, F> &&
-           std::convertible_to<std::invoke_result_t<Func&, F>, F>
+           std::constructible_from<F, std::invoke_result_t<Func&, F>>
 constexpr IEEE<F> ieee_map(const IEEE<F>& x, Func&& f) {
   return IEEE<F>{static_cast<F>(f(x.resolve()))};
 }
