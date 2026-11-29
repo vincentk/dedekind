@@ -598,16 +598,16 @@ constexpr bool paired_size(T x) {
 // archetype the law is false by default, so the negation holds there and the
 // callee resolves as it would not at a model of the law.
 template <class T>
-inline constexpr bool idem = false;
+inline constexpr bool idem_h = false;
 template <class T>
-concept NotIdem = requires { requires !idem<T>; };
+concept NotIdem = requires { requires !idem_h<T>; };
 template <std::regular T>
   requires NotIdem<T>
 constexpr int h(T) {
   return 0;
 }
 template <std::regular T>
-  requires idem<T>
+  requires idem_h<T>
 constexpr std::array<int, 1> h(T) {
   return {0};
 }
