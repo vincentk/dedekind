@@ -70,3 +70,11 @@ pair_of admitted
 paired_nonempty admitted
 paired_sum not admitted | invalid operands
 paired_count undecided | did not compile
+paired_ordered undecided | did not compile
+paired_size admitted
+h undecided
+h admitted
+use_h undecided | negated constraint
+operator+ admitted
+add_size undecided | operator call
+add_size_plain undecided | operator call

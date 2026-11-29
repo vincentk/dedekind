@@ -232,8 +232,11 @@ rule here yet, and a reader holds them:
   Appendix G.1): a trait of the program read at a type variable outside a
   shape (the standard's are `rule2-no-type-observation`); a negated constraint is false
   at an archetype; several integer parameters, and an equation between a
-  member type and an integer parameter, are left undecided; a call by name
-  inside a shape is assumed qualified.  The fixes are in the paper's TODO,
+  member type and an integer parameter, are left undecided; a required call
+  by name inside a shape, with or without a result constraint `-> C`, is the
+  program's real function at the archetypes, its result checked as it is,
+  and is assumed to resolve at a caller's types as there (qualified); an
+  operator call is not a call by name, and is left undecided.  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
 
 ## Plan

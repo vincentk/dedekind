@@ -575,5 +575,75 @@ template <typename T>
 constexpr int paired_count(T) {  // undecided: the appendix did not compile
   return 0;
 }
+// A result constraint that holds at real types (int) and fails at the
+// archetype, which has no order: undecided, not not admitted.
+template <typename T>
+concept PairedOrdered = std::regular<T> && requires(T x) {
+  { pair_of(x) } -> std::totally_ordered;
+};
+template <typename T>
+  requires PairedOrdered<T>
+constexpr int paired_ordered(T) {  // undecided: the appendix did not compile
+  return 0;
+}
+// The real function is called at the archetypes: its result is checked as it
+// is, not as the concept promises (the hypothesis of a call by name).
+template <typename T>
+  requires Paired<T>
+constexpr bool paired_size(T x) {
+  return pair_of(x).size() == 2;  // admitted
+}
+
+// A negation inside a requires-expression of a callee's concept: at the
+// archetype the law is false by default, so the negation holds there and the
+// callee resolves as it would not at a model of the law.
+template <class T>
+inline constexpr bool idem = false;
+template <class T>
+concept NotIdem = requires { requires !idem<T>; };
+template <std::regular T>
+  requires NotIdem<T>
+constexpr int h(T) {
+  return 0;
+}
+template <std::regular T>
+  requires idem<T>
+constexpr std::array<int, 1> h(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_h(T x) {
+  return h(x) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// An operator is not a call by name: at a real type the built-in candidates
+// take part, at an archetype only the program's generic operator.
+namespace ops {
+template <class X>
+struct wrapped {
+  X v;
+  constexpr int size() const { return 1; }
+};
+template <std::copyable X>
+constexpr wrapped<X> operator+(X a, X) {
+  return {a};
+}
+template <typename T>
+concept Addable = std::copyable<T> && requires(T a, T b) {
+  { a + b } -> std::copyable;
+};
+template <typename T>
+  requires Addable<T>
+constexpr int add_size(T a, T b) {
+  return (a + b).size();  // undecided: an operator call
+}
+template <typename T>
+concept AddablePlain = std::copyable<T> && requires(T a, T b) { a + b; };
+template <typename T>
+  requires AddablePlain<T>
+constexpr int add_size_plain(T a, T b) {
+  return (a + b).size();  // undecided: an operator call
+}
+}  // namespace ops
 
 }  // namespace jlt_listing
