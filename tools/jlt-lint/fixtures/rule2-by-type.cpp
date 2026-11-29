@@ -726,4 +726,91 @@ constexpr int use_hu(T x) {
   return hu(x) + 1;  // undecided: a callee asks a negated constraint
 }
 
+// A negated concept of the standard in a callee is exempt only where the
+// checked template states it too, at the same parameter: elsewhere it holds
+// at the archetype and fails at a model with more.  Through a class's
+// parameter, a local type, a type an archetype hands out (bool from ==), and
+// a count whose negation the caller does not state, it counts.
+template <class T>
+struct Disp {
+  template <class U>
+    requires(!std::integral<T>)
+  static constexpr int g(U) {
+    return 0;
+  }
+  template <class U>
+    requires std::integral<T>
+  static constexpr std::array<int, 1> g(U) {
+    return {0};
+  }
+};
+template <std::regular T>
+constexpr int use_disp(T) {
+  return Disp<T>::g(0) + 1;  // undecided: a callee asks a negated constraint
+}
+template <class H>
+  requires(!std::totally_ordered<decltype(H::t)>)
+constexpr int ks(H) {
+  return 0;
+}
+template <class H>
+  requires std::totally_ordered<decltype(H::t)>
+constexpr std::array<int, 1> ks(H) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_ks(T x) {
+  struct Holder {
+    T t;
+  };
+  return ks(Holder{x}) + 1;  // undecided: a callee asks a negated constraint
+}
+struct MyBool {
+  bool v;
+};
+template <class B>
+  requires(!std::same_as<B, MyBool>)
+constexpr int tb(B) {
+  return 0;
+}
+template <class B>
+  requires std::same_as<B, MyBool>
+constexpr std::array<int, 1> tb(B) {
+  return {0};
+}
+template <std::equality_comparable T>
+constexpr int use_tb(T a) {
+  return tb(a == a) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, unsigned>)
+constexpr int cw(N) {
+  return 0;
+}
+template <std::unsigned_integral N>
+  requires std::same_as<N, unsigned>
+constexpr std::array<int, 1> cw(N) {
+  return {0};
+}
+template <std::unsigned_integral N>
+constexpr int use_cw(N n) {
+  return cw(n) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::unsigned_integral N>
+constexpr int use_cw(N, N) {  // the name overloaded
+  return 0;
+}
+// The caller states the callee's negation at the same parameter: the choice
+// is the same for every caller.  Admitted.
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, bool>)
+constexpr int ce(N) {
+  return 0;
+}
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, bool>)
+constexpr int use_ce(N n) {
+  return ce(n) + 1;
+}
+
 }  // namespace jlt_listing

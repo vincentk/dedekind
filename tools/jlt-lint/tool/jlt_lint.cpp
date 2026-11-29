@@ -3207,11 +3207,11 @@ bool readsLaw(const clang::Expr* e, int depth = 0) {
 }
 
 /// Whether a constraint expression contains a negation, followed through the
-/// concepts it names (depth-limited).  atClass: the callee is called at a
-/// class archetype; elsewhere (a count atom, std::size_t, and the program's
-/// own types) a negated concept of the standard is evaluated at the type the
-/// check takes for every caller, as each constraint on the atom is.
-bool containsNegation(const clang::Expr* e, bool atClass = true,
+/// concepts it names (depth-limited).  A negated concept of the standard,
+/// !std::integral<T>, where the constraint's normal form has it as an atom
+/// (inAtom false) is left to stdNegationsHeld, which exempts it only where
+/// the caller states it too; inside another atom it counts.
+bool containsNegation(const clang::Expr* e, bool inAtom = false,
                       int depth = 0) {
   if (!e || depth > 16) return false;
   e = e->IgnoreParenImpCasts();
@@ -3220,35 +3220,149 @@ bool containsNegation(const clang::Expr* e, bool atClass = true,
   // false there by default.  A negation of a structural concept of the
   // program, !Nullary<carrier_t<E>>, is as unsafe: an archetype has only what
   // a shape promises, so it meets the negation where a model with more does
-  // not (Copilot on #1213).  A negation of the standard's concepts is no
-  // safer, at a carrier (review of #1249).
+  // not (Copilot on #1213).
   if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(e))
     if (u->getOpcode() == clang::UO_LNot) {
       const clang::Expr* s = u->getSubExpr()->IgnoreParenImpCasts();
       // A requires-expression: an archetype has only what its shapes
       // promise, so !requires { x.size(); } holds there where a model with
-      // more fails it.  A concept of the standard: !std::integral<T> holds
-      // at a carrier, which a caller may meet with int (both, review of
-      // #1249).
+      // more fails it (review of #1249).
       if (llvm::isa<clang::RequiresExpr>(s)) return true;
       if (const auto* n = llvm::dyn_cast<clang::ConceptSpecializationExpr>(s))
-        if (atClass || !inStd(n->getNamedConcept())) return true;
+        if (inAtom || !inStd(n->getNamedConcept())) return true;
       return readsLaw(s);
     }
+  for (const bool conj : {true, false})
+    if (const auto lr = logical(e, conj))
+      return containsNegation(lr->first, inAtom, depth + 1) ||
+             containsNegation(lr->second, inAtom, depth + 1);
   if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e))
     if (!inStd(cs->getNamedConcept()) &&
-        perConcept(atClass ? negationMemo : negationAtomMemo,
-                   cs->getNamedConcept(), [atClass](const clang::Expr* b) {
-                     return containsNegation(b, atClass);
+        perConcept(inAtom ? negationAtomMemo : negationMemo,
+                   cs->getNamedConcept(), [inAtom](const clang::Expr* b) {
+                     return containsNegation(b, inAtom);
                    }))
       return true;
   if (const auto* r = llvm::dyn_cast<clang::RequiresExpr>(e))
     for (const clang::Expr* x : requiresParts(r))
-      if (containsNegation(x, atClass, depth + 1)) return true;
+      if (containsNegation(x, true, depth + 1)) return true;
   for (const clang::Stmt* c : e->children())
     if (const auto* ce = llvm::dyn_cast_or_null<clang::Expr>(c))
-      if (containsNegation(ce, atClass, depth + 1)) return true;
+      if (containsNegation(ce, true, depth + 1)) return true;
   return false;
+}
+
+/// A negated concept of the standard, !C<args>, as a key: the concept, and
+/// for each argument a parameter, after the atom's mapping and `param`, or a
+/// type written out.  0: the atom is not one; 1: keyed; 2: one whose
+/// arguments are of another form.
+using NegationKey =
+    std::pair<const clang::ConceptDecl*, std::vector<std::string>>;
+int stdNegation(const NormalAtom& a,
+                const std::function<std::optional<std::string>(Param)>& param,
+                NegationKey& key) {
+  if (!a.e) return 2;
+  const auto* u = llvm::dyn_cast<clang::UnaryOperator>(a.e->IgnoreParenImpCasts());
+  if (!u || u->getOpcode() != clang::UO_LNot) return 0;
+  const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(
+      u->getSubExpr()->IgnoreParenImpCasts());
+  if (!cs || !inStd(cs->getNamedConcept())) return 0;
+  key = {cs->getNamedConcept()->getCanonicalDecl(), {}};
+  for (const clang::TemplateArgument& t : cs->getTemplateArguments()) {
+    if (t.getKind() != clang::TemplateArgument::Type) return 2;
+    const clang::QualType c = t.getAsType().getCanonicalType();
+    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmType>(c.getTypePtr());
+        tp && !c.hasLocalQualifiers()) {
+      Param q{tp->getDepth(), tp->getIndex()};
+      if (auto it = a.s.find(q); it != a.s.end()) {
+        if (it->second.kind != Term::Parameter) return 2;
+        q = it->second.p;
+      }
+      const auto k = param(q);
+      if (!k) return 2;
+      key.second.push_back(*k);
+    } else if (!c->isDependentType()) {
+      key.second.push_back("t:" + c.getAsString());
+    } else {
+      return 2;
+    }
+  }
+  return 1;
+}
+
+/// Whether every negated concept of the standard in a callee's constraint,
+/// at the call the checked body makes, is one the checked template's own
+/// constraints state, at the same parameters: then the choice it makes is
+/// the same for every caller.  A callee parameter is mapped to the caller's
+/// parameter whose archetype it was deduced as, and only where exactly one
+/// has that type; a parameter of an enclosing class, a type no parameter's
+/// archetype is (a local type, a bool an archetype's == returns), or a
+/// normal form too large to see whole holds nothing (review of #1249).
+bool stdNegationsHeld(const clang::Expr* calleeConstraint,
+                      const clang::FunctionDecl* callee,
+                      const clang::FunctionDecl* caller) {
+  const Facts none;
+  unsigned ord = 0;
+  const NormalForm nf = normalize(calleeConstraint, {}, none, {}, 0, ord);
+  if (nf.tooLarge) return false;
+  bool any = false;
+  for (const auto& clause : nf.clauses)
+    for (const NormalAtom& a : clause) {
+      NegationKey k;
+      const auto anyParam = [](Param) -> std::optional<std::string> { return std::string(); };
+      const int r = stdNegation(a, anyParam, k);
+      if (r == 2) return false;
+      any |= r == 1;
+    }
+  if (!any) return true;
+  const clang::FunctionTemplateDecl* ct = callee->getPrimaryTemplate();
+  const clang::TemplateArgumentList* cargs = callee->getTemplateSpecializationArgs();
+  const clang::FunctionTemplateDecl* ft = caller ? caller->getPrimaryTemplate() : nullptr;
+  const clang::TemplateArgumentList* fargs = caller ? caller->getTemplateSpecializationArgs() : nullptr;
+  if (!ct || !cargs || !ft || !fargs) return false;
+  const unsigned calleeDepth = ct->getTemplateParameters()->getDepth();
+  const unsigned callerDepth = ft->getTemplateParameters()->getDepth();
+  const auto callerParam = [&](Param q) -> std::optional<std::string> {
+    return "p" + std::to_string(q.first) + ":" + std::to_string(q.second);
+  };
+  const auto mapped = [&](Param q) -> std::optional<std::string> {
+    if (q.first != calleeDepth || q.second >= cargs->size() ||
+        (*cargs)[q.second].getKind() != clang::TemplateArgument::Type)
+      return std::nullopt;
+    const clang::QualType at = (*cargs)[q.second].getAsType().getCanonicalType();
+    std::optional<std::string> found;
+    for (unsigned i = 0; i < fargs->size(); ++i) {
+      const clang::TemplateArgument& x = (*fargs)[i];
+      if (x.getKind() == clang::TemplateArgument::Pack) return std::nullopt;
+      if (x.getKind() == clang::TemplateArgument::Type &&
+          x.getAsType().getCanonicalType() == at) {
+        if (found) return std::nullopt;  // two parameters of that type
+        found = callerParam({callerDepth, i});
+      }
+    }
+    return found;
+  };
+  // The caller's own negated atoms, those in every clause.
+  std::set<NegationKey> held;
+  llvm::SmallVector<clang::AssociatedConstraint, 4> own;
+  ft->getAssociatedConstraints(own);
+  for (const clang::AssociatedConstraint& c : own) {
+    unsigned o = 0;
+    const NormalForm g = normalize(c.ConstraintExpr, {}, none, {}, 0, o);
+    if (g.tooLarge) continue;
+    for (const NormalAtom& a : g.clauses.front()) {
+      NegationKey k;
+      if (!a.underDisjunction && stdNegation(a, callerParam, k) == 1)
+        held.insert(k);
+    }
+  }
+  for (const auto& clause : nf.clauses)
+    for (const NormalAtom& a : clause) {
+      NegationKey k;
+      const int r = stdNegation(a, mapped, k);
+      if (r == 2 || (r == 1 && !held.count(k))) return false;
+    }
+  return true;
 }
 
 /// Whether an expression is the conversion of a converts_to archetype.
@@ -3323,11 +3437,17 @@ class MarkedUse : public clang::ASTConsumer {
             pat->getAttr<clang::DeprecatedAttr>()->getMessage() ==
                 "jlt-admit-checked";
         const bool was = inChecked;
+        const clang::FunctionDecl* wasFn = checkedFn;
+        if (checked && !inChecked) checkedFn = f;
         inChecked = inChecked || checked;
         clang::RecursiveASTVisitor<Late>::TraverseFunctionDecl(f);
         inChecked = was;
+        checkedFn = wasFn;
         return true;
       }
+      // The checked instantiation itself, whose template's constraints a
+      // callee's negation is compared with.
+      const clang::FunctionDecl* checkedFn = nullptr;
       // A conversion of the proxy is admitted only where a declared T is
       // initialised or a T is returned (Table 7: copy-initialisation of a
       // T); an argument, an operand, a branch of ?: or a constructor's
@@ -3383,30 +3503,9 @@ class MarkedUse : public clang::ASTConsumer {
         if (const clang::Expr* rc =
                 member->getTrailingRequiresClause().ConstraintExpr)
           ac.push_back(clang::AssociatedConstraint(rc));
-        // At a class archetype, or only at types the same at every caller:
-        // a count atom (std::size_t) and the program's own types.  An
-        // archetype is a type of the appendix's namespaces.
-        bool atClass = true;
-        if (const clang::TemplateArgumentList* targs =
-                callee->getTemplateSpecializationArgs()) {
-          atClass = false;
-          std::function<void(const clang::TemplateArgument&)> see =
-              [&](const clang::TemplateArgument& t) {
-                if (t.getKind() == clang::TemplateArgument::Pack)
-                  for (const clang::TemplateArgument& q : t.pack_elements())
-                    see(q);
-                else if (t.getKind() == clang::TemplateArgument::Type) {
-                  const std::string n =
-                      t.getAsType().getCanonicalType().getAsString();
-                  if (n.find("jlt_admit::") != std::string::npos ||
-                      n.find("jlt::archetype::") != std::string::npos)
-                    atClass = true;
-                }
-              };
-          for (const clang::TemplateArgument& t : targs->asArray()) see(t);
-        }
         for (const clang::AssociatedConstraint& a : ac)
-          if (containsNegation(a.ConstraintExpr, atClass))
+          if (containsNegation(a.ConstraintExpr) ||
+              !stdNegationsHeld(a.ConstraintExpr, callee, checkedFn))
             sel.negatedCallee = true;
         return true;
       }
