@@ -2324,6 +2324,10 @@ struct Term {
   Param p{};
   const clang::ClassTemplateDecl* trait = nullptr;  // for Associated
   std::string member;                               // for Member
+  // Read off the type exactly: a concept's argument mapped from a bare
+  // parameter, not N& or const N, which classify reads as N.  Only the
+  // comparison of negations (stdNegation) asks for it.
+  bool exact = true;
 };
 using TermSubst = std::map<Param, Term>;
 
@@ -2921,9 +2925,16 @@ NormalForm normalize(const clang::Expr* e, const TermSubst& s, const Facts& f,
     const clang::TemplateParameterList* ps = c->getTemplateParameters();
     const auto args = cs->getTemplateArguments();
     for (unsigned k = 0; k < ps->size() && k < args.size(); ++k) {
-      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(ps->getParam(k)))
-        inner[{tp->getDepth(), tp->getIndex()}] =
-            args[k].getKind() == clang::TemplateArgument::Type ? classify(args[k].getAsType(), s) : Term{};
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(ps->getParam(k))) {
+        Term t;
+        if (args[k].getKind() == clang::TemplateArgument::Type) {
+          t = classify(args[k].getAsType(), s);
+          const clang::QualType c = args[k].getAsType().getCanonicalType();
+          t.exact = t.exact && llvm::isa<clang::TemplateTypeParmType>(c.getTypePtr()) &&
+                    !c.hasLocalQualifiers();
+        }
+        inner[{tp->getDepth(), tp->getIndex()}] = t;
+      }
       else
         // A value argument may name any of the template's parameters
         // (K<E, sizeof(T)>): an unknown term at a key no parameter has, so
@@ -3275,7 +3286,9 @@ int stdNegation(const NormalAtom& a,
         tp && !c.hasLocalQualifiers()) {
       Param q{tp->getDepth(), tp->getIndex()};
       if (auto it = a.s.find(q); it != a.s.end()) {
-        if (it->second.kind != Term::Parameter) return 2;
+        // Through a concept's argument, only a bare parameter: N& or const N
+        // is a different atom, which the key would not tell apart.
+        if (it->second.kind != Term::Parameter || !it->second.exact) return 2;
         q = it->second.p;
       }
       const auto k = param(q);
@@ -3300,7 +3313,8 @@ int stdNegation(const NormalAtom& a,
 /// normal form too large to see whole holds nothing (review of #1249).
 bool stdNegationsHeld(const clang::Expr* calleeConstraint,
                       const clang::FunctionDecl* callee,
-                      const clang::FunctionDecl* caller) {
+                      const clang::FunctionDecl* caller,
+                      const clang::CallExpr* call) {
   const Facts none;
   unsigned ord = 0;
   const NormalForm nf = normalize(calleeConstraint, {}, none, {}, 0, ord);
@@ -3325,20 +3339,47 @@ bool stdNegationsHeld(const clang::Expr* calleeConstraint,
   const auto callerParam = [&](Param q) -> std::optional<std::string> {
     return "p" + std::to_string(q.first) + ":" + std::to_string(q.second);
   };
+  // A callee parameter is the caller's P only where the call shows that it
+  // came from P: deduced from arguments, each a variable whose declared type
+  // is P as substituted (its SubstTemplateTypeParmType sugar), at a function
+  // parameter written as the bare parameter; or given as an explicit
+  // template argument written as P.  A type of the same canonical type from
+  // elsewhere (a sized range's size_t, the bool of ==) is not P's.
+  const clang::FunctionDecl* pattern = ct->getTemplatedDecl();
+  const auto* callee_ref = call ? llvm::dyn_cast<clang::DeclRefExpr>(
+                                      call->getCallee()->IgnoreParenImpCasts())
+                                : nullptr;
+  const auto substOf = [&](clang::QualType t) -> std::optional<std::string> {
+    const auto* st = llvm::dyn_cast<clang::SubstTemplateTypeParmType>(t.getTypePtr());
+    if (!st || t.hasLocalQualifiers()) return std::nullopt;
+    const clang::TemplateTypeParmDecl* r = st->getReplacedParameter();
+    if (!r || r->getDepth() != callerDepth) return std::nullopt;
+    return callerParam({callerDepth, r->getIndex()});
+  };
   const auto mapped = [&](Param q) -> std::optional<std::string> {
-    if (q.first != calleeDepth || q.second >= cargs->size() ||
-        (*cargs)[q.second].getKind() != clang::TemplateArgument::Type)
-      return std::nullopt;
-    const clang::QualType at = (*cargs)[q.second].getAsType().getCanonicalType();
+    if (!call || q.first != calleeDepth) return std::nullopt;
+    if (callee_ref && q.second < callee_ref->getNumTemplateArgs()) {
+      const clang::TemplateArgument& x = callee_ref->getTemplateArgs()[q.second].getArgument();
+      if (x.getKind() != clang::TemplateArgument::Type) return std::nullopt;
+      return substOf(x.getAsType());
+    }
     std::optional<std::string> found;
-    for (unsigned i = 0; i < fargs->size(); ++i) {
-      const clang::TemplateArgument& x = (*fargs)[i];
-      if (x.getKind() == clang::TemplateArgument::Pack) return std::nullopt;
-      if (x.getKind() == clang::TemplateArgument::Type &&
-          x.getAsType().getCanonicalType() == at) {
-        if (found) return std::nullopt;  // two parameters of that type
-        found = callerParam({callerDepth, i});
-      }
+    for (unsigned i = 0; i < pattern->getNumParams() && i < call->getNumArgs(); ++i) {
+      clang::QualType pt = pattern->getParamDecl(i)->getType();
+      if (pt->isRValueReferenceType()) pt = clang::QualType();  // forwarding
+      else pt = pt.getNonReferenceType().getUnqualifiedType();
+      const auto* tp = pt.isNull() ? nullptr : llvm::dyn_cast<clang::TemplateTypeParmType>(pt.getCanonicalType().getTypePtr());
+      if (!tp || tp->getDepth() != q.first || tp->getIndex() != q.second) continue;
+      const clang::Expr* arg = call->getArg(i)->IgnoreParens();
+      if (const auto* ic = llvm::dyn_cast<clang::ImplicitCastExpr>(arg))
+        if (ic->getCastKind() == clang::CK_LValueToRValue || ic->getCastKind() == clang::CK_NoOp)
+          arg = ic->getSubExpr()->IgnoreParens();
+      const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(arg);
+      const auto* v = d ? llvm::dyn_cast<clang::VarDecl>(d->getDecl()) : nullptr;
+      if (!v) return std::nullopt;
+      const auto k = substOf(v->getType().getNonReferenceType().getUnqualifiedType());
+      if (!k || (found && *found != *k)) return std::nullopt;
+      found = k;
     }
     return found;
   };
@@ -3505,7 +3546,7 @@ class MarkedUse : public clang::ASTConsumer {
           ac.push_back(clang::AssociatedConstraint(rc));
         for (const clang::AssociatedConstraint& a : ac)
           if (containsNegation(a.ConstraintExpr) ||
-              !stdNegationsHeld(a.ConstraintExpr, callee, checkedFn))
+              !stdNegationsHeld(a.ConstraintExpr, callee, checkedFn, c))
             sel.negatedCallee = true;
         return true;
       }

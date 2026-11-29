@@ -102,3 +102,7 @@ use_cw undecided | negated constraint
 use_cw admitted
 ce admitted
 use_ce admitted
+cs undecided
+use_cs undecided | negated constraint
+cr undecided
+use_cr undecided | negated constraint

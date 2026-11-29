@@ -813,4 +813,32 @@ constexpr int use_ce(N n) {
   return ce(n) + 1;
 }
 
+// A callee parameter is the caller's only where the call shows it came from
+// it: a sized range's size is a std::size_t, as the count's archetype is,
+// and comes from elsewhere.  Undecided.
+template <class M>
+  requires(!std::same_as<M, bool>)
+constexpr int cs(M) {
+  return 0;
+}
+template <std::unsigned_integral N, std::ranges::sized_range R>
+  requires(!std::same_as<N, bool>)
+constexpr int use_cs(N, R r) {
+  return cs(std::ranges::size(r)) + 1;  // undecided: not N's
+}
+// A negation reached through a concept's argument that is not a bare
+// parameter (C<M&>) holds nothing: it is another atom than at M.  Undecided.
+template <class X>
+concept NB = (!std::same_as<X, bool>);
+template <class M>
+  requires NB<M&>
+constexpr int cr(M) {
+  return 0;
+}
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, bool>)
+constexpr int use_cr(N n) {
+  return cr(n) + 1;  // undecided: a callee asks a negated constraint
+}
+
 }  // namespace jlt_listing
