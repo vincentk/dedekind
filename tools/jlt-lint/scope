@@ -455,7 +455,7 @@ rule3-no-self-recursion              src/main/modules/dedekind/ieee/*.cppm  ieee
 rule3-bounded-fold           src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule3-no-mutual-recursion            src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule2-definition                     src/main/modules/dedekind/ieee/approx.cppm  ieee  0
-rule2-definition                     src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
+rule2-definition                     src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
 rule2-constrained-templates          src/main/modules/dedekind/ieee/*.cppm  ieee  report
 rule2-no-inline-requires             src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule2-decided-resolution             src/main/modules/dedekind/ieee/approx.cppm  ieee  2
@@ -1305,8 +1305,8 @@ undecided-by-type            src/main/modules/dedekind/geometry/inner_product.cp
 undecided-by-type            src/main/modules/dedekind/geometry/linear_map.cppm  geometry  14
 undecided-by-type            src/main/modules/dedekind/geometry/outer_product.cppm  geometry  2
 undecided-by-type            src/main/modules/dedekind/ieee/approx.cppm  ieee  1
-undecided-by-type            src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
-rule2-by-type                src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
+undecided-by-type            src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
+rule2-by-type                src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
 undecided-by-type            src/main/modules/dedekind/linear_algebra/diagonal.cppm  linear_algebra  2
 undecided-by-type            src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  4
 undecided-by-type            src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  2
@@ -1331,8 +1331,8 @@ undecided-by-type            src/main/modules/dedekind/order/inclusion.cppm  ord
 undecided-by-type            src/main/modules/dedekind/order/lattice.cppm  order  1
 undecided-by-type            src/main/modules/dedekind/order/powerset.cppm  order  3
 undecided-by-type            src/main/modules/dedekind/order/runs.cppm  order  13
-undecided-by-type            src/main/modules/dedekind/relational/dyadic.cppm  relational  8
-rule2-by-type                src/main/modules/dedekind/relational/dyadic.cppm  relational  1
+undecided-by-type            src/main/modules/dedekind/relational/dyadic.cppm  relational  9
+rule2-by-type                src/main/modules/dedekind/relational/dyadic.cppm  relational  0
 undecided-by-type            src/main/modules/dedekind/relational/graph.cppm  relational  10
 undecided-by-type            src/main/modules/dedekind/relational/rows.cppm  relational  2
 undecided-by-type            src/main/modules/dedekind/relational/tables.cppm  relational  6

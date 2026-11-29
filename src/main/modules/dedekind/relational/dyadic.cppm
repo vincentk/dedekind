@@ -515,7 +515,8 @@ constexpr auto relation_of(Op op) {
 /** @brief The DIAGONAL (identity relation) @f$\Delta = \{(a,a)\}@f$ on a
  *  carrier @c A --- @c {π_1==π_2} --- the reflexive-closure unit and the @c 1
  * of the relation algebra. */
-export template <typename A, typename L = dedekind::category::Boole>
+export template <typename A, dedekind::category::IsOckhamAlgebra L =
+                                 dedekind::category::Boole>
   requires std::equality_comparable<A>
 constexpr auto diag() {
   return Comprehension<𝔸<std::pair<A, A>, L>, DiagPred<A>>{DiagPred<A>{}};
