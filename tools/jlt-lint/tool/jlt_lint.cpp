@@ -2774,25 +2774,158 @@ bool onlyAtoms(const clang::Expr* e, const TermSubst& s, const Facts& f) {
   return v.atom && !v.other;
 }
 
+/// An atomic constraint ([temp.constr.atomic]): an expression with its
+/// parameter mapping, the concepts of the program it was reached through, and
+/// its place in the constraint read left to right.  `compiler` marks a part
+/// whose parameters are all count atoms, left to the compiler at that type.
+struct NormalAtom {
+  const clang::Expr* e;
+  TermSubst s;
+  std::vector<std::string> path;
+  unsigned ord;
+  bool compiler = false;
+};
+/// A constraint's normal form ([temp.constr.normal]) in disjunctive form:
+/// its clauses, each a conjunction of atoms, and the places of the
+/// disjunctions met.  Normalized as the standard says: (E) as E, E1 && E2 as
+/// the conjunction and E1 || E2 as the disjunction of theirs (built-in or an
+/// overloaded call, logical()), a concept-id of the program as its
+/// constraint-expression under the parameter mapping of its arguments, and
+/// anything else an atom.  Two departures: a concept of the standard is an
+/// atom, read by its specification and not by the library's definition, and
+/// a part whose parameters are all count atoms is one atom for the compiler.
+struct NormalForm {
+  std::vector<std::vector<NormalAtom>> clauses;
+  std::vector<unsigned> disjunctions;
+  bool tooLarge = false;
+};
+constexpr std::size_t kMaxClauses = 64;
+NormalForm normalize(const clang::Expr* e, const TermSubst& s, const Facts& f,
+                     const std::vector<std::string>& path, int depth, unsigned& ord,
+                     std::string& why) {
+  NormalForm nf;
+  if (!e) {
+    nf.clauses.push_back({});
+    return nf;
+  }
+  if (!f.atoms.empty() && onlyAtoms(e, s, f)) {
+    nf.clauses.push_back({NormalAtom{e, s, path, ord++, true}});
+    return nf;
+  }
+  if (depth > 32) {
+    why = "constraints nested too deep";
+    return nf;
+  }
+  e = e->IgnoreParenImpCasts();
+  if (const auto lr = logical(e, true)) {
+    NormalForm l = normalize(lr->first, s, f, path, depth + 1, ord, why);
+    if (!why.empty()) return nf;
+    NormalForm r = normalize(lr->second, s, f, path, depth + 1, ord, why);
+    if (!why.empty()) return nf;
+    nf.disjunctions = l.disjunctions;
+    nf.disjunctions.insert(nf.disjunctions.end(), r.disjunctions.begin(), r.disjunctions.end());
+    nf.tooLarge = l.tooLarge || r.tooLarge || l.clauses.size() * r.clauses.size() > kMaxClauses;
+    if (nf.tooLarge) {
+      nf.clauses = {l.clauses.front()};
+      for (const NormalAtom& x : r.clauses.front()) nf.clauses.front().push_back(x);
+      return nf;
+    }
+    for (const auto& a : l.clauses)
+      for (const auto& b : r.clauses) {
+        auto c = a;
+        c.insert(c.end(), b.begin(), b.end());
+        nf.clauses.push_back(std::move(c));
+      }
+    return nf;
+  }
+  if (const auto lr = logical(e, false)) {
+    const unsigned at = ord++;
+    NormalForm l = normalize(lr->first, s, f, path, depth + 1, ord, why);
+    if (!why.empty()) return nf;
+    NormalForm r = normalize(lr->second, s, f, path, depth + 1, ord, why);
+    if (!why.empty()) return nf;
+    nf.disjunctions = {at};
+    nf.disjunctions.insert(nf.disjunctions.end(), l.disjunctions.begin(), l.disjunctions.end());
+    nf.disjunctions.insert(nf.disjunctions.end(), r.disjunctions.begin(), r.disjunctions.end());
+    nf.clauses = l.clauses;
+    nf.clauses.insert(nf.clauses.end(), r.clauses.begin(), r.clauses.end());
+    nf.tooLarge = l.tooLarge || r.tooLarge || nf.clauses.size() > kMaxClauses;
+    if (nf.tooLarge) nf.clauses.resize(1);
+    return nf;
+  }
+  if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e);
+      cs && !inStd(cs->getNamedConcept())) {
+    // A shape of the program: its body, its parameters mapped to the
+    // arguments ([temp.constr.normal]/1.4).
+    const clang::ConceptDecl* c = cs->getNamedConcept();
+    TermSubst inner;
+    const clang::TemplateParameterList* ps = c->getTemplateParameters();
+    const auto args = cs->getTemplateArguments();
+    for (unsigned k = 0; k < ps->size() && k < args.size(); ++k)
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(ps->getParam(k)))
+        inner[{tp->getDepth(), tp->getIndex()}] =
+            args[k].getKind() == clang::TemplateArgument::Type ? classify(args[k].getAsType(), s) : Term{};
+    auto deeper = path;
+    deeper.push_back(c->getName().str());
+    return normalize(c->getConstraintExpr(), inner, f, deeper, depth + 1, ord, why);
+  }
+  nf.clauses.push_back({NormalAtom{e, s, path, ord++}});
+  return nf;
+}
+
+void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f);
+
+/// A constraint read through its normal form: each atom of its one clause, in
+/// order.  A constraint of several clauses is a disjunction, which no rule
+/// reads yet: the atoms common to every clause that come before the first
+/// disjunction are read, as a walk from the left would meet them, and then
+/// the disjunction is the reason.
 void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
                     int depth) {
   f.flush();
   if (!e || !f.undecided.empty()) return;
-  if (!f.atoms.empty() && onlyAtoms(e, s, f)) return;  // the compiler decides
-  if (depth > 32) {
-    f.undecided = "constraints nested too deep";
+  std::string why;
+  unsigned ord = 0;
+  const NormalForm nf = normalize(e, s, f, f.path, depth, ord, why);
+  if (!why.empty()) {
+    f.undecided = why;
     return;
   }
+  const bool several = nf.clauses.size() > 1 || nf.tooLarge || !nf.disjunctions.empty();
+  const unsigned first = nf.disjunctions.empty() ? ~0u
+                         : *std::min_element(nf.disjunctions.begin(), nf.disjunctions.end());
+  const auto inAll = [&](const NormalAtom& x) {
+    for (const auto& c : nf.clauses)
+      if (std::none_of(c.begin(), c.end(), [&](const NormalAtom& y) { return y.ord == x.ord; })) return false;
+    return true;
+  };
+  const auto saved = f.path;
+  bool disjunctionSaid = false;
+  for (const NormalAtom& x : nf.clauses.front()) {
+    f.flush();
+    if (!f.undecided.empty()) break;
+    if (several) {
+      if (!inAll(x)) continue;
+      if (x.ord > first && !disjunctionSaid) {
+        f.undecided = "a disjunction in a constraint";
+        disjunctionSaid = true;
+        f.flush();
+        if (!f.undecided.empty()) break;
+      }
+    }
+    if (x.compiler) continue;
+    f.path = x.path;
+    readAtom(x.e, x.s, f);
+    f.flush();
+    f.path = saved;
+  }
+  if (several && !disjunctionSaid && f.undecided.empty()) f.undecided = "a disjunction in a constraint";
+  if (f.undecided.empty()) f.path = saved;
+}
+
+/// One atom of a constraint's normal form.
+void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
   e = e->IgnoreParenImpCasts();
-  if (const auto lr = logical(e, true)) {
-    readConstraint(lr->first, s, f, depth + 1);
-    readConstraint(lr->second, s, f, depth + 1);
-    return;
-  }
-  if (logical(e, false)) {
-    f.undecided = "a disjunction in a constraint";
-    return;
-  }
   // Any other operator is an atom of its own, sizeof(T) > 1: not a
   // disjunction, as it was once reported.
   if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(e)) {
@@ -2871,18 +3004,7 @@ void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
           "the standard's " + n.str() + " at these arguments" + f.where();
       return;
     }
-    // A shape of the program: its body, its parameters read as the arguments.
-    TermSubst inner;
-    const clang::TemplateParameterList* ps = c->getTemplateParameters();
-    for (unsigned k = 0; k < ps->size() && k < args.size(); ++k)
-      if (const auto* tp =
-              llvm::dyn_cast<clang::TemplateTypeParmDecl>(ps->getParam(k)))
-        inner[{tp->getDepth(), tp->getIndex()}] = args[k];
-    f.path.push_back(c->getName().str());
-    readConstraint(c->getConstraintExpr(), inner, f, depth + 1);
-    f.flush();
-    if (f.undecided.empty()) f.path.pop_back();
-    return;
+    return;  // a concept of the program is expanded by normalize
   }
   if (readLaw(e, s, f)) return;
   std::string what = e->getStmtClassName();
