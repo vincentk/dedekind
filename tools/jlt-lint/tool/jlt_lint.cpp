@@ -3356,6 +3356,85 @@ bool stdNegationsHeld(const clang::Expr* calleeConstraint,
     if (!r || r->getDepth() != callerDepth) return std::nullopt;
     return callerParam({callerDepth, r->getIndex()});
   };
+  // Whether a type of the callee's pattern mentions its parameter q.
+  const auto mentions = [](clang::QualType t, Param q) {
+    struct V : clang::RecursiveASTVisitor<V> {
+      Param q;
+      bool found = false;
+      bool VisitTemplateTypeParmType(clang::TemplateTypeParmType* p) {
+        found |= p->getDepth() == q.first && p->getIndex() == q.second;
+        return !found;
+      }
+    } v;
+    v.q = q;
+    v.TraverseType(t);
+    return v.found;
+  };
+  // q matched in a pattern type against the type an argument was declared
+  // with: through template arguments of one class template, down to the
+  // caller's substituted parameter.  0: q not in the pattern; 1: found, in
+  // key; 2: q there in a form not followed.
+  std::function<int(clang::QualType, clang::QualType, Param, std::string&, int)> match =
+      [&](clang::QualType pt, clang::QualType at, Param q, std::string& key, int depth) -> int {
+    if (depth > 8) return mentions(pt, q) ? 2 : 0;
+    pt = pt.getNonReferenceType().getUnqualifiedType();
+    at = at.getNonReferenceType().getUnqualifiedType();
+    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmType>(pt.getCanonicalType().getTypePtr())) {
+      if (tp->getDepth() != q.first || tp->getIndex() != q.second) return 0;
+      const auto k = substOf(at);
+      if (!k) return 2;
+      key = *k;
+      return 1;
+    }
+    if (!mentions(pt, q)) return 0;
+    const auto* ps = pt->getAs<clang::TemplateSpecializationType>();
+    const auto* as = at->getAs<clang::TemplateSpecializationType>();
+    if (!ps || !as) return 2;
+    const clang::TemplateDecl* pd = ps->getTemplateName().getAsTemplateDecl();
+    const clang::TemplateDecl* ad = as->getTemplateName().getAsTemplateDecl();
+    if (!pd || !ad || pd->getCanonicalDecl() != ad->getCanonicalDecl() ||
+        ps->template_arguments().size() != as->template_arguments().size())
+      return 2;
+    int r = 0;
+    for (unsigned j = 0; j < ps->template_arguments().size(); ++j) {
+      const clang::TemplateArgument& x = ps->template_arguments()[j];
+      const clang::TemplateArgument& y = as->template_arguments()[j];
+      if (x.getKind() != clang::TemplateArgument::Type) continue;
+      if (y.getKind() != clang::TemplateArgument::Type) return 2;
+      std::string k;
+      const int m = match(x.getAsType(), y.getAsType(), q, k, depth + 1);
+      if (m == 2 || (m == 1 && r == 1 && k != key)) return 2;
+      if (m == 1) {
+        key = k;
+        r = 1;
+      }
+    }
+    return r;
+  };
+  // A member of a variable of a class template's specialization, x.m, whose
+  // declared type is that class's parameter k: the caller's parameter as the
+  // variable's type gives argument k.
+  const auto member = [&](const clang::MemberExpr* me) -> std::optional<std::string> {
+    const auto* fd = llvm::dyn_cast<clang::FieldDecl>(me->getMemberDecl());
+    const auto* base = llvm::dyn_cast<clang::DeclRefExpr>(me->getBase()->IgnoreParenImpCasts());
+    const auto* v = base ? llvm::dyn_cast<clang::VarDecl>(base->getDecl()) : nullptr;
+    if (!fd || !v) return std::nullopt;
+    const clang::QualType ft = fd->getType().getNonReferenceType().getUnqualifiedType();
+    const auto* st = llvm::dyn_cast<clang::SubstTemplateTypeParmType>(ft.getTypePtr());
+    const auto* spec = llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(fd->getParent());
+    if (!st || !spec || ft.hasLocalQualifiers()) return std::nullopt;
+    const clang::ClassTemplateDecl* ctd = spec->getSpecializedTemplate();
+    const clang::TemplateTypeParmDecl* r = st->getReplacedParameter();
+    if (!r || r->getDepth() != ctd->getTemplateParameters()->getDepth()) return std::nullopt;
+    clang::QualType vt = v->getType().getNonReferenceType().getUnqualifiedType();
+    const auto* ts = vt->getAs<clang::TemplateSpecializationType>();
+    const clang::TemplateDecl* td = ts ? ts->getTemplateName().getAsTemplateDecl() : nullptr;
+    if (!td || td->getCanonicalDecl() != ctd->getCanonicalDecl() ||
+        r->getIndex() >= ts->template_arguments().size() ||
+        ts->template_arguments()[r->getIndex()].getKind() != clang::TemplateArgument::Type)
+      return std::nullopt;
+    return substOf(ts->template_arguments()[r->getIndex()].getAsType());
+  };
   const auto mapped = [&](Param q) -> std::optional<std::string> {
     if (!call || q.first != calleeDepth) return std::nullopt;
     if (callee_ref && q.second < callee_ref->getNumTemplateArgs()) {
@@ -3363,21 +3442,34 @@ bool stdNegationsHeld(const clang::Expr* calleeConstraint,
       if (x.getKind() != clang::TemplateArgument::Type) return std::nullopt;
       return substOf(x.getAsType());
     }
+    // A member operator's object is the call's first argument, not a
+    // parameter of the pattern.
+    const unsigned shift = llvm::isa<clang::CXXOperatorCallExpr>(call) &&
+                                   llvm::isa<clang::CXXMethodDecl>(pattern)
+                               ? 1
+                               : 0;
     std::optional<std::string> found;
-    for (unsigned i = 0; i < pattern->getNumParams() && i < call->getNumArgs(); ++i) {
-      clang::QualType pt = pattern->getParamDecl(i)->getType();
-      if (pt->isRValueReferenceType()) pt = clang::QualType();  // forwarding
-      else pt = pt.getNonReferenceType().getUnqualifiedType();
-      const auto* tp = pt.isNull() ? nullptr : llvm::dyn_cast<clang::TemplateTypeParmType>(pt.getCanonicalType().getTypePtr());
-      if (!tp || tp->getDepth() != q.first || tp->getIndex() != q.second) continue;
-      const clang::Expr* arg = call->getArg(i)->IgnoreParens();
-      if (const auto* ic = llvm::dyn_cast<clang::ImplicitCastExpr>(arg))
-        if (ic->getCastKind() == clang::CK_LValueToRValue || ic->getCastKind() == clang::CK_NoOp)
-          arg = ic->getSubExpr()->IgnoreParens();
-      const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(arg);
-      const auto* v = d ? llvm::dyn_cast<clang::VarDecl>(d->getDecl()) : nullptr;
-      if (!v) return std::nullopt;
-      const auto k = substOf(v->getType().getNonReferenceType().getUnqualifiedType());
+    for (unsigned i = 0; i < pattern->getNumParams() && i + shift < call->getNumArgs(); ++i) {
+      const clang::QualType pt = pattern->getParamDecl(i)->getType();
+      if (!mentions(pt, q)) continue;
+      if (pt->isRValueReferenceType()) return std::nullopt;  // forwarding
+      const clang::Expr* arg = call->getArg(i + shift)->IgnoreParens();
+      while (const auto* ic = llvm::dyn_cast<clang::ImplicitCastExpr>(arg)) {
+        if (ic->getCastKind() != clang::CK_LValueToRValue && ic->getCastKind() != clang::CK_NoOp)
+          break;
+        arg = ic->getSubExpr()->IgnoreParens();
+      }
+      std::optional<std::string> k;
+      if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(arg)) {
+        if (const auto* v = llvm::dyn_cast<clang::VarDecl>(d->getDecl())) {
+          std::string key;
+          if (match(pt, v->getType(), q, key, 0) == 1) k = key;
+        }
+      } else if (const auto* me = llvm::dyn_cast<clang::MemberExpr>(arg)) {
+        const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmType>(
+            pt.getNonReferenceType().getUnqualifiedType().getCanonicalType().getTypePtr());
+        if (tp && tp->getDepth() == q.first && tp->getIndex() == q.second) k = member(me);
+      }
       if (!k || (found && *found != *k)) return std::nullopt;
       found = k;
     }
