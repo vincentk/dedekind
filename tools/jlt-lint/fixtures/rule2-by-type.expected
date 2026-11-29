@@ -59,4 +59,6 @@ doubled_overloaded not admitted | invalid operands
 either_overloaded undecided | a disjunction
 twice_either admitted
 doubled_either not admitted | clause 1 of 2 of a disjunction
+either_param admitted
+added_either not admitted | clause 1 of 2 of a disjunction
 sized undecided | BinaryOperator >

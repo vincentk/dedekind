@@ -491,6 +491,20 @@ constexpr carrier_t<E> doubled_either(carrier_t<E> x) {
   return x + x;  // not admitted: + in neither clause
 }
 
+// In a clause, a parameter only another clause constrains is constrained by
+// nothing: a caller meeting this clause may pass any type, so its archetype
+// is the carrier.
+template <typename E, typename T>
+  requires Mon<E> || Mon<T>
+constexpr int either_param(E, T) {
+  return 0;  // admitted: in each clause the other parameter is a carrier
+}
+template <typename E, typename T>
+  requires Mon<E> || Mon<T>
+constexpr T added_either(T t) {
+  return t + t;  // not admitted: clause 1 promises nothing of T
+}
+
 // Another operator is an atom, not a disjunction.
 template <typename E>
   requires Mon<E> && (sizeof(E) > 1)

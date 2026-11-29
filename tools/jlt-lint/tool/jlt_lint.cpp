@@ -2467,6 +2467,10 @@ struct Facts {
   // report; the outcome comes from the reading that stops (admit).
   bool survey = false;
   std::vector<std::string> causes;
+  // In one clause of a disjunction (byClauses): the template parameters its
+  // atoms mention, so that a parameter only another clause constrains is
+  // unconstrained here.  None outside a clause: every constraint counts.
+  std::optional<std::set<Param>> mentioned;
   void flush() {
     if (survey && !undecided.empty()) {
       causes.push_back(undecided);
@@ -3391,7 +3395,8 @@ bool overloaded(const clang::FunctionTemplateDecl* ft) {
 /// carrier has: System F's type variable.  A parameter met inside another
 /// type, const Power<C, F, N>&, is constrained by that type's template, which
 /// the archetype would have to satisfy: not bare.
-bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp) {
+bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp,
+                       const Facts& f) {
   if (tp->hasTypeConstraint() || tp->isParameterPack()) return false;
   struct Mentions : clang::RecursiveASTVisitor<Mentions> {
     unsigned depth, index;
@@ -3408,10 +3413,15 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
     traverse(m);
     return m.found;
   };
-  llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
-  ft->getAssociatedConstraints(ac);
-  for (const clang::AssociatedConstraint& c : ac)
-    if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
+  if (f.mentioned) {
+    // In a clause: only its atoms constrain.
+    if (f.mentioned->count({tp->getDepth(), tp->getIndex()})) return false;
+  } else {
+    llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
+    ft->getAssociatedConstraints(ac);
+    for (const clang::AssociatedConstraint& c : ac)
+      if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
+  }
   const auto bare = [&](clang::QualType q) {
     q = q.getNonReferenceType().getUnqualifiedType();
     if (const auto* p = q->getAs<clang::TemplateTypeParmType>())
@@ -3547,7 +3557,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
-    } else if (unconstrainedBare(ft, tp)) {
+    } else if (unconstrainedBare(ft, tp, f)) {
       // Nothing constrains it, the signature names it bare: the carrier.
       a = carrierName(p);
     } else {
@@ -4078,6 +4088,34 @@ std::optional<Outcome> byClauses(const clang::FunctionTemplateDecl* ft, const Fa
   for (std::size_t k = 0; k < clauses.size(); ++k) {
     Facts f;
     for (const clang::Expr* e : parts) findAtoms(e, {}, f);
+    // The template's parameters this clause's atoms mention: those named in
+    // a top-level atom, and those a concept's parameters are mapped to; a
+    // mapping to a type no term classifies may hide any, and then all count.
+    {
+      std::set<Param> ps;
+      bool all = false;
+      struct Params : clang::RecursiveASTVisitor<Params> {
+        std::set<Param>* out;
+        bool VisitTemplateTypeParmType(clang::TemplateTypeParmType* t) {
+          out->insert({t->getDepth(), t->getIndex()});
+          return true;
+        }
+      };
+      for (const NormalAtom& x : clauses[k]) {
+        if (!x.e) continue;
+        if (x.s.empty()) {
+          Params v;
+          v.out = &ps;
+          v.TraverseStmt(const_cast<clang::Expr*>(x.e));
+        }
+        for (const auto& [q, term] : x.s) {
+          (void)q;
+          if (term.kind == Term::Other) all = true;
+          else ps.insert(term.p);
+        }
+      }
+      if (!all) f.mentioned = ps;
+    }
     for (const NormalAtom& x : clauses[k]) {
       if (x.compiler) continue;
       if (!x.e) {
