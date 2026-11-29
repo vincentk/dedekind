@@ -726,11 +726,9 @@ constexpr int use_hu(T x) {
   return hu(x) + 1;  // undecided: a callee asks a negated constraint
 }
 
-// A negated concept of the standard in a callee is exempt only where the
-// checked template states it too, at the same parameter: elsewhere it holds
-// at the archetype and fails at a model with more.  Through a class's
-// parameter, a local type, a type an archetype hands out (bool from ==), and
-// a count whose negation the caller does not state, it counts.
+// A negated concept of the standard in a callee counts: it holds at the
+// archetype and fails at a model with more.  Through a class's parameter, a
+// local type, a type an archetype hands out (bool from ==), and a count.
 template <class T>
 struct Disp {
   template <class U>
@@ -800,8 +798,10 @@ template <std::unsigned_integral N>
 constexpr int use_cw(N, N) {  // the name overloaded
   return 0;
 }
-// The caller states the callee's negation at the same parameter: the choice
-// is the same for every caller.  Admitted.
+// The caller states the callee's negation at the same parameter, and the
+// negation still counts: the deduced argument need not be the caller's
+// (N = const bool drops its const by value), and the check does not follow
+// the arguments' provenance.  Undecided.
 template <std::unsigned_integral N>
   requires(!std::same_as<N, bool>)
 constexpr int ce(N) {
@@ -810,12 +810,11 @@ constexpr int ce(N) {
 template <std::unsigned_integral N>
   requires(!std::same_as<N, bool>)
 constexpr int use_ce(N n) {
-  return ce(n) + 1;
+  return ce(n) + 1;  // undecided: a callee asks a negated constraint
 }
 
-// A callee parameter is the caller's only where the call shows it came from
-// it: a sized range's size is a std::size_t, as the count's archetype is,
-// and comes from elsewhere.  Undecided.
+// A sized range's size is a std::size_t, as the count's archetype is, and
+// comes from elsewhere: the caller's negation says nothing of it.  Undecided.
 template <class M>
   requires(!std::same_as<M, bool>)
 constexpr int cs(M) {
@@ -824,10 +823,9 @@ constexpr int cs(M) {
 template <std::unsigned_integral N, std::ranges::sized_range R>
   requires(!std::same_as<N, bool>)
 constexpr int use_cs(N, R r) {
-  return cs(std::ranges::size(r)) + 1;  // undecided: not N's
+  return cs(std::ranges::size(r)) + 1;  // undecided: a negated constraint
 }
-// A negation reached through a concept's argument that is not a bare
-// parameter (C<M&>) holds nothing: it is another atom than at M.  Undecided.
+// A negation reached through a concept's argument, C<M&>.  Undecided.
 template <class X>
 concept NB = (!std::same_as<X, bool>);
 template <class M>

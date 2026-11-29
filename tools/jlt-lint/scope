@@ -50,8 +50,8 @@ rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
 rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  22
-undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  48
-admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  33
+undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  49
+admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  32
 
 # The paper's listings: gated.
 rule3-no-loops               src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
@@ -1237,7 +1237,7 @@ rule2-no-type-observation    src/main/modules/dedekind/linear_algebra/[!l]*.cppm
 rule2-no-type-observation    src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule2-no-type-observation    src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 admitted                     src/main/modules/dedekind/algebra/polynomial.cppm  algebra  1
-admitted                     src/main/modules/dedekind/category/automaton.cppm  category  1
+admitted                     src/main/modules/dedekind/category/automaton.cppm  category  0
 admitted                     src/main/modules/dedekind/category/cartesian.cppm  category  4
 admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  2
 admitted                     src/main/modules/dedekind/category/concrete.cppm  category  1
@@ -1247,7 +1247,7 @@ admitted                     src/main/modules/dedekind/category/lattice.cppm  ca
 admitted                     src/main/modules/dedekind/category/morphism.cppm  category  5
 admitted                     src/main/modules/dedekind/category/natural.cppm  category  3
 admitted                     src/main/modules/dedekind/category/nno.cppm  category  2
-admitted                     src/main/modules/dedekind/category/periodic.cppm  category  26
+admitted                     src/main/modules/dedekind/category/periodic.cppm  category  21
 admitted                     src/main/modules/dedekind/category/species.cppm  category  2
 admitted                     src/main/modules/dedekind/category/total.cppm  category  3
 admitted                     src/main/modules/dedekind/morphologies/uint.cppm  morphologies  1
@@ -1271,7 +1271,7 @@ undecided-by-type            src/main/modules/dedekind/analysis/ftc.cppm  analys
 undecided-by-type            src/main/modules/dedekind/analysis/hamilton.cppm  analysis  1
 undecided-by-type            src/main/modules/dedekind/category/action.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/adjunction.cppm  category  1
-undecided-by-type            src/main/modules/dedekind/category/automaton.cppm  category  20
+undecided-by-type            src/main/modules/dedekind/category/automaton.cppm  category  21
 undecided-by-type            src/main/modules/dedekind/category/cartesian.cppm  category  12
 undecided-by-type            src/main/modules/dedekind/category/chain.cppm  category  13
 undecided-by-type            src/main/modules/dedekind/category/comprehension.cppm  category  32
@@ -1292,7 +1292,7 @@ undecided-by-type            src/main/modules/dedekind/category/morphism.cppm  c
 undecided-by-type            src/main/modules/dedekind/category/natural.cppm  category  11
 undecided-by-type            src/main/modules/dedekind/category/nno.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/numeric.cppm  category  9
-undecided-by-type            src/main/modules/dedekind/category/periodic.cppm  category  76
+undecided-by-type            src/main/modules/dedekind/category/periodic.cppm  category  81
 undecided-by-type            src/main/modules/dedekind/category/posetal.cppm  category  4
 undecided-by-type            src/main/modules/dedekind/category/pullback.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/runs.cppm  category  11
