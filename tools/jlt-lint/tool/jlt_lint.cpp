@@ -2467,6 +2467,11 @@ struct Facts {
   // report; the outcome comes from the reading that stops (admit).
   bool survey = false;
   std::vector<std::string> causes;
+  // In one clause of a disjunction (byClauses): the template parameters its
+  // atoms mention, so that a parameter only another clause constrains is
+  // unconstrained here.  None outside a clause: every constraint counts.
+  std::optional<std::set<Param>> mentioned;
+  bool inClause = false;  // read from one clause of a disjunction
   void flush() {
     if (survey && !undecided.empty()) {
       causes.push_back(undecided);
@@ -2864,10 +2869,16 @@ NormalForm normalize(const clang::Expr* e, const TermSubst& s, const Facts& f,
     TermSubst inner;
     const clang::TemplateParameterList* ps = c->getTemplateParameters();
     const auto args = cs->getTemplateArguments();
-    for (unsigned k = 0; k < ps->size() && k < args.size(); ++k)
+    for (unsigned k = 0; k < ps->size() && k < args.size(); ++k) {
       if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(ps->getParam(k)))
         inner[{tp->getDepth(), tp->getIndex()}] =
             args[k].getKind() == clang::TemplateArgument::Type ? classify(args[k].getAsType(), s) : Term{};
+      else
+        // A value argument may name any of the template's parameters
+        // (K<E, sizeof(T)>): an unknown term at a key no parameter has, so
+        // that a clause counts every parameter as mentioned (review of #1248).
+        inner[{~1u, k}] = Term{};
+    }
     auto deeper = path;
     deeper.push_back(c->getName().str());
     return normalize(c->getConstraintExpr(), inner, f, deeper, depth + 1, ord, under);
@@ -3391,7 +3402,8 @@ bool overloaded(const clang::FunctionTemplateDecl* ft) {
 /// carrier has: System F's type variable.  A parameter met inside another
 /// type, const Power<C, F, N>&, is constrained by that type's template, which
 /// the archetype would have to satisfy: not bare.
-bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp) {
+bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp,
+                       const Facts& f) {
   if (tp->hasTypeConstraint() || tp->isParameterPack()) return false;
   struct Mentions : clang::RecursiveASTVisitor<Mentions> {
     unsigned depth, index;
@@ -3408,10 +3420,15 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
     traverse(m);
     return m.found;
   };
-  llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
-  ft->getAssociatedConstraints(ac);
-  for (const clang::AssociatedConstraint& c : ac)
-    if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
+  if (f.mentioned) {
+    // In a clause: only its atoms constrain.
+    if (f.mentioned->count({tp->getDepth(), tp->getIndex()})) return false;
+  } else {
+    llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
+    ft->getAssociatedConstraints(ac);
+    for (const clang::AssociatedConstraint& c : ac)
+      if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
+  }
   const auto bare = [&](clang::QualType q) {
     q = q.getNonReferenceType().getUnqualifiedType();
     if (const auto* p = q->getAs<clang::TemplateTypeParmType>())
@@ -3547,7 +3564,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
-    } else if (unconstrainedBare(ft, tp)) {
+    } else if (unconstrainedBare(ft, tp, f)) {
       // Nothing constrains it, the signature names it bare: the carrier.
       a = carrierName(p);
     } else {
@@ -3870,37 +3887,10 @@ bool constraintAtoms(const clang::TemplateDecl* t,
   return known;
 }
 
-Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
-  Facts f;
+/// The outcome at the archetypes of a template's facts, read: the appendix
+/// built, compiled, and its errors placed.
+Outcome judge(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx) {
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
-  const auto read = [&](Facts& into) {
-    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
-      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
-        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
-          findAtoms(tc->getImmediatelyDeclaredConstraint(), {}, into);
-    findAtoms(ft->getTemplateParameters()->getRequiresClause(), {}, into);
-    findAtoms(fd->getTrailingRequiresClause().ConstraintExpr, {}, into);
-    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
-      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
-        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
-          readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, into);
-    readConstraint(ft->getTemplateParameters()->getRequiresClause(), {}, into);
-    readConstraint(fd->getTrailingRequiresClause().ConstraintExpr, {}, into);
-    readImplied(fd, into);
-  };
-  read(f);
-  if (!f.undecided.empty()) {
-    // The other requirements no rule reads, after the first: the survey.
-    Facts all;
-    all.survey = true;
-    read(all);
-    all.flush();
-    std::string why = f.undecided;
-    std::set<std::string> said{f.undecided};
-    for (const std::string& c : all.causes)
-      if (said.insert(c).second) why += " | also: " + c;
-    return {Outcome::Undecided, why};
-  }
   if (!f.opUnconfirmed.empty())
     return {Outcome::Undecided,
             "a required operation whose result is not constrained to its "
@@ -4031,6 +4021,11 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
       return Param{tp->getDepth(), tp->getIndex()};
     };
     const auto asItself = [](Param q) -> std::optional<Param> { return q; };
+    // In a clause of a disjunction the template's constraints are not one
+    // conjunction to compare with: the refusal is not shown (review of #1248).
+    if (f.inClause)
+      return {Outcome::Undecided,
+              "in a clause, the result type " + rt->getName().str() + " refuses the archetypes: " + errors.first};
     std::set<ConstraintAtom> asked, stated;
     if (constraintAtoms(rt, asResult, asked) && constraintAtoms(ft, asItself, stated) &&
         std::includes(stated.begin(), stated.end(), asked.begin(), asked.end()))
@@ -4048,6 +4043,163 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
     return {Outcome::Undecided,
             "an error outside the checked body: " + errors.first};
   return {Outcome::NotAdmitted, errors.first};
+}
+
+/// A constraint with a disjunction, read clause by clause: a caller meets
+/// the constraint by meeting one clause of its disjunctive form, so the body
+/// is checked once for each, at the archetypes of that clause alone.  Not
+/// admitted where a clause is not, since a caller meeting only it may break
+/// the body; admitted where every clause is; undecided otherwise.  None where
+/// another requirement than the disjunction is unread, or the clauses are
+/// past the cap: the reading as before then stands.
+std::optional<Outcome> byClauses(const clang::FunctionTemplateDecl* ft, const Facts& first,
+                                 clang::ASTContext& ctx) {
+  const clang::FunctionDecl* fd = ft->getTemplatedDecl();
+  {
+    // Only a disjunction stands in the way: the survey names nothing else.
+    Facts all;
+    all.survey = true;
+    all.atoms = first.atoms;  // as admit's own survey has them (review of #1248)
+    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, all);
+    readConstraint(ft->getTemplateParameters()->getRequiresClause(), {}, all);
+    readConstraint(fd->getTrailingRequiresClause().ConstraintExpr, {}, all);
+    all.flush();
+    for (const std::string& c : all.causes)
+      if (c != "a disjunction in a constraint") return std::nullopt;
+  }
+  std::vector<const clang::Expr*> parts;
+  for (const clang::NamedDecl* p : *ft->getTemplateParameters())
+    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+      if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+        parts.push_back(tc->getImmediatelyDeclaredConstraint());
+  parts.push_back(ft->getTemplateParameters()->getRequiresClause());
+  parts.push_back(fd->getTrailingRequiresClause().ConstraintExpr);
+  // The conjunction of the parts, normalized: its clauses.
+  Facts atoms;
+  atoms.atoms = first.atoms;
+  std::vector<std::vector<NormalAtom>> clauses{{}};
+  unsigned ord = 0;
+  for (const clang::Expr* e : parts) {
+    if (!e) continue;
+    const NormalForm nf = normalize(e, {}, atoms, {}, 0, ord);
+    if (nf.tooLarge || clauses.size() * nf.clauses.size() > kMaxClauses) return std::nullopt;
+    std::vector<std::vector<NormalAtom>> next;
+    for (const auto& a : clauses)
+      for (const auto& b : nf.clauses) {
+        auto c = a;
+        c.insert(c.end(), b.begin(), b.end());
+        next.push_back(std::move(c));
+      }
+    clauses = std::move(next);
+  }
+  if (clauses.size() < 2) return std::nullopt;
+  // Each clause is a compile of its own: past a few, the cost outweighs the
+  // reading (review of #1248).
+  constexpr std::size_t kMaxCheckedClauses = 8;
+  if (clauses.size() > kMaxCheckedClauses)
+    return Outcome{Outcome::Undecided, "a disjunction of " + std::to_string(clauses.size()) +
+                                           " clauses, more than are checked one by one"};
+  bool allAdmitted = true;
+  std::string undecided;
+  for (std::size_t k = 0; k < clauses.size(); ++k) {
+    Facts f;
+    f.inClause = true;
+    for (const clang::Expr* e : parts) findAtoms(e, {}, f);
+    // The template's parameters this clause's atoms mention: those named in
+    // a top-level atom, and those a concept's parameters are mapped to; a
+    // mapping to a type no term classifies may hide any, and then all count.
+    {
+      std::set<Param> ps;
+      bool all = false;
+      struct Params : clang::RecursiveASTVisitor<Params> {
+        std::set<Param>* out;
+        bool VisitTemplateTypeParmType(clang::TemplateTypeParmType* t) {
+          out->insert({t->getDepth(), t->getIndex()});
+          return true;
+        }
+      };
+      for (const NormalAtom& x : clauses[k]) {
+        if (!x.e) continue;
+        if (x.s.empty()) {
+          Params v;
+          v.out = &ps;
+          v.TraverseStmt(const_cast<clang::Expr*>(x.e));
+        }
+        for (const auto& [q, term] : x.s) {
+          (void)q;
+          if (term.kind == Term::Other) all = true;
+          else ps.insert(term.p);
+        }
+      }
+      if (!all) f.mentioned = ps;
+    }
+    for (const NormalAtom& x : clauses[k]) {
+      if (x.compiler) continue;
+      if (!x.e) {
+        f.undecided = x.why;
+        break;
+      }
+      f.path = x.path;
+      readAtom(x.e, x.s, f);
+      if (!f.undecided.empty()) break;
+    }
+    f.path.clear();
+    if (f.undecided.empty()) readImplied(fd, f);
+    const std::string which = "clause " + std::to_string(k + 1) + " of " + std::to_string(clauses.size()) +
+                              " of a disjunction: ";
+    if (!f.undecided.empty()) {
+      allAdmitted = false;
+      if (undecided.empty()) undecided = which + f.undecided;
+      continue;
+    }
+    const Outcome o = judge(ft, f, ctx);
+    if (o.kind == Outcome::NotAdmitted) return Outcome{Outcome::NotAdmitted, which + o.why};
+    if (o.kind != Outcome::Admitted) {
+      allAdmitted = false;
+      if (undecided.empty()) undecided = which + o.why;
+    }
+  }
+  if (allAdmitted) return Outcome{Outcome::Admitted, {}};
+  return Outcome{Outcome::Undecided, undecided};
+}
+
+Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
+  Facts f;
+  const clang::FunctionDecl* fd = ft->getTemplatedDecl();
+  const auto read = [&](Facts& into) {
+    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          findAtoms(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    findAtoms(ft->getTemplateParameters()->getRequiresClause(), {}, into);
+    findAtoms(fd->getTrailingRequiresClause().ConstraintExpr, {}, into);
+    for (const clang::NamedDecl* p : *ft->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    readConstraint(ft->getTemplateParameters()->getRequiresClause(), {}, into);
+    readConstraint(fd->getTrailingRequiresClause().ConstraintExpr, {}, into);
+    readImplied(fd, into);
+  };
+  read(f);
+  if (!f.undecided.empty() && f.undecided == "a disjunction in a constraint")
+    if (auto o = byClauses(ft, f, ctx)) return *o;
+  if (!f.undecided.empty()) {
+    // The other requirements no rule reads, after the first: the survey.
+    Facts all;
+    all.survey = true;
+    read(all);
+    all.flush();
+    std::string why = f.undecided;
+    std::set<std::string> said{f.undecided};
+    for (const std::string& c : all.causes)
+      if (said.insert(c).second) why += " | also: " + c;
+    return {Outcome::Undecided, why};
+  }
+  return judge(ft, f, ctx);
 }
 
 /// The check, in two views of one computation: `admit` reports the

@@ -476,6 +476,64 @@ template <typename E>
 constexpr int either_overloaded(E) {  // undecided: a disjunction, overloaded
   return 0;
 }
+// A disjunction read clause by clause: each clause its own archetypes, the
+// body checked at each.  Admitted where every clause admits it; not
+// admitted where one does not, a caller meeting only that clause could
+// break it.
+template <typename E>
+  requires Mon<E> || MonLaw<E>
+constexpr carrier_t<E> twice_either(carrier_t<E> x) {
+  return op_t<E>{}(x, x);  // admitted: the operation in both clauses
+}
+template <typename E>
+  requires Mon<E> || MonLaw<E>
+constexpr carrier_t<E> doubled_either(carrier_t<E> x) {
+  return x + x;  // not admitted: + in neither clause
+}
+
+// An undecided clause before one not admitted: not admitted, since a caller
+// meeting the second may break the body.
+template <typename E>
+  requires(sizeof(E) == 2) || Mon<E>
+constexpr carrier_t<E> doubled_late(carrier_t<E> x) {
+  return x + x;  // not admitted: clause 2 promises no +
+}
+// The disjunction inside a concept of the program, normalized through it.
+template <typename E>
+concept EitherMon = Mon<E> || MonLaw<E>;
+template <typename E>
+  requires EitherMon<E>
+constexpr carrier_t<E> twice_through(carrier_t<E> x) {
+  return op_t<E>{}(x, x);  // admitted: through EitherMon's two clauses
+}
+// A count beside the disjunction: the clauses read with the count atom.
+template <std::unsigned_integral N, typename E>
+  requires Mon<E> || MonLaw<E>
+constexpr carrier_t<E> twice_counted(carrier_t<E> x, N) {
+  return op_t<E>{}(x, x);  // admitted
+}
+// A result type refusing a clause's archetype: in a clause, the result's
+// constraints are not compared with the template's, so undecided.
+template <typename T>
+  requires(Stepped<T> && std::copyable<T>) || Mon<T>
+constexpr Run<T> run_either(T x) {  // undecided: in a clause, the result type
+  return {x};
+}
+
+// In a clause, a parameter only another clause constrains is constrained by
+// nothing: a caller meeting this clause may pass any type, so its archetype
+// is the carrier.
+template <typename E, typename T>
+  requires Mon<E> || Mon<T>
+constexpr int either_param(E, T) {
+  return 0;  // admitted: in each clause the other parameter is a carrier
+}
+template <typename E, typename T>
+  requires Mon<E> || Mon<T>
+constexpr T added_either(T t) {
+  return t + t;  // not admitted: clause 1 promises nothing of T
+}
+
 // Another operator is an atom, not a disjunction.
 template <typename E>
   requires Mon<E> && (sizeof(E) > 1)
