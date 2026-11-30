@@ -4558,12 +4558,24 @@ Outcome judgeOnce(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::
 /// domain, as for an overload set on both).  A representative convertible to
 /// the domain is not modelled (see Facts::representativeIsDomain).
 Outcome judge(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx) {
+  // Value objects, and the member types an equation joins to one
+  // (same_as<Dom<F>, Dom<G>>): one type, one representative.
+  std::set<std::pair<Param, std::string>> values = f.valueObject;
+  for (bool grew = true; grew;) {
+    grew = false;
+    for (const auto& [a, b] : f.sames)
+      if (a.kind == Term::Member && b.kind == Term::Member) {
+        const std::pair<Param, std::string> ka{a.p, a.member}, kb{b.p, b.member};
+        if (values.count(ka) && values.insert(kb).second) grew = true;
+        if (values.count(kb) && values.insert(ka).second) grew = true;
+      }
+  }
   bool atRepresentative = false, allValue = true;
   for (const auto& [p, at] : f.memberCallAt)
     if (at.second) {
       atRepresentative = true;
       const auto c = f.memberCall.find(p);
-      if (c == f.memberCall.end() || !f.valueObject.count({p, c->second.first})) allValue = false;
+      if (c == f.memberCall.end() || !values.count({p, c->second.first})) allValue = false;
     }
   // Every domain called at its representative is a value object: the
   // representative is the domain, and only that model is a real case.
