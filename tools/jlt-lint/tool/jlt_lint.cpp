@@ -2641,9 +2641,9 @@ std::optional<Facts::Fixed> fixedType(const clang::ConceptSpecializationExpr* cs
     return false;
   };
   if (!names.uses.empty() && !structural(q)) return std::nullopt;
-  // A reference or a cv-qualified type is no type a Jlt instantiation has:
-  // deduction gives neither, and Rule 1 refuses one written explicitly, so
-  // a body checked there could be refused for no instance (review of #1250).
+  // A reference or a cv-qualified type is none of Jlt's types, which the
+  // check quantifies over: a body checked there could be refused for no
+  // instance (review of #1250).
   const clang::QualType c = q.getCanonicalType();
   if (c->isReferenceType() || c.isConstQualified() || c.isVolatileQualified())
     return std::nullopt;
@@ -2676,12 +2676,10 @@ void readRequiredCall(const clang::Expr* e,
   else if (const auto* o =
                llvm::dyn_cast<clang::CXXTemporaryObjectExpr>(callee))
     constructed = o->getType();
-  // A unit, an operation or an arrow builds the parameter itself.  At a Jlt
-  // instantiation a parameter is never a reference or cv-qualified: Rule 1
-  // refuses forwarding parameters and a qualified explicit template
-  // argument, and deduction gives neither.  So remove_cvref_t<E> is E;
-  // decay_t<E> (an array's, a function's) and archetype<E> are not (review
-  // of #1250).
+  // A unit, an operation or an arrow builds the parameter itself.  The check
+  // quantifies over Jlt's types, which are values, neither references nor
+  // cv-qualified, so remove_cvref_t<E> is E; decay_t<E> (an array's, a
+  // function's) and archetype<E> are not (review of #1250).
   const auto wrapped = [&](const Term& t) {
     if (t.strip <= 1) return false;
     f.undecided = "a required call at a parameter reached through a wrapper" + f.where();
@@ -7540,10 +7538,9 @@ class LocalState : public clang::ASTConsumer {
 };
 
 /// An explicit template argument of a function template of the program that
-/// is a reference or cv-qualified, f<G&>(x) or f<const G>(x), in a body of
-/// the scope: an instantiation that deduction from Jlt's parameters (by value,
-/// by const reference) never gives, and the only one the type check, which
-/// reads a template at its parameters' plain types, does not speak for.
+/// is a reference or cv-qualified, f<G&>(x) or f<const G>(x), anywhere in the
+/// scope: Jlt's types are values, deduction from Jlt's parameters (by value,
+/// by const reference) gives one, and the type check quantifies over them.
 /// Unevaluated operands instantiate no body and are not read.
 class QualifiedTemplateArgs : public clang::ASTConsumer,
                               public clang::RecursiveASTVisitor<QualifiedTemplateArgs> {

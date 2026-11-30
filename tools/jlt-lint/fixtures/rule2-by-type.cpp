@@ -1084,9 +1084,9 @@ constexpr N count_through(N n) {
   N m{};  // undecided: decay_t<N> is not N
   return n + m;
 }
-// Through remove_cvref_t: at a Jlt instantiation F is never G& or const G
-// (Rule 1 refuses a forwarding parameter and a qualified explicit template
-// argument), so CvArrow<F> is ExactArrow<F>.  Admitted.
+// Through remove_cvref_t: the check quantifies over Jlt's types, which are
+// values, so F is never G& or const G and CvArrow<F> is ExactArrow<F>.
+// Admitted.
 template <CvArrow F>
 constexpr Held<F> held_plain(F f) {
   return {std::move(f)};
