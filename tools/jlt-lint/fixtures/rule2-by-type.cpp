@@ -839,6 +839,8 @@ template <std::unsigned_integral N>
   requires(!std::same_as<N, bool>)
 constexpr int use_cr(N n) {
   return cr(n) + 1;  // undecided: a callee asks a negated constraint
+}
+
 // An equation between a slot (a parameter, a member type, a range's
 // element type) and a type the reader does not classify: the slot is that
 // type, spelled at the archetypes of the parameters it names, and the only
