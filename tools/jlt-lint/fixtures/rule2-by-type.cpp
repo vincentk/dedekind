@@ -1120,7 +1120,8 @@ constexpr typename F::Codomain at_domain(const F& f, const typename F::Domain& d
 }
 
 // Where the representative is the domain (a value type): an overload set on
-// both is ambiguous there, so the body is checked at both models.
+// both is ambiguous there, so the body is checked at both models.  The two
+// overloads themselves are undecided: a call of either is ambiguous there.
 template <RepArrow F>
 constexpr int at(const F&, const typename F::Domain&) {
   return 0;
