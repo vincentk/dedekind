@@ -1,3 +1,4 @@
+#include <type_traits>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <functional>
@@ -26,7 +27,7 @@ TEST_CASE("Category: Morphisms and Arrow Factories", "[category][morphisms]") {
     CHECK(even_int(3) == false);
 
     // Verify it satisfies the IsArrow concept
-    STATIC_CHECK(IsArrow<decltype(even_int)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(even_int)>>);
   }
 
   SECTION("Endomorphism Factory (endo)") {

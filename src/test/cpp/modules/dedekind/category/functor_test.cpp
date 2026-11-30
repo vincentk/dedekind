@@ -1,3 +1,4 @@
+#include <type_traits>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 
@@ -12,7 +13,7 @@ TEST_CASE("Category: Functor Concepts", "[category][functor]") {
   STATIC_CHECK(IsShapedFunctor<identity_functor<IntCat>>);
   STATIC_CHECK(IsEndofunctor<identity_functor<IntCat>>);
   STATIC_CHECK(IsShapedFunctor<maybe_functor<int>>);
-  STATIC_CHECK(IsArrow<decltype(plus_one)>);
+  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(plus_one)>>);
 }
 
 TEST_CASE("Category: Functor action on arrows", "[category][functor][action]") {
@@ -22,7 +23,7 @@ TEST_CASE("Category: Functor action on arrows", "[category][functor][action]") {
 
     auto lifted = idf(plus_one);
 
-    STATIC_CHECK(IsArrow<decltype(lifted)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(lifted)>>);
     CHECK(lifted(41) == 42);
     CHECK(lifted(-2) == -1);
   }
@@ -33,7 +34,7 @@ TEST_CASE("Category: Functor action on arrows", "[category][functor][action]") {
 
     auto lifted = maybef(plus_one);
 
-    STATIC_CHECK(IsArrow<decltype(lifted)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(lifted)>>);
     CHECK(lifted(std::optional<int>{41}) == std::optional<int>{42});
     CHECK(lifted(std::optional<int>{}) == std::nullopt);
   }

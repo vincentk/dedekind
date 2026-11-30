@@ -389,7 +389,8 @@ constexpr auto operator<<=(const Comprehension<𝔸<T, L, C>, Point<T>>& s,
  * is itself due for dissolution under #607's Juliet-clean refactor;
  * this slice lands the entry-point breadcrumbs in their current form.
  */
-export template <IsOckhamAlgebra L, IsCardinality C, IsArrow F>
+export template <IsOckhamAlgebra L, IsCardinality C, typename F>
+  requires IsArrow<std::remove_cvref_t<F>>
 constexpr auto image(
     F&& f, const Comprehension<𝔸<Dom<std::remove_cvref_t<F>>, L, C>,
                                Point<Dom<std::remove_cvref_t<F>>>>& s) {

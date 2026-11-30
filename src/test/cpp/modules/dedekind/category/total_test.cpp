@@ -134,8 +134,8 @@ TEST_CASE(
   const auto e = id<int>();  // the monoid unit
 
   // The carrier and the unit are arrows; @c >> is closed on End(int).
-  STATIC_CHECK(IsArrow<decltype(e)>);
-  STATIC_CHECK(IsArrow<decltype(inc)>);
+  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(e)>>);
+  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(inc)>>);
   STATIC_CHECK(IsArrow<decltype(inc >> dbl)>);
   STATIC_CHECK(std::same_as<Dom<decltype(inc >> dbl)>, int>);
   STATIC_CHECK(std::same_as<Cod<decltype(inc >> dbl)>, int>);

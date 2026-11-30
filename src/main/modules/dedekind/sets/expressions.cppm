@@ -948,8 +948,9 @@ struct SymbolicImagePredicate {
  *  @c IsMonicArrow<F> would be the natural strengthening for the
  *  decidable-specialisation path (layer 2).
  */
-export template <dedekind::category::IsArrow F, IsSetObject S>
-  requires std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>,
+export template <typename F, IsSetObject S>
+  requires dedekind::category::IsArrow<std::remove_cvref_t<F>> &&
+           std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>,
                         typename S::Domain>
 constexpr auto image(F&&, const S&) {
   using U = dedekind::category::Cod<std::remove_cvref_t<F>>;

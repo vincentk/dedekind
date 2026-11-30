@@ -1,3 +1,4 @@
+#include <type_traits>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <cstddef>
@@ -105,7 +106,7 @@ TEST_CASE("Category: Morphisms and Arrow Factories", "[category][morphisms]") {
     CHECK(even_int(3) == false);
 
     // Verify it satisfies the IsArrow concept
-    STATIC_CHECK(IsArrow<decltype(even_int)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(even_int)>>);
   }
 
   SECTION("Endomorphism Factory (endo)") {
@@ -242,7 +243,7 @@ TEST_CASE("operator>> auto-wraps an RHS lambda as an arrow",
     const auto plus_one = arrow<int, int>([](int x) { return x + 1; });
     const auto chain = plus_one >> [](const int& x) { return x * 2; };
 
-    STATIC_CHECK(IsArrow<decltype(chain)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(chain)>>);
     REQUIRE(chain(3) == 8);    // (3 + 1) * 2 = 8
     REQUIRE(chain(10) == 22);  // (10 + 1) * 2 = 22
   }
@@ -253,7 +254,7 @@ TEST_CASE("operator>> auto-wraps an RHS lambda as an arrow",
     const auto chain = base >> [](const int& x) { return x * 2; } >>
                        [](const int& x) { return x - 3; };
 
-    STATIC_CHECK(IsArrow<decltype(chain)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(chain)>>);
     REQUIRE(chain(5) == 9);  // ((5 + 1) * 2) - 3 = 9
   }
 
@@ -263,7 +264,7 @@ TEST_CASE("operator>> auto-wraps an RHS lambda as an arrow",
     const auto even_int =
         plus_one >> [](const int& x) -> bool { return x % 2 == 0; };
 
-    STATIC_CHECK(IsArrow<decltype(even_int)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(even_int)>>);
     REQUIRE(even_int(1) == true);   // (1 + 1) % 2 == 0
     REQUIRE(even_int(2) == false);  // (2 + 1) % 2 != 0
   }

@@ -1,4 +1,5 @@
 /** @file test/cpp/modules/dedekind/category/limit_test.cpp */
+#include <type_traits>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <exception>
@@ -53,7 +54,7 @@ TEST_CASE("Discrete: Terminal Object (1) - Pure Existence",
     // 'int'. We use the arrow factory to deduce the lambda type.
     auto five = arrow<One, int>([](One) { return 5; });
 
-    STATIC_CHECK(IsArrow<decltype(five)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(five)>>);
     CHECK(five(One{}) == 5);
   }
 
@@ -87,7 +88,7 @@ TEST_CASE("Discrete: Initial Object (0) - The Annihilator",
       std::terminate();
     });
 
-    STATIC_CHECK(IsArrow<decltype(unreachable)>);
+    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(unreachable)>>);
   }
 }
 

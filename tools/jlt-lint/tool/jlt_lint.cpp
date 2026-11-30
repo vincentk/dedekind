@@ -3191,6 +3191,18 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // member of remove_cvref_t<F> is F's); a strip on the member itself is
       // a wrapper around it, remove_cvref_t<typename F::X>, so not exact.
       const auto exact = [](const Term& t) { return t.strip == 0; };
+      // same_as<F, remove_cvref_t<F>>: F is its own unqualified type, never a
+      // reference or a cv view of one, which is what F's archetype is.
+      // IsArrow says so, so that what it promises of F holds of F itself.
+      // An equation between one term and itself, same_as<X, X>, holds of
+      // every type and says nothing.
+      if (n == "same_as" && args.size() == 2 &&
+          args[0].kind == Term::Parameter && args[1].kind == Term::Parameter &&
+          args[0].p == args[1].p &&
+          (args[0].strip == args[1].strip ||
+           (std::min(args[0].strip, args[1].strip) == 0 &&
+            std::max(args[0].strip, args[1].strip) == 1)))
+        return;
       if (n == "same_as" && args.size() == 2 &&
           (args[0].kind == Term::Member || args[1].kind == Term::Member) &&
           (args[0].kind == Term::Member || args[0].kind == Term::Parameter) &&
