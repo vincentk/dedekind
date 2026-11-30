@@ -52,8 +52,8 @@ smaller_or_default admitted
 step admitted
 run_at undecided | miss a stated constraint
 commuted_other not admitted | asks more
-operator&& undecided | same_as
-operator|| undecided | same_as
+operator&& admitted
+operator|| admitted
 twice_overloaded admitted
 doubled_overloaded not admitted | invalid operands
 either_overloaded undecided | a disjunction
@@ -106,3 +106,28 @@ cs undecided
 use_cs undecided | negated constraint
 cr undecided
 use_cr undecided | negated constraint
+refuted undecided | reached through a member type or a range's elements
+refuted_sum undecided | reached through a member type or a range's elements
+deref admitted
+deref_late admitted
+deref_sum not admitted | invalid operands
+self_pointer undecided | names the parameter it fixes
+first undecided | the standard's same_as at these arguments
+selected undecided | the standard's same_as at these arguments
+total undecided | reached through a member type or a range's elements
+fixed_twice undecided | another constraint gives an archetype
+exact_only undecided | the standard's same_as at these arguments
+exact_through undecided | the standard's same_as at these arguments
+carried undecided | the standard's same_as at these arguments
+refuted_decayed undecided | reached through a member type or a range's elements
+decayed_only undecided | the standard's same_as at these arguments
+at_plain undecided | the standard's same_as at these arguments
+at_plain_through undecided | reached through a member type or a range's elements
+member_wrapped undecided | the standard's same_as at these arguments
+member_referenced undecided | the standard's same_as at these arguments
+mapped_ref undecided | the standard's same_as at these arguments
+held_through undecided | reached through a member type or a range's elements
+reassigned undecided | at a parameter reached through a wrapper
+cod_bound undecided | a required call on a member type without a result type
+images_agree undecided | used late in a template the body instantiates
+zero_from undecided | named by another constraint's carrier

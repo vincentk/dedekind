@@ -239,6 +239,14 @@ rule here yet, and a reader holds them:
   and is assumed to resolve at a caller's types as there (qualified); an
   operator call is not a call by name, and is left undecided.  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
+- **An equation that fixes a slot** (`same_as<Cod<F>, bool>`,
+  `same_as<B, const T*>`): the type is restated, as an alias template over the
+  template's parameter names, at the end of the file, so an overload declared
+  after the template and before the end could be seen where the definition
+  would not; a type naming parameters is accepted only built from them under
+  pointers, references, arrays and cv, so no decltype is restated.  A class
+  template specialised in another translation unit is not seen; such a type
+  names a parameter and is left undecided anyway.
 
 ## Plan
 
