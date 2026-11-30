@@ -1546,13 +1546,17 @@ struct is_involutive<Flip<A, A>, std::pair<A, A>> : std::true_type {};
 export template <IsArrow F, IsArrow G>
 using SumArrow = Copairing<Compose<F, Injection<1, Cod<F>, Cod<G>>>,
                            Compose<G, Injection<2, Cod<F>, Cod<G>>>>;
-/** @brief f × g, built.  @param f @param g the factors. */
+/** @brief f × g, built: on arrows whose domains are value objects, since
+ *  the projections hand each arrow a value of its domain.  @param f @param g
+ *  the factors. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr ProductArrow<F, G> product_arrow(const F& f, const G& g) {
   return {{{}, f}, {{}, g}};
 }
 /** @brief f + g, built.  @param f @param g the summands. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr SumArrow<F, G> sum_arrow(const F& f, const G& g) {
   return {{f, {}}, {g, {}}};
 }
@@ -1565,10 +1569,12 @@ constexpr SumArrow<F, G> sum_arrow(const F& f, const G& g) {
  *  additive category); the term grammar's @c * @c + act on terms, which are
  *  not arrows.  @param f @param g the arrows. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr ProductArrow<F, G> operator*(const F& f, const G& g) {
   return product_arrow(f, g);
 }
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr SumArrow<F, G> operator+(const F& f, const G& g) {
   return sum_arrow(f, g);
 }

@@ -150,3 +150,4 @@ applied_held admitted
 bound_ref not admitted | used other than to initialise a declared T
 returned_ref not admitted | used other than to initialise a declared T
 c_cast admitted
+at_value_domain admitted

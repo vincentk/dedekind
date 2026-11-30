@@ -2519,6 +2519,10 @@ struct Facts {
   // third that neither models (an overload set on both may then resolve
   // otherwise): open, as on main.
   bool representativeIsDomain = false;
+  // Member types the constraints state are value objects,
+  // same_as<archetype_t<D>, D> (IsValueObject): their representative is the
+  // domain, the one model that is a real case.
+  std::set<std::pair<Param, std::string>> valueObject;
   struct Law {
     const clang::VarTemplateDecl* decl;
     std::vector<Param> args;
@@ -3219,6 +3223,17 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // member of remove_cvref_t<F> is F's); a strip on the member itself is
       // a wrapper around it, remove_cvref_t<typename F::X>, so not exact.
       const auto exact = [](const Term& t) { return t.strip == 0; };
+      // same_as<archetype_t<D>, D> for a member type D: a value object
+      // (IsValueObject), whose representative is D itself.
+      if (n == "same_as" && args.size() == 2 && args[0].kind == Term::Member &&
+          args[1].kind == Term::Member && args[0].p == args[1].p &&
+          args[0].member == args[1].member &&
+          ((args[0].strip == 3 && args[1].strip == 0) ||
+           (args[0].strip == 0 && args[1].strip == 3))) {
+        f.members[args[0].p].insert(args[0].member);
+        f.valueObject.insert({args[0].p, args[0].member});
+        return;
+      }
       if (n == "same_as" && args.size() == 2 &&
           (args[0].kind == Term::Member || args[1].kind == Term::Member) &&
           (args[0].kind == Term::Member || args[0].kind == Term::Parameter) &&
@@ -4543,8 +4558,20 @@ Outcome judgeOnce(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::
 /// domain, as for an overload set on both).  A representative convertible to
 /// the domain is not modelled (see Facts::representativeIsDomain).
 Outcome judge(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx) {
-  bool atRepresentative = false;
-  for (const auto& [p, at] : f.memberCallAt) atRepresentative |= at.second;
+  bool atRepresentative = false, allValue = true;
+  for (const auto& [p, at] : f.memberCallAt)
+    if (at.second) {
+      atRepresentative = true;
+      const auto c = f.memberCall.find(p);
+      if (c == f.memberCall.end() || !f.valueObject.count({p, c->second.first})) allValue = false;
+    }
+  // Every domain called at its representative is a value object: the
+  // representative is the domain, and only that model is a real case.
+  if (atRepresentative && allValue) {
+    Facts same = f;
+    same.representativeIsDomain = true;
+    return judgeOnce(ft, same, ctx);
+  }
   const Outcome apart = judgeOnce(ft, f, ctx);
   if (!atRepresentative || apart.kind == Outcome::NotAdmitted) return apart;
   Facts same = f;

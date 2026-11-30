@@ -1194,4 +1194,12 @@ constexpr typename F::Codomain c_cast(const F& f, typename F::Domain x) {
   return y;
 }
 
+// A domain stated to be a value object, its own representative
+// (IsValueObject): the arrow may be called at a value of it.  Admitted.
+template <RepArrow F>
+  requires std::same_as<typename archetype<typename F::Domain>::type, typename F::Domain>
+constexpr typename F::Codomain at_value_domain(const F& f, const typename F::Domain& d) {
+  return f(d);  // admitted
+}
+
 }  // namespace jlt_listing

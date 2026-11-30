@@ -612,7 +612,8 @@ static_assert(IsProjectedProduct<std::pair<int, bool>, int, bool>,
  * that pairs their results.
  */
 export template <IsArrow F, IsArrow G>
-  requires std::same_as<Dom<F>, Dom<G>>  // Universal property: same source X
+  requires std::same_as<Dom<F>, Dom<G>> &&  // Universal property: same source X
+           IsValueObject<Dom<F>>  // called at a value of X
 constexpr auto mediate_product(F f, G g) {
   using X = Dom<F>;
   using A = Cod<F>;
