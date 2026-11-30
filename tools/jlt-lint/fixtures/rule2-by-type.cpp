@@ -1194,4 +1194,31 @@ constexpr typename F::Codomain c_cast(const F& f, typename F::Domain x) {
   return y;
 }
 
+// A domain stated to be a value object, its own representative
+// (IsValueObject): the arrow may be called at a value of it.  Admitted.
+template <RepArrow F>
+  requires std::same_as<typename archetype<typename F::Domain>::type, typename F::Domain>
+constexpr typename F::Codomain at_value_domain(const F& f, const typename F::Domain& d) {
+  return f(d);  // admitted
+}
+
+// A domain joined by an equation to a value object is one: one type, one
+// representative.  Admitted.
+template <RepArrow F, RepArrow G>
+  requires std::same_as<typename F::Domain, typename G::Domain> &&
+           std::same_as<typename archetype<typename F::Domain>::type, typename F::Domain>
+constexpr typename G::Codomain at_joined_value(const F& f, const G& g,
+                                               const typename F::Domain& d) {
+  (void)f(d);
+  return g(d);  // admitted
+}
+
+// A value object stated under a disjunction is no fact: undecided.
+template <RepArrow F>
+  requires(std::same_as<typename archetype<typename F::Domain>::type, typename F::Domain> ||
+           std::same_as<typename F::Domain, int>)
+constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain& d) {
+  return f(d);  // undecided
+}
+
 }  // namespace jlt_listing

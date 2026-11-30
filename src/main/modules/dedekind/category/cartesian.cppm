@@ -1522,6 +1522,7 @@ template <typename F, typename G>
 inline constexpr bool is_former_v<Copairing<F, G>> = true;
 /** @brief f × g = ⟨f ∘ π₁, g ∘ π₂⟩ : A × C → B × D. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 using ProductArrow = Pairing<Compose<Π<1, std::pair<Dom<F>, Dom<G>>>, F>,
                              Compose<Π<2, std::pair<Dom<F>, Dom<G>>>, G>>;
 /** @brief @c flip, the symmetry of the cartesian product,
@@ -1544,15 +1545,20 @@ template <typename A>
 struct is_involutive<Flip<A, A>, std::pair<A, A>> : std::true_type {};
 /** @brief f + g = [ι₁ ∘ f, ι₂ ∘ g] : A + C → B + D. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 using SumArrow = Copairing<Compose<F, Injection<1, Cod<F>, Cod<G>>>,
                            Compose<G, Injection<2, Cod<F>, Cod<G>>>>;
-/** @brief f × g, built.  @param f @param g the factors. */
+/** @brief f × g, built: on arrows whose domains are value objects, since
+ *  the projections hand each arrow a value of its domain.  @param f @param g
+ *  the factors. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr ProductArrow<F, G> product_arrow(const F& f, const G& g) {
   return {{{}, f}, {{}, g}};
 }
 /** @brief f + g, built.  @param f @param g the summands. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr SumArrow<F, G> sum_arrow(const F& f, const G& g) {
   return {{f, {}}, {g, {}}};
 }
@@ -1563,7 +1569,10 @@ constexpr SumArrow<F, G> sum_arrow(const F& f, const G& g) {
  *  cartesian product, the classifier read through ∧), an additive hom-set's
  *  @c + (@c geometry's function spaces: the sum of parallel arrows, as in an
  *  additive category); the term grammar's @c * @c + act on terms, which are
- *  not arrows.  @param f @param g the arrows. */
+ *  not arrows.  The arrows' domains are value objects, which the result type
+ *  asks (@c ProductArrow, @c SumArrow) rather than the constraints, so that a
+ *  set's overload, whose constraints subsume these, keeps its precedence.
+ *  @param f @param g the arrows. */
 export template <IsArrow F, IsArrow G>
 constexpr ProductArrow<F, G> operator*(const F& f, const G& g) {
   return product_arrow(f, g);
@@ -1579,14 +1588,18 @@ constexpr SumArrow<F, G> operator+(const F& f, const G& g) {
  *  functors and a functor preserves isomorphisms.  Read off the defining
  *  form (Pierce, Basic Category Theory, Definition 1.5.3, and its dual); any
  *  other pairing or copairing has no inverse by this rule.
- *  @param p the product (sum) of two isomorphisms. */
+ *  The inverses' domains, the legs' codomains, are value objects, as
+ *  product_arrow and sum_arrow ask.  @param p the product (sum) of two
+ *  isomorphisms. */
 export template <typename A, IsIsomorphism F, typename B, IsIsomorphism G>
-  requires(IsPairProjection<A, 1> && IsPairProjection<B, 2>)
+  requires(IsPairProjection<A, 1> && IsPairProjection<B, 2> &&
+           IsValueObject<Cod<F>> && IsValueObject<Cod<G>>)
 [[nodiscard]] constexpr auto inverse(
     const Pairing<Compose<A, F>, Compose<B, G>>& p) {
   return product_arrow(inverse(p.f.g), inverse(p.g.g));
 }
 export template <IsIsomorphism F, IsIsomorphism G, typename X, typename Y>
+  requires IsValueObject<Cod<F>> && IsValueObject<Cod<G>>
 [[nodiscard]] constexpr auto inverse(
     const Copairing<Compose<F, Injection<1, X, Y>>,
                     Compose<G, Injection<2, X, Y>>>& p) {

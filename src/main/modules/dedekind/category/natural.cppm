@@ -99,8 +99,8 @@ constexpr Maybe<std::decay_t<A>> η(A value) {
 
 // Tagged defaults for Maybe monad.
 export template <typename A>
-  requires std::semiregular<std::decay_t<A>>
-constexpr Maybe<std::decay_t<A>> η(maybe_monad_tag, A value) {
+  requires std::semiregular<A>
+constexpr Maybe<A> η(maybe_monad_tag, A value) {
   return std::make_optional(std::move(value));
 }
 

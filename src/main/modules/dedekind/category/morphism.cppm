@@ -159,6 +159,13 @@ struct archetype<C> {
 export template <typename C>
 using archetype_t = typename archetype<C>::type;
 
+/** @brief An object presented by one value type, itself: its representative
+ *  is the type (@c morphism__Objects_And_Their_Presentations).  An arrow on
+ *  such a domain may be called at any value of it; one on @c Subobjects<T>,
+ *  only at a presentation.  @tparam C the object. */
+export template <typename C>
+concept IsValueObject = std::same_as<archetype_t<C>, C>;
+
 /**
  * @concept IsArrow
  * @brief A type that knows its own Domain (A) and Codomain (B), objects it
@@ -858,16 +865,15 @@ struct unit_trait<Identity<T>, Op> {
  *          overload in @c :functor, preferred by subsumption.
  */
 export template <typename F, typename G>
-  requires IsArrow<std::decay_t<F>> && IsArrow<std::decay_t<G>> &&
-           std::same_as<typename std::decay_t<F>::Codomain,
-                        typename std::decay_t<G>::Domain>
+  requires IsArrow<F> && IsArrow<G> &&
+           std::same_as<typename F::Codomain, typename G::Domain>
 constexpr auto operator>>(F f, G g) {
   // Composition is the reified @c Compose<F,G> arrow, NOT a lambda-wrapped
   // @c arrow<A,C>: keeping the leg types @c F,G in the result's TYPE is what
   // lets the variance logic program pattern-match @c
   // is_monotone_v<Compose<...>> on the operands (a captured lambda erases
   // them), and de-lambdas the composite (#844 / #908).
-  return Compose<std::decay_t<F>, std::decay_t<G>>{std::move(f), std::move(g)};
+  return Compose<F, G>{std::move(f), std::move(g)};
 }
 
 /** @brief Trait: an identity arrow, by its type.
@@ -940,11 +946,10 @@ constexpr T call(T x) {
  * lambda explicitly via @c arrow<A>(λ) for that direction.
  */
 export template <typename F, typename G>
-  requires IsArrow<std::decay_t<F>> && (!IsArrow<std::decay_t<G>>) &&
-           std::invocable<std::decay_t<G>&,
-                          const typename std::decay_t<F>::Codomain&>
+  requires IsArrow<F> && (!IsArrow<G>) &&
+           std::invocable<G&, const typename F::Codomain&>
 constexpr auto operator>>(F f, G g) {
-  using B = typename std::decay_t<F>::Codomain;
+  using B = typename F::Codomain;
   return std::move(f) >> arrow<B>(std::move(g));
 }
 /** @brief The same with the callable on the LHS: @c rev @c >> @c power(τ)
@@ -953,12 +958,11 @@ constexpr auto operator>>(F f, G g) {
  *  not meet, since a value convertible to the domain is not a callable on
  *  it. */
 export template <typename F, typename G>
-  requires(!IsArrow<std::decay_t<F>>) && IsArrow<std::decay_t<G>> &&
-          std::invocable<std::decay_t<F>&,
-                         const typename std::decay_t<G>::Domain&> &&
-          (!std::convertible_to<F, typename std::decay_t<G>::Domain>)
+  requires(!IsArrow<F>) && IsArrow<G> &&
+          std::invocable<F&, const typename G::Domain&> &&
+          (!std::convertible_to<F, typename G::Domain>)
 constexpr auto operator>>(F f, G g) {
-  using A = typename std::decay_t<G>::Domain;
+  using A = typename G::Domain;
   return arrow<A>(std::move(f)) >> std::move(g);
 }
 

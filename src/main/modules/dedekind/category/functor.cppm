@@ -392,9 +392,8 @@ struct has_one_value<composite_functor<F, G>>
 // the arrow composition's constraints (:morphism) and adds its own; resolution
 // prefers it by subsumption, and it composes the actions on arrows too.
 export template <typename 𝗙, typename 𝗚>
-  requires IsArrow<std::decay_t<𝗙>> && IsArrow<std::decay_t<𝗚>> &&
-           std::same_as<typename std::decay_t<𝗙>::Codomain,
-                        typename std::decay_t<𝗚>::Domain> &&
+  requires IsArrow<𝗙> && IsArrow<𝗚> &&
+           std::same_as<typename 𝗙::Codomain, typename 𝗚::Domain> &&
            IsShapedFunctor<𝗙> && IsShapedFunctor<𝗚> &&
            std::same_as<typename std::remove_cvref_t<𝗙>::Τ_cat,
                         typename std::remove_cvref_t<𝗚>::Σ_cat>
@@ -415,9 +414,8 @@ export template <typename F>
 concept IsIdentityFunctor =
     IsShapedFunctor<F> && is_identity_functor_v<std::remove_cvref_t<F>>;
 export template <typename 𝗙, typename 𝗚>
-  requires IsArrow<std::decay_t<𝗙>> && IsArrow<std::decay_t<𝗚>> &&
-           std::same_as<typename std::decay_t<𝗙>::Codomain,
-                        typename std::decay_t<𝗚>::Domain> &&
+  requires IsArrow<𝗙> && IsArrow<𝗚> &&
+           std::same_as<typename 𝗙::Codomain, typename 𝗚::Domain> &&
            IsShapedFunctor<𝗙> && IsShapedFunctor<𝗚> &&
            std::same_as<typename std::remove_cvref_t<𝗙>::Τ_cat,
                         typename std::remove_cvref_t<𝗚>::Σ_cat> &&
@@ -427,9 +425,8 @@ constexpr auto operator>>(𝗙, 𝗚 g) {
   return g;
 }
 export template <typename 𝗙, typename 𝗚>
-  requires IsArrow<std::decay_t<𝗙>> && IsArrow<std::decay_t<𝗚>> &&
-           std::same_as<typename std::decay_t<𝗙>::Codomain,
-                        typename std::decay_t<𝗚>::Domain> &&
+  requires IsArrow<𝗙> && IsArrow<𝗚> &&
+           std::same_as<typename 𝗙::Codomain, typename 𝗚::Domain> &&
            IsShapedFunctor<𝗙> && IsShapedFunctor<𝗚> &&
            std::same_as<typename std::remove_cvref_t<𝗙>::Τ_cat,
                         typename std::remove_cvref_t<𝗚>::Σ_cat> &&
@@ -439,9 +436,8 @@ constexpr auto operator>>(𝗙 f, 𝗚) {
   return f;
 }
 export template <typename 𝗙, typename 𝗚>
-  requires IsArrow<std::decay_t<𝗙>> && IsArrow<std::decay_t<𝗚>> &&
-           std::same_as<typename std::decay_t<𝗙>::Codomain,
-                        typename std::decay_t<𝗚>::Domain> &&
+  requires IsArrow<𝗙> && IsArrow<𝗚> &&
+           std::same_as<typename 𝗙::Codomain, typename 𝗚::Domain> &&
            IsShapedFunctor<𝗙> && IsShapedFunctor<𝗚> &&
            std::same_as<typename std::remove_cvref_t<𝗙>::Τ_cat,
                         typename std::remove_cvref_t<𝗚>::Σ_cat> &&
