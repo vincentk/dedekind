@@ -146,3 +146,4 @@ at undecided | call to 'at' is ambiguous
 probe not admitted | where the representative is the domain
 const_fixed undecided | the standard's same_as
 contradictory undecided | two types an equation fixes
+applied_held admitted

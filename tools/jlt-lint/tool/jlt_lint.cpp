@@ -2515,6 +2515,9 @@ struct Facts {
   // Which model of a representative the appendix builds: distinct from the
   // domain (an object no one type is), or the domain itself (a value type,
   // archetype_t<D> = D).  Each is a real case, so the check compiles both.
+  // A representative convertible to the domain, which Presents allows, is a
+  // third that neither models (an overload set on both may then resolve
+  // otherwise): open, as on main.
   bool representativeIsDomain = false;
   struct Law {
     const clang::VarTemplateDecl* decl;
@@ -3655,6 +3658,11 @@ class MarkedUse : public clang::ASTConsumer {
             late();
             return true;
           }
+          // A declared T, a variable or a member initialised by copy (T y =
+          // f(x)); a braced member initialiser may narrow (review of #1250).
+          if (const auto* fd = n.get<clang::FieldDecl>();
+              fd && fd->getInClassInitStyle() == clang::ICIS_CopyInit)
+            return true;
           if (n.get<clang::VarDecl>() || n.get<clang::ReturnStmt>())
             return true;
           late();
@@ -4485,10 +4493,11 @@ bool constraintAtoms(const clang::TemplateDecl* t,
 /// built, compiled, and its errors placed.
 Outcome judgeOnce(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx);
 
-/// The check, at both models of a representative where a call at one is
+/// The check, at two models of a representative where a call at one is
 /// required: admitted only where both are, not admitted where either is not
 /// (review of #1250: a body may break only where the representative is the
-/// domain, as for an overload set on both).
+/// domain, as for an overload set on both).  A representative convertible to
+/// the domain is not modelled (see Facts::representativeIsDomain).
 Outcome judge(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx) {
   bool atRepresentative = false;
   for (const auto& [p, at] : f.memberCallAt) atRepresentative |= at.second;
@@ -7594,19 +7603,22 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     return true;
   }
   // x.template f<const T>() and Traits<T>::template f<const U>(): the callee
-  // is not known until instantiation, so it counts as the program's.
-  bool VisitCXXDependentScopeMemberExpr(clang::CXXDependentScopeMemberExpr* e) {
-    if (e->hasExplicitTemplateArgs()) judge(e->template_arguments(), {}, e->getBeginLoc());
-    return true;
-  }
-  bool VisitDependentScopeDeclRefExpr(clang::DependentScopeDeclRefExpr* e) {
-    if (!e->hasExplicitTemplateArgs()) return true;
-    if (const clang::Type* q = e->getQualifier().getAsType())
-      if (const auto* ts = q->getAs<clang::TemplateSpecializationType>())
-        if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl();
-            td && inStd(td))
-          return true;
-    judge(e->template_arguments(), {}, e->getBeginLoc());
+  // is not known until instantiation, so it counts as the program's; read
+  // only as a call's callee, not as a variable template (review of #1250).
+  bool VisitCallExpr(clang::CallExpr* c) {
+    const clang::Expr* callee = c->getCallee()->IgnoreParenImpCasts();
+    if (const auto* m = llvm::dyn_cast<clang::CXXDependentScopeMemberExpr>(callee)) {
+      if (m->hasExplicitTemplateArgs()) judge(m->template_arguments(), {}, m->getBeginLoc());
+    } else if (const auto* d = llvm::dyn_cast<clang::DependentScopeDeclRefExpr>(callee);
+               d && d->hasExplicitTemplateArgs()) {
+      bool std = false;
+      if (const clang::Type* q = d->getQualifier().getAsType())
+        if (const auto* ts = q->getAs<clang::TemplateSpecializationType>())
+          if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl();
+              td && inStd(td))
+            std = true;
+      if (!std) judge(d->template_arguments(), {}, d->getBeginLoc());
+    }
     return true;
   }
   void judge(llvm::ArrayRef<clang::TemplateArgumentLoc> args,

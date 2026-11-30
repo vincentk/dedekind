@@ -1157,4 +1157,17 @@ constexpr int contradictory(T x) {
   return x;  // undecided: two types for one slot
 }
 
+// A converts_to result initialising a declared member by copy, as a
+// declared variable: admitted.
+template <class F>
+struct Applied {
+  F f;
+  typename F::Domain x;
+  typename F::Codomain y = f(x);
+};
+template <MemberArrow F>
+constexpr typename F::Codomain applied_held(const F& f, typename F::Domain x) {
+  return Applied<F>{f, x}.y;  // admitted
+}
+
 }  // namespace jlt_listing

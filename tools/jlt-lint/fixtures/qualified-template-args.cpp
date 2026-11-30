@@ -49,6 +49,9 @@ struct Holder {
   G g{};
   int n = same<const G>(g).v;  // qualified-template-args 8
 };
+// A variable template named through a dependent scope is no call: not read.
+template <typename T>
+concept holds_const = T::template holds<const int>;
 template <typename T>
 constexpr int member_call(const T& t) {
   return t.template get<const int>();  // qualified-template-args 9
