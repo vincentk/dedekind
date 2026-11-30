@@ -167,13 +167,12 @@ using archetype_t = typename archetype<C>::type;
  */
 export template <typename F>
 concept IsArrow =
-    // The arrow's own type or a const view of it, not a reference to it or
-    // a volatile view: what the concept says of F then holds of F itself.
-    // A template taking F&& asks IsArrow<std::remove_cvref_t<F>>.
-    std::same_as<std::remove_const_t<F>, std::remove_cvref_t<F>> && requires {
-      typename F::Domain;
-      typename F::Codomain;
-    } && requires(const F& f, const archetype_t<typename F::Domain>& x) {
+    requires {
+      typename std::remove_cvref_t<F>::Domain;
+      typename std::remove_cvref_t<F>::Codomain;
+    } &&
+    requires(const std::remove_cvref_t<F>& f,
+             const archetype_t<typename std::remove_cvref_t<F>::Domain>& x) {
       // CONST-invocable (not merely invocable on a mutable f): a morphism is
       // pure (Juliet Posture §2 "Pure, Terminating Arrows ... effect-free"), so
       // applying it must not mutate it.  A mutable-only operator() is a
@@ -181,7 +180,7 @@ concept IsArrow =
       // b ⟹ f(a) = f(b)); it is excluded here at the type boundary.  A memoized
       // arrow (mutable cache + const operator()) stays const-invocable and
       // observationally pure, so it survives.
-      { f(x) } -> Presents<typename F::Codomain>;
+      { f(x) } -> Presents<typename std::remove_cvref_t<F>::Codomain>;
     };
 
 // ---------------------------------------------------------------------------
@@ -229,8 +228,7 @@ concept IsArrow =
  *          Use this in @c IsArrow-strict contexts; for primitive-aware
  *          generality use @c element_of_t<S> from @c :sets:boundaries.
  */
-export template <typename F>
-  requires IsArrow<std::remove_cvref_t<F>>
+export template <IsArrow F>
 using Dom = typename std::remove_cvref_t<F>::Domain;
 
 /**
@@ -238,8 +236,7 @@ using Dom = typename std::remove_cvref_t<F>::Domain;
  *
  * @details Codomain analogue of @c Dom; same picking-policy slot.
  */
-export template <typename F>
-  requires IsArrow<std::remove_cvref_t<F>>
+export template <IsArrow F>
 using Cod = typename std::remove_cvref_t<F>::Codomain;
 
 /**

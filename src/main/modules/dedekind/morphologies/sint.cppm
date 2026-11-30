@@ -151,30 +151,6 @@ export inline constexpr auto embed_sint_ℤ_ =
     dedekind::category::arrow<int, dedekind::sets::IntExpr<>>(
         [](const int& i) { return embed_sint_ℤ(i); });
 
-}  // namespace dedekind::morphologies
-
-// The traits of embed_sint_ℤ_ precede every check that uses it: a check
-// asking IsMonicArrow of it instantiates the trait, and a specialisation
-// after that is too late.
-namespace dedekind::category {
-using ::dedekind::morphologies::embed_sint_ℤ_;
-template <>
-inline constexpr bool is_monic_arrow_v<std::decay_t<decltype(embed_sint_ℤ_)>> =
-    true;
-template <>
-inline constexpr bool
-    is_embedding_functor_v<std::decay_t<decltype(embed_sint_ℤ_)>> = true;
-template <>
-inline constexpr bool
-    is_monotone_v<std::decay_t<decltype(embed_sint_ℤ_)>, std::less_equal<>> =
-        true;
-}  // namespace dedekind::category
-
-namespace dedekind::morphologies {
-using namespace dedekind::category;
-using namespace dedekind::algebra;
-using namespace dedekind::sets;
-
 /**
  * @brief Set-level lift of @c embed_sint_ℤ_: image of an @c int-set
  *        @c S under the canonical mono @c int ↪ ℤ.
@@ -398,12 +374,18 @@ static_assert(
 
 namespace dedekind::category {
 using namespace dedekind::morphologies;
+template <>
+inline constexpr bool is_monic_arrow_v<std::decay_t<decltype(embed_sint_ℤ_)>> =
+    true;
 static_assert(IsInjective<std::decay_t<decltype(embed_sint_ℤ_)>>,
               "embed_sint_ℤ_ (int → ℤ) is registered injective.");
 
 // IsEmbeddingFunctor witness (#633): @c embed_sint_ℤ_ is fully faithful
 // (discrete source) + injective on objects (each machine signed value is
 // its own integer).
+template <>
+inline constexpr bool
+    is_embedding_functor_v<std::decay_t<decltype(embed_sint_ℤ_)>> = true;
 static_assert(
     IsEmbeddingFunctor<std::decay_t<decltype(embed_sint_ℤ_)>>,
     "embed_sint_ℤ_ realises IsEmbeddingFunctor per #633's Mac Lane reading.");
@@ -411,6 +393,10 @@ static_assert(
 // IsMonotone witness (#664 morphism vocabulary): the canonical inclusion
 // @c int @c → @c ℤ preserves order: ℤ's @c <=> agrees with @c int's on
 // every @c int.
+template <>
+inline constexpr bool
+    is_monotone_v<std::decay_t<decltype(embed_sint_ℤ_)>, std::less_equal<>> =
+        true;
 static_assert(IsMonotone<std::decay_t<decltype(embed_sint_ℤ_)>>,
               "embed_sint_ℤ_ (int → ℤ) is monotone: "
               "the canonical inclusion preserves the numeric order.");

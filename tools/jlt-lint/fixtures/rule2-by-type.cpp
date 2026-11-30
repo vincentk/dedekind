@@ -1063,29 +1063,25 @@ template <std::regular T>
 constexpr int use_via_helper(T a) {
   return via_helper(a);  // undecided: so does the helper's, use_via_helper(MyBool2{}) fails
 }
-// A range, a callee, a unit and a count reached through a wrapper: each
-// holds of the parameter's unqualified type only.
+// A range and a count reached through decay_t: it holds of another type
+// than the parameter (an array's, a function's).
 template <typename R>
-  requires std::ranges::input_range<std::remove_cvref_t<R>>
-constexpr auto n_of(R&& r) {
-  return std::ranges::distance(r);  // undecided: R may be const filter_view&
-}
-template <CvArrow F>
-constexpr Held<F> held_plain(F f) {
-  return {std::move(f)};  // undecided: F = G& would fail
-}
-template <typename E>
-concept HasUnitCall = requires { E{}(); };
-template <typename E>
-  requires HasUnitCall<std::remove_cvref_t<E>>
-constexpr auto unit_through(E) {
-  return E{}();  // undecided: E may be a reference
+  requires std::ranges::input_range<std::decay_t<R>>
+constexpr auto n_of(const R& r) {
+  return std::ranges::distance(r);  // undecided: decay_t<R> is not R
 }
 template <typename N>
-  requires std::unsigned_integral<std::remove_cvref_t<N>>
+  requires std::unsigned_integral<std::decay_t<N>>
 constexpr N count_through(N n) {
-  N m{};  // undecided: N may be unsigned&
+  N m{};  // undecided: decay_t<N> is not N
   return n + m;
+}
+// Through remove_cvref_t: at a Jlt instantiation F is never G& or const G
+// (Rule 1 refuses a forwarding parameter and a qualified explicit template
+// argument), so CvArrow<F> is ExactArrow<F>.  Admitted.
+template <CvArrow F>
+constexpr Held<F> held_plain(F f) {
+  return {std::move(f)};
 }
 // An overloaded name with an integer parameter: no address to probe every
 // integer type with, so one type would be checked.
@@ -1094,22 +1090,5 @@ constexpr int ovl_count(N n) {
   return static_cast<int>(n);  // undecided: overloaded, one type checked
 }
 constexpr int ovl_count(double) { return 0; }
-
-// A concept that holds of N holds of const N: an explicit f<const N>
-// instantiates the body where an assignment to a const fails.
-template <std::unsigned_integral N>
-constexpr N bumped(N n) {
-  n += 1;  // not admitted: at N = const unsigned the assignment fails
-  return n;
-}
-template <std::equality_comparable T>
-constexpr T kept(T a, const T& b) {
-  a = b;  // not admitted: at T = const X the assignment fails
-  return a;
-}
-template <std::equality_comparable T>
-constexpr bool same_twice(const T& a, const T& b) {
-  return a == b && b == a;  // admitted: const T compares as T does
-}
 
 }  // namespace jlt_listing

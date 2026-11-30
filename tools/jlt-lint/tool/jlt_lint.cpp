@@ -2653,11 +2653,14 @@ void readRequiredCall(const clang::Expr* e,
   else if (const auto* o =
                llvm::dyn_cast<clang::CXXTemporaryObjectExpr>(callee))
     constructed = o->getType();
-  // A unit, an operation or an arrow builds the parameter itself: one reached
-  // through a wrapper, IsUnit<remove_cvref_t<E>>, may be int& (review of
-  // #1250).
+  // A unit, an operation or an arrow builds the parameter itself.  At a Jlt
+  // instantiation a parameter is never a reference or cv-qualified: Rule 1
+  // refuses forwarding parameters and a qualified explicit template
+  // argument, and deduction gives neither.  So remove_cvref_t<E> is E;
+  // decay_t<E> (an array's, a function's) and archetype<E> are not (review
+  // of #1250).
   const auto wrapped = [&](const Term& t) {
-    if (t.strip == 0) return false;
+    if (t.strip <= 1) return false;
     f.undecided = "a required call at a parameter reached through a wrapper" + f.where();
     return true;
   };
@@ -2916,9 +2919,9 @@ void findAtoms(const clang::Expr* e, const TermSubst& s, Facts& f,
     if ((n == "unsigned_integral" || n == "signed_integral" ||
          n == "integral" || n == "floating_point") &&
         args.size() == 1 && args[0].kind == Term::Parameter) {
-      // integral<remove_cvref_t<N>> holds of N's unqualified type only: N
-      // may be unsigned&, which no integer type probes (review of #1250).
-      if (args[0].strip != 0) {
+      // integral<decay_t<N>> holds of another type than N; at a Jlt
+      // instantiation remove_cvref_t<N> is N (review of #1250).
+      if (args[0].strip > 1) {
         f.undecided = "the standard's " + n.str() +
                       " at a parameter reached through a wrapper" + f.where();
         return;
@@ -3171,10 +3174,9 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       }
       if ((n == "sized_range" || n == "range" || n == "input_range") &&
           args.size() == 1 && args[0].kind == Term::Parameter) {
-        // input_range<remove_cvref_t<R>> holds of R's unqualified type only:
-        // R may be const filter_view&, which has no const begin (review of
-        // #1250).
-        if (args[0].strip != 0) {
+        // input_range<decay_t<R>> holds of another type than R; at a Jlt
+        // instantiation remove_cvref_t<R> is R (review of #1250).
+        if (args[0].strip > 1) {
           f.undecided = "the standard's " + n.str() +
                         " at a parameter reached through a wrapper" + f.where();
           return;
@@ -3191,18 +3193,6 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // member of remove_cvref_t<F> is F's); a strip on the member itself is
       // a wrapper around it, remove_cvref_t<typename F::X>, so not exact.
       const auto exact = [](const Term& t) { return t.strip == 0; };
-      // same_as<F, remove_cvref_t<F>>: F is its own unqualified type, never a
-      // reference or a cv view of one, which is what F's archetype is.
-      // IsArrow says so, so that what it promises of F holds of F itself.
-      // An equation between one term and itself, same_as<X, X>, holds of
-      // every type and says nothing.
-      if (n == "same_as" && args.size() == 2 &&
-          args[0].kind == Term::Parameter && args[1].kind == Term::Parameter &&
-          args[0].p == args[1].p &&
-          (args[0].strip == args[1].strip ||
-           (std::min(args[0].strip, args[1].strip) == 0 &&
-            std::max(args[0].strip, args[1].strip) == 1)))
-        return;
       if (n == "same_as" && args.size() == 2 &&
           (args[0].kind == Term::Member || args[1].kind == Term::Member) &&
           (args[0].kind == Term::Member || args[0].kind == Term::Parameter) &&
@@ -4128,35 +4118,15 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
                " {\ntemplate <>\nconstexpr bool " + law.decl->getName().str() +
                "<" + args + "> = true;\n}\n";
   }
-  std::string targs, ctargs;
+  std::string targs;
   for (const clang::NamedDecl* d : *ps) {
     const auto* tp = llvm::cast<clang::TemplateTypeParmDecl>(d);
     targs +=
         (targs.empty() ? "" : ", ") + arch[{tp->getDepth(), tp->getIndex()}];
-    // Dependent on the check's own parameter D, so that a form the
-    // constraints reject is a substitution failure, not an error.
-    ctargs += (ctargs.empty() ? "" : ", ") +
-              ("typename ::" + ns + "::jlt_dep<D, const " +
-               arch[{tp->getDepth(), tp->getIndex()}] + ">::type");
   }
   const std::string instance =
       "&::" + ft->getQualifiedNameAsString() + "<" + targs + ">";
   std::string use = "inline constexpr auto* use = " + instance + ";\n";
-  // The same use with every type parameter const, where the constraints
-  // admit it: a concept that holds of G holds of const G as often as not,
-  // and an explicit f<const G> instantiates the body there, where an
-  // assignment fails that the archetype allows.  A form the constraints
-  // reject is no instance, and checks nothing.
-  const std::string cinstance =
-      "&::" + ft->getQualifiedNameAsString() + "<" + ctargs + ">";
-  const std::string constHead =
-      "template <class D, class T>\nstruct jlt_dep {\n  using type = T;\n};\n"
-      "template <class D>\nconstexpr bool jlt_const_check() {\n";
-  const std::string constTail =
-      "  return true;\n}\ninline constexpr bool jlt_const_form = "
-      "jlt_const_check<void>();\n";
-  std::string constForm = constHead + "  if constexpr (requires { " + cinstance +
-                          "; }) (void)" + cinstance + ";\n" + constTail;
   // An overloaded name has no address without a target type: restate the
   // parameter types as written, each as an alias template over the
   // template's own parameter names, in the template's namespace, so that the
@@ -4204,7 +4174,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       return {};
     }
     const std::string prefix = "jlt_admit_param_" + offset;
-    std::string lambda, call, clambda, ccall;
+    std::string lambda, call;
     for (unsigned i = 0; i < fd->getNumParams(); ++i) {
       const clang::ParmVarDecl* pv = fd->getParamDecl(i);
       const clang::TypeSourceInfo* ti = pv->getTypeSourceInfo();
@@ -4228,10 +4198,6 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       const std::string arg = "a" + std::to_string(i);
       lambda += (i ? ", " : "") + pt + " " + arg;
       call += (i ? ", " : "") + ("static_cast<" + pt + "&&>(" + arg + ")");
-      const std::string cpt =
-          "::" + (scope.empty() ? "" : scope + "::") + a + "<" + ctargs + ">";
-      clambda += (i ? ", " : "") + cpt + " " + arg;
-      ccall += (i ? ", " : "") + ("static_cast<" + cpt + "&&>(" + arg + ")");
     }
     if (fd->isVariadic()) {
       why = "an overloaded name with a C variadic parameter";
@@ -4242,11 +4208,6 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     // overload set (the target is then a non-deduced context).
     use = "inline constexpr auto use = [](" + lambda + ") { (void)" +
           instance.substr(1) + "(" + call + "); };\n";
-    // The const form names its arguments: deduction never gives const G.
-    const std::string constCall = cinstance.substr(1) + "(" + ccall + ")";
-    constForm = constHead + "  if constexpr (requires(" + clambda + ") { " +
-                constCall + "; })\n    (void)[](" + clambda + ") { (void)" +
-                constCall + "; };\n" + constTail;
   }
   if (!aliases.empty())
     aliases = "namespace " + scope + " {\n" + aliases + "}\n";
@@ -4263,7 +4224,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   }
   std::string text = "\n// jlt-lint: admission by type\n" + fixedAliases;
   text += "namespace " + ns + " {\n" + types + "}\n" + entries + aliases +
-          "namespace " + ns + " {\n" + result + use + constForm + "}\n";
+          "namespace " + ns + " {\n" + result + use + "}\n";
   // An equation between a member type and an integer parameter would pin
   // the member while the probe varies the parameter (Copilot on #1212).
   if (text.find("@INTEGER-EQUATION@") != std::string::npos) {
@@ -4291,14 +4252,9 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   }
   // The integer parameters at the smallest and the largest of the standard's
   // integer types the constraints admit, found by asking the constraints.
-  // The const form at N: its dependence on the check's D becomes N's.
-  std::string cinstanceN = subst(cinstance, "N");
-  for (std::size_t at; (at = cinstanceN.find("jlt_dep<D,")) != std::string::npos;)
-    cinstanceN.replace(at, 10, "jlt_dep<N,");
   const std::string probe =
       "namespace " + ns +
-      " {\ntemplate <class D, class T>\nstruct jlt_dep {\n  using type = T;\n};\n"
-      "template <class N>\nstruct fits {\n  static constexpr bool value "
+      " {\ntemplate <class N>\nstruct fits {\n  static constexpr bool value "
       "= requires { " +
       subst(instance, "N") +
       "; };\n};\nusing Lo = ::jlt::archetype::smallest_integer<fits>;\n"
@@ -4306,8 +4262,6 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       "N>\nstruct checked {\n  static constexpr bool value = [] {\n    if "
       "constexpr (fits<N>::value) (void)" +
       subst(instance, "N") +
-      ";\n    if constexpr (requires { " + cinstanceN + "; }) (void)" +
-      cinstanceN +
       ";\n    return true;\n  }();\n};\ninline constexpr bool use_all = "
       "::jlt::archetype::every_arithmetic<checked>;\n}\n";
   const std::string head =
@@ -7493,6 +7447,93 @@ class LocalState : public clang::ASTConsumer {
   }
 };
 
+/// An explicit template argument of a function template of the program that
+/// is a reference or cv-qualified, f<G&>(x) or f<const G>(x), in a body of
+/// the scope: an instantiation that deduction from Jlt's parameters (by value,
+/// by const reference) never gives, and the only one the type check, which
+/// reads a template at its parameters' plain types, does not speak for.
+/// Unevaluated operands instantiate no body and are not read.
+class QualifiedTemplateArgs : public clang::ASTConsumer,
+                              public clang::RecursiveASTVisitor<QualifiedTemplateArgs> {
+ public:
+  void HandleTranslationUnit(clang::ASTContext& ctx) override {
+    sm = &ctx.getSourceManager();
+    TraverseAST(ctx);
+  }
+  bool shouldVisitTemplateInstantiations() const { return false; }
+  bool VisitFunctionDecl(clang::FunctionDecl* f) {
+    if (!f->doesThisDeclarationHaveABody() || !f->getBody()) return true;
+    if (!sm->isInMainFile(f->getLocation()) || !inScope(f)) return true;
+    // A lambda's body is visited with its enclosing function's.
+    if (const auto* m = llvm::dyn_cast<clang::CXXMethodDecl>(f); m && m->getParent()->isLambda())
+      return true;
+    struct Body : clang::RecursiveASTVisitor<Body> {
+      QualifiedTemplateArgs* self;
+      bool TraverseUnaryExprOrTypeTraitExpr(clang::UnaryExprOrTypeTraitExpr*,
+                                            DataRecursionQueue* = nullptr) {
+        return true;
+      }
+      bool TraverseCXXNoexceptExpr(clang::CXXNoexceptExpr*, DataRecursionQueue* = nullptr) {
+        return true;
+      }
+      bool TraverseRequiresExpr(clang::RequiresExpr*, DataRecursionQueue* = nullptr) {
+        return true;
+      }
+      bool TraverseDecltypeTypeLoc(clang::DecltypeTypeLoc, bool) { return true; }
+      bool TraverseCXXTypeidExpr(clang::CXXTypeidExpr* e, DataRecursionQueue* q = nullptr) {
+        return !e->isPotentiallyEvaluated() ||
+               clang::RecursiveASTVisitor<Body>::TraverseCXXTypeidExpr(e, q);
+      }
+      bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
+        if (e->hasExplicitTemplateArgs() && llvm::isa<clang::FunctionDecl>(e->getDecl()))
+          self->judge(e->template_arguments(), {e->getDecl()}, e->getBeginLoc());
+        return true;
+      }
+      bool VisitMemberExpr(clang::MemberExpr* e) {
+        if (e->hasExplicitTemplateArgs() && llvm::isa<clang::FunctionDecl>(e->getMemberDecl()))
+          self->judge(e->template_arguments(), {e->getMemberDecl()}, e->getBeginLoc());
+        return true;
+      }
+      bool VisitOverloadExpr(clang::OverloadExpr* e) {
+        if (!e->hasExplicitTemplateArgs()) return true;
+        std::vector<const clang::NamedDecl*> ds(e->decls_begin(), e->decls_end());
+        self->judge(e->template_arguments(), ds, e->getBeginLoc());
+        return true;
+      }
+    } body;
+    body.self = this;
+    body.TraverseStmt(f->getBody());
+    return true;
+  }
+  void judge(llvm::ArrayRef<clang::TemplateArgumentLoc> args,
+             const std::vector<const clang::NamedDecl*>& decls, clang::SourceLocation at) {
+    // A function template of the program: the standard library's are not
+    // judged by Jlt's type check (make_shared<const T> is rule1's own ask).
+    bool program = false;
+    for (const clang::NamedDecl* d : decls) {
+      const clang::NamedDecl* u = d->getUnderlyingDecl();
+      if ((llvm::isa<clang::FunctionTemplateDecl>(u) || llvm::isa<clang::FunctionDecl>(u)) &&
+          !inStd(u))
+        program = true;
+    }
+    if (!program) return;
+    for (const clang::TemplateArgumentLoc& a : args) {
+      if (a.getArgument().getKind() != clang::TemplateArgument::Type) continue;
+      const clang::QualType t = a.getArgument().getAsType().getCanonicalType();
+      if (!t->isReferenceType() && !t.isConstQualified() && !t.isVolatileQualified()) continue;
+      const clang::SourceLocation loc = sm->getExpansionLoc(at);
+      out() << sm->getFilename(loc) << ':' << sm->getExpansionLineNumber(loc) << ':'
+            << sm->getExpansionColumnNumber(loc)
+            << ": an explicit template argument that is a reference or cv-qualified: an "
+               "instantiation deduction never gives\n";
+      return;
+    }
+  }
+
+ private:
+  const clang::SourceManager* sm = nullptr;
+};
+
 /// One check by name, or null for an unknown name.
 std::unique_ptr<clang::ASTConsumer> checkNamed(llvm::StringRef name) {
   if (name == "local-state") return std::make_unique<LocalState>();
@@ -7501,6 +7542,8 @@ std::unique_ptr<clang::ASTConsumer> checkNamed(llvm::StringRef name) {
   if (name == "inline-requires") return std::make_unique<InlineRequires>();
   if (name == "type-observation") return std::make_unique<TypeObservation>();
   if (name == "inheritance") return std::make_unique<Inheritance>();
+  if (name == "qualified-template-args")
+    return std::make_unique<QualifiedTemplateArgs>();
   if (name == "bounded-fold") return std::make_unique<BoundedFold>();
   if (name == "context-order") return std::make_unique<ContextOrder>();
   if (name == "converted-result") return std::make_unique<ConvertedResult>();

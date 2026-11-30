@@ -1,0 +1,11 @@
+# grade: Π, rejecting: a finding refutes that the definition shows the rule's condition, as written; silence affirms nothing.
+# Rule 1: a function template of the program is instantiated at values'
+# types.  Deduction from Jlt's parameters (by value, by const reference)
+# gives a type that is no reference and not cv-qualified, and Rule 1
+# refuses a forwarding parameter, so an explicit template argument written
+# as a reference or cv-qualified, f<G&>(x) or f<const G>(x), is the only
+# way to another instantiation.  The type check reads a template at its
+# parameters' plain types and speaks for those only.  The standard
+# library's templates are not judged (make_shared<const T> is rule1's own
+# ask), nor are unevaluated operands, which instantiate no body.
+tool qualified-template-args

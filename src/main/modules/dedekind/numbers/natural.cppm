@@ -117,29 +117,6 @@ concept IsNatural = dedekind::algebra::HasSemiringOperators<N> &&
 export inline constexpr auto embed_𝔹_ℕ_ = arrow<bool, NatExpr<>>(
     [](const bool& b) noexcept -> NatExpr<> { return NatExpr<>{b ? 1u : 0u}; });
 
-}  // namespace dedekind::numbers
-
-// The traits of embed_𝔹_ℕ_ precede every check that uses it: a check
-// asking IsMonicArrow of it instantiates the trait, and a specialisation
-// after that is too late.
-namespace dedekind::category {
-template <>
-inline constexpr bool
-    is_monic_arrow_v<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>> =
-        true;
-template <>
-inline constexpr bool is_embedding_functor_v<
-    std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>> = true;
-template <>
-inline constexpr bool is_monotone_v<
-    std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>, std::less_equal<>> =
-    true;
-}  // namespace dedekind::category
-
-namespace dedekind::numbers {
-using namespace dedekind::category;
-using namespace dedekind::sets;
-
 /**
  * @brief Set-level lift of @c embed_𝔹_ℕ_: image of a Boolean set
  *        @c S under the canonical mono 𝔹 ↪ ℕ.
@@ -411,6 +388,10 @@ static_assert(!dagger(graph(Successor<NatExpr<>>{}))(std::pair{NatExpr<>{},
 
 namespace dedekind::category {
 
+template <>
+inline constexpr bool
+    is_monic_arrow_v<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>> =
+        true;
 static_assert(
     IsInjective<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>>,
     "embed_𝔹_ℕ_ (𝔹 ↪ ℕ via NatExpr) is registered injective.");
@@ -421,6 +402,9 @@ static_assert(
 // 𝔹-objects {false, true} maps to the two distinct NatExpr witnesses
 // {0, 1}).  Refines @c IsMonicArrow
 // at the functor level.
+template <>
+inline constexpr bool is_embedding_functor_v<
+    std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>> = true;
 static_assert(
     IsEmbeddingFunctor<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>>,
     "embed_𝔹_ℕ_ realises IsEmbeddingFunctor: fully faithful + injective on "
@@ -429,6 +413,10 @@ static_assert(
 // IsMonotone witness (#664 morphism vocabulary): @c false @c ↦ @c 0,
 // @c true @c ↦ @c 1; the embedding preserves the canonical Boolean order
 // under @c NatExpr 's @c <=>.
+template <>
+inline constexpr bool is_monotone_v<
+    std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>, std::less_equal<>> =
+    true;
 static_assert(IsMonotone<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>>,
               "embed_𝔹_ℕ_ (𝔹 ↪ ℕ via NatExpr) is monotone — preserves the "
               "Boolean / cardinality order.");
