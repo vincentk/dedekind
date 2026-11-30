@@ -50,8 +50,8 @@ rule1-const-member-functions  tools/jlt-lint/fixtures/members.cpp  jlt_listing  
 rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  3
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
-rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  23
-undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  68
+rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  24
+undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  76
 admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  37
 
 # The paper's listings: gated.
@@ -1150,6 +1150,7 @@ undecided-by-type                    build/_deps/catch2-src/src/catch2/**/*.hpp 
 # per file, so that no count moves unseen (the ratchet; Appendix G.1).
 # Nothing is refused; a file's own line overrides the glob's zero.
 rule2-by-type                src/main/modules/dedekind/category/*.cppm  category  0
+rule2-by-type                src/main/modules/dedekind/category/limit.cppm  category  1
 undecided-by-type            src/main/modules/dedekind/category/*.cppm  category  0
 admitted                     src/main/modules/dedekind/category/*.cppm  category  0
 
@@ -1278,22 +1279,22 @@ rule2-no-type-observation    src/main/modules/dedekind/geometry/[!g]*.cppm  geom
 rule2-no-type-observation    src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 rule2-no-type-observation    src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule2-no-type-observation    src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
-admitted                     src/main/modules/dedekind/algebra/polynomial.cppm  algebra  1
+admitted                     src/main/modules/dedekind/algebra/polynomial.cppm  algebra  0
 admitted                     src/main/modules/dedekind/category/automaton.cppm  category  0
 admitted                     src/main/modules/dedekind/category/cartesian.cppm  category  0
-admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  2
+admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  1
 admitted                     src/main/modules/dedekind/category/concrete.cppm  category  1
 admitted                     src/main/modules/dedekind/category/discrete.cppm  category  1
 admitted                     src/main/modules/dedekind/category/f_algebra.cppm  category  11
 admitted                     src/main/modules/dedekind/category/lattice.cppm  category  4
 admitted                     src/main/modules/dedekind/category/logic.cppm  category  3
-admitted                     src/main/modules/dedekind/category/morphism.cppm  category  5
+admitted                     src/main/modules/dedekind/category/morphism.cppm  category  4
 admitted                     src/main/modules/dedekind/category/natural.cppm  category  2
-admitted                     src/main/modules/dedekind/category/nno.cppm  category  2
-admitted                     src/main/modules/dedekind/category/periodic.cppm  category  21
-admitted                     src/main/modules/dedekind/category/species.cppm  category  2
-admitted                     src/main/modules/dedekind/category/total.cppm  category  3
-admitted                     src/main/modules/dedekind/morphologies/uint.cppm  morphologies  1
+admitted                     src/main/modules/dedekind/category/nno.cppm  category  0
+admitted                     src/main/modules/dedekind/category/periodic.cppm  category  14
+admitted                     src/main/modules/dedekind/category/species.cppm  category  0
+admitted                     src/main/modules/dedekind/category/total.cppm  category  1
+admitted                     src/main/modules/dedekind/morphologies/uint.cppm  morphologies  0
 admitted                     src/main/modules/dedekind/order/halfspace.cppm  order  1
 admitted                     src/main/modules/dedekind/sets/cardinality.cppm  sets  2
 admitted                     src/main/modules/dedekind/sets/recursion.cppm  sets  1
@@ -1308,6 +1309,7 @@ rule2-no-type-observation    src/main/modules/dedekind/sets/terms.cppm  sets  4
 undecided-by-type            src/main/modules/dedekind/algebra/boolean.cppm  algebra  1
 undecided-by-type            src/main/modules/dedekind/algebra/halfspace_transport.cppm  order  9
 undecided-by-type            src/main/modules/dedekind/algebra/modules.cppm  algebra  1
+undecided-by-type            src/main/modules/dedekind/algebra/polynomial.cppm  algebra  1
 undecided-by-type            src/main/modules/dedekind/analysis/exterior.cppm  analysis  1
 undecided-by-type            src/main/modules/dedekind/analysis/forms.cppm  analysis  2
 undecided-by-type            src/main/modules/dedekind/analysis/ftc.cppm  analysis  17
@@ -1317,7 +1319,7 @@ undecided-by-type            src/main/modules/dedekind/category/adjunction.cppm 
 undecided-by-type            src/main/modules/dedekind/category/automaton.cppm  category  21
 undecided-by-type            src/main/modules/dedekind/category/cartesian.cppm  category  16
 undecided-by-type            src/main/modules/dedekind/category/chain.cppm  category  13
-undecided-by-type            src/main/modules/dedekind/category/comprehension.cppm  category  32
+undecided-by-type            src/main/modules/dedekind/category/comprehension.cppm  category  33
 undecided-by-type            src/main/modules/dedekind/category/concrete.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/equivalence.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/etcs.cppm  category  6
@@ -1328,20 +1330,20 @@ undecided-by-type            src/main/modules/dedekind/category/involution.cppm 
 undecided-by-type            src/main/modules/dedekind/category/iso.cppm  category  1
 undecided-by-type            src/main/modules/dedekind/category/kleisli.cppm  category  8
 undecided-by-type            src/main/modules/dedekind/category/lattice.cppm  category  13
-undecided-by-type            src/main/modules/dedekind/category/limit.cppm  category  4
+undecided-by-type            src/main/modules/dedekind/category/limit.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/logic.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/mereology.cppm  category  11
-undecided-by-type            src/main/modules/dedekind/category/morphism.cppm  category  14
+undecided-by-type            src/main/modules/dedekind/category/morphism.cppm  category  15
 undecided-by-type            src/main/modules/dedekind/category/natural.cppm  category  12
-undecided-by-type            src/main/modules/dedekind/category/nno.cppm  category  3
+undecided-by-type            src/main/modules/dedekind/category/nno.cppm  category  5
 undecided-by-type            src/main/modules/dedekind/category/numeric.cppm  category  9
-undecided-by-type            src/main/modules/dedekind/category/periodic.cppm  category  81
+undecided-by-type            src/main/modules/dedekind/category/periodic.cppm  category  88
 undecided-by-type            src/main/modules/dedekind/category/posetal.cppm  category  4
 undecided-by-type            src/main/modules/dedekind/category/pullback.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/runs.cppm  category  11
-undecided-by-type            src/main/modules/dedekind/category/species.cppm  category  2
+undecided-by-type            src/main/modules/dedekind/category/species.cppm  category  4
 undecided-by-type            src/main/modules/dedekind/category/topoi.cppm  category  20
-undecided-by-type            src/main/modules/dedekind/category/total.cppm  category  7
+undecided-by-type            src/main/modules/dedekind/category/total.cppm  category  9
 undecided-by-type            src/main/modules/dedekind/geometry/affine.cppm  geometry  2
 undecided-by-type            src/main/modules/dedekind/geometry/euclidean.cppm  geometry  1
 undecided-by-type            src/main/modules/dedekind/geometry/inner_product.cppm  geometry  5
@@ -1358,7 +1360,7 @@ undecided-by-type            src/main/modules/dedekind/linear_algebra/transfer.c
 undecided-by-type            src/main/modules/dedekind/morphologies/floating_point.cppm  morphologies  0
 undecided-by-type            src/main/modules/dedekind/morphologies/integral.cppm  morphologies  1
 undecided-by-type            src/main/modules/dedekind/morphologies/sint.cppm  morphologies  4
-undecided-by-type            src/main/modules/dedekind/morphologies/uint.cppm  morphologies  1
+undecided-by-type            src/main/modules/dedekind/morphologies/uint.cppm  morphologies  2
 undecided-by-type            src/main/modules/dedekind/numbers/approx.cppm  numbers  0
 undecided-by-type            src/main/modules/dedekind/numbers/complex.cppm  numbers  6
 undecided-by-type            src/main/modules/dedekind/numbers/cut.cppm  numbers  1

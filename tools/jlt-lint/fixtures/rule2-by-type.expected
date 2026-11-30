@@ -84,7 +84,7 @@ k undecided
 k undecided
 use_k undecided | negated constraint
 kint undecided
-kint admitted
+kint undecided | overloaded name with an integer parameter
 use_kint undecided | negated constraint
 hu undecided
 hu admitted
@@ -96,10 +96,10 @@ use_ks undecided | negated constraint
 tb undecided
 tb admitted
 use_tb undecided | negated constraint
-cw admitted
+cw undecided | overloaded name with an integer parameter
 cw undecided
 use_cw undecided | negated constraint
-use_cw admitted
+use_cw undecided | overloaded name with an integer parameter
 ce admitted
 use_ce undecided | negated constraint
 cs undecided
@@ -131,3 +131,12 @@ reassigned undecided | at a parameter reached through a wrapper
 cod_bound undecided | a required call on a member type without a result type
 images_agree undecided | used late in a template the body instantiates
 zero_from undecided | named by another constraint's carrier
+tb2 undecided | a constraint of another form
+tb2 admitted
+use_via_helper undecided | negated constraint
+n_of undecided | reached through a wrapper
+count_through undecided | reached through a wrapper
+held_plain admitted
+ovl_count undecided | overloaded name with an integer parameter
+at_representative admitted
+at_domain not admitted | no matching function
