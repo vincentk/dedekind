@@ -2673,7 +2673,6 @@ void readRequiredCall(const clang::Expr* e,
     }
     if (c.kind == Term::Associated && call->getNumArgs() == 2) {
       const Term a = localTerm(call->getArg(0)), b = localTerm(call->getArg(1));
-      if (wrapped(a) || wrapped(b)) return;
       if (a.kind == Term::CarrierOf && b.kind == Term::CarrierOf &&
           a.p == c.p && b.p == c.p) {
         f.op[c.p] = c.trait;
@@ -2690,7 +2689,9 @@ void readRequiredCall(const clang::Expr* e,
   const Term fn = localTerm(callee);
   if (fn.kind == Term::Parameter && call->getNumArgs() == 1) {
     const Term x = localTerm(call->getArg(0));
-    if (wrapped(fn) || wrapped(x)) return;
+    // The callee is the parameter the archetype builds; its argument, at a
+    // representative archetype_t<D>, is read as main reads it.
+    if (wrapped(fn)) return;
     if (x.kind == Term::Member && x.p == fn.p) {
       f.members[fn.p].insert(x.member);
       f.memberCall[fn.p] = {x.member, ""};  // the result from the constraint
