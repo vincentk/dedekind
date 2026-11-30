@@ -2340,6 +2340,10 @@ struct Term {
 };
 using TermSubst = std::map<Param, Term>;
 
+/// The program's representative trait, archetype<C>::type, as classify last
+/// met it: an arrow's archetype specialises it for its domain (see admit).
+const clang::ClassTemplateDecl* representativeTrait = nullptr;
+
 Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
   Term none;
   if (t.isNull() || depth > 16) return none;
@@ -2433,8 +2437,10 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
                         tn == "type_identity" ? 0 : tn == "decay" ? 2 : 1);
           // The library's representative of an object: an archetype carrier
           // presents only itself, so archetype<C>::type is C.
-          if (!inStd(ct) && tn == "archetype" && name == "type")
+          if (!inStd(ct) && tn == "archetype" && name == "type") {
+            representativeTrait = ct;
             return with(classify(arg, s, depth + 1), 3);
+          }
           // typename X<P>::type: the associated type a trait gives at P.
           // Another member of a trait, SpeciesTraits<T>::Domain, is nothing
           // the archetypes provide.
@@ -2455,9 +2461,11 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
         }
     // typename F::Domain: a member type of a parameter.
     const Term owner = classify(clang::QualType(qt, 0), s, depth + 1);
-    if (owner.kind == Term::Parameter && !name.empty())
-      return with(Term{Term::Member, owner.p, nullptr, name},
-                  owner.strip > 2 ? 3 : 0);
+    // A member of a representative, archetype_t<F>::Domain, is not read: a
+    // member at strip 3 is the representative of a member,
+    // archetype_t<typename F::Domain>, which an arrow is called at.
+    if (owner.kind == Term::Parameter && !name.empty() && owner.strip <= 2)
+      return with(Term{Term::Member, owner.p, nullptr, name}, 0);
     return none;
   }
   return none;
@@ -2499,6 +2507,11 @@ struct Facts {
   // them to another: the library's arrow (IsArrow).
   std::map<Param, std::set<std::string>> members;
   std::map<Param, std::pair<std::string, std::string>> memberCall;
+  // Where a member call is required: at the domain itself, f(d), and at its
+  // representative, f(archetype_t<Domain>), as IsArrow asks.  The two differ
+  // for an object no one type is (Subobjects<T, L>, presented by every set
+  // object over T, represented by its universe).
+  std::map<Param, std::pair<bool, bool>> memberCallAt;
   struct Law {
     const clang::VarTemplateDecl* decl;
     std::vector<Param> args;
@@ -2695,6 +2708,7 @@ void readRequiredCall(const clang::Expr* e,
     if (x.kind == Term::Member && x.p == fn.p) {
       f.members[fn.p].insert(x.member);
       f.memberCall[fn.p] = {x.member, ""};  // the result from the constraint
+      (x.strip == 3 ? f.memberCallAt[fn.p].second : f.memberCallAt[fn.p].first) = true;
       f.lastMemberCall = fn.p;
       return;
     }
@@ -4040,11 +4054,31 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
           return {};
         }
         const std::string r = mc[c->second.second];
-        body += "  " +
-                (f.memberConverts.count(p)
-                     ? "::jlt::archetype::converts_to<" + r + ">"
-                     : r) +
-                " operator()(const " + mc[c->second.first] + "&) const;\n";
+        const std::string result =
+            f.memberConverts.count(p) ? "::jlt::archetype::converts_to<" + r + ">" : r;
+        const auto at = f.memberCallAt.count(p) ? f.memberCallAt.at(p)
+                                                : std::pair<bool, bool>{true, false};
+        const std::string d = mc[c->second.first];
+        if (at.first) body += "  " + result + " operator()(const " + d + "&) const;\n";
+        if (at.second) {
+          // At the representative: the domain's representative is a carrier
+          // of its own, so that a body calling the arrow at the domain
+          // itself fails here as it does for an arrow on sets.  The trait is
+          // specialised for a fresh carrier only: a type an equation joins
+          // may be the program's own.
+          const std::string k = "m" + std::to_string(p.first) + ":" + std::to_string(p.second) +
+                                ":" + c->second.first;
+          if (parent.count(k) || !representativeTrait) {
+            why = "a call at the representative of a member type an equation joins";
+            return {};
+          }
+          const std::string rep =
+              carrierName({~4u, static_cast<unsigned>(carrier.size())});
+          entries += "namespace " + qualifiedNamespace(representativeTrait) +
+                     " {\ntemplate <>\nstruct " + representativeTrait->getName().str() + "<" +
+                     ns + "::" + d + "> {\n  using type = " + ns + "::" + rep + ";\n};\n}\n";
+          body += "  " + result + " operator()(const " + rep + "&) const;\n";
+        }
       }
       // No default value unless a shape asks for one: an empty struct would
       // otherwise have one, more than IsArrow promises.

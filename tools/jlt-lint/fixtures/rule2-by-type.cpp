@@ -1091,4 +1091,32 @@ constexpr int ovl_count(N n) {
 }
 constexpr int ovl_count(double) { return 0; }
 
+// An arrow called at its domain's representative, as the library's IsArrow
+// asks: an object no one type is, a label such as Subobjects<T, L>, has a
+// representative of its own (archetype), and the arrow takes that.
+template <typename C>
+struct archetype {
+  using type = C;
+};
+template <typename C>
+  requires requires { typename C::archetype; }
+struct archetype<C> {
+  using type = typename C::archetype;
+};
+template <typename F>
+concept RepArrow = requires(const F& f, const typename archetype<typename F::Domain>::type& x) {
+  typename F::Domain;
+  typename F::Codomain;
+  { f(x) } -> std::same_as<typename F::Codomain>;
+};
+template <RepArrow F>
+constexpr typename F::Codomain at_representative(
+    const F& f, const typename archetype<typename F::Domain>::type& x) {
+  return f(x);  // admitted
+}
+template <RepArrow F>
+constexpr typename F::Codomain at_domain(const F& f, const typename F::Domain& d) {
+  return f(d);  // not admitted: an arrow on a label takes its representative
+}
+
 }  // namespace jlt_listing
