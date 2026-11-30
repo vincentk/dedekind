@@ -49,6 +49,10 @@ struct Holder {
   G g{};
   int n = same<const G>(g).v;  // qualified-template-args 8
 };
+template <typename T>
+constexpr auto address_of() {
+  return &T::template make<const int>;  // qualified-template-args 10
+}
 // A variable template named through a dependent scope is no call: not read.
 template <typename T>
 concept holds_const = T::template holds<const int>;

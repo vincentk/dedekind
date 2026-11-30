@@ -3638,6 +3638,20 @@ class MarkedUse : public clang::ASTConsumer {
       clang::ASTContext* ctx = nullptr;
       bool VisitCXXMemberCallExpr(clang::CXXMemberCallExpr* m) {
         if (!watched() || !convertsProxy(m)) return true;
+        // A declared T, or a const T& (bound directly or to a temporary T),
+        // with T the conversion's own; an rvalue reference (T&& = an lvalue
+        // C binds no temporary) or another type converts or binds otherwise
+        // at a real type (review of #1250).
+        const clang::QualType target = m->getType().getCanonicalType().getUnqualifiedType();
+        const auto declaresT = [&](clang::QualType t) {
+          t = t.getCanonicalType();
+          if (const auto* r = t->getAs<clang::LValueReferenceType>()) {
+            const clang::QualType p = r->getPointeeType();
+            return p.isConstQualified() && !p.isVolatileQualified() &&
+                   p.getUnqualifiedType() == target;
+          }
+          return !t->isReferenceType() && t.getUnqualifiedType() == target;
+        };
         clang::DynTypedNode n = clang::DynTypedNode::create(*m);
         for (int depth = 0; depth < 16; ++depth) {
           auto ps = ctx->getParents(n);
@@ -3658,7 +3672,9 @@ class MarkedUse : public clang::ASTConsumer {
             // A member's default initialiser, reached where an
             // initialisation uses it: a declared T if it copies.
             if (const auto* di = llvm::dyn_cast<clang::CXXDefaultInitExpr>(x)) {
-              if (di->getField()->getInClassInitStyle() == clang::ICIS_CopyInit) return true;
+              if (di->getField()->getInClassInitStyle() == clang::ICIS_CopyInit &&
+                  declaresT(di->getField()->getType()))
+                return true;
               late();
               return true;
             }
@@ -3668,10 +3684,10 @@ class MarkedUse : public clang::ASTConsumer {
           // A declared T, a variable or a member initialised by copy (T y =
           // f(x)); a braced member initialiser may narrow (review of #1250).
           if (const auto* fd = n.get<clang::FieldDecl>();
-              fd && fd->getInClassInitStyle() == clang::ICIS_CopyInit)
+              fd && fd->getInClassInitStyle() == clang::ICIS_CopyInit && declaresT(fd->getType()))
             return true;
-          if (n.get<clang::VarDecl>() || n.get<clang::ReturnStmt>())
-            return true;
+          if (const auto* v = n.get<clang::VarDecl>(); v && declaresT(v->getType())) return true;
+          if (n.get<clang::ReturnStmt>()) return true;
           late();
           return true;
         }
@@ -7613,7 +7629,18 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
   // is not known until instantiation, so it counts as the program's; read
   // only as a call's callee, not as a variable template (review of #1250).
   bool VisitCallExpr(clang::CallExpr* c) {
-    const clang::Expr* callee = c->getCallee()->IgnoreParenImpCasts();
+    judgeDependent(c->getCallee());
+    return true;
+  }
+  // &Traits<T>::template f<const U>: the address of a function template.
+  bool VisitUnaryOperator(clang::UnaryOperator* u) {
+    if (u->getOpcode() == clang::UO_AddrOf) judgeDependent(u->getSubExpr());
+    return true;
+  }
+  // A dependent name passed bare, h(T::template step<const int>), is not
+  // read: it may name a variable template's value.
+  void judgeDependent(const clang::Expr* e) {
+    const clang::Expr* callee = e->IgnoreParenImpCasts();
     if (const auto* m = llvm::dyn_cast<clang::CXXDependentScopeMemberExpr>(callee)) {
       if (m->hasExplicitTemplateArgs()) judge(m->template_arguments(), {}, m->getBeginLoc());
     } else if (const auto* d = llvm::dyn_cast<clang::DependentScopeDeclRefExpr>(callee);
@@ -7626,7 +7653,6 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
             standard = true;
       if (!standard) judge(d->template_arguments(), {}, d->getBeginLoc());
     }
-    return true;
   }
   void judge(llvm::ArrayRef<clang::TemplateArgumentLoc> args,
              const std::vector<const clang::NamedDecl*>& decls, clang::SourceLocation at) {

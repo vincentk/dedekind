@@ -1170,4 +1170,14 @@ constexpr typename F::Codomain applied_held(const F& f, typename F::Domain x) {
   return Applied<F>{f, x}.y;  // admitted
 }
 
+// A converts_to result bound to a reference, or converted to another type:
+// at a real arrow returning C& an rvalue reference does not bind.  Not
+// admitted.
+template <MemberArrow F>
+constexpr int bound_ref(const F& f, typename F::Domain x) {
+  typename F::Codomain&& y = f(x);  // not admitted: a reference is no declared T
+  (void)y;
+  return 0;
+}
+
 }  // namespace jlt_listing

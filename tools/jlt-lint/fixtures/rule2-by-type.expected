@@ -147,3 +147,4 @@ probe not admitted | where the representative is the domain
 const_fixed undecided | the standard's same_as
 contradictory undecided | two types an equation fixes
 applied_held admitted
+bound_ref not admitted | used other than to initialise a declared T
