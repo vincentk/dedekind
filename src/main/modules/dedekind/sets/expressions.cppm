@@ -1023,8 +1023,9 @@ struct ComposedIsoImagePredicate {
  *  enumerable-source (Case B / #660) and terminal-codomain (Case C /
  *  #661) over follow-up slices.
  */
-export template <dedekind::category::IsIsomorphism F, IsSetObject S>
-  requires std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>,
+export template <typename F, IsSetObject S>
+  requires dedekind::category::IsIsomorphism<std::remove_cvref_t<F>> &&
+           std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>,
                         typename S::Domain>
 constexpr auto image(F&& f, const S& s) {
   using U = dedekind::category::Cod<std::remove_cvref_t<F>>;
@@ -1247,7 +1248,7 @@ concept IsLogicalTerm = IsArrow<std::remove_cvref_t<P>> || requires {
  *  which closes on @c IsPredicate); this one takes every other pair of terms.
  *  @tparam P1 the left term.  @tparam P2 the right term. */
 export template <IsLogicalTerm P1, IsLogicalTerm P2>
-  requires(!IsPredicatePair<P1, P2>)
+  requires(!IsPredicatePair<std::remove_cvref_t<P1>, std::remove_cvref_t<P2>>)
 constexpr auto operator&&(P1&& p1, P2&& p2) {
   if constexpr (IsRelPredicate<P1> && IsRelPredicate<P2>) {
     // Two relational predicates conjoin pointwise and stay relational, so the
@@ -1270,7 +1271,7 @@ static_assert(!IsLogicalTerm<bool> && !IsLogicalTerm<int>,
  *  a pair of predicates over one species is @c :topoi's (@c IsPredicatePair).
  *  @tparam P1 the left term.  @tparam P2 the right term. */
 export template <IsLogicalTerm P1, IsLogicalTerm P2>
-  requires(!IsPredicatePair<P1, P2>)
+  requires(!IsPredicatePair<std::remove_cvref_t<P1>, std::remove_cvref_t<P2>>)
 constexpr auto operator||(P1&& p1, P2&& p2) {
   if constexpr (IsRelPredicate<P1> && IsRelPredicate<P2>) {
     return RelOr<std::decay_t<P1>, std::decay_t<P2>>{std::forward<P1>(p1),
