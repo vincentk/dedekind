@@ -230,10 +230,14 @@ rule here yet, and a reader holds them:
   syntactic conditions that approximate it; they do not imply it.
 - **The second stage's own blind spots** (the conjecture's hypotheses,
   Appendix G.1): a trait of the program read at a type variable outside a
-  shape (the standard's are `rule2-no-type-observation`); a negated constraint is false
-  at an archetype; several integer parameters, and an equation between a
-  member type and an integer parameter, are left undecided; a call by name
-  inside a shape is assumed qualified.  The fixes are in the paper's TODO,
+  shape (the standard's are `rule2-no-type-observation`); a negated constraint holds
+  at an archetype, which lacks the law or the call it negates, where it may
+  fail at a model (a callee that asks one leaves its caller undecided); several integer parameters, and an equation between a
+  member type and an integer parameter, are left undecided; a required call
+  by name inside a shape, with or without a result constraint `-> C`, is the
+  program's real function at the archetypes, its result checked as it is,
+  and is assumed to resolve at a caller's types as there (qualified); an
+  operator call is not a call by name, and is left undecided.  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
 
 ## Plan

@@ -66,3 +66,43 @@ run_either undecided
 either_param admitted
 added_either not admitted | clause 1 of 2 of a disjunction
 sized undecided | BinaryOperator >
+pair_of admitted
+paired_nonempty admitted
+paired_sum not admitted | invalid operands
+paired_count undecided | did not compile
+paired_ordered undecided | did not compile
+paired_size admitted
+h undecided
+h admitted
+use_h undecided | negated constraint
+operator+ admitted
+add_size undecided | operator call
+add_size_plain undecided | operator call
+run_weird undecided | without a result type
+run_crossed undecided | without a result type
+k undecided
+k undecided
+use_k undecided | negated constraint
+kint undecided
+kint admitted
+use_kint undecided | negated constraint
+hu undecided
+hu admitted
+use_hu undecided | negated constraint
+use_disp undecided | negated constraint
+ks undecided
+ks undecided
+use_ks undecided | negated constraint
+tb undecided
+tb undecided
+use_tb undecided | negated constraint
+cw admitted
+cw undecided
+use_cw undecided | negated constraint
+use_cw admitted
+ce admitted
+use_ce undecided | negated constraint
+cs undecided
+use_cs undecided | negated constraint
+cr undecided
+use_cr undecided | negated constraint

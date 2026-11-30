@@ -2460,6 +2460,9 @@ struct Facts {
   // carrier: until then it is unconfirmed (Copilot on #1211).
   std::set<Param> opUnconfirmed;
   std::optional<Param> lastOp;
+  // The parameter whose member call f(d) this requirement registered: only
+  // its result's constraint gives that call its codomain (review of #1249).
+  std::optional<Param> lastMemberCall;
   std::string undecided;          // the first requirement no rule reads
   // The survey: where a requirement no rule reads would stop the reader, it
   // is recorded in causes and the reading goes on, so that every such
@@ -2493,6 +2496,26 @@ struct Facts {
 void readConstraint(const clang::Expr* e, const TermSubst& s, Facts& f,
                     int depth = 0);
 
+/// A call of a function of the program by name, f(x) or ns::f(x): a lookup
+/// whose every declaration is a function or a function template.  Not an
+/// operator, a + b, whose built-in candidates differ between a real type and
+/// an archetype and which cannot be qualified, and not a variable template,
+/// fobj<T>(x) (review of #1249).
+bool callByName(const clang::Expr* e) {
+  const auto* call = llvm::dyn_cast<clang::CallExpr>(e->IgnoreParenImpCasts());
+  if (!call || llvm::isa<clang::CXXOperatorCallExpr>(call)) return false;
+  const auto* ul = llvm::dyn_cast<clang::UnresolvedLookupExpr>(
+      call->getCallee()->IgnoreParenImpCasts());
+  if (!ul || ul->decls().empty()) return false;
+  for (const clang::NamedDecl* d : ul->decls()) {
+    const clang::NamedDecl* u = d->getUnderlyingDecl();
+    if (!llvm::isa<clang::FunctionDecl>(u) &&
+        !llvm::isa<clang::FunctionTemplateDecl>(u))
+      return false;
+  }
+  return true;
+}
+
 /// A requirement's expression: a unit, an operation, an arrow, or a call to a
 /// function of the program (nothing to build: its own constraints are checked
 /// when the appendix instantiates it).
@@ -2501,7 +2524,7 @@ void readRequiredCall(const clang::Expr* e,
                       const TermSubst& s, Facts& f) {
   const auto* call = llvm::dyn_cast<clang::CallExpr>(e->IgnoreParenImpCasts());
   if (!call) {
-    f.undecided = "a requirement that is not a call";
+    f.undecided = "a requirement that is not a call" + f.where();
     return;
   }
   const clang::Expr* callee = call->getCallee()->IgnoreParenImpCasts();
@@ -2535,7 +2558,7 @@ void readRequiredCall(const clang::Expr* e,
         return;
       }
     }
-    f.undecided = "a call of a constructed value of another form";
+    f.undecided = "a call of a constructed value of another form" + f.where();
     return;
   }
   // f(x): an arrow between two carriers, or, with x of one of f's member
@@ -2546,6 +2569,7 @@ void readRequiredCall(const clang::Expr* e,
     if (x.kind == Term::Member && x.p == fn.p) {
       f.members[fn.p].insert(x.member);
       f.memberCall[fn.p] = {x.member, ""};  // the result from the constraint
+      f.lastMemberCall = fn.p;
       return;
     }
     if (x.kind == Term::CarrierOf) {
@@ -2555,10 +2579,20 @@ void readRequiredCall(const clang::Expr* e,
       return;
     }
   }
-  // A call to a function of the program, by name.
-  if (llvm::isa<clang::UnresolvedLookupExpr>(callee)) return;
+  // A call to a function of the program, by name: the function itself is
+  // called at the archetypes.
+  if (callByName(call)) return;
+  if (llvm::isa<clang::CXXOperatorCallExpr>(call)) {
+    f.undecided = "a required operator call" + f.where();
+    return;
+  }
+  if (const auto* ul = llvm::dyn_cast<clang::UnresolvedLookupExpr>(callee);
+      ul && ul->decls().empty()) {
+    f.undecided = "a call found only by argument-dependent lookup" + f.where();
+    return;
+  }
   f.undecided = std::string("a required call of another form: ") +
-                callee->getStmtClassName();
+                callee->getStmtClassName() + f.where();
 }
 
 void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
@@ -2575,7 +2609,11 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         return;
       }
       f.lastOp.reset();
+      f.lastMemberCall.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
+      // A call no rule reads is the requirement's reason: its result's
+      // constraint is not read after it, nor its reason replaced.
+      if (!f.undecided.empty()) continue;
       const auto& ret = er->getReturnTypeRequirement();
       if (ret.isTypeConstraint()) {
         // -> same_as<carrier_t<E>> on an operation: its result is the carrier.
@@ -2613,7 +2651,8 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
                                    s);
           const auto* mc = llvm::dyn_cast<clang::CallExpr>(
               er->getExpr()->IgnoreParenImpCasts());
-          if (mc && to.kind == Term::Member &&
+          if (mc && to.kind == Term::Member && f.lastMemberCall &&
+              *f.lastMemberCall == to.p &&
               (rn == "same_as" || rn == "convertible_to" || rn == "Presents"))
             if (auto it = f.memberCall.find(to.p);
                 it != f.memberCall.end() && it->second.second.empty()) {
@@ -2628,6 +2667,17 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         }
         const bool converts =
             cs && cs->getNamedConcept()->getName() == "convertible_to";
+        // A call of a function of the program by name (callByName) builds
+        // nothing: the function itself is called at the archetypes.  Its
+        // result's constraint, of any concept, is then the compiler's to
+        // check, where it checks the use's constraints at the archetypes: a
+        // result that misses it leaves the use unresolved, and the outcome
+        // undecided.  The call carries the hypothesis of every call by name
+        // in a shape, that it resolves at a caller's types as at the
+        // archetypes.
+        if (cs && callByName(er->getExpr()) &&
+            cs->getNamedConcept()->getName() != "same_as" && !converts)
+          continue;
         if (!cs ||
             (cs->getNamedConcept()->getName() != "same_as" && !converts)) {
           f.undecided =
@@ -2690,7 +2740,8 @@ bool readLaw(const clang::Expr* e, const TermSubst& s, Facts& f) {
   llvm::ArrayRef<clang::TemplateArgumentLoc> args;
   if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e)) {
     for (const clang::NamedDecl* d : u->decls())
-      if ((vt = llvm::dyn_cast<clang::VarTemplateDecl>(d))) break;
+      if ((vt = llvm::dyn_cast<clang::VarTemplateDecl>(d->getUnderlyingDecl())))
+        break;
     args = u->template_arguments();
   } else if (const auto* d = llvm::dyn_cast<clang::DeclRefExpr>(e)) {
     if (const auto* spec =
@@ -3106,6 +3157,28 @@ void forgetConcepts() {
   negationMemo.clear();
 }
 
+/// The expressions inside a requires-expression, whose children() are none:
+/// each requirement's expression, its result's type constraint, and each
+/// nested requirement's constraint (review of #1249).
+std::vector<const clang::Expr*> requiresParts(const clang::RequiresExpr* r) {
+  std::vector<const clang::Expr*> out;
+  for (const clang::concepts::Requirement* req : r->getRequirements()) {
+    if (const auto* er =
+            llvm::dyn_cast<clang::concepts::ExprRequirement>(req)) {
+      if (er->isExprSubstitutionFailure()) continue;
+      out.push_back(er->getExpr());
+      const auto& ret = er->getReturnTypeRequirement();
+      if (ret.isTypeConstraint())
+        out.push_back(
+            ret.getTypeConstraint()->getImmediatelyDeclaredConstraint());
+    } else if (const auto* nr =
+                   llvm::dyn_cast<clang::concepts::NestedRequirement>(req)) {
+      if (!nr->hasInvalidConstraint()) out.push_back(nr->getConstraintExpr());
+    }
+  }
+  return out;
+}
+
 bool readsLaw(const clang::Expr* e, int depth = 0) {
   if (!e || depth > 16) return false;
   e = e->IgnoreParenImpCasts();
@@ -3115,12 +3188,17 @@ bool readsLaw(const clang::Expr* e, int depth = 0) {
       if (!inStd(v->getSpecializedTemplate())) return true;
   if (const auto* ul = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e))
     for (const clang::NamedDecl* d : ul->decls())
-      if (llvm::isa<clang::VarTemplateDecl>(d) && !inStd(d)) return true;
+      if (const clang::NamedDecl* u = d->getUnderlyingDecl();
+          llvm::isa<clang::VarTemplateDecl>(u) && !inStd(u))
+        return true;
   if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e))
     if (!inStd(cs->getNamedConcept()) &&
         perConcept(lawMemo, cs->getNamedConcept(),
                    [](const clang::Expr* b) { return readsLaw(b); }))
       return true;
+  if (const auto* r = llvm::dyn_cast<clang::RequiresExpr>(e))
+    for (const clang::Expr* x : requiresParts(r))
+      if (readsLaw(x, depth + 1)) return true;
   for (const clang::Stmt* c : e->children())
     if (const auto* ce = llvm::dyn_cast_or_null<clang::Expr>(c))
       if (readsLaw(ce, depth + 1)) return true;
@@ -3128,30 +3206,44 @@ bool readsLaw(const clang::Expr* e, int depth = 0) {
 }
 
 /// Whether a constraint expression contains a negation, followed through the
-/// concepts it names (depth-limited).
+/// concepts it names.  Past the depth limit it answers yes: what it cannot
+/// see may be one (review of #1249).
 bool containsNegation(const clang::Expr* e, int depth = 0) {
-  if (!e || depth > 16) return false;
+  if (!e) return false;
+  if (depth > 16) return true;
   e = e->IgnoreParenImpCasts();
   // A negation that reads a law of the program, directly or through the
   // concepts it names: an archetype does not declare the law, so it reads
   // false there by default.  A negation of a structural concept of the
   // program, !Nullary<carrier_t<E>>, is as unsafe: an archetype has only what
   // a shape promises, so it meets the negation where a model with more does
-  // not (Copilot on #1213).  Only a negation of the standard's concepts
-  // (!std::same_as<N, bool>) is left to the type, at the atoms the check
-  // enumerates.
+  // not (Copilot on #1213).  So is a negated requires-expression,
+  // !requires { x.size(); }, and a negated concept of the standard,
+  // !std::integral<T>, which holds at a carrier where a caller may pass int
+  // (review of #1249: exempting one soundly would need the provenance of the
+  // callee's arguments, which the check does not have).
   if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(e))
     if (u->getOpcode() == clang::UO_LNot) {
       const clang::Expr* s = u->getSubExpr()->IgnoreParenImpCasts();
-      if (const auto* n = llvm::dyn_cast<clang::ConceptSpecializationExpr>(s))
-        if (!inStd(n->getNamedConcept())) return true;
+      if (llvm::isa<clang::RequiresExpr>(s) ||
+          llvm::isa<clang::ConceptSpecializationExpr>(s))
+        return true;
       return readsLaw(s);
     }
+  // A conjunction or disjunction is not nesting: a long chain of && is
+  // walked whole, not cut at the depth limit.
+  for (const bool conj : {true, false})
+    if (const auto lr = logical(e, conj))
+      return containsNegation(lr->first, depth) ||
+             containsNegation(lr->second, depth);
   if (const auto* cs = llvm::dyn_cast<clang::ConceptSpecializationExpr>(e))
     if (!inStd(cs->getNamedConcept()) &&
         perConcept(negationMemo, cs->getNamedConcept(),
                    [](const clang::Expr* b) { return containsNegation(b); }))
       return true;
+  if (const auto* r = llvm::dyn_cast<clang::RequiresExpr>(e))
+    for (const clang::Expr* x : requiresParts(r))
+      if (containsNegation(x, depth + 1)) return true;
   for (const clang::Stmt* c : e->children())
     if (const auto* ce = llvm::dyn_cast_or_null<clang::Expr>(c))
       if (containsNegation(ce, depth + 1)) return true;

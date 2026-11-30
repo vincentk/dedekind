@@ -4,6 +4,7 @@
 // admitted: finding 1), and one under a disjunction no rule reads
 // (undecided: finding 2).  Standalone.
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <concepts>
 #include <ranges>
@@ -539,6 +540,303 @@ template <typename E>
   requires Mon<E> && (sizeof(E) > 1)
 constexpr int sized(E) {  // undecided: an atom of another form
   return 0;
+}
+
+// A required call of a function of the program, by name, its result
+// constrained by a concept other than same_as or convertible_to: the
+// function is called at the archetypes, and the compiler checks the result.
+template <std::regular T>
+constexpr std::array<T, 2> pair_of(T x) {
+  return {x, x};  // admitted
+}
+template <typename T>
+concept Paired = std::regular<T> && requires(T x) {
+  { pair_of(x) } -> std::ranges::input_range;
+};
+template <typename T>
+  requires Paired<T>
+constexpr bool paired_nonempty(T x) {
+  const auto p = pair_of(x);
+  return std::ranges::begin(p) != std::ranges::end(p);  // admitted
+}
+template <typename T>
+  requires Paired<T>
+constexpr T paired_sum(T x) {
+  const auto p = pair_of(x);
+  return *std::ranges::begin(p) + x;  // not admitted: + is not promised
+}
+// A result the archetypes' call misses: the use does not resolve.
+template <typename T>
+concept PairedCount = std::regular<T> && requires(T x) {
+  { pair_of(x) } -> std::integral;
+};
+template <typename T>
+  requires PairedCount<T>
+constexpr int paired_count(T) {  // undecided: the appendix did not compile
+  return 0;
+}
+// A result constraint that holds at real types (int) and fails at the
+// archetype, which has no order: undecided, not not admitted.
+template <typename T>
+concept PairedOrdered = std::regular<T> && requires(T x) {
+  { pair_of(x) } -> std::totally_ordered;
+};
+template <typename T>
+  requires PairedOrdered<T>
+constexpr int paired_ordered(T) {  // undecided: the appendix did not compile
+  return 0;
+}
+// The real function is called at the archetypes: its result is checked as it
+// is, not as the concept promises (the hypothesis of a call by name).
+template <typename T>
+  requires Paired<T>
+constexpr bool paired_size(T x) {
+  return pair_of(x).size() == 2;  // admitted
+}
+
+// A negation inside a requires-expression of a callee's concept: at the
+// archetype the law is false by default, so the negation holds there and the
+// callee resolves as it would not at a model of the law.
+template <class T>
+inline constexpr bool idem_h = false;
+template <class T>
+concept NotIdem = requires { requires !idem_h<T>; };
+template <std::regular T>
+  requires NotIdem<T>
+constexpr int h(T) {
+  return 0;
+}
+template <std::regular T>
+  requires idem_h<T>
+constexpr std::array<int, 1> h(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_h(T x) {
+  return h(x) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// An operator is not a call by name: at a real type the built-in candidates
+// take part, at an archetype only the program's generic operator.
+namespace ops {
+template <class X>
+struct wrapped {
+  X v;
+  constexpr int size() const { return 1; }
+};
+template <std::copyable X>
+constexpr wrapped<X> operator+(X a, X) {
+  return {a};
+}
+template <typename T>
+concept Addable = std::copyable<T> && requires(T a, T b) {
+  { a + b } -> std::copyable;
+};
+template <typename T>
+  requires Addable<T>
+constexpr int add_size(T a, T b) {
+  return (a + b).size();  // undecided: an operator call
+}
+template <typename T>
+concept AddablePlain = std::copyable<T> && requires(T a, T b) { a + b; };
+template <typename T>
+  requires AddablePlain<T>
+constexpr int add_size_plain(T a, T b) {
+  return (a + b).size();  // undecided: an operator call
+}
+}  // namespace ops
+
+// The library's arrow gets its codomain only from its own call's result: a
+// result constraint on another call, of another function or of another
+// parameter's arrow, does not give it one.
+template <class G>
+typename G::Codomain probe_codomain(G);
+template <class F>
+concept Weird = requires(F f, typename F::Domain d) {
+  f(d);
+  { probe_codomain(f) } -> std::same_as<typename F::Codomain>;
+};
+template <Weird F>
+constexpr typename F::Codomain run_weird(F f, typename F::Domain d) {
+  return f(d);  // undecided: f(d) has no result type
+}
+template <class F, class G>
+concept Crossed =
+    requires(F f, typename F::Domain d, G g, typename G::Domain e) {
+      g(e);
+      { f(d) } -> std::same_as<typename G::Codomain>;
+    };
+template <class F, class G>
+  requires Crossed<F, G>
+constexpr typename G::Codomain run_crossed(G g, typename G::Domain e) {
+  return g(e);  // undecided: g(e) has no result type
+}
+
+// A negated requires-expression and a negated concept of the standard in a
+// callee: each holds at the archetype, which has only what is promised, and
+// fails at a model with more (int, a type with size()).
+template <std::regular T>
+  requires(!requires(T x) { x.size(); })
+constexpr int k(T) {
+  return 0;
+}
+template <std::regular T>
+  requires requires(T x) { x.size(); }
+constexpr std::array<int, 1> k(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_k(T x) {
+  return k(x) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::regular T>
+  requires(!std::integral<T>)
+constexpr int kint(T) {
+  return 0;
+}
+template <std::integral T>
+constexpr std::array<int, 1> kint(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_kint(T x) {
+  return kint(x) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// A negated law named through a using-declaration.
+namespace lib {
+template <class T>
+inline constexpr bool idem_u = false;
+}  // namespace lib
+using lib::idem_u;
+template <class T>
+concept NotIdemU = requires { requires !idem_u<T>; };
+template <std::regular T>
+  requires NotIdemU<T>
+constexpr int hu(T) {
+  return 0;
+}
+template <std::regular T>
+  requires lib::idem_u<T>
+constexpr std::array<int, 1> hu(T) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_hu(T x) {
+  return hu(x) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// A negated concept of the standard in a callee counts: it holds at the
+// archetype and fails at a model with more.  Through a class's parameter, a
+// local type, a type an archetype hands out (bool from ==), and a count.
+template <class T>
+struct Disp {
+  template <class U>
+    requires(!std::integral<T>)
+  static constexpr int g(U) {
+    return 0;
+  }
+  template <class U>
+    requires std::integral<T>
+  static constexpr std::array<int, 1> g(U) {
+    return {0};
+  }
+};
+template <std::regular T>
+constexpr int use_disp(T) {
+  return Disp<T>::g(0) + 1;  // undecided: a callee asks a negated constraint
+}
+template <class H>
+  requires(!std::totally_ordered<decltype(H::t)>)
+constexpr int ks(H) {
+  return 0;
+}
+template <class H>
+  requires std::totally_ordered<decltype(H::t)>
+constexpr std::array<int, 1> ks(H) {
+  return {0};
+}
+template <std::regular T>
+constexpr int use_ks(T x) {
+  struct Holder {
+    T t;
+  };
+  return ks(Holder{x}) + 1;  // undecided: a callee asks a negated constraint
+}
+struct MyBool {
+  bool v;
+};
+template <class B>
+  requires(!std::same_as<B, MyBool>)
+constexpr int tb(B) {
+  return 0;
+}
+template <class B>
+  requires std::same_as<B, MyBool>
+constexpr std::array<int, 1> tb(B) {
+  return {0};
+}
+template <std::equality_comparable T>
+constexpr int use_tb(T a) {
+  return tb(a == a) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, unsigned>)
+constexpr int cw(N) {
+  return 0;
+}
+template <std::unsigned_integral N>
+  requires std::same_as<N, unsigned>
+constexpr std::array<int, 1> cw(N) {
+  return {0};
+}
+template <std::unsigned_integral N>
+constexpr int use_cw(N n) {
+  return cw(n) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::unsigned_integral N>
+constexpr int use_cw(N, N) {  // the name overloaded
+  return 0;
+}
+// The caller states the callee's negation at the same parameter, and the
+// negation still counts: the deduced argument need not be the caller's
+// (N = const bool drops its const by value), and the check does not follow
+// the arguments' provenance.  Undecided.
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, bool>)
+constexpr int ce(N) {
+  return 0;
+}
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, bool>)
+constexpr int use_ce(N n) {
+  return ce(n) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// A sized range's size is a std::size_t, as the count's archetype is, and
+// comes from elsewhere: the caller's negation says nothing of it.  Undecided.
+template <class M>
+  requires(!std::same_as<M, bool>)
+constexpr int cs(M) {
+  return 0;
+}
+template <std::unsigned_integral N, std::ranges::sized_range R>
+  requires(!std::same_as<N, bool>)
+constexpr int use_cs(N, R r) {
+  return cs(std::ranges::size(r)) + 1;  // undecided: a negated constraint
+}
+// A negation reached through a concept's argument, C<M&>.  Undecided.
+template <class X>
+concept NB = (!std::same_as<X, bool>);
+template <class M>
+  requires NB<M&>
+constexpr int cr(M) {
+  return 0;
+}
+template <std::unsigned_integral N>
+  requires(!std::same_as<N, bool>)
+constexpr int use_cr(N n) {
+  return cr(n) + 1;  // undecided: a callee asks a negated constraint
 }
 
 }  // namespace jlt_listing
