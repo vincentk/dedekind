@@ -1,9 +1,9 @@
 /** @file test/cpp/modules/dedekind/category/limit_test.cpp */
-#include <type_traits>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <exception>
 #include <functional>
+#include <type_traits>
 #include <utility>
 #include <variant>
 

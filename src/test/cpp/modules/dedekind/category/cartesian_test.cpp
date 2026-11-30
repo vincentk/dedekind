@@ -1,9 +1,9 @@
 /** @file src/test/cpp/modules/dedekind/category/cartesian_test.cpp */
-#include <type_traits>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
 #include <functional>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <variant>
 

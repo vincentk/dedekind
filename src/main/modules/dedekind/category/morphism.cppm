@@ -170,12 +170,10 @@ concept IsArrow =
     // The arrow's own type, not a reference to it or a const or volatile
     // view of it: what the concept says of F then holds of F itself.  A
     // template taking F&& asks IsArrow<std::remove_cvref_t<F>>.
-    std::same_as<F, std::remove_cvref_t<F>> &&
-    requires {
+    std::same_as<F, std::remove_cvref_t<F>> && requires {
       typename F::Domain;
       typename F::Codomain;
-    } &&
-    requires(const F& f, const archetype_t<typename F::Domain>& x) {
+    } && requires(const F& f, const archetype_t<typename F::Domain>& x) {
       // CONST-invocable (not merely invocable on a mutable f): a morphism is
       // pure (Juliet Posture §2 "Pure, Terminating Arrows ... effect-free"), so
       // applying it must not mutate it.  A mutable-only operator() is a
