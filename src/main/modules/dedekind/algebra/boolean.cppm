@@ -228,4 +228,3 @@ static_assert(dedekind::order::IsDirectedPoset<bool>,
               "bool is a directed poset (directed + antisymmetric).");
 
 }  // namespace dedekind::algebra
-
