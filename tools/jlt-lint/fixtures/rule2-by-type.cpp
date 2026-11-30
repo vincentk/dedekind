@@ -1213,4 +1213,12 @@ constexpr typename G::Codomain at_joined_value(const F& f, const G& g,
   return g(d);  // admitted
 }
 
+// A value object stated under a disjunction is no fact: undecided.
+template <RepArrow F>
+  requires(std::same_as<typename archetype<typename F::Domain>::type, typename F::Domain> ||
+           std::same_as<typename F::Domain, int>)
+constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain& d) {
+  return f(d);  // undecided
+}
+
 }  // namespace jlt_listing

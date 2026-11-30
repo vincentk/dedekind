@@ -1588,14 +1588,18 @@ constexpr SumArrow<F, G> operator+(const F& f, const G& g) {
  *  functors and a functor preserves isomorphisms.  Read off the defining
  *  form (Pierce, Basic Category Theory, Definition 1.5.3, and its dual); any
  *  other pairing or copairing has no inverse by this rule.
- *  @param p the product (sum) of two isomorphisms. */
+ *  The inverses' domains, the legs' codomains, are value objects, as
+ *  product_arrow and sum_arrow ask.  @param p the product (sum) of two
+ *  isomorphisms. */
 export template <typename A, IsIsomorphism F, typename B, IsIsomorphism G>
-  requires(IsPairProjection<A, 1> && IsPairProjection<B, 2>)
+  requires(IsPairProjection<A, 1> && IsPairProjection<B, 2> &&
+           IsValueObject<Cod<F>> && IsValueObject<Cod<G>>)
 [[nodiscard]] constexpr auto inverse(
     const Pairing<Compose<A, F>, Compose<B, G>>& p) {
   return product_arrow(inverse(p.f.g), inverse(p.g.g));
 }
 export template <IsIsomorphism F, IsIsomorphism G, typename X, typename Y>
+  requires IsValueObject<Cod<F>> && IsValueObject<Cod<G>>
 [[nodiscard]] constexpr auto inverse(
     const Copairing<Compose<F, Injection<1, X, Y>>,
                     Compose<G, Injection<2, X, Y>>>& p) {

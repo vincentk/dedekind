@@ -152,3 +152,4 @@ returned_ref not admitted | used other than to initialise a declared T
 c_cast admitted
 at_value_domain admitted
 at_joined_value admitted
+value_or_int undecided
