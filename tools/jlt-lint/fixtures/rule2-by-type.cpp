@@ -1180,13 +1180,11 @@ constexpr int bound_ref(const F& f, typename F::Domain x) {
   return 0;
 }
 
-// Returned as another type than the one promised: bool to long may be
-// ambiguous at a real type (operator bool and operator double).  Not
-// admitted.
+// Returned as another type than the one promised, a const T&: it binds
+// through operator const T&, which a real type may delete.  Not admitted.
 template <MemberArrow F>
-  requires std::same_as<typename F::Codomain, bool>
-constexpr long returned_wide(const F& f, typename F::Domain x) {
-  return f(x);  // not admitted: long is no declared T
+constexpr const typename F::Codomain& returned_ref(const F& f, typename F::Domain x) {
+  return f(x);  // not admitted: const T& is no declared T
 }
 
 }  // namespace jlt_listing
