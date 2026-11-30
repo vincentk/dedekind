@@ -1119,4 +1119,33 @@ constexpr typename F::Codomain at_domain(const F& f, const typename F::Domain& d
   return f(d);  // not admitted: an arrow on a label takes its representative
 }
 
+// Where the representative is the domain (a value type): an overload set on
+// both is ambiguous there, so the body is checked at both models.
+template <RepArrow F>
+constexpr int at(const F&, const typename F::Domain&) {
+  return 0;
+}
+template <RepArrow F>
+constexpr int at(const F&, const typename archetype<typename F::Domain>::type&) {
+  return 1;
+}
+template <RepArrow F>
+constexpr int probe(const F& f, const typename archetype<typename F::Domain>::type& x) {
+  return at(f, x);  // not admitted: ambiguous where the representative is the domain
+}
+// An equation fixing a parameter to a type no Jlt instantiation has, or to
+// two types: undecided, not a refusal for no instance.
+template <class T>
+  requires std::same_as<T, const int>
+constexpr int const_fixed(T x) {
+  T y = x;
+  y = 1;  // undecided: T = const int is no Jlt instantiation
+  return y;
+}
+template <class T>
+  requires std::same_as<T, bool> && std::same_as<T, int>
+constexpr int contradictory(T x) {
+  return x;  // undecided: two types for one slot
+}
+
 }  // namespace jlt_listing

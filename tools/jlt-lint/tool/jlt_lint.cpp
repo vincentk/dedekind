@@ -2512,6 +2512,10 @@ struct Facts {
   // for an object no one type is (Subobjects<T, L>, presented by every set
   // object over T, represented by its universe).
   std::map<Param, std::pair<bool, bool>> memberCallAt;
+  // Which model of a representative the appendix builds: distinct from the
+  // domain (an object no one type is), or the domain itself (a value type,
+  // archetype_t<D> = D).  Each is a real case, so the check compiles both.
+  bool representativeIsDomain = false;
   struct Law {
     const clang::VarTemplateDecl* decl;
     std::vector<Param> args;
@@ -2637,6 +2641,12 @@ std::optional<Facts::Fixed> fixedType(const clang::ConceptSpecializationExpr* cs
     return false;
   };
   if (!names.uses.empty() && !structural(q)) return std::nullopt;
+  // A reference or a cv-qualified type is no type a Jlt instantiation has:
+  // deduction gives neither, and Rule 1 refuses one written explicitly, so
+  // a body checked there could be refused for no instance (review of #1250).
+  const clang::QualType c = q.getCanonicalType();
+  if (c->isReferenceType() || c.isConstQualified() || c.isVolatileQualified())
+    return std::nullopt;
   return Facts::Fixed{Term{}, q, std::move(names.uses)};
 }
 
@@ -3253,6 +3263,14 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
             if (c->isRecordType() || c->isDependentType()) break;
           }
           fixed->slot = slot;
+          // Two types for one slot: no instance meets both, and one alone
+          // would be checked (review of #1250).
+          for (const Facts::Fixed& g : f.fixed)
+            if (g.slot.kind == slot.kind && g.slot.p == slot.p && g.slot.member == slot.member &&
+                g.type.getCanonicalType() != fixed->type.getCanonicalType()) {
+              f.undecided = "two types an equation fixes one slot to" + f.where();
+              return;
+            }
           if (slot.kind == Term::Member) f.members[slot.p].insert(slot.member);
           f.fixed.push_back(std::move(*fixed));
           return;
@@ -3549,6 +3567,12 @@ class MarkedUse : public clang::ASTConsumer {
         add(c->getConstructor());
         return true;
       }
+      // A function named as a value, &h<A> or h<A> handed to a fold, is
+      // called through it (review of #1250).
+      bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
+        if (const auto* g = llvm::dyn_cast<clang::FunctionDecl>(e->getDecl())) add(g);
+        return true;
+      }
     } calls;
     calls.TraverseDecl(ctx.getTranslationUnitDecl());
     std::set<const clang::FunctionDecl*> reached(calls.roots.begin(), calls.roots.end());
@@ -3567,6 +3591,9 @@ class MarkedUse : public clang::ASTConsumer {
       Late(Selection& s, const std::set<const clang::FunctionDecl*>& r)
           : sel(s), reached(r) {}
       bool shouldVisitTemplateInstantiations() const { return true; }
+      // A default member initialiser is read where an initialisation uses
+      // it, inside the body that initialises (review of #1250).
+      bool shouldVisitImplicitCode() const { return true; }
       bool inChecked = false;
       // In an instantiation of a template of the program the checked body
       // reaches, outside the standard library and the archetypes (review of
@@ -4061,8 +4088,9 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
         const auto at = f.memberCallAt.count(p) ? f.memberCallAt.at(p)
                                                 : std::pair<bool, bool>{true, false};
         const std::string d = mc[c->second.first];
-        if (at.first) body += "  " + result + " operator()(const " + d + "&) const;\n";
-        if (at.second) {
+        if (at.first || (at.second && f.representativeIsDomain))
+          body += "  " + result + " operator()(const " + d + "&) const;\n";
+        if (at.second && !f.representativeIsDomain) {
           // At the representative: the domain's representative is a carrier
           // of its own, so that a body calling the arrow at the domain
           // itself fails here as it does for an arrow on sets.  The trait is
@@ -4457,7 +4485,27 @@ bool constraintAtoms(const clang::TemplateDecl* t,
 
 /// The outcome at the archetypes of a template's facts, read: the appendix
 /// built, compiled, and its errors placed.
+Outcome judgeOnce(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx);
+
+/// The check, at both models of a representative where a call at one is
+/// required: admitted only where both are, not admitted where either is not
+/// (review of #1250: a body may break only where the representative is the
+/// domain, as for an overload set on both).
 Outcome judge(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx) {
+  bool atRepresentative = false;
+  for (const auto& [p, at] : f.memberCallAt) atRepresentative |= at.second;
+  const Outcome apart = judgeOnce(ft, f, ctx);
+  if (!atRepresentative || apart.kind == Outcome::NotAdmitted) return apart;
+  Facts same = f;
+  same.representativeIsDomain = true;
+  const Outcome one = judgeOnce(ft, same, ctx);
+  if (one.kind == Outcome::NotAdmitted)
+    return {Outcome::NotAdmitted, "where the representative is the domain: " + one.why};
+  if (apart.kind == Outcome::Admitted && one.kind == Outcome::Admitted) return apart;
+  return apart.kind == Outcome::Undecided ? apart : one;
+}
+
+Outcome judgeOnce(const clang::FunctionTemplateDecl* ft, const Facts& f, clang::ASTContext& ctx) {
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
   if (!f.opUnconfirmed.empty())
     return {Outcome::Undecided,
@@ -7504,56 +7552,72 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     sm = &ctx.getSourceManager();
     TraverseAST(ctx);
   }
+  // Every declaration of the scope as written: a function's body, a
+  // variable's initialiser, a static_assert, a default argument or member
+  // initialiser, a lambda at namespace scope (review of #1250).
   bool shouldVisitTemplateInstantiations() const { return false; }
-  bool VisitFunctionDecl(clang::FunctionDecl* f) {
-    if (!f->doesThisDeclarationHaveABody() || !f->getBody()) return true;
-    if (!sm->isInMainFile(f->getLocation()) || !inScope(f)) return true;
-    // A lambda's body is visited with its enclosing function's.
-    if (const auto* m = llvm::dyn_cast<clang::CXXMethodDecl>(f); m && m->getParent()->isLambda())
-      return true;
-    struct Body : clang::RecursiveASTVisitor<Body> {
-      QualifiedTemplateArgs* self;
-      bool TraverseUnaryExprOrTypeTraitExpr(clang::UnaryExprOrTypeTraitExpr*,
-                                            DataRecursionQueue* = nullptr) {
-        return true;
-      }
-      bool TraverseCXXNoexceptExpr(clang::CXXNoexceptExpr*, DataRecursionQueue* = nullptr) {
-        return true;
-      }
-      bool TraverseRequiresExpr(clang::RequiresExpr*, DataRecursionQueue* = nullptr) {
-        return true;
-      }
-      bool TraverseDecltypeTypeLoc(clang::DecltypeTypeLoc, bool) { return true; }
-      bool TraverseCXXTypeidExpr(clang::CXXTypeidExpr* e, DataRecursionQueue* q = nullptr) {
-        return !e->isPotentiallyEvaluated() ||
-               clang::RecursiveASTVisitor<Body>::TraverseCXXTypeidExpr(e, q);
-      }
-      bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
-        if (e->hasExplicitTemplateArgs() && llvm::isa<clang::FunctionDecl>(e->getDecl()))
-          self->judge(e->template_arguments(), {e->getDecl()}, e->getBeginLoc());
-        return true;
-      }
-      bool VisitMemberExpr(clang::MemberExpr* e) {
-        if (e->hasExplicitTemplateArgs() && llvm::isa<clang::FunctionDecl>(e->getMemberDecl()))
-          self->judge(e->template_arguments(), {e->getMemberDecl()}, e->getBeginLoc());
-        return true;
-      }
-      bool VisitOverloadExpr(clang::OverloadExpr* e) {
-        if (!e->hasExplicitTemplateArgs()) return true;
-        std::vector<const clang::NamedDecl*> ds(e->decls_begin(), e->decls_end());
-        self->judge(e->template_arguments(), ds, e->getBeginLoc());
-        return true;
-      }
-    } body;
-    body.self = this;
-    body.TraverseStmt(f->getBody());
+  bool TraverseDecl(clang::Decl* d) {
+    const clang::Decl* was = in;
+    if (d && !llvm::isa<clang::NamespaceDecl, clang::TranslationUnitDecl,
+                        clang::LinkageSpecDecl, clang::ExportDecl>(d) && !in)
+      in = d;
+    const bool r = clang::RecursiveASTVisitor<QualifiedTemplateArgs>::TraverseDecl(d);
+    in = was;
+    return r;
+  }
+  bool TraverseUnaryExprOrTypeTraitExpr(clang::UnaryExprOrTypeTraitExpr*,
+                                        DataRecursionQueue* = nullptr) {
+    return true;
+  }
+  bool TraverseCXXNoexceptExpr(clang::CXXNoexceptExpr*, DataRecursionQueue* = nullptr) {
+    return true;
+  }
+  bool TraverseRequiresExpr(clang::RequiresExpr*, DataRecursionQueue* = nullptr) {
+    return true;
+  }
+  bool TraverseDecltypeTypeLoc(clang::DecltypeTypeLoc, bool) { return true; }
+  bool TraverseCXXTypeidExpr(clang::CXXTypeidExpr* e, DataRecursionQueue* q = nullptr) {
+    return !e->isPotentiallyEvaluated() ||
+           clang::RecursiveASTVisitor<QualifiedTemplateArgs>::TraverseCXXTypeidExpr(e, q);
+  }
+  bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
+    if (e->hasExplicitTemplateArgs() && llvm::isa<clang::FunctionDecl>(e->getDecl()))
+      judge(e->template_arguments(), {e->getDecl()}, e->getBeginLoc());
+    return true;
+  }
+  bool VisitMemberExpr(clang::MemberExpr* e) {
+    if (e->hasExplicitTemplateArgs() && llvm::isa<clang::FunctionDecl>(e->getMemberDecl()))
+      judge(e->template_arguments(), {e->getMemberDecl()}, e->getBeginLoc());
+    return true;
+  }
+  bool VisitOverloadExpr(clang::OverloadExpr* e) {
+    if (!e->hasExplicitTemplateArgs()) return true;
+    std::vector<const clang::NamedDecl*> ds(e->decls_begin(), e->decls_end());
+    judge(e->template_arguments(), ds, e->getBeginLoc());
+    return true;
+  }
+  // x.template f<const T>() and Traits<T>::template f<const U>(): the callee
+  // is not known until instantiation, so it counts as the program's.
+  bool VisitCXXDependentScopeMemberExpr(clang::CXXDependentScopeMemberExpr* e) {
+    if (e->hasExplicitTemplateArgs()) judge(e->template_arguments(), {}, e->getBeginLoc());
+    return true;
+  }
+  bool VisitDependentScopeDeclRefExpr(clang::DependentScopeDeclRefExpr* e) {
+    if (!e->hasExplicitTemplateArgs()) return true;
+    if (const clang::Type* q = e->getQualifier().getAsType())
+      if (const auto* ts = q->getAs<clang::TemplateSpecializationType>())
+        if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl();
+            td && inStd(td))
+          return true;
+    judge(e->template_arguments(), {}, e->getBeginLoc());
     return true;
   }
   void judge(llvm::ArrayRef<clang::TemplateArgumentLoc> args,
              const std::vector<const clang::NamedDecl*>& decls, clang::SourceLocation at) {
     // A function template of the program: the standard library's are not
     // judged by Jlt's type check (make_shared<const T> is rule1's own ask).
-    bool program = false;
+    if (!in || !sm->isInMainFile(sm->getExpansionLoc(at)) || !inScope(in)) return;
+    bool program = decls.empty();
     for (const clang::NamedDecl* d : decls) {
       const clang::NamedDecl* u = d->getUnderlyingDecl();
       if ((llvm::isa<clang::FunctionTemplateDecl>(u) || llvm::isa<clang::FunctionDecl>(u)) &&
@@ -7576,6 +7640,7 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
 
  private:
   const clang::SourceManager* sm = nullptr;
+  const clang::Decl* in = nullptr;  // the outermost declaration being read
 };
 
 /// One check by name, or null for an unknown name.

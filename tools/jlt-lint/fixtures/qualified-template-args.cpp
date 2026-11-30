@@ -38,6 +38,22 @@ constexpr int in_a_template(T x) {
 
 constexpr int plain(G g) { return same<G>(g).v; }
 
+// Outside a function body: a variable's initialiser, a static_assert, a
+// default argument, a default member initialiser; and a dependent member.
+inline constexpr int initialised = same<const G>(G{}).v;  // qualified-template-args 5
+static_assert(same<const int>(1) == 1);  // qualified-template-args 6
+constexpr int with_default(G g, int n = same<const G>(G{}).v) {  // qualified-template-args 7
+  return g.v + n;
+}
+struct Holder {
+  G g{};
+  int n = same<const G>(g).v;  // qualified-template-args 8
+};
+template <typename T>
+constexpr int member_call(const T& t) {
+  return t.template get<const int>();  // qualified-template-args 9
+}
+
 // The standard library's templates are not judged, nor an unevaluated
 // operand.
 inline auto boxed(int x) { return std::make_shared<const int>(x); }

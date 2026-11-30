@@ -140,3 +140,8 @@ held_plain admitted
 ovl_count undecided | overloaded name with an integer parameter
 at_representative admitted
 at_domain not admitted | no matching function
+at admitted
+at admitted
+probe not admitted | where the representative is the domain
+const_fixed undecided | the standard's same_as
+contradictory undecided | two types an equation fixes

@@ -103,7 +103,7 @@ Each rule is one file under `rules/`, named for the rule of the paper it checks.
 | `rule1-rvalue-reference-params` | a parameter by rvalue reference to a non-`const` type that is not forwarding (a concrete type, or a class template's parameter): a sink |
 | `rule1-forwarding-reference-params` | a parameter `T&&` with `T` a type parameter of the function template, or `auto&&` |
 | `rule1-no-volatile` | any object, reference or pointer to `volatile`: never a value |
-| `rule1-qualified-template-args` | an explicit template argument of a function template of the program that is a reference or cv-qualified, `f<G&>(x)`, `f<const G>(x)`: an instantiation deduction from Jlt's parameters never gives, and the type check does not speak for (the tool's `qualified-template-args` check) |
+| `rule1-qualified-template-args` | an explicit template argument of a function template of the program that is a reference or cv-qualified, `f<G&>(x)`, `f<const G>(x)`, anywhere in the scope: an instantiation deduction from Jlt's parameters never gives, and the type check does not speak for (the tool's `qualified-template-args` check; such a type reached through a default template argument, a class or variable template, `decltype` or a trait is not yet refused) |
 | `rule1-no-reference-returns` | a function returning a reference (including `const auto&`) |
 | `rule1-const-member-functions` | a non-`static` member function that is not `const` |
 | `rule1-no-mutable-globals` | a namespace-scope or static data member variable that is neither `const` nor `constexpr` |
