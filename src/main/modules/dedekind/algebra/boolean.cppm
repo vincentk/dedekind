@@ -76,6 +76,55 @@ export inline constexpr auto embed_𝔹_𝕂3_ =
                    : dedekind::category::Ternary::False;
         });
 
+}  // namespace dedekind::algebra
+
+// ---------------------------------------------------------------------------
+// Trait registrations for @c embed_𝔹_𝕂3_ — live next to the arrow itself
+// so callers importing @c dedekind.algebra get @c IsMonicArrow /
+// @c IsEmbeddingFunctor witnesses without also needing @c dedekind.numbers.
+// ---------------------------------------------------------------------------
+namespace dedekind::category {
+template <>
+inline constexpr bool
+    is_monic_arrow_v<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>> =
+        true;
+static_assert(
+    IsInjective<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>>,
+    "embed_𝔹_𝕂3_ (𝔹 ↪ 𝕂3) is registered injective.");
+
+// IsEmbeddingFunctor witness (#633): @c embed_𝔹_𝕂3_ lifts the
+// two-element 𝔹 into the three-element 𝕂3 truth surface monically
+// (False ↦ False, True ↦ True; the Unknown value is unreached).
+// Fully faithful + injective on objects per Mac Lane CWM §IV.4.
+template <>
+inline constexpr bool is_embedding_functor_v<
+    std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>> = true;
+static_assert(
+    IsEmbeddingFunctor<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>>,
+    "embed_𝔹_𝕂3_ realises IsEmbeddingFunctor per #633's Mac Lane reading.");
+
+// IsMonotone witness (#664 morphism vocabulary): @c false @c ↦ @c False
+// (@c -1), @c true @c ↦ @c True (@c 1).  Under the canonical Kleene order
+// @c False @c < @c Unknown @c < @c True (which @c std::less_equal lifts
+// to the underlying @c int-valued enum), the embedding sends @c false @c
+// ≤ @c true to @c False @c ≤ @c True — order is preserved.
+template <>
+inline constexpr bool is_monotone_v<
+    std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>, std::less_equal<>> =
+    true;
+static_assert(
+    IsMonotone<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>>,
+    "embed_𝔹_𝕂3_ (𝔹 ↪ 𝕂3) is monotone — preserves the Boolean order "
+    "under the canonical Kleene three-value order.");
+}  // namespace dedekind::category
+
+// The registrations above precede every use of the arrow below: a check
+// that asks IsMonicArrow of it instantiates the trait, and a
+// specialisation after that is too late.
+namespace dedekind::algebra {
+using namespace dedekind::category;
+using namespace dedekind::sets;
+
 /**
  * @brief Set-level lift of @c embed_𝔹_𝕂3_: image of a Boolean set
  *        @c S under the canonical mono 𝔹 ↪ 𝕂3.
@@ -180,42 +229,3 @@ static_assert(dedekind::order::IsDirectedPoset<bool>,
 
 }  // namespace dedekind::algebra
 
-// ---------------------------------------------------------------------------
-// Trait registrations for @c embed_𝔹_𝕂3_ — live next to the arrow itself
-// so callers importing @c dedekind.algebra get @c IsMonicArrow /
-// @c IsEmbeddingFunctor witnesses without also needing @c dedekind.numbers.
-// ---------------------------------------------------------------------------
-namespace dedekind::category {
-template <>
-inline constexpr bool
-    is_monic_arrow_v<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>> =
-        true;
-static_assert(
-    IsInjective<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>>,
-    "embed_𝔹_𝕂3_ (𝔹 ↪ 𝕂3) is registered injective.");
-
-// IsEmbeddingFunctor witness (#633): @c embed_𝔹_𝕂3_ lifts the
-// two-element 𝔹 into the three-element 𝕂3 truth surface monically
-// (False ↦ False, True ↦ True; the Unknown value is unreached).
-// Fully faithful + injective on objects per Mac Lane CWM §IV.4.
-template <>
-inline constexpr bool is_embedding_functor_v<
-    std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>> = true;
-static_assert(
-    IsEmbeddingFunctor<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>>,
-    "embed_𝔹_𝕂3_ realises IsEmbeddingFunctor per #633's Mac Lane reading.");
-
-// IsMonotone witness (#664 morphism vocabulary): @c false @c ↦ @c False
-// (@c -1), @c true @c ↦ @c True (@c 1).  Under the canonical Kleene order
-// @c False @c < @c Unknown @c < @c True (which @c std::less_equal lifts
-// to the underlying @c int-valued enum), the embedding sends @c false @c
-// ≤ @c true to @c False @c ≤ @c True — order is preserved.
-template <>
-inline constexpr bool is_monotone_v<
-    std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>, std::less_equal<>> =
-    true;
-static_assert(
-    IsMonotone<std::decay_t<decltype(dedekind::algebra::embed_𝔹_𝕂3_)>>,
-    "embed_𝔹_𝕂3_ (𝔹 ↪ 𝕂3) is monotone — preserves the Boolean order "
-    "under the canonical Kleene three-value order.");
-}  // namespace dedekind::category
