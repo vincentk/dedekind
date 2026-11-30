@@ -8,6 +8,8 @@
 #include <bit>
 #include <concepts>
 #include <ranges>
+#include <type_traits>
+#include <utility>
 
 namespace jlt_listing {
 
@@ -379,12 +381,12 @@ constexpr int inside(carrier_t<E>, const Commuted<T>&) {  // admitted: T from Co
 // it: the disjunction before an unread atom to its right, an unread atom to
 // its left before the disjunction.
 template <typename E>
-  requires(Mon<E> || (sizeof(E) == 1)) && std::same_as<E, int>
+  requires(Mon<E> || (sizeof(E) == 1)) && std::same_as<E, E>
 constexpr int disjunction_first(E) {  // undecided: a disjunction, also same_as
   return 0;
 }
 template <typename E>
-  requires std::same_as<E, int> && (Mon<E> || (sizeof(E) == 1))
+  requires std::same_as<E, E> && (Mon<E> || (sizeof(E) == 1))
 constexpr int same_as_first(E) {  // undecided: same_as, also a disjunction
   return 0;
 }
@@ -771,6 +773,7 @@ template <class B>
 constexpr int tb(B) {
   return 0;
 }
+// Admitted (#1250): the equation fixes B to MyBool, its only instance.
 template <class B>
   requires std::same_as<B, MyBool>
 constexpr std::array<int, 1> tb(B) {
@@ -792,12 +795,20 @@ constexpr std::array<int, 1> cw(N) {
 }
 template <std::unsigned_integral N>
 constexpr int use_cw(N n) {
-  return cw(n) + 1;  // undecided: a callee asks a negated constraint
+  return cw(n) + 1;  // undecided: an overloaded name with an integer parameter (#1250)
 }
 template <std::unsigned_integral N>
 constexpr int use_cw(N, N) {  // the name overloaded
   return 0;
 }
+// The same through an overloaded name at a parameter that is no integer:
+// use_cw is undecided first as an overloaded name with an integer parameter
+// (#1250), so this keeps the negation's reading on the call form covered.
+template <std::regular T>
+constexpr int use_tbo(T a) {
+  return tb(a == a) + 1;  // undecided: a callee asks a negated constraint
+}
+constexpr int use_tbo(int, int) { return 0; }  // the name overloaded
 // The caller states the callee's negation at the same parameter, and the
 // negation still counts: the deduced argument need not be the caller's
 // (N = const bool drops its const by value), and the check does not follow
@@ -837,6 +848,350 @@ template <std::unsigned_integral N>
   requires(!std::same_as<N, bool>)
 constexpr int use_cr(N n) {
   return cr(n) + 1;  // undecided: a callee asks a negated constraint
+}
+
+// An equation between a slot (a parameter, a member type, a range's
+// element type) and a type the reader does not classify: the slot is that
+// type, spelled at the archetypes of the parameters it names, and the only
+// instance to check.
+template <typename F>
+concept ExactArrow = requires(const F& f, const typename F::Domain& x) {
+  typename F::Domain;
+  typename F::Codomain;
+  { f(x) } -> std::same_as<typename F::Codomain>;
+};
+template <ExactArrow F>
+  requires std::same_as<typename F::Codomain, bool>
+constexpr bool refuted(const F& f, const typename F::Domain& x) {
+  return !f(x);  // admitted: the codomain is bool
+}
+template <ExactArrow F>
+  requires std::same_as<typename F::Codomain, bool>
+constexpr bool refuted_sum(const F& f, const typename F::Domain& x) {
+  return !f(x + x);  // not admitted: the domain is a carrier, with no +
+}
+// A type naming parameters is fixed only where nothing in it selects by its
+// arguments: the parameters under pointers, references, arrays and cv.
+template <std::regular T, typename B>
+  requires std::same_as<B, const T*>
+constexpr T deref(B b) {
+  return *b;  // admitted: B is const T*
+}
+template <typename B, std::regular T>
+  requires std::same_as<B, const T*>
+constexpr T deref_late(B b) {
+  return *b;  // admitted: T is built before B
+}
+template <std::regular T, typename B>
+  requires std::same_as<B, const T*>
+constexpr T deref_sum(B b) {
+  return *b + *b;  // not admitted: T is a carrier, with no +
+}
+template <typename B>
+  requires std::same_as<B, B*>
+constexpr int self_pointer(B) {  // undecided: the type names the parameter it fixes
+  return 0;
+}
+// A class template may be specialised, and a trait selects: at the
+// archetypes the type is not the one a real argument gives.
+template <typename X>
+struct Pick {
+  X x;
+};
+template <>
+struct Pick<int> {};
+template <std::regular T, typename B>
+  requires std::same_as<B, Pick<T>>
+constexpr T first(B b) {
+  return b.x;  // undecided: Pick<int> has no x
+}
+template <typename E, typename B>
+  requires Mon<E> && std::same_as<B, std::conditional_t<std::is_class_v<carrier_t<E>>, int, carrier_t<E>>>
+constexpr int selected(B) {  // undecided: a trait selects
+  return 0;
+}
+template <std::ranges::input_range R>
+  requires std::same_as<std::ranges::range_value_t<R>, int>
+constexpr int total(R r) {
+  int s = 0;
+  for (int x : r) s += x;  // admitted: the elements are ints
+  return s;
+}
+template <typename E, typename T>
+  requires Mon<E> && std::same_as<E, int>
+constexpr int fixed_twice(E) {  // undecided: E has an archetype and a type
+  return 0;
+}
+// same_as is exact: T at remove_cvref_t<T> == int is int& for an lvalue,
+// so the slot must be the parameter itself, also through a concept.
+template <typename T>
+  requires std::same_as<std::remove_cvref_t<T>, int>
+constexpr int exact_only(T&&) {
+  T x = 0;  // undecided: T may be int&
+  return x;
+}
+template <typename T>
+concept IsInt = std::same_as<std::remove_cvref_t<T>, int>;
+template <IsInt T>
+constexpr int exact_through(T&&) {
+  T x = 0;  // undecided: through the concept, T may be int&
+  return x;
+}
+template <typename E, typename T>
+  requires Mon<E> && std::same_as<std::remove_cvref_t<T>, carrier_t<E>>
+constexpr carrier_t<E> carried(T&& t) {
+  T y = t;  // undecided: T may be a reference to the carrier
+  return y;
+}
+// A member type of a decayed parameter is the parameter's own: only a class
+// has members, and it decays to itself.
+template <ExactArrow F>
+  requires std::same_as<typename std::decay_t<F>::Codomain, bool>
+constexpr bool refuted_decayed(const F& f, const typename F::Domain& x) {
+  return !f(x);  // admitted
+}
+template <typename T>
+  requires std::same_as<std::decay_t<T>, int>
+constexpr int decayed_only(T&&) {
+  T x = 0;  // undecided: T may be int&
+  return x;
+}
+// A member type fixed to a class: the shape may read it through a
+// presentation, which a class of the program may give.
+struct Plain {};
+template <ExactArrow F>
+  requires std::same_as<typename F::Domain, Plain>
+constexpr typename F::Codomain at_plain(const F& f, const typename F::Domain& x) {
+  return f(x);  // undecided: Domain fixed to a class
+}
+template <ExactArrow F, typename T>
+  requires std::same_as<T, Plain> && std::same_as<typename F::Domain, T>
+constexpr typename F::Codomain at_plain_through(const F& f, const typename F::Domain& x) {
+  return f(x);  // undecided: Domain fixed to a class through T
+}
+// A wrapper around a member type is not the member: remove_cvref_t of
+// Codomain is bool where Codomain is bool&.
+template <ExactArrow F>
+  requires std::same_as<std::remove_cvref_t<typename F::Codomain>, bool>
+constexpr bool member_wrapped(const F& f, const typename F::Domain& x) {
+  typename F::Codomain y = !f(x);  // undecided: Codomain may be bool&
+  return y;
+}
+template <ExactArrow F>
+  requires std::same_as<const typename F::Codomain&, const bool&>
+constexpr bool member_referenced(const F& f, const typename F::Domain& x) {
+  typename F::Codomain y = !f(x);  // undecided: Codomain may be const bool
+  return y;
+}
+// Through a concept's mapping: U is T&, not T.
+template <typename U>
+concept IsIntExactly = std::same_as<U, int>;
+template <typename T>
+  requires IsIntExactly<T&>
+constexpr int mapped_ref(T) {  // undecided: the mapping is not exact
+  return 0;
+}
+// A member type an equation class fixes: its owner is read through it, and
+// F = const G or G& meets the same constraints, unchecked.
+template <typename F>
+concept CvArrow = ExactArrow<std::remove_cvref_t<F>>;
+template <typename F>
+struct Held {
+  F f;
+};
+template <CvArrow F, typename T>
+  requires std::same_as<typename std::remove_cvref_t<F>::Codomain, T> && std::same_as<T, bool>
+constexpr Held<F> held_through(F f) {
+  return {std::move(f)};  // undecided: F = G& would fail
+}
+// A foundational concept at a wrapped parameter holds of its unqualified
+// type only: T may be int&.
+template <typename T>
+  requires std::semiregular<std::remove_cvref_t<T>>
+constexpr int reassigned(T&&) {
+  T x{};  // undecided: no value-initialised int&
+  (void)x;
+  return 0;
+}
+// A result bound to a wrapper around the codomain is not the codomain.
+template <typename F>
+concept BoundArrow = requires(const F& f, const typename F::Domain& x) {
+  typename F::Domain;
+  typename F::Codomain;
+  { f(x) } -> std::same_as<std::remove_cvref_t<typename F::Codomain>>;
+};
+template <BoundArrow F>
+constexpr typename F::Codomain cod_bound(const F& f, const typename F::Domain& x) {
+  typename F::Codomain y = f(x);  // undecided: the result's type is not read
+  return y;
+}
+// A result promised only convertible_to<T>, kept in a helper the body
+// calls: late, though not in the checked body.
+template <typename F, typename X>
+constexpr bool kept(const F& f, const X& a) {
+  auto r = f(a);
+  (void)r;
+  return true;
+}
+template <MemberArrow F>
+constexpr bool images_agree(const F& f, const typename F::Domain& x) {
+  return kept(f, x);  // undecided: late in kept
+}
+// A fixed parameter named by another constraint's carrier.
+struct Zero {
+  constexpr int operator()() const { return 0; }
+};
+template <typename E, typename T>
+  requires std::same_as<E, Zero> && std::same_as<T, carrier_t<E>>
+constexpr T zero_from(E e) {
+  return e();  // undecided: E is fixed, its carrier is not a fresh one
+}
+
+// A negated callee reached through a helper the body instantiates: at the
+// archetype the helper picks the negated overload, at MyBool2 the other.
+struct MyBool2 {
+  bool v;
+};
+template <class B>
+  requires(!std::same_as<B, MyBool2>)
+constexpr int tb2(B) {
+  return 0;
+}
+// Admitted: the equation fixes B to MyBool2, its only instance.
+template <class B>
+  requires std::same_as<B, MyBool2>
+constexpr std::array<int, 1> tb2(B) {
+  return {0};
+}
+template <class X>
+constexpr int via_helper(X x) {
+  return tb2(x) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::regular T>
+constexpr int use_via_helper(T a) {
+  return via_helper(a);  // undecided: so does the helper's, use_via_helper(MyBool2{}) fails
+}
+// A range and a count reached through decay_t: it holds of another type
+// than the parameter (an array's, a function's).
+template <typename R>
+  requires std::ranges::input_range<std::decay_t<R>>
+constexpr auto n_of(const R& r) {
+  return std::ranges::distance(r);  // undecided: decay_t<R> is not R
+}
+template <typename N>
+  requires std::unsigned_integral<std::decay_t<N>>
+constexpr N count_through(N n) {
+  N m{};  // undecided: decay_t<N> is not N
+  return n + m;
+}
+// Through remove_cvref_t: the check quantifies over Jlt's types, which are
+// values, so F is never G& or const G and CvArrow<F> is ExactArrow<F>.
+// Admitted.
+template <CvArrow F>
+constexpr Held<F> held_plain(F f) {
+  return {std::move(f)};
+}
+// An overloaded name with an integer parameter: no address to probe every
+// integer type with, so one type would be checked.
+template <std::unsigned_integral N>
+constexpr int ovl_count(N n) {
+  return static_cast<int>(n);  // undecided: overloaded, one type checked
+}
+constexpr int ovl_count(double) { return 0; }
+
+// An arrow called at its domain's representative, as the library's IsArrow
+// asks: an object no one type is, a label such as Subobjects<T, L>, has a
+// representative of its own (archetype), and the arrow takes that.
+template <typename C>
+struct archetype {
+  using type = C;
+};
+template <typename C>
+  requires requires { typename C::archetype; }
+struct archetype<C> {
+  using type = typename C::archetype;
+};
+template <typename F>
+concept RepArrow = requires(const F& f, const typename archetype<typename F::Domain>::type& x) {
+  typename F::Domain;
+  typename F::Codomain;
+  { f(x) } -> std::same_as<typename F::Codomain>;
+};
+template <RepArrow F>
+constexpr typename F::Codomain at_representative(
+    const F& f, const typename archetype<typename F::Domain>::type& x) {
+  return f(x);  // admitted
+}
+template <RepArrow F>
+constexpr typename F::Codomain at_domain(const F& f, const typename F::Domain& d) {
+  return f(d);  // not admitted: an arrow on a label takes its representative
+}
+
+// Where the representative is the domain (a value type): an overload set on
+// both is ambiguous there, so the body is checked at both models.  The two
+// overloads themselves are undecided: a call of either is ambiguous there.
+template <RepArrow F>
+constexpr int at(const F&, const typename F::Domain&) {
+  return 0;
+}
+template <RepArrow F>
+constexpr int at(const F&, const typename archetype<typename F::Domain>::type&) {
+  return 1;
+}
+template <RepArrow F>
+constexpr int probe(const F& f, const typename archetype<typename F::Domain>::type& x) {
+  return at(f, x);  // not admitted: ambiguous where the representative is the domain
+}
+// An equation fixing a parameter to a type no Jlt instantiation has, or to
+// two types: undecided, not a refusal for no instance.
+template <class T>
+  requires std::same_as<T, const int>
+constexpr int const_fixed(T x) {
+  T y = x;
+  y = 1;  // undecided: T = const int is no Jlt instantiation
+  return y;
+}
+template <class T>
+  requires std::same_as<T, bool> && std::same_as<T, int>
+constexpr int contradictory(T x) {
+  return x;  // undecided: two types for one slot
+}
+
+// A converts_to result initialising a declared member by copy, as a
+// declared variable: admitted.
+template <class F>
+struct Applied {
+  F f;
+  typename F::Domain x;
+  typename F::Codomain y = f(x);
+};
+template <MemberArrow F>
+constexpr typename F::Codomain applied_held(const F& f, typename F::Domain x) {
+  return Applied<F>{f, x}.y;  // admitted
+}
+
+// A converts_to result bound to a reference, or converted to another type:
+// at a real arrow returning C& an rvalue reference does not bind.  Not
+// admitted.
+template <MemberArrow F>
+constexpr int bound_ref(const F& f, typename F::Domain x) {
+  typename F::Codomain&& y = f(x);  // not admitted: a reference is no declared T
+  (void)y;
+  return 0;
+}
+
+// Returned as another type than the one promised, a const T&: it binds
+// through operator const T&, which a real type may delete.  Not admitted.
+template <MemberArrow F>
+constexpr const typename F::Codomain& returned_ref(const F& f, typename F::Domain x) {
+  return f(x);  // not admitted: const T& is no declared T
+}
+
+// A C-style cast to T is static_cast<T>, which convertible_to promises.
+template <MemberArrow F>
+constexpr typename F::Codomain c_cast(const F& f, typename F::Domain x) {
+  const typename F::Codomain y = (typename F::Codomain)f(x);  // admitted
+  return y;
 }
 
 }  // namespace jlt_listing

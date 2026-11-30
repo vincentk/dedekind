@@ -1,0 +1,14 @@
+# grade: Π, rejecting: a finding refutes that the definition shows the rule's condition, as written; silence affirms nothing.
+# Rule 1: Jlt's types are values, neither references nor cv-qualified, and a
+# function template of the program is instantiated at them.  Deduction from
+# Jlt's parameters (by value, by const reference) gives one, and Rule 1
+# refuses a forwarding parameter; an explicit template argument written as
+# a reference or cv-qualified, f<G&>(x) or f<const G>(x), anywhere in the
+# scope, names a type that is not, and is refused here.  The type check
+# quantifies over Jlt's types, so it reads remove_cvref_t<T> as T.  A
+# non-value type reached otherwise (decltype, a trait, a default template
+# argument) is caught where it is reached: the caller's own check meets it
+# at its archetypes, or the program does not compile.  The standard
+# library's templates are not judged (make_shared<const T> is rule1's own
+# ask), nor are unevaluated operands, which instantiate no body.
+tool qualified-template-args

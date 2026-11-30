@@ -52,8 +52,8 @@ smaller_or_default admitted
 step admitted
 run_at undecided | miss a stated constraint
 commuted_other not admitted | asks more
-operator&& undecided | same_as
-operator|| undecided | same_as
+operator&& admitted
+operator|| admitted
 twice_overloaded admitted
 doubled_overloaded not admitted | invalid operands
 either_overloaded undecided | a disjunction
@@ -84,7 +84,7 @@ k undecided
 k undecided
 use_k undecided | negated constraint
 kint undecided
-kint admitted
+kint undecided | overloaded name with an integer parameter
 use_kint undecided | negated constraint
 hu undecided
 hu admitted
@@ -94,15 +94,59 @@ ks undecided
 ks undecided
 use_ks undecided | negated constraint
 tb undecided
-tb undecided
+tb admitted
 use_tb undecided | negated constraint
-cw admitted
+cw undecided | overloaded name with an integer parameter
 cw undecided
-use_cw undecided | negated constraint
-use_cw admitted
+use_cw undecided | overloaded name with an integer parameter
+use_cw undecided | overloaded name with an integer parameter
+use_tbo undecided | negated constraint
 ce admitted
 use_ce undecided | negated constraint
 cs undecided
 use_cs undecided | negated constraint
 cr undecided
 use_cr undecided | negated constraint
+refuted undecided | reached through a member type or a range's elements
+refuted_sum undecided | reached through a member type or a range's elements
+deref admitted
+deref_late admitted
+deref_sum not admitted | invalid operands
+self_pointer undecided | names the parameter it fixes
+first undecided | the standard's same_as at these arguments
+selected undecided | the standard's same_as at these arguments
+total undecided | reached through a member type or a range's elements
+fixed_twice undecided | another constraint gives an archetype
+exact_only undecided | the standard's same_as at these arguments
+exact_through undecided | the standard's same_as at these arguments
+carried undecided | the standard's same_as at these arguments
+refuted_decayed undecided | reached through a member type or a range's elements
+decayed_only undecided | the standard's same_as at these arguments
+at_plain undecided | the standard's same_as at these arguments
+at_plain_through undecided | reached through a member type or a range's elements
+member_wrapped undecided | the standard's same_as at these arguments
+member_referenced undecided | the standard's same_as at these arguments
+mapped_ref undecided | the standard's same_as at these arguments
+held_through undecided | reached through a member type or a range's elements
+reassigned undecided | at a parameter reached through a wrapper
+cod_bound undecided | a required call on a member type without a result type
+images_agree undecided | used late in a template the body instantiates
+zero_from undecided | named by another constraint's carrier
+tb2 undecided | a constraint of another form
+tb2 admitted
+use_via_helper undecided | negated constraint
+n_of undecided | reached through a wrapper
+count_through undecided | reached through a wrapper
+held_plain admitted
+ovl_count undecided | overloaded name with an integer parameter
+at_representative admitted
+at_domain not admitted | no matching function
+at undecided | call to 'at' is ambiguous
+at undecided | call to 'at' is ambiguous
+probe not admitted | where the representative is the domain
+const_fixed undecided | the standard's same_as
+contradictory undecided | two types an equation fixes
+applied_held admitted
+bound_ref not admitted | used other than to initialise a declared T
+returned_ref not admitted | used other than to initialise a declared T
+c_cast admitted

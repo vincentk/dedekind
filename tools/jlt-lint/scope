@@ -44,14 +44,15 @@ rule1-rvalue-reference-params     tools/jlt-lint/fixtures/rule1.cpp  jlt_listing
 rule1-forwarding-reference-params tools/jlt-lint/fixtures/rule1.cpp  jlt_listing  2
 rule1-boxed-mutable-pointee   tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  3
 rule1-no-volatile             tools/jlt-lint/fixtures/volatile.cpp  jlt_listing  3
+rule1-qualified-template-args tools/jlt-lint/fixtures/qualified-template-args.cpp  jlt_listing  13
 rule1-no-reference-returns    tools/jlt-lint/fixtures/members.cpp  jlt_listing  5
 rule1-const-member-functions  tools/jlt-lint/fixtures/members.cpp  jlt_listing  3
 rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  3
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
-rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  22
-undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  49
-admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  32
+rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  27
+undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  81
+admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  39
 
 # The paper's listings: gated.
 rule3-no-loops               src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
@@ -74,6 +75,7 @@ rule1-no-static-locals       src/test/cpp/modules/dedekind/category/jlt_listings
 rule1-lvalue-reference-params src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
 rule1-rvalue-reference-params src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
 rule1-forwarding-reference-params src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
+rule1-qualified-template-args src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
 rule1-boxed-mutable-pointee   src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
 rule1-boxed-identity          src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
 rule1-no-volatile             src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0
@@ -97,6 +99,7 @@ rule1-const-call-operator            src/test/cpp/modules/dedekind/category/jlt_
 rule1-const-member-functions         src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
 rule1-constexpr                      src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
 rule1-forwarding-reference-params    src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
+rule1-qualified-template-args    src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
 rule1-lvalue-reference-params        src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
 rule1-no-escaping-reference-captures src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
 rule1-no-inheritance                 src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  paper_listings  0
@@ -143,6 +146,7 @@ rule1-no-static-locals       src/test/cpp/modules/dedekind/category/tensor_exhib
 rule1-lvalue-reference-params src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
 rule1-rvalue-reference-params src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
 rule1-forwarding-reference-params src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
+rule1-qualified-template-args src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
 rule1-boxed-mutable-pointee  src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
 rule1-boxed-identity         src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
 rule1-no-volatile            src/test/cpp/modules/dedekind/category/tensor_exhibit_test.cpp  listing5  0
@@ -220,6 +224,7 @@ rule1-no-static-locals       src/main/modules/dedekind/category/*.cppm  category
 rule1-lvalue-reference-params src/main/modules/dedekind/category/*.cppm  category  0
 rule1-rvalue-reference-params src/main/modules/dedekind/category/*.cppm  category  0
 rule1-forwarding-reference-params src/main/modules/dedekind/category/*.cppm  category  0
+rule1-qualified-template-args src/main/modules/dedekind/category/*.cppm  category  0
 rule1-boxed-mutable-pointee   src/main/modules/dedekind/category/*.cppm  category  0
 rule1-boxed-identity          src/main/modules/dedekind/category/*.cppm  category  0
 rule1-no-volatile             src/main/modules/dedekind/category/*.cppm  category  0
@@ -277,7 +282,9 @@ rule1-lvalue-reference-params src/main/modules/dedekind/relational/rows.cppm  re
 rule1-rvalue-reference-params src/main/modules/dedekind/relational/[!r]*.cppm  relational  0
 rule1-rvalue-reference-params src/main/modules/dedekind/relational/rows.cppm  relational  0
 rule1-forwarding-reference-params src/main/modules/dedekind/relational/[!r]*.cppm  relational  0
+rule1-qualified-template-args src/main/modules/dedekind/relational/[!r]*.cppm  relational  0
 rule1-forwarding-reference-params src/main/modules/dedekind/relational/rows.cppm  relational  0
+rule1-qualified-template-args src/main/modules/dedekind/relational/rows.cppm  relational  0
 rule1-boxed-mutable-pointee  src/main/modules/dedekind/relational/[!r]*.cppm  relational  0
 rule1-boxed-mutable-pointee  src/main/modules/dedekind/relational/rows.cppm  relational  0
 rule1-boxed-identity         src/main/modules/dedekind/relational/[!r]*.cppm  relational  0
@@ -379,10 +386,15 @@ rule1-no-reference-returns   src/main/modules/dedekind/sets/si*.cppm  sets  0
 rule1-no-reference-returns   src/main/modules/dedekind/sets/computability.cppm  sets  0
 rule1-no-reference-returns   src/main/modules/dedekind/sets/cardinality.cppm  sets  0
 rule1-forwarding-reference-params src/main/modules/dedekind/sets/[!es]*.cppm  sets  0
+rule1-qualified-template-args src/main/modules/dedekind/sets/[!es]*.cppm  sets  0
 rule1-forwarding-reference-params src/main/modules/dedekind/sets/expr.cppm  sets  0
+rule1-qualified-template-args src/main/modules/dedekind/sets/expr.cppm  sets  0
 rule1-forwarding-reference-params src/main/modules/dedekind/sets/extensional.cppm  sets  0
+rule1-qualified-template-args src/main/modules/dedekind/sets/extensional.cppm  sets  0
 rule1-forwarding-reference-params src/main/modules/dedekind/sets/expressions.cppm  sets  8
+rule1-qualified-template-args src/main/modules/dedekind/sets/expressions.cppm  sets  0
 rule1-forwarding-reference-params src/main/modules/dedekind/sets/singleton.cppm  sets  3
+rule1-qualified-template-args src/main/modules/dedekind/sets/singleton.cppm  sets  0
 rule3-no-mutual-recursion    src/main/modules/dedekind/sets/[!rs]*.cppm  sets  0
 rule3-no-mutual-recursion    src/main/modules/dedekind/sets/si*.cppm  sets  0
 rule3-no-mutual-recursion    src/main/modules/dedekind/sets/recursion.cppm  sets  9
@@ -406,6 +418,7 @@ rule1-constexpr              src/main/modules/dedekind/order/[!hor]*.cppm  order
 rule1-constexpr              src/main/modules/dedekind/order/halfspace.cppm  order  3
 rule1-constexpr              src/main/modules/dedekind/order/runs.cppm  order  20
 rule1-forwarding-reference-params src/main/modules/dedekind/order/[!o]*.cppm  order  0
+rule1-qualified-template-args src/main/modules/dedekind/order/[!o]*.cppm  order  0
 rule1-lvalue-reference-params src/main/modules/dedekind/order/[!o]*.cppm  order  0
 rule1-no-escaping-reference-captures src/main/modules/dedekind/order/[!o]*.cppm  order  0
 rule1-no-inheritance         src/main/modules/dedekind/order/[!o]*.cppm  order  0
@@ -470,7 +483,9 @@ rule1-no-static-locals               src/main/modules/dedekind/ieee/*.cppm  ieee
 rule1-lvalue-reference-params        src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/ieee/approx.cppm  ieee  0
+rule1-qualified-template-args    src/main/modules/dedekind/ieee/approx.cppm  ieee  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
+rule1-qualified-template-args    src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule1-boxed-identity                 src/main/modules/dedekind/ieee/*.cppm  ieee  0
 rule1-no-volatile                    src/main/modules/dedekind/ieee/*.cppm  ieee  0
@@ -570,10 +585,15 @@ rule1-rvalue-reference-params        src/main/modules/dedekind/algebra/free.cppm
 rule1-rvalue-reference-params        src/main/modules/dedekind/algebra/quotient.cppm  category  report
 rule1-rvalue-reference-params        src/main/modules/dedekind/algebra/halfspace_transport.cppm  order  report
 rule1-forwarding-reference-params    src/main/modules/dedekind/algebra/[!afhq]*.cppm  algebra  report
+rule1-qualified-template-args    src/main/modules/dedekind/algebra/[!afhq]*.cppm  algebra  report
 rule1-forwarding-reference-params    src/main/modules/dedekind/algebra/fi*.cppm  algebra  report
+rule1-qualified-template-args    src/main/modules/dedekind/algebra/fi*.cppm  algebra  report
 rule1-forwarding-reference-params    src/main/modules/dedekind/algebra/free.cppm  category  report
+rule1-qualified-template-args    src/main/modules/dedekind/algebra/free.cppm  category  report
 rule1-forwarding-reference-params    src/main/modules/dedekind/algebra/quotient.cppm  category  report
+rule1-qualified-template-args    src/main/modules/dedekind/algebra/quotient.cppm  category  report
 rule1-forwarding-reference-params    src/main/modules/dedekind/algebra/halfspace_transport.cppm  order  report
+rule1-qualified-template-args    src/main/modules/dedekind/algebra/halfspace_transport.cppm  order  report
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/algebra/[!afhq]*.cppm  algebra  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/algebra/fi*.cppm  algebra  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/algebra/free.cppm  category  report
@@ -633,6 +653,7 @@ rule1-no-static-locals               src/main/modules/dedekind/topology/[!t]*.cp
 rule1-lvalue-reference-params        src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
+rule1-qualified-template-args    src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 rule1-boxed-identity                 src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 rule1-no-volatile                    src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
@@ -776,17 +797,29 @@ rule1-lvalue-reference-params        src/main/modules/dedekind/sequences/samples
 rule1-rvalue-reference-params        src/main/modules/dedekind/sequences/[!s]*.cppm  sequences  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/sequences/samples.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/convergence.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/convergence.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/curve.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/curve.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/finite.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/finite.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/fold.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/fold.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/limits.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/limits.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/net.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/net.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/path.cppm  sequences  11
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/path.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/pst.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/pst.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/ranges.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/ranges.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/relprod.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/relprod.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/tail_equivalence.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/tail_equivalence.cppm  sequences  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/sequences/samples.cppm  sequences  0
+rule1-qualified-template-args    src/main/modules/dedekind/sequences/samples.cppm  sequences  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/sequences/[!s]*.cppm  sequences  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/sequences/samples.cppm  sequences  0
 rule1-boxed-identity                 src/main/modules/dedekind/sequences/[!s]*.cppm  sequences  0
@@ -872,7 +905,9 @@ rule1-lvalue-reference-params        src/main/modules/dedekind/numbers/na*.cppm 
 rule1-rvalue-reference-params        src/main/modules/dedekind/numbers/[!n]*.cppm  numbers  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/numbers/na*.cppm  numbers  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/numbers/[!n]*.cppm  numbers  report
+rule1-qualified-template-args    src/main/modules/dedekind/numbers/[!n]*.cppm  numbers  report
 rule1-forwarding-reference-params    src/main/modules/dedekind/numbers/na*.cppm  numbers  report
+rule1-qualified-template-args    src/main/modules/dedekind/numbers/na*.cppm  numbers  report
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/numbers/[!n]*.cppm  numbers  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/numbers/na*.cppm  numbers  0
 rule1-boxed-identity                 src/main/modules/dedekind/numbers/[!n]*.cppm  numbers  0
@@ -907,6 +942,7 @@ rule1-no-static-locals               src/main/modules/dedekind/morphologies/[!m]
 rule1-lvalue-reference-params        src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  report
+rule1-qualified-template-args    src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  report
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  0
 rule1-boxed-identity                 src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  0
 rule1-no-volatile                    src/main/modules/dedekind/morphologies/[!m]*.cppm  morphologies  0
@@ -933,6 +969,7 @@ rule1-no-static-locals               src/main/modules/dedekind/geometry/[!g]*.cp
 rule1-lvalue-reference-params        src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  report
+rule1-qualified-template-args    src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  report
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  0
 rule1-boxed-identity                 src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  0
 rule1-no-volatile                    src/main/modules/dedekind/geometry/[!g]*.cppm  geometry  0
@@ -959,6 +996,7 @@ rule1-no-static-locals               src/main/modules/dedekind/linear_algebra/[!
 rule1-lvalue-reference-params        src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  report
+rule1-qualified-template-args    src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  report
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 rule1-boxed-identity                 src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 rule1-no-volatile                    src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
@@ -985,6 +1023,7 @@ rule1-no-static-locals               src/main/modules/dedekind/analysis/[!a]*.cp
 rule1-lvalue-reference-params        src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  report
+rule1-qualified-template-args    src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  report
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule1-boxed-identity                 src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule1-no-volatile                    src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
@@ -1011,6 +1050,7 @@ rule1-no-static-locals               src/main/modules/dedekind/optimization/[!o]
 rule1-lvalue-reference-params        src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 rule1-rvalue-reference-params        src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 rule1-forwarding-reference-params    src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
+rule1-qualified-template-args    src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 rule1-boxed-mutable-pointee          src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 rule1-boxed-identity                 src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 rule1-no-volatile                    src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
@@ -1040,6 +1080,7 @@ rule1-const-call-operator            build/_deps/catch2-src/src/catch2/**/*.cpp 
 rule1-const-member-functions         build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
 rule1-constexpr                      build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
 rule1-forwarding-reference-params    build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
+rule1-qualified-template-args    build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
 rule1-lvalue-reference-params        build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
 rule1-no-escaping-reference-captures build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
 rule1-no-inheritance                 build/_deps/catch2-src/src/catch2/**/*.cpp  Catch  report
@@ -1077,6 +1118,7 @@ rule1-const-call-operator            build/_deps/catch2-src/src/catch2/**/*.hpp 
 rule1-const-member-functions         build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
 rule1-constexpr                      build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
 rule1-forwarding-reference-params    build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
+rule1-qualified-template-args    build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
 rule1-lvalue-reference-params        build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
 rule1-no-escaping-reference-captures build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
 rule1-no-inheritance                 build/_deps/catch2-src/src/catch2/**/*.hpp  Catch  report
@@ -1108,6 +1150,7 @@ undecided-by-type                    build/_deps/catch2-src/src/catch2/**/*.hpp 
 # per file, so that no count moves unseen (the ratchet; Appendix G.1).
 # Nothing is refused; a file's own line overrides the glob's zero.
 rule2-by-type                src/main/modules/dedekind/category/*.cppm  category  0
+rule2-by-type                src/main/modules/dedekind/category/limit.cppm  category  1
 undecided-by-type            src/main/modules/dedekind/category/*.cppm  category  0
 admitted                     src/main/modules/dedekind/category/*.cppm  category  0
 
@@ -1236,21 +1279,22 @@ rule2-no-type-observation    src/main/modules/dedekind/geometry/[!g]*.cppm  geom
 rule2-no-type-observation    src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 rule2-no-type-observation    src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule2-no-type-observation    src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
-admitted                     src/main/modules/dedekind/algebra/polynomial.cppm  algebra  1
+admitted                     src/main/modules/dedekind/algebra/polynomial.cppm  algebra  0
 admitted                     src/main/modules/dedekind/category/automaton.cppm  category  0
-admitted                     src/main/modules/dedekind/category/cartesian.cppm  category  4
-admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  2
+admitted                     src/main/modules/dedekind/category/cartesian.cppm  category  0
+admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  1
 admitted                     src/main/modules/dedekind/category/concrete.cppm  category  1
 admitted                     src/main/modules/dedekind/category/discrete.cppm  category  1
 admitted                     src/main/modules/dedekind/category/f_algebra.cppm  category  11
 admitted                     src/main/modules/dedekind/category/lattice.cppm  category  4
-admitted                     src/main/modules/dedekind/category/morphism.cppm  category  5
-admitted                     src/main/modules/dedekind/category/natural.cppm  category  3
-admitted                     src/main/modules/dedekind/category/nno.cppm  category  2
-admitted                     src/main/modules/dedekind/category/periodic.cppm  category  21
-admitted                     src/main/modules/dedekind/category/species.cppm  category  2
-admitted                     src/main/modules/dedekind/category/total.cppm  category  3
-admitted                     src/main/modules/dedekind/morphologies/uint.cppm  morphologies  1
+admitted                     src/main/modules/dedekind/category/logic.cppm  category  3
+admitted                     src/main/modules/dedekind/category/morphism.cppm  category  4
+admitted                     src/main/modules/dedekind/category/natural.cppm  category  2
+admitted                     src/main/modules/dedekind/category/nno.cppm  category  0
+admitted                     src/main/modules/dedekind/category/periodic.cppm  category  14
+admitted                     src/main/modules/dedekind/category/species.cppm  category  0
+admitted                     src/main/modules/dedekind/category/total.cppm  category  1
+admitted                     src/main/modules/dedekind/morphologies/uint.cppm  morphologies  0
 admitted                     src/main/modules/dedekind/order/halfspace.cppm  order  1
 admitted                     src/main/modules/dedekind/sets/cardinality.cppm  sets  2
 admitted                     src/main/modules/dedekind/sets/recursion.cppm  sets  1
@@ -1265,6 +1309,7 @@ rule2-no-type-observation    src/main/modules/dedekind/sets/terms.cppm  sets  4
 undecided-by-type            src/main/modules/dedekind/algebra/boolean.cppm  algebra  1
 undecided-by-type            src/main/modules/dedekind/algebra/halfspace_transport.cppm  order  9
 undecided-by-type            src/main/modules/dedekind/algebra/modules.cppm  algebra  1
+undecided-by-type            src/main/modules/dedekind/algebra/polynomial.cppm  algebra  1
 undecided-by-type            src/main/modules/dedekind/analysis/exterior.cppm  analysis  1
 undecided-by-type            src/main/modules/dedekind/analysis/forms.cppm  analysis  2
 undecided-by-type            src/main/modules/dedekind/analysis/ftc.cppm  analysis  17
@@ -1272,9 +1317,9 @@ undecided-by-type            src/main/modules/dedekind/analysis/hamilton.cppm  a
 undecided-by-type            src/main/modules/dedekind/category/action.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/adjunction.cppm  category  1
 undecided-by-type            src/main/modules/dedekind/category/automaton.cppm  category  21
-undecided-by-type            src/main/modules/dedekind/category/cartesian.cppm  category  12
+undecided-by-type            src/main/modules/dedekind/category/cartesian.cppm  category  16
 undecided-by-type            src/main/modules/dedekind/category/chain.cppm  category  13
-undecided-by-type            src/main/modules/dedekind/category/comprehension.cppm  category  32
+undecided-by-type            src/main/modules/dedekind/category/comprehension.cppm  category  33
 undecided-by-type            src/main/modules/dedekind/category/concrete.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/equivalence.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/etcs.cppm  category  6
@@ -1285,20 +1330,20 @@ undecided-by-type            src/main/modules/dedekind/category/involution.cppm 
 undecided-by-type            src/main/modules/dedekind/category/iso.cppm  category  1
 undecided-by-type            src/main/modules/dedekind/category/kleisli.cppm  category  8
 undecided-by-type            src/main/modules/dedekind/category/lattice.cppm  category  13
-undecided-by-type            src/main/modules/dedekind/category/limit.cppm  category  4
-undecided-by-type            src/main/modules/dedekind/category/logic.cppm  category  5
+undecided-by-type            src/main/modules/dedekind/category/limit.cppm  category  3
+undecided-by-type            src/main/modules/dedekind/category/logic.cppm  category  2
 undecided-by-type            src/main/modules/dedekind/category/mereology.cppm  category  11
-undecided-by-type            src/main/modules/dedekind/category/morphism.cppm  category  14
-undecided-by-type            src/main/modules/dedekind/category/natural.cppm  category  11
-undecided-by-type            src/main/modules/dedekind/category/nno.cppm  category  3
+undecided-by-type            src/main/modules/dedekind/category/morphism.cppm  category  15
+undecided-by-type            src/main/modules/dedekind/category/natural.cppm  category  12
+undecided-by-type            src/main/modules/dedekind/category/nno.cppm  category  5
 undecided-by-type            src/main/modules/dedekind/category/numeric.cppm  category  9
-undecided-by-type            src/main/modules/dedekind/category/periodic.cppm  category  81
+undecided-by-type            src/main/modules/dedekind/category/periodic.cppm  category  88
 undecided-by-type            src/main/modules/dedekind/category/posetal.cppm  category  4
 undecided-by-type            src/main/modules/dedekind/category/pullback.cppm  category  3
 undecided-by-type            src/main/modules/dedekind/category/runs.cppm  category  11
-undecided-by-type            src/main/modules/dedekind/category/species.cppm  category  2
+undecided-by-type            src/main/modules/dedekind/category/species.cppm  category  4
 undecided-by-type            src/main/modules/dedekind/category/topoi.cppm  category  20
-undecided-by-type            src/main/modules/dedekind/category/total.cppm  category  7
+undecided-by-type            src/main/modules/dedekind/category/total.cppm  category  9
 undecided-by-type            src/main/modules/dedekind/geometry/affine.cppm  geometry  2
 undecided-by-type            src/main/modules/dedekind/geometry/euclidean.cppm  geometry  1
 undecided-by-type            src/main/modules/dedekind/geometry/inner_product.cppm  geometry  5
@@ -1315,7 +1360,7 @@ undecided-by-type            src/main/modules/dedekind/linear_algebra/transfer.c
 undecided-by-type            src/main/modules/dedekind/morphologies/floating_point.cppm  morphologies  0
 undecided-by-type            src/main/modules/dedekind/morphologies/integral.cppm  morphologies  1
 undecided-by-type            src/main/modules/dedekind/morphologies/sint.cppm  morphologies  4
-undecided-by-type            src/main/modules/dedekind/morphologies/uint.cppm  morphologies  1
+undecided-by-type            src/main/modules/dedekind/morphologies/uint.cppm  morphologies  2
 undecided-by-type            src/main/modules/dedekind/numbers/approx.cppm  numbers  0
 undecided-by-type            src/main/modules/dedekind/numbers/complex.cppm  numbers  6
 undecided-by-type            src/main/modules/dedekind/numbers/cut.cppm  numbers  1
@@ -1426,6 +1471,7 @@ rule1-const-call-operator            build/_deps/stdlib-ranges/**/*.h  ranges  r
 rule1-const-member-functions         build/_deps/stdlib-ranges/**/*.h  ranges  report
 rule1-constexpr                      build/_deps/stdlib-ranges/**/*.h  ranges  report
 rule1-forwarding-reference-params    build/_deps/stdlib-ranges/**/*.h  ranges  report
+rule1-qualified-template-args    build/_deps/stdlib-ranges/**/*.h  ranges  report
 rule1-lvalue-reference-params        build/_deps/stdlib-ranges/**/*.h  ranges  report
 rule1-no-escaping-reference-captures build/_deps/stdlib-ranges/**/*.h  ranges  report
 rule1-no-inheritance                 build/_deps/stdlib-ranges/**/*.h  ranges  report

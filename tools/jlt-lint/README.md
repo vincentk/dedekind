@@ -103,6 +103,7 @@ Each rule is one file under `rules/`, named for the rule of the paper it checks.
 | `rule1-rvalue-reference-params` | a parameter by rvalue reference to a non-`const` type that is not forwarding (a concrete type, or a class template's parameter): a sink |
 | `rule1-forwarding-reference-params` | a parameter `T&&` with `T` a type parameter of the function template, or `auto&&` |
 | `rule1-no-volatile` | any object, reference or pointer to `volatile`: never a value |
+| `rule1-qualified-template-args` | an explicit template argument of a function template of the program that is a reference or cv-qualified, `f<G&>(x)`, `f<const G>(x)`, anywhere in the scope: Jlt's types are values, and the type check quantifies over them (the tool's `qualified-template-args` check) |
 | `rule1-no-reference-returns` | a function returning a reference (including `const auto&`) |
 | `rule1-const-member-functions` | a non-`static` member function that is not `const` |
 | `rule1-no-mutable-globals` | a namespace-scope or static data member variable that is neither `const` nor `constexpr` |
@@ -239,6 +240,14 @@ rule here yet, and a reader holds them:
   and is assumed to resolve at a caller's types as there (qualified); an
   operator call is not a call by name, and is left undecided.  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
+- **An equation that fixes a slot** (`same_as<Cod<F>, bool>`,
+  `same_as<B, const T*>`): the type is restated, as an alias template over the
+  template's parameter names, at the end of the file, so an overload declared
+  after the template and before the end could be seen where the definition
+  would not; a type naming parameters is accepted only built from them under
+  pointers, references, arrays and cv, so no decltype is restated.  A class
+  template specialised in another translation unit is not seen; such a type
+  names a parameter and is left undecided anyway.
 
 ## Plan
 
