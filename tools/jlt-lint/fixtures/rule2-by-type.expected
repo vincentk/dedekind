@@ -98,8 +98,9 @@ tb admitted
 use_tb undecided | negated constraint
 cw undecided | overloaded name with an integer parameter
 cw undecided
-use_cw undecided | negated constraint
 use_cw undecided | overloaded name with an integer parameter
+use_cw undecided | overloaded name with an integer parameter
+use_tbo undecided | negated constraint
 ce admitted
 use_ce undecided | negated constraint
 cs undecided

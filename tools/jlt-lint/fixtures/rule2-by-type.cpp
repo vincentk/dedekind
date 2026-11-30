@@ -795,12 +795,20 @@ constexpr std::array<int, 1> cw(N) {
 }
 template <std::unsigned_integral N>
 constexpr int use_cw(N n) {
-  return cw(n) + 1;  // undecided: a callee asks a negated constraint
+  return cw(n) + 1;  // undecided: an overloaded name with an integer parameter (#1250)
 }
 template <std::unsigned_integral N>
 constexpr int use_cw(N, N) {  // the name overloaded
   return 0;
 }
+// The same through an overloaded name at a parameter that is no integer:
+// use_cw is undecided first as an overloaded name with an integer parameter
+// (#1250), so this keeps the negation's reading on the call form covered.
+template <std::regular T>
+constexpr int use_tbo(T a) {
+  return tb(a == a) + 1;  // undecided: a callee asks a negated constraint
+}
+constexpr int use_tbo(int, int) { return 0; }  // the name overloaded
 // The caller states the callee's negation at the same parameter, and the
 // negation still counts: the deduced argument need not be the caller's
 // (N = const bool drops its const by value), and the check does not follow
