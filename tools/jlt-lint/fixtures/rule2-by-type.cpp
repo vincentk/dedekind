@@ -1039,4 +1039,60 @@ constexpr T zero_from(E e) {
   return e();  // undecided: E is fixed, its carrier is not a fresh one
 }
 
+// A negated callee reached through a helper the body instantiates: at the
+// archetype the helper picks the negated overload, at MyBool2 the other.
+struct MyBool2 {
+  bool v;
+};
+template <class B>
+  requires(!std::same_as<B, MyBool2>)
+constexpr int tb2(B) {
+  return 0;
+}
+// Admitted: the equation fixes B to MyBool2, its only instance.
+template <class B>
+  requires std::same_as<B, MyBool2>
+constexpr std::array<int, 1> tb2(B) {
+  return {0};
+}
+template <class X>
+constexpr int via_helper(X x) {
+  return tb2(x) + 1;  // undecided: a callee asks a negated constraint
+}
+template <std::regular T>
+constexpr int use_via_helper(T a) {
+  return via_helper(a);  // undecided: so does the helper's, use_via_helper(MyBool2{}) fails
+}
+// A range, a callee, a unit and a count reached through a wrapper: each
+// holds of the parameter's unqualified type only.
+template <typename R>
+  requires std::ranges::input_range<std::remove_cvref_t<R>>
+constexpr auto n_of(R&& r) {
+  return std::ranges::distance(r);  // undecided: R may be const filter_view&
+}
+template <CvArrow F>
+constexpr Held<F> held_plain(F f) {
+  return {std::move(f)};  // undecided: F = G& would fail
+}
+template <typename E>
+concept HasUnitCall = requires { E{}(); };
+template <typename E>
+  requires HasUnitCall<std::remove_cvref_t<E>>
+constexpr auto unit_through(E) {
+  return E{}();  // undecided: E may be a reference
+}
+template <typename N>
+  requires std::unsigned_integral<std::remove_cvref_t<N>>
+constexpr N count_through(N n) {
+  N m{};  // undecided: N may be unsigned&
+  return n + m;
+}
+// An overloaded name with an integer parameter: no address to probe every
+// integer type with, so one type would be checked.
+template <std::unsigned_integral N>
+constexpr int ovl_count(N n) {
+  return static_cast<int>(n);  // undecided: overloaded, one type checked
+}
+constexpr int ovl_count(double) { return 0; }
+
 }  // namespace jlt_listing

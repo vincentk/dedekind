@@ -2333,7 +2333,9 @@ struct Term {
   // lvalue argument.  A member type of a parameter is exact where its owner
   // was reached at 0, 1 or 2: the member of remove_cvref_t<F> is F's, and
   // so is decay_t<F>'s, since only a class has members and a class decays
-  // to itself without cv and reference.
+  // to itself without cv and reference.  A carrier, an associated type or a
+  // range's value type keeps the strip of the parameter it is built from:
+  // decltype(E{}()) at remove_cvref_t<E> is not E's (review of #1250).
   int strip = 0;
 };
 using TermSubst = std::map<Param, Term>;
@@ -2363,7 +2365,7 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
             clang::TemplateArgument::Type) {
       Term r = classify(ts->template_arguments()[0].getAsType(), s, depth + 1);
       if (r.kind == Term::Parameter)
-        return with(Term{Term::RangeValueOf, r.p, nullptr}, 0);
+        return with(Term{Term::RangeValueOf, r.p, nullptr}, r.strip);
       return none;
     }
     if (ts->isTypeAlias())
@@ -2403,7 +2405,7 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
         ct = o->getType();
       Term e = classify(ct, s, depth + 1);
       if (e.kind == Term::Parameter)
-        return with(Term{Term::CarrierOf, e.p, nullptr}, 0);
+        return with(Term{Term::CarrierOf, e.p, nullptr}, e.strip);
     }
     return none;
   }
@@ -2445,10 +2447,10 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
           // binary<C>, has C as its codomain.
           if (!inStd(ct) && tn == "cod")
             return a.kind == Term::Associated
-                       ? with(Term{Term::CarrierOf, a.p, nullptr}, 0)
+                       ? with(Term{Term::CarrierOf, a.p, nullptr}, a.strip)
                        : none;
           if (a.kind == Term::Parameter)
-            return with(Term{Term::Associated, a.p, ct}, 0);
+            return with(Term{Term::Associated, a.p, ct}, a.strip);
           return none;
         }
     // typename F::Domain: a member type of a parameter.
@@ -2651,14 +2653,24 @@ void readRequiredCall(const clang::Expr* e,
   else if (const auto* o =
                llvm::dyn_cast<clang::CXXTemporaryObjectExpr>(callee))
     constructed = o->getType();
+  // A unit, an operation or an arrow builds the parameter itself: one reached
+  // through a wrapper, IsUnit<remove_cvref_t<E>>, may be int& (review of
+  // #1250).
+  const auto wrapped = [&](const Term& t) {
+    if (t.strip == 0) return false;
+    f.undecided = "a required call at a parameter reached through a wrapper" + f.where();
+    return true;
+  };
   if (!constructed.isNull()) {
     const Term c = classify(constructed, s);
+    if (wrapped(c)) return;
     if (c.kind == Term::Parameter && call->getNumArgs() == 0) {
       f.unit.insert(c.p);
       return;
     }
     if (c.kind == Term::Associated && call->getNumArgs() == 2) {
       const Term a = localTerm(call->getArg(0)), b = localTerm(call->getArg(1));
+      if (wrapped(a) || wrapped(b)) return;
       if (a.kind == Term::CarrierOf && b.kind == Term::CarrierOf &&
           a.p == c.p && b.p == c.p) {
         f.op[c.p] = c.trait;
@@ -2675,6 +2687,7 @@ void readRequiredCall(const clang::Expr* e,
   const Term fn = localTerm(callee);
   if (fn.kind == Term::Parameter && call->getNumArgs() == 1) {
     const Term x = localTerm(call->getArg(0));
+    if (wrapped(fn) || wrapped(x)) return;
     if (x.kind == Term::Member && x.p == fn.p) {
       f.members[fn.p].insert(x.member);
       f.memberCall[fn.p] = {x.member, ""};  // the result from the constraint
@@ -2707,7 +2720,10 @@ void readRequiredCall(const clang::Expr* e,
 void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
   std::map<const clang::VarDecl*, Term> locals;
   for (const clang::ParmVarDecl* p : r->getLocalParameters())
-    locals[p] = classify(p->getType(), s);
+    // The local's own reference and cv, const F& f, are not a wrapper
+    // around F: its strip counts only what the concept's argument wraps F
+    // in, CvArrow<F> = ExactArrow<remove_cvref_t<F>>.
+    locals[p] = classify(p->getType().getNonReferenceType().getUnqualifiedType(), s);
   for (const clang::concepts::Requirement* req : r->getRequirements()) {
     f.flush();
     if (!f.undecided.empty()) return;
@@ -2899,8 +2915,16 @@ void findAtoms(const clang::Expr* e, const TermSubst& s, Facts& f,
     const llvm::StringRef n = c->getName();
     if ((n == "unsigned_integral" || n == "signed_integral" ||
          n == "integral" || n == "floating_point") &&
-        args.size() == 1 && args[0].kind == Term::Parameter)
+        args.size() == 1 && args[0].kind == Term::Parameter) {
+      // integral<remove_cvref_t<N>> holds of N's unqualified type only: N
+      // may be unsigned&, which no integer type probes (review of #1250).
+      if (args[0].strip != 0) {
+        f.undecided = "the standard's " + n.str() +
+                      " at a parameter reached through a wrapper" + f.where();
+        return;
+      }
       f.atoms.insert(args[0].p);
+    }
     return;
   }
   TermSubst inner;
@@ -3147,6 +3171,14 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       }
       if ((n == "sized_range" || n == "range" || n == "input_range") &&
           args.size() == 1 && args[0].kind == Term::Parameter) {
+        // input_range<remove_cvref_t<R>> holds of R's unqualified type only:
+        // R may be const filter_view&, which has no const begin (review of
+        // #1250).
+        if (args[0].strip != 0) {
+          f.undecided = "the standard's " + n.str() +
+                        " at a parameter reached through a wrapper" + f.where();
+          return;
+        }
         f.range.try_emplace(args[0].p);
         if (n == "sized_range") f.sized.insert(args[0].p);
         return;
@@ -3543,8 +3575,11 @@ class MarkedUse : public clang::ASTConsumer {
       // A brace list's conversions live in its semantic form, which the
       // traversal does not visit: an element that converts the proxy is
       // late (an aggregate's field, not a declared T).
+      // In the checked body and in the program's templates it instantiates:
+      // a helper's call of a negated overload is the body's (review of
+      // #1250).
       bool VisitCallExpr(clang::CallExpr* c) {
-        if (!inChecked) return true;
+        if (!watched()) return true;
         const clang::FunctionDecl* callee = c->getDirectCallee();
         if (!callee) return true;
         llvm::SmallVector<clang::AssociatedConstraint, 4> ac;
@@ -4157,8 +4192,14 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       t.replace(at, 6, by);
     return t;
   };
-  // An overloaded name has no address to probe with: the count alone.
-  if (overloaded(ft)) return subst(text, "::std::size_t");
+  // An overloaded name has no address to probe every integer type with, and
+  // a callee may choose by the exact type (same_as<N, unsigned>): one type
+  // checked is not every one (review of #1250).
+  if (overloaded(ft)) {
+    why = "an overloaded name with an integer parameter, which only one "
+          "integer type would check";
+    return {};
+  }
   // The integer parameters at the smallest and the largest of the standard's
   // integer types the constraints admit, found by asking the constraints.
   const std::string probe =
