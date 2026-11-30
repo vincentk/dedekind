@@ -1522,6 +1522,7 @@ template <typename F, typename G>
 inline constexpr bool is_former_v<Copairing<F, G>> = true;
 /** @brief f × g = ⟨f ∘ π₁, g ∘ π₂⟩ : A × C → B × D. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 using ProductArrow = Pairing<Compose<Π<1, std::pair<Dom<F>, Dom<G>>>, F>,
                              Compose<Π<2, std::pair<Dom<F>, Dom<G>>>, G>>;
 /** @brief @c flip, the symmetry of the cartesian product,
@@ -1544,6 +1545,7 @@ template <typename A>
 struct is_involutive<Flip<A, A>, std::pair<A, A>> : std::true_type {};
 /** @brief f + g = [ι₁ ∘ f, ι₂ ∘ g] : A + C → B + D. */
 export template <IsArrow F, IsArrow G>
+  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 using SumArrow = Copairing<Compose<F, Injection<1, Cod<F>, Cod<G>>>,
                            Compose<G, Injection<2, Cod<F>, Cod<G>>>>;
 /** @brief f × g, built: on arrows whose domains are value objects, since
@@ -1567,14 +1569,15 @@ constexpr SumArrow<F, G> sum_arrow(const F& f, const G& g) {
  *  cartesian product, the classifier read through ∧), an additive hom-set's
  *  @c + (@c geometry's function spaces: the sum of parallel arrows, as in an
  *  additive category); the term grammar's @c * @c + act on terms, which are
- *  not arrows.  @param f @param g the arrows. */
+ *  not arrows.  The arrows' domains are value objects, which the result type
+ *  asks (@c ProductArrow, @c SumArrow) rather than the constraints, so that a
+ *  set's overload, whose constraints subsume these, keeps its precedence.
+ *  @param f @param g the arrows. */
 export template <IsArrow F, IsArrow G>
-  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr ProductArrow<F, G> operator*(const F& f, const G& g) {
   return product_arrow(f, g);
 }
 export template <IsArrow F, IsArrow G>
-  requires IsValueObject<Dom<F>> && IsValueObject<Dom<G>>
 constexpr SumArrow<F, G> operator+(const F& f, const G& g) {
   return sum_arrow(f, g);
 }
