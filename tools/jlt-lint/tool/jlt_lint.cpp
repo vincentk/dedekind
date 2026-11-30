@@ -7611,13 +7611,13 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
       if (m->hasExplicitTemplateArgs()) judge(m->template_arguments(), {}, m->getBeginLoc());
     } else if (const auto* d = llvm::dyn_cast<clang::DependentScopeDeclRefExpr>(callee);
                d && d->hasExplicitTemplateArgs()) {
-      bool std = false;
+      bool standard = false;
       if (const clang::Type* q = d->getQualifier().getAsType())
         if (const auto* ts = q->getAs<clang::TemplateSpecializationType>())
           if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl();
               td && inStd(td))
-            std = true;
-      if (!std) judge(d->template_arguments(), {}, d->getBeginLoc());
+            standard = true;
+      if (!standard) judge(d->template_arguments(), {}, d->getBeginLoc());
     }
     return true;
   }
