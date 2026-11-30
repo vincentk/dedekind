@@ -3655,6 +3655,13 @@ class MarkedUse : public clang::ASTConsumer {
             if (llvm::isa<clang::CXXFunctionalCastExpr,
                           clang::CXXStaticCastExpr>(x))
               return true;  // the conversion written out
+            // A member's default initialiser, reached where an
+            // initialisation uses it: a declared T if it copies.
+            if (const auto* di = llvm::dyn_cast<clang::CXXDefaultInitExpr>(x)) {
+              if (di->getField()->getInClassInitStyle() == clang::ICIS_CopyInit) return true;
+              late();
+              return true;
+            }
             late();
             return true;
           }
