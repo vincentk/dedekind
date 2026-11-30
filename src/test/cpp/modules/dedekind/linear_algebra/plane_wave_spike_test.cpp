@@ -126,7 +126,7 @@ TEST_CASE("Figure 6 row 2: ψ is a superposition of plane-wave symbols",
   constexpr auto psi = 2_re * wave(k1) + I * wave(k2);
 
   // ψ IS a vector in the function space ℂ^(ℤ²): an IsArrow, no finiteness.
-  static_assert(IsArrow<std::remove_cvref_t<decltype(psi)>>,
+  static_assert(IsArrow<decltype(psi)>,
                 "ψ is a vector in the function space ℂ^(ℤ²) (an IsArrow).");
 
   // The SAME ψ, lifted by graph(·), is the predicate-on-pairs view:

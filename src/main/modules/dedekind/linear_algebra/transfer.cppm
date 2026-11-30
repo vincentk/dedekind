@@ -603,7 +603,7 @@ inline constexpr Diagonal<dim_finite<2>, QuadDiagRule> qD{};  // the middle D
 // D|a⟩ = the ⊗ leg, the diagonal rule times the vector (existing LA part).
 inline constexpr diagonal_product_rule<QuadDiagRule, Ket<unsigned, 2>> qDa{
     qD.rule, qa};
-static_assert(dedekind::category::IsArrow<std::remove_cvref_t<decltype(qDa)>>,
+static_assert(dedekind::category::IsArrow<decltype(qDa)>,
               "the scaled leg D|a⟩ is an arrow (index → scalar).");
 // A′DA shape: ⟨a|D|a⟩ = Σ_i D_i·a_i² = 5·2² + 7·3² = 20 + 63 = 83.
 static_assert(

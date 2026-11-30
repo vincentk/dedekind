@@ -248,7 +248,7 @@ TEST_CASE("order:terms: arrow_of is the converse of graph",
   // A relation certified a function, read back as its arrow.
   constexpr auto R = 𝕎 * 𝕎 & (π_2 == π_1 * 3u + 1u);
   constexpr auto f = arrow_of(R);
-  STATIC_CHECK(dedekind::category::IsArrow<std::remove_cvref_t<decltype(f)>>);
+  STATIC_CHECK(dedekind::category::IsArrow<decltype(f)>);
   STATIC_CHECK(f(4u) == 13u);
   // The round trip, pointwise: graph(arrow_of(R)) is R, and
   // arrow_of(graph(f)) is f.

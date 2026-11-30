@@ -4128,15 +4128,35 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
                " {\ntemplate <>\nconstexpr bool " + law.decl->getName().str() +
                "<" + args + "> = true;\n}\n";
   }
-  std::string targs;
+  std::string targs, ctargs;
   for (const clang::NamedDecl* d : *ps) {
     const auto* tp = llvm::cast<clang::TemplateTypeParmDecl>(d);
     targs +=
         (targs.empty() ? "" : ", ") + arch[{tp->getDepth(), tp->getIndex()}];
+    // Dependent on the check's own parameter D, so that a form the
+    // constraints reject is a substitution failure, not an error.
+    ctargs += (ctargs.empty() ? "" : ", ") +
+              ("typename ::" + ns + "::jlt_dep<D, const " +
+               arch[{tp->getDepth(), tp->getIndex()}] + ">::type");
   }
   const std::string instance =
       "&::" + ft->getQualifiedNameAsString() + "<" + targs + ">";
   std::string use = "inline constexpr auto* use = " + instance + ";\n";
+  // The same use with every type parameter const, where the constraints
+  // admit it: a concept that holds of G holds of const G as often as not,
+  // and an explicit f<const G> instantiates the body there, where an
+  // assignment fails that the archetype allows.  A form the constraints
+  // reject is no instance, and checks nothing.
+  const std::string cinstance =
+      "&::" + ft->getQualifiedNameAsString() + "<" + ctargs + ">";
+  const std::string constHead =
+      "template <class D, class T>\nstruct jlt_dep {\n  using type = T;\n};\n"
+      "template <class D>\nconstexpr bool jlt_const_check() {\n";
+  const std::string constTail =
+      "  return true;\n}\ninline constexpr bool jlt_const_form = "
+      "jlt_const_check<void>();\n";
+  std::string constForm = constHead + "  if constexpr (requires { " + cinstance +
+                          "; }) (void)" + cinstance + ";\n" + constTail;
   // An overloaded name has no address without a target type: restate the
   // parameter types as written, each as an alias template over the
   // template's own parameter names, in the template's namespace, so that the
@@ -4184,7 +4204,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       return {};
     }
     const std::string prefix = "jlt_admit_param_" + offset;
-    std::string lambda, call;
+    std::string lambda, call, clambda, ccall;
     for (unsigned i = 0; i < fd->getNumParams(); ++i) {
       const clang::ParmVarDecl* pv = fd->getParamDecl(i);
       const clang::TypeSourceInfo* ti = pv->getTypeSourceInfo();
@@ -4208,6 +4228,10 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       const std::string arg = "a" + std::to_string(i);
       lambda += (i ? ", " : "") + pt + " " + arg;
       call += (i ? ", " : "") + ("static_cast<" + pt + "&&>(" + arg + ")");
+      const std::string cpt =
+          "::" + (scope.empty() ? "" : scope + "::") + a + "<" + ctargs + ">";
+      clambda += (i ? ", " : "") + cpt + " " + arg;
+      ccall += (i ? ", " : "") + ("static_cast<" + cpt + "&&>(" + arg + ")");
     }
     if (fd->isVariadic()) {
       why = "an overloaded name with a C variadic parameter";
@@ -4218,6 +4242,11 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     // overload set (the target is then a non-deduced context).
     use = "inline constexpr auto use = [](" + lambda + ") { (void)" +
           instance.substr(1) + "(" + call + "); };\n";
+    // The const form names its arguments: deduction never gives const G.
+    const std::string constCall = cinstance.substr(1) + "(" + ccall + ")";
+    constForm = constHead + "  if constexpr (requires(" + clambda + ") { " +
+                constCall + "; })\n    (void)[](" + clambda + ") { (void)" +
+                constCall + "; };\n" + constTail;
   }
   if (!aliases.empty())
     aliases = "namespace " + scope + " {\n" + aliases + "}\n";
@@ -4234,7 +4263,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   }
   std::string text = "\n// jlt-lint: admission by type\n" + fixedAliases;
   text += "namespace " + ns + " {\n" + types + "}\n" + entries + aliases +
-          "namespace " + ns + " {\n" + result + use + "}\n";
+          "namespace " + ns + " {\n" + result + use + constForm + "}\n";
   // An equation between a member type and an integer parameter would pin
   // the member while the probe varies the parameter (Copilot on #1212).
   if (text.find("@INTEGER-EQUATION@") != std::string::npos) {
@@ -4262,9 +4291,14 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   }
   // The integer parameters at the smallest and the largest of the standard's
   // integer types the constraints admit, found by asking the constraints.
+  // The const form at N: its dependence on the check's D becomes N's.
+  std::string cinstanceN = subst(cinstance, "N");
+  for (std::size_t at; (at = cinstanceN.find("jlt_dep<D,")) != std::string::npos;)
+    cinstanceN.replace(at, 10, "jlt_dep<N,");
   const std::string probe =
       "namespace " + ns +
-      " {\ntemplate <class N>\nstruct fits {\n  static constexpr bool value "
+      " {\ntemplate <class D, class T>\nstruct jlt_dep {\n  using type = T;\n};\n"
+      "template <class N>\nstruct fits {\n  static constexpr bool value "
       "= requires { " +
       subst(instance, "N") +
       "; };\n};\nusing Lo = ::jlt::archetype::smallest_integer<fits>;\n"
@@ -4272,6 +4306,8 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       "N>\nstruct checked {\n  static constexpr bool value = [] {\n    if "
       "constexpr (fits<N>::value) (void)" +
       subst(instance, "N") +
+      ";\n    if constexpr (requires { " + cinstanceN + "; }) (void)" +
+      cinstanceN +
       ";\n    return true;\n  }();\n};\ninline constexpr bool use_all = "
       "::jlt::archetype::every_arithmetic<checked>;\n}\n";
   const std::string head =

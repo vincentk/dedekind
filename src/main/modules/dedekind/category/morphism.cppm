@@ -167,10 +167,10 @@ using archetype_t = typename archetype<C>::type;
  */
 export template <typename F>
 concept IsArrow =
-    // The arrow's own type, not a reference to it or a const or volatile
-    // view of it: what the concept says of F then holds of F itself.  A
-    // template taking F&& asks IsArrow<std::remove_cvref_t<F>>.
-    std::same_as<F, std::remove_cvref_t<F>> && requires {
+    // The arrow's own type or a const view of it, not a reference to it or
+    // a volatile view: what the concept says of F then holds of F itself.
+    // A template taking F&& asks IsArrow<std::remove_cvref_t<F>>.
+    std::same_as<std::remove_const_t<F>, std::remove_cvref_t<F>> && requires {
       typename F::Domain;
       typename F::Codomain;
     } && requires(const F& f, const archetype_t<typename F::Domain>& x) {
@@ -921,7 +921,7 @@ export using operations::compose;
  *  @tparam f the arrow, a value determined by its type.  @tparam T the
  *  object. */
 export template <auto f, typename T>
-  requires IsArrow<std::remove_cvref_t<decltype(f)>>
+  requires IsArrow<decltype(f)>
 constexpr T call(T x) {
   return f(x);
 }

@@ -3,7 +3,6 @@
 #include <concepts>
 #include <functional>
 #include <memory>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -114,7 +113,7 @@ TEST_CASE("Cartesian: Labeled Coproduct and Uncurry",
     auto cases = mediate_coproduct(f, g);
 
     // IsArrow now uses your inferred labels
-    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(cases)>>);
+    STATIC_CHECK(IsArrow<decltype(cases)>);
     using Var = std::variant<int, bool>;
 
     CHECK(cases(Var{42}) == 42.0);
@@ -129,7 +128,7 @@ TEST_CASE("Cartesian: Labeled Coproduct and Uncurry",
 
     auto uncurried = uncurry(curried_val);
 
-    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(uncurried)>>);
+    STATIC_CHECK(IsArrow<decltype(uncurried)>);
     // Domain should be inferred as std::pair<int, int>
     CHECK(uncurried({6, 7}) == 42);
   }
@@ -173,7 +172,7 @@ TEST_CASE("Cartesian: Product Mediation", "[category][cartesian][labeled]") {
     auto pairing = mediate_product(f, g);
 
     // 3. Verify it satisfies the skeletal IsArrow concept
-    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(pairing)>>);
+    STATIC_CHECK(IsArrow<decltype(pairing)>);
 
     // 4. Verify Domain and Codomain labels are correct
     using ProductType = std::pair<double, bool>;

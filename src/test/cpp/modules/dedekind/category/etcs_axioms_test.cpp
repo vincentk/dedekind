@@ -14,7 +14,7 @@ TEST_CASE("ETCS axioms: 1 and 2 (composition and identity)",
   auto g = arrow<int>([](int x) { return x * 2; });
 
   auto composite = f >> g;
-  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(composite)>>);
+  STATIC_CHECK(IsArrow<decltype(composite)>);
   CHECK(composite(3) == 8);
 
   auto i = id<int>();
@@ -65,7 +65,7 @@ TEST_CASE("ETCS axioms: 5 and 6 (product and exponentials)",
   STATIC_CHECK(IsExponential<std::function<int(int)>, int, int>);
 
   const auto add_one = exponential<int, int>([](int x) { return x + 1; });
-  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(add_one)>>);
+  STATIC_CHECK(IsArrow<decltype(add_one)>);
   CHECK(add_one(10) == 11);
 }
 
@@ -276,7 +276,7 @@ TEST_CASE(
       arrow<int, long>([](const int x) { return static_cast<long>(x * 10); });
   auto h = compose_embedding(f, g);
 
-  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(h)>>);
+  STATIC_CHECK(IsArrow<decltype(h)>);
   STATIC_CHECK(std::same_as<Dom<decltype(h)>, bool>);
   STATIC_CHECK(std::same_as<Cod<decltype(h)>, long>);
 
@@ -297,7 +297,7 @@ TEST_CASE(
     "[category][etcs][axioms][reindexing][composed][issue354][negative]") {
   // A raw lambda does NOT satisfy IsArrow (no Domain/Codomain typedefs).
   auto raw_lambda = [](const bool b) { return b ? 2 : 3; };
-  STATIC_CHECK_FALSE(IsArrow<std::remove_cvref_t<decltype(raw_lambda)>>);
+  STATIC_CHECK_FALSE(IsArrow<decltype(raw_lambda)>);
 }
 
 TEST_CASE(
@@ -309,7 +309,7 @@ TEST_CASE(
   auto sign_bit = arrow<int, bool>([](const int x) { return x >= 0; });
   auto composed = compose_embedding(to_int, sign_bit);
 
-  STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(composed)>>);
+  STATIC_CHECK(IsArrow<decltype(composed)>);
 
   const auto s = ambient_set<bool>([](const bool& b) { return b; });
   STATIC_CHECK(

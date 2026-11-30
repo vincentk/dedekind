@@ -3,7 +3,6 @@
 #include <concepts>
 #include <exception>
 #include <functional>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -54,7 +53,7 @@ TEST_CASE("Discrete: Terminal Object (1) - Pure Existence",
     // 'int'. We use the arrow factory to deduce the lambda type.
     auto five = arrow<One, int>([](One) { return 5; });
 
-    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(five)>>);
+    STATIC_CHECK(IsArrow<decltype(five)>);
     CHECK(five(One{}) == 5);
   }
 
@@ -88,7 +87,7 @@ TEST_CASE("Discrete: Initial Object (0) - The Annihilator",
       std::terminate();
     });
 
-    STATIC_CHECK(IsArrow<std::remove_cvref_t<decltype(unreachable)>>);
+    STATIC_CHECK(IsArrow<decltype(unreachable)>);
   }
 }
 

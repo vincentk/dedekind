@@ -1095,4 +1095,21 @@ constexpr int ovl_count(N n) {
 }
 constexpr int ovl_count(double) { return 0; }
 
+// A concept that holds of N holds of const N: an explicit f<const N>
+// instantiates the body where an assignment to a const fails.
+template <std::unsigned_integral N>
+constexpr N bumped(N n) {
+  n += 1;  // not admitted: at N = const unsigned the assignment fails
+  return n;
+}
+template <std::equality_comparable T>
+constexpr T kept(T a, const T& b) {
+  a = b;  // not admitted: at T = const X the assignment fails
+  return a;
+}
+template <std::equality_comparable T>
+constexpr bool same_twice(const T& a, const T& b) {
+  return a == b && b == a;  // admitted: const T compares as T does
+}
+
 }  // namespace jlt_listing
