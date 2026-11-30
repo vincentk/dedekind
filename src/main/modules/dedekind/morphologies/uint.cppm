@@ -167,6 +167,28 @@ export inline constexpr auto embed_uint_ℕ_ =
           return embed_uint_ℕ(u);
         });
 
+}  // namespace dedekind::morphologies
+
+// The traits of embed_uint_ℕ_ precede every check that uses it: a check
+// asking IsMonicArrow of it instantiates the trait, and a specialisation
+// after that is too late.
+namespace dedekind::category {
+template <>
+inline constexpr bool is_monic_arrow_v<std::decay_t<decltype(::dedekind::morphologies::embed_uint_ℕ_)>> =
+    true;
+template <>
+inline constexpr bool
+    is_embedding_functor_v<std::decay_t<decltype(::dedekind::morphologies::embed_uint_ℕ_)>> = true;
+template <>
+inline constexpr bool
+    is_monotone_v<std::decay_t<decltype(::dedekind::morphologies::embed_uint_ℕ_)>, std::less_equal<>> =
+        true;
+}  // namespace dedekind::category
+
+namespace dedekind::morphologies {
+using namespace dedekind::category;
+using namespace dedekind::sets;
+
 /**
  * @brief Set-level lift of @c embed_uint_ℕ_: image of an @c unsigned-set
  *        @c S under the canonical mono @c unsigned ↪ ℕ.
@@ -449,9 +471,6 @@ static_assert(
 
 namespace dedekind::category {
 using namespace dedekind::morphologies;
-template <>
-inline constexpr bool is_monic_arrow_v<std::decay_t<decltype(embed_uint_ℕ_)>> =
-    true;
 static_assert(IsInjective<std::decay_t<decltype(embed_uint_ℕ_)>>,
               "embed_uint_ℕ_ (unsigned → NatExpr) is "
               "registered injective.");
@@ -459,9 +478,6 @@ static_assert(IsInjective<std::decay_t<decltype(embed_uint_ℕ_)>>,
 // IsEmbeddingFunctor witness (#633): @c embed_uint_ℕ_ is fully faithful
 // (discrete source) + injective on objects (machine unsigned values map
 // bijectively to their NatExpr witnesses in @c [0, 2^width)).
-template <>
-inline constexpr bool
-    is_embedding_functor_v<std::decay_t<decltype(embed_uint_ℕ_)>> = true;
 static_assert(
     IsEmbeddingFunctor<std::decay_t<decltype(embed_uint_ℕ_)>>,
     "embed_uint_ℕ_ realises IsEmbeddingFunctor per #633's Mac Lane reading.");
@@ -469,10 +485,6 @@ static_assert(
 // IsMonotone witness (#664 morphism vocabulary): the canonical inclusion
 // @c unsigned @c → @c NatExpr preserves order — both carriers are
 // totally ordered and the embedding sends @c k to @c NatExpr{k}.
-template <>
-inline constexpr bool
-    is_monotone_v<std::decay_t<decltype(embed_uint_ℕ_)>, std::less_equal<>> =
-        true;
 static_assert(IsMonotone<std::decay_t<decltype(embed_uint_ℕ_)>>,
               "embed_uint_ℕ_ (unsigned → NatExpr) is monotone — "
               "the canonical inclusion preserves the numeric order.");
