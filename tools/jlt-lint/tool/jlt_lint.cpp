@@ -3638,19 +3638,27 @@ class MarkedUse : public clang::ASTConsumer {
       clang::ASTContext* ctx = nullptr;
       bool VisitCXXMemberCallExpr(clang::CXXMemberCallExpr* m) {
         if (!watched() || !convertsProxy(m)) return true;
-        // A declared T, or a const T& (bound directly or to a temporary T),
-        // with T the conversion's own; an rvalue reference (T&& = an lvalue
-        // C binds no temporary) or another type converts or binds otherwise
-        // at a real type (review of #1250).
+        // A declared T, with T the conversion's own: copy-initialising T is
+        // what convertible_to promises.  A reference binds otherwise (T&& to
+        // an lvalue, const T& through a deleted operator const T&), and
+        // another type may convert ambiguously (review of #1250).
         const clang::QualType target = m->getType().getCanonicalType().getUnqualifiedType();
         const auto declaresT = [&](clang::QualType t) {
           t = t.getCanonicalType();
-          if (const auto* r = t->getAs<clang::LValueReferenceType>()) {
-            const clang::QualType p = r->getPointeeType();
-            return p.isConstQualified() && !p.isVolatileQualified() &&
-                   p.getUnqualifiedType() == target;
-          }
           return !t->isReferenceType() && t.getUnqualifiedType() == target;
+        };
+        // The function a return leaves: a lambda's call operator, or a
+        // function.
+        const auto returnedType = [&](clang::DynTypedNode r) -> clang::QualType {
+          for (int up = 0; up < 64; ++up) {
+            auto qs = ctx->getParents(r);
+            if (qs.empty()) return {};
+            r = qs[0];
+            if (const auto* l = r.get<clang::LambdaExpr>())
+              return l->getCallOperator()->getReturnType();
+            if (const auto* fn = r.get<clang::FunctionDecl>()) return fn->getReturnType();
+          }
+          return {};
         };
         clang::DynTypedNode n = clang::DynTypedNode::create(*m);
         for (int depth = 0; depth < 16; ++depth) {
@@ -3687,7 +3695,12 @@ class MarkedUse : public clang::ASTConsumer {
               fd && fd->getInClassInitStyle() == clang::ICIS_CopyInit && declaresT(fd->getType()))
             return true;
           if (const auto* v = n.get<clang::VarDecl>(); v && declaresT(v->getType())) return true;
-          if (n.get<clang::ReturnStmt>()) return true;
+          if (n.get<clang::ReturnStmt>()) {
+            const clang::QualType r = returnedType(n);
+            if (!r.isNull() && declaresT(r)) return true;
+            late();
+            return true;
+          }
           late();
           return true;
         }
@@ -7632,13 +7645,9 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     judgeDependent(c->getCallee());
     return true;
   }
-  // &Traits<T>::template f<const U>: the address of a function template.
-  bool VisitUnaryOperator(clang::UnaryOperator* u) {
-    if (u->getOpcode() == clang::UO_AddrOf) judgeDependent(u->getSubExpr());
-    return true;
-  }
-  // A dependent name passed bare, h(T::template step<const int>), is not
-  // read: it may name a variable template's value.
+  // A dependent name not called, passed bare, h(T::template step<const
+  // int>), or under &, is not read: it may name a variable template's value
+  // or address.
   void judgeDependent(const clang::Expr* e) {
     const clang::Expr* callee = e->IgnoreParenImpCasts();
     if (const auto* m = llvm::dyn_cast<clang::CXXDependentScopeMemberExpr>(callee)) {
