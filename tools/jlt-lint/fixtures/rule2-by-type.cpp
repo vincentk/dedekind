@@ -1187,4 +1187,11 @@ constexpr const typename F::Codomain& returned_ref(const F& f, typename F::Domai
   return f(x);  // not admitted: const T& is no declared T
 }
 
+// A C-style cast to T is static_cast<T>, which convertible_to promises.
+template <MemberArrow F>
+constexpr typename F::Codomain c_cast(const F& f, typename F::Domain x) {
+  const typename F::Codomain y = (typename F::Codomain)f(x);  // admitted
+  return y;
+}
+
 }  // namespace jlt_listing

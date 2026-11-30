@@ -70,6 +70,19 @@ template <class T>
 constexpr int forwards(T x) {
   return same<T>(x).v;
 }
+inline constexpr int forwarded = forwards<const G>(G{});  // qualified-template-args 11
+// Declared before it is defined: its instance is met first, the template's
+// own qualified argument is still reported.
+template <typename T>
+constexpr int declared_first(T x);
+template <typename T>
+constexpr int declared_first(T x) {
+  return same<const T>(x).v;  // qualified-template-args 12
+}
+inline constexpr int used = declared_first(G{});
+// Two calls in one macro expansion are two places.
+#define BOTH(g) (same<G>(g).v + same<const G>(g).v)
+constexpr int both(G g) { return BOTH(g); }  // qualified-template-args 13
 // A variable template named through a dependent scope is no call: not read.
 template <typename T>
 concept holds_const = T::template holds<const int>;

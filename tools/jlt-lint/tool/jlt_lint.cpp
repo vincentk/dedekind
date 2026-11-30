@@ -3679,7 +3679,8 @@ class MarkedUse : public clang::ASTConsumer {
             // a scalar beside it, it binds or converts otherwise (review of
             // #1250).
             if (const auto* c = llvm::dyn_cast<clang::ExplicitCastExpr>(x);
-                c && llvm::isa<clang::CXXFunctionalCastExpr, clang::CXXStaticCastExpr>(c)) {
+                c && llvm::isa<clang::CXXFunctionalCastExpr, clang::CXXStaticCastExpr,
+                               clang::CStyleCastExpr>(c)) {
               if (declaresT(c->getTypeAsWritten())) return true;
               late();
               return true;
@@ -7686,7 +7687,6 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     // A function template of the program: the standard library's are not
     // judged by Jlt's type check (make_shared<const T> is rule1's own ask).
     if (!in || !sm->isInMainFile(sm->getExpansionLoc(at)) || !inScope(in)) return;
-    if (!reported.insert(sm->getExpansionLoc(at).getRawEncoding()).second) return;
     bool program = decls.empty();
     for (const clang::NamedDecl* d : decls) {
       const clang::NamedDecl* u = d->getUnderlyingDecl();
@@ -7706,12 +7706,25 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
             found = true;
             return false;
           }
+          // decltype(x) is resolved from what was substituted, which the
+          // traversal does not show (review of #1250).
+          bool VisitDecltypeType(clang::DecltypeType*) {
+            found = true;
+            return false;
+          }
         } subst;
         subst.TraverseType(a.getArgument().getAsType());
         if (subst.found) continue;
       }
       const clang::QualType t = a.getArgument().getAsType().getCanonicalType();
       if (!t->isReferenceType() && !t.isConstQualified() && !t.isVolatileQualified()) continue;
+      // A place once, though met in a template and in its instance; claimed
+      // only when reported, and by its spelling too, so that two calls in
+      // one macro expansion stay apart (review of #1250).
+      if (!reported.insert({sm->getExpansionLoc(at).getRawEncoding(),
+                            sm->getSpellingLoc(at).getRawEncoding()})
+               .second)
+        return;
       const clang::SourceLocation loc = sm->getExpansionLoc(at);
       out() << sm->getFilename(loc) << ':' << sm->getExpansionLineNumber(loc) << ':'
             << sm->getExpansionColumnNumber(loc)
@@ -7724,7 +7737,7 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
  private:
   const clang::SourceManager* sm = nullptr;
   const clang::Decl* in = nullptr;  // the outermost declaration being read
-  std::set<unsigned> reported;       // a place found in a template and its instance
+  std::set<std::pair<unsigned, unsigned>> reported;  // a place, reported once
   int instances = 0;                 // inside an instantiation
 };
 
