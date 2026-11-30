@@ -71,6 +71,13 @@ constexpr int forwards(T x) {
   return same<T>(x).v;
 }
 inline constexpr int forwarded = forwards<const G>(G{});  // qualified-template-args 11
+// A member alias of an instance: the const is the instantiator's.
+template <class T>
+struct Aliased {
+  using type = T;
+  static constexpr int f(T t) { return same<type>(t).v; }
+};
+inline constexpr int aliased = Aliased<const G>::f(G{});
 // Declared before it is defined: its instance is met first, the template's
 // own qualified argument is still reported.
 template <typename T>

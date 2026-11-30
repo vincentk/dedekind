@@ -7712,6 +7712,13 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
             found = true;
             return false;
           }
+          // A member alias of an instance, S<const int>::type, hides the
+          // parameter substituted into it: look through it (review of
+          // #1250).
+          bool VisitTypedefType(clang::TypedefType* t) {
+            TraverseType(t->desugar());
+            return !found;
+          }
         } subst;
         subst.TraverseType(a.getArgument().getAsType());
         if (subst.found) continue;
