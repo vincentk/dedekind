@@ -125,14 +125,14 @@ export inline constexpr auto embed_𝔹_ℕ_ = arrow<bool, NatExpr<>>(
 namespace dedekind::category {
 template <>
 inline constexpr bool
-    is_monic_arrow_v<std::decay_t<decltype(::dedekind::numbers::embed_𝔹_ℕ_)>> =
+    is_monic_arrow_v<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>> =
         true;
 template <>
 inline constexpr bool is_embedding_functor_v<
-    std::decay_t<decltype(::dedekind::numbers::embed_𝔹_ℕ_)>> = true;
+    std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>> = true;
 template <>
 inline constexpr bool
-    is_monotone_v<std::decay_t<decltype(::dedekind::numbers::embed_𝔹_ℕ_)>,
+    is_monotone_v<std::decay_t<decltype(dedekind::numbers::embed_𝔹_ℕ_)>,
                   std::less_equal<>> = true;
 }  // namespace dedekind::category
 

@@ -157,15 +157,16 @@ export inline constexpr auto embed_sint_ℤ_ =
 // asking IsMonicArrow of it instantiates the trait, and a specialisation
 // after that is too late.
 namespace dedekind::category {
+using ::dedekind::morphologies::embed_sint_ℤ_;
 template <>
 inline constexpr bool is_monic_arrow_v<
-    std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>> = true;
+    std::decay_t<decltype(embed_sint_ℤ_)>> = true;
 template <>
 inline constexpr bool is_embedding_functor_v<
-    std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>> = true;
+    std::decay_t<decltype(embed_sint_ℤ_)>> = true;
 template <>
 inline constexpr bool is_monotone_v<
-    std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>,
+    std::decay_t<decltype(embed_sint_ℤ_)>,
     std::less_equal<>> = true;
 }  // namespace dedekind::category
 
