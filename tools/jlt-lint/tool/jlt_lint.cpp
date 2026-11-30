@@ -3498,22 +3498,70 @@ class MarkedUse : public clang::ASTConsumer {
       }
     } find(sel);
     find.TraverseDecl(ctx.getTranslationUnitDecl());
+    // The functions the checked body reaches: its calls and constructions,
+    // and theirs, through the standard library too.  Only these are the
+    // body's helpers; the module brings other instantiations into the
+    // translation unit that the body never calls (review of #1250).
+    struct Calls : clang::RecursiveASTVisitor<Calls> {
+      bool shouldVisitTemplateInstantiations() const { return true; }
+      bool shouldVisitImplicitCode() const { return true; }
+      std::map<const clang::FunctionDecl*, std::set<const clang::FunctionDecl*>> callees;
+      std::vector<const clang::FunctionDecl*> roots;
+      const clang::FunctionDecl* in = nullptr;
+      bool TraverseDecl(clang::Decl* d) {
+        auto* fn = llvm::dyn_cast_or_null<clang::FunctionDecl>(d);
+        if (!fn) return clang::RecursiveASTVisitor<Calls>::TraverseDecl(d);
+        const clang::FunctionDecl* was = in;
+        if (!in) in = fn->getCanonicalDecl();
+        if (const clang::FunctionDecl* pat = fn->getTemplateInstantiationPattern())
+          if (const auto* a = pat->getAttr<clang::DeprecatedAttr>();
+              a && a->getMessage() == "jlt-admit-checked")
+            roots.push_back(fn->getCanonicalDecl());
+        clang::RecursiveASTVisitor<Calls>::TraverseDecl(d);
+        in = was;
+        return true;
+      }
+      void add(const clang::FunctionDecl* c) {
+        if (in && c) callees[in].insert(c->getCanonicalDecl());
+      }
+      bool VisitCallExpr(clang::CallExpr* c) {
+        add(c->getDirectCallee());
+        return true;
+      }
+      bool VisitCXXConstructExpr(clang::CXXConstructExpr* c) {
+        add(c->getConstructor());
+        return true;
+      }
+    } calls;
+    calls.TraverseDecl(ctx.getTranslationUnitDecl());
+    std::set<const clang::FunctionDecl*> reached(calls.roots.begin(), calls.roots.end());
+    for (std::vector<const clang::FunctionDecl*> todo(calls.roots); !todo.empty();) {
+      const clang::FunctionDecl* f = todo.back();
+      todo.pop_back();
+      if (auto it = calls.callees.find(f); it != calls.callees.end())
+        for (const clang::FunctionDecl* c : it->second)
+          if (reached.insert(c).second) todo.push_back(c);
+    }
     // The instantiated body of the checked template: a converts_to result
     // as a call's argument.
     struct Late : clang::RecursiveASTVisitor<Late> {
       Selection& sel;
-      explicit Late(Selection& s) : sel(s) {}
+      const std::set<const clang::FunctionDecl*>& reached;
+      Late(Selection& s, const std::set<const clang::FunctionDecl*>& r)
+          : sel(s), reached(r) {}
       bool shouldVisitTemplateInstantiations() const { return true; }
       bool inChecked = false;
-      // In an instantiation of a template of the program, outside the
-      // standard library and the archetypes (review of #1250: a comparison
-      // of converts_to results in a helper the body calls went unseen).
+      // In an instantiation of a template of the program the checked body
+      // reaches, outside the standard library and the archetypes (review of
+      // #1250: a comparison of converts_to results in a helper the body
+      // calls went unseen).
       bool inProgram = false;
       bool TraverseDecl(clang::Decl* d) {
         const auto* fn = llvm::dyn_cast_or_null<clang::FunctionDecl>(d);
         if (!fn) return clang::RecursiveASTVisitor<Late>::TraverseDecl(d);
         const bool was = inProgram;
         inProgram = was || (fn->isTemplateInstantiation() && !inStd(fn) &&
+                            reached.count(fn->getCanonicalDecl()) &&
                             fn->getQualifiedNameAsString().rfind("jlt::archetype::", 0) != 0);
         clang::RecursiveASTVisitor<Late>::TraverseDecl(d);
         inProgram = was;
@@ -3624,7 +3672,7 @@ class MarkedUse : public clang::ASTConsumer {
             if (rd->getName() == "converts_to") late();
         return true;
       }
-    } late(sel);
+    } late(sel, reached);
     late.ctx = &ctx;
     late.TraverseDecl(ctx.getTranslationUnitDecl());
   }
