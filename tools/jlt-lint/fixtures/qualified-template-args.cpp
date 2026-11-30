@@ -56,6 +56,20 @@ struct VT {
 };
 template <class T>
 constexpr const int* address_of = &T::template v<const int>;
+// A function template's, resolved in an instantiation: read.
+struct MT {
+  template <class U>
+  static constexpr int make(U) { return 1; }
+};
+template <class T>
+constexpr int (*function_address)(const int) = &T::template make<const int>;  // qualified-template-args 10
+inline constexpr int made = function_address<MT>(1);
+// A plain argument substituted with a qualified type elsewhere is the
+// instantiator's: not counted here.
+template <class T>
+constexpr int forwards(T x) {
+  return same<T>(x).v;
+}
 // A variable template named through a dependent scope is no call: not read.
 template <typename T>
 concept holds_const = T::template holds<const int>;

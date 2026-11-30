@@ -3674,9 +3674,16 @@ class MarkedUse : public clang::ASTConsumer {
                           clang::CXXBindTemporaryExpr, clang::ExprWithCleanups>(
                     x))
               continue;
-            if (llvm::isa<clang::CXXFunctionalCastExpr,
-                          clang::CXXStaticCastExpr>(x))
-              return true;  // the conversion written out
+            // The conversion written out, to T itself: static_cast<T> is
+            // what convertible_to promises; to another type, a reference or
+            // a scalar beside it, it binds or converts otherwise (review of
+            // #1250).
+            if (const auto* c = llvm::dyn_cast<clang::ExplicitCastExpr>(x);
+                c && llvm::isa<clang::CXXFunctionalCastExpr, clang::CXXStaticCastExpr>(c)) {
+              if (declaresT(c->getTypeAsWritten())) return true;
+              late();
+              return true;
+            }
             // A member's default initialiser, reached where an
             // initialisation uses it: a declared T if it copies.
             if (const auto* di = llvm::dyn_cast<clang::CXXDefaultInitExpr>(x)) {
@@ -7594,16 +7601,27 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     sm = &ctx.getSourceManager();
     TraverseAST(ctx);
   }
-  // Every declaration of the scope as written: a function's body, a
-  // variable's initialiser, a static_assert, a default argument or member
-  // initialiser, a lambda at namespace scope (review of #1250).
-  bool shouldVisitTemplateInstantiations() const { return false; }
+  // Every declaration of the scope: a function's body, a variable's
+  // initialiser, a static_assert, a default argument or member initialiser,
+  // a lambda at namespace scope; and their instantiations, where a dependent
+  // name not called (&T::template f<const U>, passed bare) is resolved to a
+  // function template or not (review of #1250).  A place is reported once.
+  bool shouldVisitTemplateInstantiations() const { return true; }
   bool TraverseDecl(clang::Decl* d) {
     const clang::Decl* was = in;
     if (d && !llvm::isa<clang::NamespaceDecl, clang::TranslationUnitDecl,
                         clang::LinkageSpecDecl, clang::ExportDecl>(d) && !in)
       in = d;
+    // An instantiation: its arguments are substituted, and a qualified one
+    // is the instantiator's, judged where it writes it.
+    const auto* fn = llvm::dyn_cast_or_null<clang::FunctionDecl>(d);
+    const bool instance =
+        (fn && fn->isTemplateInstantiation()) ||
+        llvm::isa_and_nonnull<clang::ClassTemplateSpecializationDecl,
+                              clang::VarTemplateSpecializationDecl>(d);
+    instances += instance;
     const bool r = clang::RecursiveASTVisitor<QualifiedTemplateArgs>::TraverseDecl(d);
+    instances -= instance;
     in = was;
     return r;
   }
@@ -7668,6 +7686,7 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     // A function template of the program: the standard library's are not
     // judged by Jlt's type check (make_shared<const T> is rule1's own ask).
     if (!in || !sm->isInMainFile(sm->getExpansionLoc(at)) || !inScope(in)) return;
+    if (!reported.insert(sm->getExpansionLoc(at).getRawEncoding()).second) return;
     bool program = decls.empty();
     for (const clang::NamedDecl* d : decls) {
       const clang::NamedDecl* u = d->getUnderlyingDecl();
@@ -7678,6 +7697,19 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
     if (!program) return;
     for (const clang::TemplateArgumentLoc& a : args) {
       if (a.getArgument().getKind() != clang::TemplateArgument::Type) continue;
+      // In an instantiation, only a type written whole, with no parameter
+      // substituted into it: const int behind a dependent name.
+      if (instances > 0) {
+        struct Subst : clang::RecursiveASTVisitor<Subst> {
+          bool found = false;
+          bool VisitSubstTemplateTypeParmType(clang::SubstTemplateTypeParmType*) {
+            found = true;
+            return false;
+          }
+        } subst;
+        subst.TraverseType(a.getArgument().getAsType());
+        if (subst.found) continue;
+      }
       const clang::QualType t = a.getArgument().getAsType().getCanonicalType();
       if (!t->isReferenceType() && !t.isConstQualified() && !t.isVolatileQualified()) continue;
       const clang::SourceLocation loc = sm->getExpansionLoc(at);
@@ -7692,6 +7724,8 @@ class QualifiedTemplateArgs : public clang::ASTConsumer,
  private:
   const clang::SourceManager* sm = nullptr;
   const clang::Decl* in = nullptr;  // the outermost declaration being read
+  std::set<unsigned> reported;       // a place found in a template and its instance
+  int instances = 0;                 // inside an instantiation
 };
 
 /// One check by name, or null for an unknown name.
