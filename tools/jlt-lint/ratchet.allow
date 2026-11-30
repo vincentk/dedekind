@@ -1,2 +1,3 @@
 # Gates allowed to move the wrong way in this pull request, each with its
 # reason: <rule> <file> <reason>.  Read by ratchet.py; emptied once merged.
+undecided-by-type src/main/modules/dedekind/category/limit.cppm mediate_product was not admitted (it called an arrow at a Dom<F> that IsArrow does not promise); now it asks IsValueObject<Dom<F>>, and it is undecided only for a negated callee in arrow (#1252)
