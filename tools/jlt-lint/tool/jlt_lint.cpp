@@ -3821,6 +3821,8 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   const clang::TemplateParameterList* ps = ft->getTemplateParameters();
   std::map<Param, std::string> carrier, arch;
   std::string types, entries;
+  // A domain carrier's representative, specialised once (Cod<F> = Dom<G>).
+  std::map<std::string, std::string> representativeOf;
   auto carrierName = [&](Param p) -> std::string {
     if (auto it = carrier.find(p); it != carrier.end()) return it->second;
     const std::string tag = "Tag" + std::to_string(carrier.size());
@@ -4064,19 +4066,26 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
           // At the representative: the domain's representative is a carrier
           // of its own, so that a body calling the arrow at the domain
           // itself fails here as it does for an arrow on sets.  The trait is
-          // specialised for a fresh carrier only: a type an equation joins
-          // may be the program's own.
-          const std::string k = "m" + std::to_string(p.first) + ":" + std::to_string(p.second) +
-                                ":" + c->second.first;
-          if (parent.count(k) || !representativeTrait) {
-            why = "a call at the representative of a member type an equation joins";
+          // specialised for a fresh carrier only, which an equation may share
+          // with other slots (Cod<F> = Dom<G>: one type, one
+          // representative); a type an equation fixes, or a count, is the
+          // program's own or the standard's.
+          bool fresh = false;
+          for (const auto& [q, name] : carrier)
+            if (name == d) fresh = true;
+          if (!fresh || !representativeTrait) {
+            why = "a call at the representative of a member type an equation fixes";
             return {};
           }
-          const std::string rep =
-              carrierName({~4u, static_cast<unsigned>(carrier.size())});
-          entries += "namespace " + qualifiedNamespace(representativeTrait) +
-                     " {\ntemplate <>\nstruct " + representativeTrait->getName().str() + "<" +
-                     ns + "::" + d + "> {\n  using type = " + ns + "::" + rep + ";\n};\n}\n";
+          auto [it, made] = representativeOf.try_emplace(d);
+          if (made) {
+            it->second = carrierName({~4u, static_cast<unsigned>(carrier.size())});
+            entries += "namespace " + qualifiedNamespace(representativeTrait) +
+                       " {\ntemplate <>\nstruct " + representativeTrait->getName().str() + "<" +
+                       ns + "::" + d + "> {\n  using type = " + ns + "::" + it->second +
+                       ";\n};\n}\n";
+          }
+          const std::string rep = it->second;
           body += "  " + result + " operator()(const " + rep + "&) const;\n";
         }
       }
