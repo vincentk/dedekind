@@ -1202,4 +1202,15 @@ constexpr typename F::Codomain at_value_domain(const F& f, const typename F::Dom
   return f(d);  // admitted
 }
 
+// A domain joined by an equation to a value object is one: one type, one
+// representative.  Admitted.
+template <RepArrow F, RepArrow G>
+  requires std::same_as<typename F::Domain, typename G::Domain> &&
+           std::same_as<typename archetype<typename F::Domain>::type, typename F::Domain>
+constexpr typename G::Codomain at_joined_value(const F& f, const G& g,
+                                               const typename F::Domain& d) {
+  (void)f(d);
+  return g(d);  // admitted
+}
+
 }  // namespace jlt_listing
