@@ -158,15 +158,15 @@ export inline constexpr auto embed_sint_ℤ_ =
 // after that is too late.
 namespace dedekind::category {
 template <>
-inline constexpr bool is_monic_arrow_v<std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>> =
-    true;
+inline constexpr bool is_monic_arrow_v<
+    std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>> = true;
 template <>
-inline constexpr bool
-    is_embedding_functor_v<std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>> = true;
+inline constexpr bool is_embedding_functor_v<
+    std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>> = true;
 template <>
-inline constexpr bool
-    is_monotone_v<std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>, std::less_equal<>> =
-        true;
+inline constexpr bool is_monotone_v<
+    std::decay_t<decltype(::dedekind::morphologies::embed_sint_ℤ_)>,
+    std::less_equal<>> = true;
 }  // namespace dedekind::category
 
 namespace dedekind::morphologies {

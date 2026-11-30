@@ -131,9 +131,9 @@ template <>
 inline constexpr bool is_embedding_functor_v<
     std::decay_t<decltype(::dedekind::numbers::embed_𝔹_ℕ_)>> = true;
 template <>
-inline constexpr bool is_monotone_v<
-    std::decay_t<decltype(::dedekind::numbers::embed_𝔹_ℕ_)>, std::less_equal<>> =
-    true;
+inline constexpr bool
+    is_monotone_v<std::decay_t<decltype(::dedekind::numbers::embed_𝔹_ℕ_)>,
+                  std::less_equal<>> = true;
 }  // namespace dedekind::category
 
 namespace dedekind::numbers {
