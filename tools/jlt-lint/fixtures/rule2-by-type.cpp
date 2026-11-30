@@ -773,6 +773,7 @@ template <class B>
 constexpr int tb(B) {
   return 0;
 }
+// Admitted (#1250): the equation fixes B to MyBool, its only instance.
 template <class B>
   requires std::same_as<B, MyBool>
 constexpr std::array<int, 1> tb(B) {

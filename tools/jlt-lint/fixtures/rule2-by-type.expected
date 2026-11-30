@@ -94,7 +94,7 @@ ks undecided
 ks undecided
 use_ks undecided | negated constraint
 tb undecided
-tb undecided
+tb admitted
 use_tb undecided | negated constraint
 cw admitted
 cw undecided
