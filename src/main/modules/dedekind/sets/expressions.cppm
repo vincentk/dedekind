@@ -1049,9 +1049,9 @@ constexpr auto image(F&& f, const S& s) {
  * this is @c 𝔸<T> unchanged; for a heterogeneous iso (e.g.\ @c Modular<2> → @c
  * bool) it correctly returns @c 𝔸<bool> so callers can query codomain values.
  */
-export template <typename T, typename L, typename C,
-                 dedekind::category::IsIsomorphism F>
-  requires(std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>, T> &&
+export template <typename T, typename L, typename C, typename F>
+  requires(dedekind::category::IsIsomorphism<std::remove_cvref_t<F>> &&
+           std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>, T> &&
            !dedekind::category::IsTerminalMorphism<std::remove_cvref_t<F>>)
 constexpr auto image(F&&, const 𝔸<T, L, C>&) {
   using U = dedekind::category::Cod<std::remove_cvref_t<F>>;
@@ -1140,8 +1140,9 @@ struct ComposedRetractImagePredicate {
  *  guard, an iso arrow that also happened to be retractable would be
  *  ambiguous between the two overloads; with it, iso always wins.
  */
-export template <dedekind::category::IsRetractableArrow F, IsSetObject S>
-  requires std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>,
+export template <typename F, IsSetObject S>
+  requires dedekind::category::IsRetractableArrow<std::remove_cvref_t<F>> &&
+           std::same_as<dedekind::category::Dom<std::remove_cvref_t<F>>,
                         typename S::Domain> &&
            (!dedekind::category::IsIsomorphism<std::remove_cvref_t<F>>)
 constexpr auto image(F&& f, const S& s) {
