@@ -303,66 +303,8 @@ struct is_transitive<T, Rel>
     : std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
 };
 
-namespace detail_mereology {
-/** @brief A discrete bounded chain of @c N values that is no enum: a class
- *  with a cover step and two bounds, nothing registered about its relations.
- */
-template <int N>
-struct Dial {
-  int v;
-  friend constexpr auto operator<=>(const Dial&, const Dial&) = default;
-  friend constexpr Dial successor(Dial d) {
-    return {d.v < N - 1 ? d.v + 1 : d.v};
-  }
-};
-}  // namespace detail_mereology
-template <int N>
-struct unit_trait<detail_mereology::Dial<N>, Sup> {
-  static constexpr detail_mereology::Dial<N> value{0};
-};
-template <int N>
-struct unit_trait<detail_mereology::Dial<N>, Inf> {
-  static constexpr detail_mereology::Dial<N> value{N - 1};
-};
-namespace detail_mereology {
-using D4 = Dial<4>;
-using D100 = Dial<100>;
-}  // namespace detail_mereology
-namespace detail_mereology {
-template <typename Rel>
-inline constexpr bool chain_order =
-    IsReflexive<D4, Rel> && IsTransitive<D4, Rel> && IsAntisymmetric<D4, Rel> &&
-    IsConnex<D4, Rel>;
-}  // namespace detail_mereology
-static_assert(
-    detail_mereology::chain_order<std::less_equal<detail_mereology::D4>> &&
-        detail_mereology::chain_order<std::greater_equal<detail_mereology::D4>>,
-    "a 4-value chain that is no enum: ≤ and ≥ are reflexive, "
-    "transitive, antisymmetric and connex, every law decided, nothing "
-    "registered");
-static_assert(
-    IsTransitive<detail_mereology::D4, std::less<detail_mereology::D4>> &&
-        IsAntisymmetric<detail_mereology::D4,
-                        std::less<detail_mereology::D4>> &&
-        !IsReflexive<detail_mereology::D4, std::less<detail_mereology::D4>> &&
-        !IsConnex<detail_mereology::D4, std::less<detail_mereology::D4>>,
-    "< on it: transitive and antisymmetric, neither reflexive nor connex, "
-    "each decided by its law");
-static_assert(
-    IsAntisymmetric<detail_mereology::D100,
-                    std::less_equal<detail_mereology::D100>> &&
-        IsConnex<detail_mereology::D100,
-                 std::less_equal<detail_mereology::D100>> &&
-        !IsTransitive<detail_mereology::D100,
-                      std::less_equal<detail_mereology::D100>>,
-    "a 100-value chain: the laws of two variables are decided (10⁴ "
-    "evaluations), transitivity is not (10⁶, past the budget: uncertified, "
-    "not refuted)");
-static_assert(
-    !IsReflexive<detail_mereology::Dial<5000>,
-                 std::less_equal<detail_mereology::Dial<5000>>>,
-    "a chain longer than the walk budget gets no certificate from the law "
-    "(uncertified, not refuted)");
+// The walk's own witnesses on a class carrier (Dial<N>) are tests:
+// src/test/cpp/modules/dedekind/category/posetal_test.cpp.
 
 /** @brief K₃'s total order under @c <=.  @c Ternary is the 3-chain
  *  @c False @c < @c Unknown @c < @c True; a scoped enum, so no blanket over
