@@ -40,19 +40,20 @@ export struct TropicalPlus;  // ⊕ (defined below; only its identity is used
 /**
  * @concept IsTropicalCarrier
  * @brief What a tropical semiring asks of its carrier @c T and its extremum
- *        @c Ext: a semiregular @c T with an addition, whose order is a
- *        certified total order (@c SupInfLattice: reflexive, transitive,
- *        antisymmetric and connex, not read off the syntax), and @c Ext the
- *        extremum of the order, @c Sup or @c Inf, called at two values of
+ *        @c Ext: a semiregular @c T, a commutative monoid under @c + (what
+ *        @c ⊗ is), whose order is a certified total order (@c SupInfLattice:
+ * reflexive, transitive, antisymmetric and connex, not read off the syntax),
+ * and @c Ext the extremum of the order, @c Sup or @c Inf, called at two values
+ * of
  *        @c T.  @tparam T the carrier.  @tparam Ext the extremum.
  */
 export template <typename T, typename Ext>
 concept IsTropicalCarrier =
     dedekind::category::SupInfLattice<T> && std::semiregular<T> &&
+    dedekind::category::IsCommutativeMonoid<T, std::plus<T>> &&
     (std::same_as<Ext, dedekind::category::Sup> ||
      std::same_as<Ext, dedekind::category::Inf>) &&
     requires(const T& a, const T& b) {
-      { a + b } -> std::same_as<T>;
       { Ext{}(a, b) } -> std::same_as<T>;
     };
 
@@ -154,19 +155,18 @@ template <typename T, typename Ext>
 struct is_idempotent<dedekind::algebra::Tropical<T, Ext>,
                      dedekind::algebra::TropicalPlus> : std::true_type {};
 /** @brief @c ⊗, @c T's @c + with @c ∞ absorbing: associative and commutative
- *  where @c T's @c + is, or for an unsigned word, whose @c + this carrier
- *  saturates itself on a bounded chain.  Not from the order: a monotone,
- *  commutative @c + need not associate. */
+ *  because @c T's @c + is, a commutative monoid by @c IsTropicalCarrier; an
+ *  unsigned word's @c +, which this carrier saturates on a bounded chain
+ *  itself, keeps both.  Not from the order: a monotone, commutative @c + need
+ *  not associate. */
 template <typename T, typename Ext>
 struct is_associative<dedekind::algebra::Tropical<T, Ext>,
                       std::plus<dedekind::algebra::Tropical<T, Ext>>>
-    : std::bool_constant<std::unsigned_integral<T> ||
-                         is_associative_v<T, std::plus<T>>> {};
+    : std::true_type {};
 template <typename T, typename Ext>
 struct is_commutative<dedekind::algebra::Tropical<T, Ext>,
                       std::plus<dedekind::algebra::Tropical<T, Ext>>>
-    : std::bool_constant<std::unsigned_integral<T> ||
-                         is_commutative_v<T, std::plus<T>>> {};
+    : std::true_type {};
 /** @brief @c ⊗ distributes over @c ⊕ exactly where @c ⊗ is monotone over the
  *  order, since an extremum commutes with a monotone map: an unsigned word,
  *  whose @c ⊗ this carrier saturates itself, or a carrier whose @c + is

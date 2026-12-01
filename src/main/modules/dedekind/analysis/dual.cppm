@@ -733,18 +733,13 @@ static_assert(IsOrderedCommutativeRing<detail_dual_order::DQ> &&
               "Dual<ℚ> and Dual<ℤ> are ordered commutative rings.");
 // bool is an unsigned word whose 1 + 1 converts back to 1: the retraction
 // reads overflow before the sum, or (0, 1) < (1, 0) would give
-// (1, 0) + (0, 1) = (1, 1) > (1, 0) = (1, 0) + (1, 0), and ⊗ would not
-// distribute at x = (1, 0), y = (0, 1), z = (1, 0).
+// (1, 0) + (0, 1) = (1, 1) > (1, 0) = (1, 0) + (1, 0): + not monotone.
 static_assert([] {
   using D = dedekind::analysis::Dual<bool>;
-  using S = MaxPlus<D>;
-  constexpr std::plus<S> mul{};
-  constexpr TropicalPlus add{};
-  const S x = S::of(D{true, false}), y = S::of(D{false, true}),
-          z = S::of(D{true, false});
   return D{true, false} + D{false, true} == D{true, true} &&
          D{true, false} + D{true, false} == D{true, true} &&
-         mul(x, add(y, z)) == add(mul(x, y), mul(x, z));
+         D{false, true} < D{true, false} &&
+         D{true, false} + D{false, true} <= D{true, false} + D{true, false};
 }());
 static_assert(HasMonotoneAddition<detail_dual_order::DN> &&
                   !IsOrderedAdditiveGroup<detail_dual_order::DN>,

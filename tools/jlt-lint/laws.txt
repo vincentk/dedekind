@@ -19,9 +19,9 @@ algebra/registration.cppm: template <typename T, typename Op> is_commutative<T, 
 algebra/registration.cppm: template <typename T, typename Op> is_periodic<T, Op> requires SpeciesTraitsHasIsPeriodic<T, Op> = std::bool_constant<SpeciesTraits<T>::template is_periodic_v<Op>>
 algebra/registration.cppm: template <typename T> is_distributive_v<T, std::multiplies<T>, std::plus<T>> requires SpeciesTraitsHasIsDistributive<T, std::multiplies<T>, std::plus<T>> && (SpeciesTraits<T>::template is_distributive_v<std::multiplies<T>, std::plus<T>>) = true
 algebra/tropical.cppm: template <typename T, typename Ext> is_associative<dedekind::algebra::Tropical<T, Ext>, dedekind::algebra::TropicalPlus> = std::true_type
-algebra/tropical.cppm: template <typename T, typename Ext> is_associative<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>> = std::bool_constant<std::unsigned_integral<T> || is_associative_v<T, std::plus<T>>>
+algebra/tropical.cppm: template <typename T, typename Ext> is_associative<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>> = std::true_type
 algebra/tropical.cppm: template <typename T, typename Ext> is_commutative<dedekind::algebra::Tropical<T, Ext>, dedekind::algebra::TropicalPlus> = std::true_type
-algebra/tropical.cppm: template <typename T, typename Ext> is_commutative<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>> = std::bool_constant<std::unsigned_integral<T> || is_commutative_v<T, std::plus<T>>>
+algebra/tropical.cppm: template <typename T, typename Ext> is_commutative<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>> = std::true_type
 algebra/tropical.cppm: template <typename T, typename Ext> is_distributive_v<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>, dedekind::algebra::TropicalPlus> = std::unsigned_integral<T> || IsMonotone<Section<T, std::plus<T>>>
 algebra/tropical.cppm: template <typename T, typename Ext> is_idempotent<dedekind::algebra::Tropical<T, Ext>, dedekind::algebra::TropicalPlus> = std::true_type
 algebra/tropical.cppm: template <typename T, typename Ext> is_saturating<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>> = std::bool_constant<dedekind::category::IsMagma<T, std::plus<T>>>
