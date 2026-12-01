@@ -31,7 +31,6 @@ export module dedekind.algebra:tropical;
 
 import dedekind.category; // trait registry + IsSemiring, is_idempotent_v
 import :universal;  // semiring_ops: the seam the tropical carrier specialises
-import :ordered_algebra;  // is_monotone_ordered: what ⊗ must be to distribute
 
 namespace dedekind::algebra {
 
@@ -153,8 +152,10 @@ struct is_saturating<dedekind::algebra::Tropical<T, Ext>,
     : std::bool_constant<dedekind::category::IsMagma<T, std::plus<T>>> {};
 /** @brief @c ⊗ distributes over @c ⊕ exactly where @c ⊗ is monotone over the
  *  order, since an extremum commutes with a monotone map: an unsigned word,
- *  whose @c ⊗ this carrier saturates itself, or a carrier certified an
- *  ordered monoid (@c is_monotone_ordered).  Not for every @c T: a signed
+ *  whose @c ⊗ this carrier saturates itself, or a carrier whose @c + is
+ *  certified monotone, every section @c Section<T, +> an order-preserving
+ *  arrow (@c IsMonotone): a law of @c +, the operation @c ⊗ is, not of the
+ *  carrier alone.  Not for every @c T: a signed
  *  word's overflow is undefined, and a saturation that is not monotone in
  *  the order breaks it at the bound. */
 template <typename T, typename Ext>
@@ -162,8 +163,7 @@ inline constexpr bool
     is_distributive_v<dedekind::algebra::Tropical<T, Ext>,
                       std::plus<dedekind::algebra::Tropical<T, Ext>>,
                       dedekind::algebra::TropicalPlus> =
-        std::unsigned_integral<T> ||
-        dedekind::algebra::is_monotone_ordered_v<T>;
+        std::unsigned_integral<T> || IsMonotone<Section<T, std::plus<T>>>;
 
 }  // namespace dedekind::category
 

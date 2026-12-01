@@ -4,6 +4,7 @@
 # A reviewer reads each added line: does the law follow from the clause and
 # the parts, for every instance of the form? needed? there twice?
 algebra/ordered_algebra.cppm: template <typename G, typename Op> is_antimonotone_v<dedekind::algebra::Inverse<G, std::plus<G>>, Op> requires dedekind::algebra::IsOrderedAdditiveGroup<G> = true
+algebra/ordered_algebra.cppm: template <typename T> monotone_trait<Section<T, std::plus<T>>, std::less_equal<>> requires dedekind::algebra::is_translation_invariant_ordered_v<T> = std::true_type
 algebra/polynomial.cppm: template <std::size_t N> is_antisymmetric_v<dedekind::algebra::Monomial<N>, std::less_equal<>> = true
 algebra/polynomial.cppm: template <std::size_t N> is_associative_v<dedekind::algebra::Monomial<N>, std::multiplies<dedekind::algebra::Monomial<N>>> = true
 algebra/polynomial.cppm: template <std::size_t N> is_commutative_v<dedekind::algebra::Monomial<N>, std::multiplies<dedekind::algebra::Monomial<N>>> = true
@@ -18,14 +19,14 @@ algebra/registration.cppm: template <typename T, typename Op> is_associative<T, 
 algebra/registration.cppm: template <typename T, typename Op> is_commutative<T, Op> requires SpeciesTraitsHasIsCommutative<T, Op> = std::bool_constant<SpeciesTraits<T>::template is_commutative_v<Op>>
 algebra/registration.cppm: template <typename T, typename Op> is_periodic<T, Op> requires SpeciesTraitsHasIsPeriodic<T, Op> = std::bool_constant<SpeciesTraits<T>::template is_periodic_v<Op>>
 algebra/registration.cppm: template <typename T> is_distributive_v<T, std::multiplies<T>, std::plus<T>> requires SpeciesTraitsHasIsDistributive<T, std::multiplies<T>, std::plus<T>> && (SpeciesTraits<T>::template is_distributive_v<std::multiplies<T>, std::plus<T>>) = true
-algebra/tropical.cppm: template <typename T, typename Ext> is_distributive_v<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>, dedekind::algebra::TropicalPlus> = std::unsigned_integral<T> || dedekind::algebra::is_monotone_ordered_v<T>
+algebra/tropical.cppm: template <typename T, typename Ext> is_distributive_v<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>, dedekind::algebra::TropicalPlus> = std::unsigned_integral<T> || IsMonotone<Section<T, std::plus<T>>>
 algebra/tropical.cppm: template <typename T, typename Ext> is_saturating<dedekind::algebra::Tropical<T, Ext>, std::plus<dedekind::algebra::Tropical<T, Ext>>> = std::bool_constant<dedekind::category::IsMagma<T, std::plus<T>>>
 analysis/dual.cppm: template <typename F> is_exact_total<dedekind::analysis::Dual<F>, std::multiplies<dedekind::analysis::Dual<F>>> requires std::semiregular<F> = std::bool_constant<is_exact_total<F, std::multiplies<F>>::value && is_exact_total<F, std::plus<F>>::value>
 analysis/dual.cppm: template <typename F> is_invertible_v<dedekind::analysis::Dual<F>, std::plus<dedekind::analysis::Dual<F>>> requires std::semiregular<F> = true
 analysis/dual.cppm: template <typename F> is_linear_action<dedekind::analysis::Dual<F>, F, std::plus<dedekind::analysis::Dual<F>>, std::plus<F>, std::multiplies<F>, std::multiplies<>> requires std::semiregular<F> && IsSemiring<F, std::plus<F>, std::multiplies<F>> && (!std::unsigned_integral< F>) = std::true_type
-analysis/dual.cppm: template <typename F> is_monotone_ordered<dedekind::analysis::Dual<F>> requires std::unsigned_integral<F> || is_strictly_ordered_semiring_v<F> = std::true_type
 analysis/dual.cppm: template <typename F> is_scaling_invariant_ordered<dedekind::analysis::Dual<F>> requires is_translation_invariant_ordered_v<F> && is_strictly_ordered_semiring_v<F> = std::true_type
 analysis/dual.cppm: template <typename F> is_translation_invariant_ordered<dedekind::analysis::Dual<F>> requires IsOrderedAdditiveGroup<F> = std::true_type
+analysis/dual.cppm: template <typename F> monotone_trait<Section<dedekind::analysis::Dual<F>, std::plus<dedekind::analysis::Dual<F>>>, std::less_equal<>> requires std::unsigned_integral<F> || dedekind::algebra::is_strictly_ordered_semiring_v<F> = std::true_type
 category/action.cppm: template <typename S, typename Add, typename Mult> is_linear_action<S, S, Add, Add, Mult, Mult> requires IsSemiring<S, Add, Mult> && IsCommutative<S, Mult> && detail_action::MultipliesInPlace<S> = std::true_type
 category/action.cppm: template <typename S, typename Add> is_linear_action<S, S, Add, Add, std::multiplies<S>, std::multiplies<>> requires IsSemiring<S, Add, std::multiplies<S>> && IsCommutative<S, std::multiplies<S>> && detail_action::MultipliesInPlace<S> = std::true_type
 category/adjunction.cppm: template <typename F, typename G, typename Op> is_adjoint_v<F, G, Op> requires IsIsomorphism<F> && IsMonotone<F, Op> && std::same_as<std::remove_cvref_t<decltype(inverse( std::declval<const F&>()))>, G> = true

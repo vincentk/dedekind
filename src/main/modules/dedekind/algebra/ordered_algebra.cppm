@@ -118,24 +118,6 @@ inline constexpr bool is_scaling_invariant_ordered_v =
     is_scaling_invariant_ordered<T>::value;
 
 /**
- * @brief The order-compatibility law of an ordered @b monoid: addition is
- *        monotone, @c a≤b ⟹ @c a+c≤b+c, on a carrier whose order is a chain.
- *
- * @details O1 without the group: what a semiring whose addition is an
- * order-extremum (the tropical @c ⊕) needs of the carrier's @c + for @c ⊗ to
- * distribute.  Every translation-invariant ordered group has it, so it
- * defaults to @c is_translation_invariant_ordered_v.  A bounded chain whose
- * addition saturates by a monotone retraction onto the chain (an exact sum,
- * clamped to the top) has it too, though it is no group: such a carrier
- * opts in by specialisation.  A wrapping (cyclic) addition has it nowhere.
- */
-export template <typename T>
-struct is_monotone_ordered
-    : std::bool_constant<is_translation_invariant_ordered_v<T>> {};
-export template <typename T>
-inline constexpr bool is_monotone_ordered_v = is_monotone_ordered<T>::value;
-
-/**
  * @concept IsOrderedAdditiveGroup
  * @brief An additive group whose order is translation-invariant.
  *
@@ -271,6 +253,19 @@ using AdditiveInverse = Inverse<G, std::plus<G>>;
 }  // namespace dedekind::algebra
 
 namespace dedekind::category {
+/**
+ * @brief O1 read per signature: on a translation-invariant ordered carrier
+ *        every section of @c + (@c b @c ↦ @c a+b, @c Section<T, +>) is
+ *        monotone.  A law of the operation, not of the carrier alone: a
+ *        carrier may be monotone under one operation and not another, and
+ *        a carrier that is no group (a bounded chain whose @c + saturates
+ *        monotonically) states it for its @c + by its own specialisation.
+ */
+template <typename T>
+  requires dedekind::algebra::is_translation_invariant_ordered_v<T>
+struct monotone_trait<Section<T, std::plus<T>>, std::less_equal<>>
+    : std::true_type {};
+
 /**
  * @brief The additive group inverse @c Inverse<G, @c +> is @b antitone exactly
  *        on an ordered additive group (translation invariance is the

@@ -676,15 +676,25 @@ template <typename F>
            is_strictly_ordered_semiring_v<F>
 struct is_scaling_invariant_ordered<dedekind::analysis::Dual<F>>
     : std::true_type {};
-/** @brief An ordered monoid under @c +: over a strictly ordered semiring by
- *  cancellation in the leading coordinate; over unsigned words, with neither
- *  inverses nor cancellation, by the monotone retraction of the exact sum
- *  onto the representable duals (@c operator+).  What the tropical @c ⊗ asks
- *  to distribute. */
-template <typename F>
-  requires std::unsigned_integral<F> || is_strictly_ordered_semiring_v<F>
-struct is_monotone_ordered<dedekind::analysis::Dual<F>> : std::true_type {};
 
+}  // namespace dedekind::algebra
+
+namespace dedekind::category {
+/** @brief Under @c +, every section of a dual's sum is monotone (an ordered
+ *  monoid): over a strictly ordered semiring by cancellation in the leading
+ *  coordinate; over unsigned words, with neither inverses nor cancellation,
+ *  by the monotone retraction of the exact sum onto the representable duals
+ *  (@c operator+).  Stated for @c + only, the operation it was proved for;
+ *  what the tropical @c ⊗ asks to distribute. */
+template <typename F>
+  requires std::unsigned_integral<F> ||
+           dedekind::algebra::is_strictly_ordered_semiring_v<F>
+struct monotone_trait<Section<dedekind::analysis::Dual<F>,
+                              std::plus<dedekind::analysis::Dual<F>>>,
+                      std::less_equal<>> : std::true_type {};
+}  // namespace dedekind::category
+
+namespace dedekind::algebra {
 static_assert(is_translation_invariant_ordered_v<
                   dedekind::analysis::Dual<dedekind::sets::RatExpr<>>> &&
                   is_scaling_invariant_ordered_v<
@@ -722,11 +732,13 @@ static_assert([] {
          D{true, false} + D{true, false} == D{true, true} &&
          mul(x, add(y, z)) == add(mul(x, y), mul(x, z));
 }());
-static_assert(is_monotone_ordered_v<
-                  dedekind::analysis::Dual<dedekind::sets::NatExpr<>>> &&
-                  !is_translation_invariant_ordered_v<
-                      dedekind::analysis::Dual<dedekind::sets::NatExpr<>>>,
-              "Dual<ℕ> is an ordered monoid under +, though no group.");
+static_assert(
+    dedekind::category::IsMonotone<dedekind::category::Section<
+            dedekind::analysis::Dual<dedekind::sets::NatExpr<>>,
+            std::plus<dedekind::analysis::Dual<dedekind::sets::NatExpr<>>>>> &&
+        !is_translation_invariant_ordered_v<
+            dedekind::analysis::Dual<dedekind::sets::NatExpr<>>>,
+    "Dual<ℕ> is an ordered monoid under +, though no group.");
 
 // The boundary that broke the tropical ⊗ when each component saturated on its
 // own: x ⊗ (y ⊕ z) = (x ⊗ y) ⊕ (x ⊗ z) at x = (1, 0), y = (M−1, 5), z = (M, 0).
