@@ -380,9 +380,9 @@ inline constexpr bool is_distributive_v = false;
  * @brief The distributive law @b inferred: the conclusion of a rule, a
  *        theorem where @c is_distributive_v is an axiom.
  * @details Each specialisation is one rule, with its derivation stated
- * beside it: the power of an associative, commutative operation distributes
- * over it (the action rule, below); a construction keeps its base's
- * identities (H, S, P: Birkhoff's theorem, @c :total); a certified chain is
+ * beside it: the power of a commutative monoid's operation distributes over
+ * it (the action rule) and a construction keeps its base's identities (H, S,
+ * P: Birkhoff's theorem), both in @c :total; a certified chain is
  * a distributive lattice, @c bool's connectives are its chain's, and a word's
  * bitwise operations are a power of @c bool's (@c :mereology); ℤ/N is a
  * homomorphic image of ℤ (@c :morphologies's @c Modular).  A rule reads its
@@ -404,56 +404,6 @@ struct infers_distributive : std::false_type {};
 export template <typename T, typename Mult, typename Add>
 inline constexpr bool distributes_v =
     is_distributive_v<T, Mult, Add> || infers_distributive<T, Mult, Add>::value;
-
-/**
- * @brief The declared fact that @c Mult on @c T is the @b power of @c Add:
- *        @c x @c Mult @c n is @c n copies of @c x under @c Add, the counts
- *        acting on the monoid @c (T, Add), where the count's type is the
- *        carrier itself.
- * @details True by definition where a type's @c Mult is written as that
- * iteration; declared where it is a primitive, as a machine word's @c * is:
- * unsigned arithmetic is modulo @f$2^n@f$ (ISO C++ [basic.fundamental]), so
- * @c x*n is the @c n-fold sum of @c x in the word.  On @c bool, whose
- * @c + and @c * convert back to @c bool, @c + is @c ∨ and @c * is @c ∧, and
- * the fact still holds: no copies of @c a give @c false, one or more give
- * @c a.  One fact, from which the rule below infers that @c Mult distributes
- * over @c Add.  A struct, so that a fact at a family of types is found
- * across modules; the facts in this partition precede every use.
- * @tparam T the carrier.  @tparam Mult the power.  @tparam Add the monoid's
- * operation.
- */
-export template <typename T, typename Mult, typename Add>
-struct is_power_of : std::false_type {};
-export template <typename T, typename Mult, typename Add>
-inline constexpr bool is_power_of_v = is_power_of<T, Mult, Add>::value;
-
-/** @brief Rule (action): where @c Mult is the power of @c Add and @c Add is
- *  associative and commutative, @c Mult distributes over @c Add, @b inferred.
- *  @details Derivation.  Write @c x·n for @c n copies of @c x under @c +.
- *  - @c x·(m+n) = @c x·m + x·n: @c m+n copies of @c x are @c m copies and
- *    then @c n copies, by associativity (the exponent law of a monoid; the
- *    map @c n @c ↦ @c x·n is the homomorphism from the counts that sends
- *    @c 1 to @c x, unique by the universal property of the iterator).
- *  - @c (x+y)·n = @c x·n + y·n: @c n copies of @c x+y are regrouped into
- *    the @c x's and the @c y's, by associativity and commutativity (in a
- *    commutative monoid @c x @c ↦ @c x·n is an endomorphism).
- *  Both say that a section of @c Mult is a homomorphism of @c Add, which is
- *  what distributivity is.  The registry's law is the first
- *  (@c a*(b+c) = @c a*b + a*c), which needs associativity alone; the rule
- *  reads commutativity too and so certifies both sides, as a semiring asks.
- *  The count's own sum is the carrier's, and the action respects it: in a
- *  word @f$2^n@f$ copies of any @c x sum to zero, so wrap-around does not
- *  disturb it; on @c bool, where @c true+true is @c true, two copies of
- *  @c x are @c x, since @c ∨ is idempotent.  The same uniqueness gives
- *  @c m·n = @c n·m on the counts (both maps preserve @c + in each argument
- *  and agree at @c (1, 1)); that law is not read here.
- *  @tparam T the carrier, which is also the count.  @tparam Mult the power.
- *  @tparam Add the operation. */
-template <typename T, typename Mult, typename Add>
-  requires is_power_of_v<T, Mult, Add>
-struct infers_distributive<T, Mult, Add>
-    : std::bool_constant<is_associative_v<T, Add> && is_commutative_v<T, Add>> {
-};
 
 /**
  * @brief The laws as functions of the operation: @c associative<T>(Op{}),
@@ -675,13 +625,8 @@ struct unit_trait<bool, std::bit_and<bool>> {
 template <>
 inline constexpr bool is_invertible_v<bool, std::bit_and<bool>> = true;
 
-/** @brief On @c bool, AND is the power of XOR: @c a&n is @c n copies of
- *  @c a under @c ^ (none for @c n false, one for @c n true), as @c * is the
- *  power of @c + in @f$\mathbb{Z}/2@f$.  The field's distributivity is
- *  inferred from it (the action rule), no longer declared. */
-template <>
-struct is_power_of<bool, std::bit_and<bool>, std::bit_xor<bool>>
-    : std::true_type {};
+// AND over XOR on bool, the field's distributivity, is inferred in :total
+// (AND is the power of XOR, checked on bool's four cases); not declared.
 
 /** @section species__Transparent_Bridges */
 
@@ -727,14 +672,8 @@ inline constexpr bool is_associative_v<T, std::multiplies<>> = true;
 template <std::signed_integral T>
 inline constexpr bool is_associative_v<T, std::multiplies<>> = false;
 
-/** @brief On an unsigned word whose product does not promote past @c int
- *  (@c HasTotalProduct), @c * is the power of @c +: the word's arithmetic is
- *  modulo @f$2^n@f$ (on @c bool, @c ∧ is the power of @c ∨).  Its
- *  distributivity is inferred from this (the action rule), no longer
- *  declared. */
-template <typename T>
-  requires HasTotalProduct<T>
-struct is_power_of<T, std::multiplies<T>, std::plus<T>> : std::true_type {};
+// A word's * over + is inferred in :total, beside IsMonoid: * is the power
+// of + (the standard's arithmetic modulo 2^n); not declared here.
 
 /**
  * @section species__Taxonomic_Validation
@@ -761,13 +700,10 @@ static_assert(
  * The @c Modular<N> carrier and its trait specialisations moved to
  * @c dedekind.morphologies:cyclic as part of #378; see that partition
  * for the finite-cyclic-ring story.  For @c std::unsigned_integral carriers
- * (@c unsigned int / @c unsigned long / @c size_t) the fact stated here is
- * that @c * is the power of @c +; their distributivity is inferred from it.
+ * (@c unsigned int / @c unsigned long / @c size_t) the distributivity of
+ * @c * over @c + is inferred in @c :total, from @c * being the power of
+ * @c +.
  */
-/** @brief The same fact at the transparent function objects. */
-template <typename T>
-  requires HasTotalProduct<T>
-struct is_power_of<T, std::multiplies<>, std::plus<>> : std::true_type {};
 
 static_assert(
     characteristic_v<unsigned char> == 256,
@@ -1018,15 +954,8 @@ static_assert(!commutative<int>(std::modulus<>{}),
 
 /** @section species__Distributive_Certifications */
 
-// 1. Unsigned: Multiplicative Distribution over Addition is Total.
-static_assert(
-    !is_distributive_v<unsigned int, std::multiplies<>, std::plus<>> &&
-        distributive<unsigned int>(std::multiplies<>{}, std::plus<>{}),
-    "Axiom Error: Unsigned * must distribute over +.");
-
-// 2. Signed: Multiplicative Distribution over Addition is REJECTED.
-static_assert(!distributive<int>(std::multiplies<>{}, std::plus<>{}),
-              "Honesty Check: Signed * does NOT distribute over + due to UB.");
+// 1, 2. A word's * over +: inferred in :total (an unsigned word's holds, a
+// signed one's is refused); the witnesses are there, with the rule.
 
 // Modular<N>'s distributivity static_assert lives in morphologies:cyclic
 // (the carrier moved there as part of #378).

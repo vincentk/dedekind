@@ -666,6 +666,110 @@ concept IsCommutativeMonoid = IsMonoid<T, Op> && IsCommutative<T, Op>;
 static_assert(IsCommutativeMonoid<bool, std::logical_or<bool>>);
 static_assert(IsCommutativeMonoid<bool, std::logical_and<bool>>);
 
+/**
+ * @brief The fact that @c Mult on @c T is the @b power of the monoid
+ *        @c (T, Add): @c x @c Mult @c n is @c n copies of @c x under
+ *        @c Add, the counts acting on the monoid, where the count's type is
+ *        the carrier itself.
+ * @details Only a monoid has powers (no copies give its unit), so the fact
+ * is read with @c IsMonoid (@c IsPowerOf, below).  Three ways it comes to
+ * hold:
+ * - by construction, where a type's @c Mult is written as that iteration,
+ *   or is the map a free monoid's universal property gives (the counts
+ *   themselves, the free monoid on one generator): nothing to declare;
+ * - by evaluation, on a finite carrier: @c bool's, below, is checked at
+ *   every argument;
+ * - by declaration, where @c Mult is a primitive, as a machine word's
+ *   @c * is: unsigned arithmetic is modulo @f$2^n@f$ (ISO C++
+ *   [basic.fundamental]), so @c x*n is the @c n-fold sum of @c x in the
+ *   word.  On @c bool, whose @c + and @c * convert back to @c bool, @c + is
+ *   @c ∨ and @c * is @c ∧, and the fact still holds: no copies of @c a give
+ *   @c false, one or more give @c a.
+ * A struct, so that a fact at a family of types is found across modules.
+ * @tparam T the carrier.  @tparam Mult the power.  @tparam Add the monoid's
+ * operation.
+ */
+export template <typename T, typename Mult, typename Add>
+struct is_power_of : std::false_type {};
+export template <typename T, typename Mult, typename Add>
+inline constexpr bool is_power_of_v = is_power_of<T, Mult, Add>::value;
+
+/** @brief @c Mult is the power of the monoid @c (T, Add): the fact, where
+ *  there is a monoid for it to be a fact about.  The fact is asked first, so
+ *  that the monoid is looked for only where a power is claimed. */
+export template <typename T, typename Mult, typename Add>
+concept IsPowerOf = is_power_of_v<T, Mult, Add> && IsMonoid<T, Add>;
+
+/** @brief Declared: on an unsigned word whose product does not promote past
+ *  @c int (@c HasTotalProduct), @c * is the power of @c +. */
+template <typename T>
+  requires HasTotalProduct<T>
+struct is_power_of<T, std::multiplies<T>, std::plus<T>> : std::true_type {};
+
+/** @brief Checked, not declared: on @c bool, AND is the power of XOR, as
+ *  @c * is the power of @c + in @f$\mathbb{Z}/2@f$.  All four cases: no
+ *  copies of @c a under @c ^ give its unit, @c false; one copy gives
+ *  @c a. */
+template <>
+struct is_power_of<bool, std::bit_and<bool>, std::bit_xor<bool>>
+    : std::bool_constant<std::bit_and<bool>{}(false, false) == false &&
+                         std::bit_and<bool>{}(true, false) == false &&
+                         std::bit_and<bool>{}(false, true) == false &&
+                         std::bit_and<bool>{}(true, true) == true> {};
+
+/** @brief Rule (action): the power of a commutative monoid's operation
+ *  distributes over it, @b inferred.
+ *  @details Derivation.  Let @c (T, +) be a commutative monoid and write
+ *  @c x·n for @c n copies of @c x under @c +, none being the unit.
+ *  - @c x·(m+n) = @c x·m + x·n: @c m+n copies of @c x are @c m copies and
+ *    then @c n copies, by associativity (the exponent law of a monoid; the
+ *    map @c n @c ↦ @c x·n is the homomorphism from the counts that sends
+ *    @c 1 to @c x, unique by the universal property of the iterator).
+ *  - @c (x+y)·n = @c x·n + y·n: @c n copies of @c x+y are regrouped into
+ *    the @c x's and the @c y's, by associativity and commutativity (in a
+ *    commutative monoid @c x @c ↦ @c x·n is an endomorphism).
+ *  Both say that a section of @c Mult is a homomorphism of @c Add, which is
+ *  what distributivity is.  The registry's law is the first
+ *  (@c a*(b+c) = @c a*b + a*c), which needs the monoid alone; the rule asks
+ *  commutativity too and so certifies both sides, as a semiring asks.  The
+ *  count's own sum is the carrier's, and the action respects it: in a word
+ *  @f$2^n@f$ copies of any @c x sum to zero, so wrap-around does not
+ *  disturb it; on @c bool, where @c true+true is @c true, two copies of
+ *  @c x are @c x, since @c ∨ is idempotent.  The same uniqueness gives
+ *  @c m·n = @c n·m on the counts (both maps preserve @c + in each argument
+ *  and agree at @c (1, 1)); that law is not read here.
+ *  @tparam T the carrier, which is also the count.  @tparam Mult the power.
+ *  @tparam Add the monoid's operation. */
+template <typename T, typename Mult, typename Add>
+  requires IsPowerOf<T, Mult, Add>
+struct infers_distributive<T, Mult, Add>
+    : std::bool_constant<IsCommutativeMonoid<T, Add>> {};
+/** @brief The same law at the transparent function objects, read off the
+ *  typed ones. */
+template <typename T>
+struct infers_distributive<T, std::multiplies<>, std::plus<>>
+    : std::bool_constant<distributes_v<T, std::multiplies<T>, std::plus<T>>> {};
+
+// A word's * over +: an unsigned word's holds, inferred and not declared; a
+// signed one's is refused (its + is no monoid: overflow is undefined).
+static_assert(
+    !is_distributive_v<unsigned int, std::multiplies<unsigned int>,
+                       std::plus<unsigned int>> &&
+        distributive<unsigned int>(std::multiplies<unsigned int>{},
+                                   std::plus<unsigned int>{}) &&
+        distributive<unsigned int>(std::multiplies<>{}, std::plus<>{}),
+    "an unsigned word's * distributes over +: inferred, * being the power "
+    "of +");
+static_assert(!distributive<int>(std::multiplies<int>{}, std::plus<int>{}) &&
+                  !distributive<int>(std::multiplies<>{}, std::plus<>{}),
+              "a signed word's * over + is refused: signed overflow is "
+              "undefined, so (int, +) is no monoid");
+static_assert(
+    !is_distributive_v<bool, std::bit_and<bool>, std::bit_xor<bool>> &&
+        distributive<bool>(std::bit_and<bool>{}, std::bit_xor<bool>{}),
+    "on bool, & distributes over ^: inferred, & being the power of ^ "
+    "(checked on the four cases)");
+
 // Strictly False: Multiplication on integers is NOT a Total Commutative Monoid
 // (integer overflow). It is also NOT a group (no integer inverse for 2).
 static_assert(!IsCommutativeMonoid<int, std::multiplies<int>>);
