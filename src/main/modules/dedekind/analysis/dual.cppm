@@ -169,34 +169,6 @@ struct Dual {
     return std::strong_ordering::equal;
   }
 
-  /** @brief The order's laws, certified as the carrier's: the lexicographic
-   *  order on two components is a total order wherever the component's
-   *  @c <= is one (@c IsTotalOrder<F>, under the typed or the transparent
-   *  @c less_equal, as @c F registers it).  Unlike the componentwise order on
-   *  the same pairs, which is no chain, it keeps connexity: two duals differ
-   *  first in the primal or else in the tangent, and that component decides.
-   *  @tparam Rel the relation, @c <= on @c Dual. */
-  template <typename Rel>
-  static constexpr bool is_reflexive_v =
-      std::same_as<Rel, std::less_equal<Dual>> &&
-      (dedekind::category::IsTotalOrder<F> ||
-       dedekind::category::IsTotalOrder<F, std::less_equal<>>);
-  template <typename Rel>
-  static constexpr bool is_transitive_v =
-      std::same_as<Rel, std::less_equal<Dual>> &&
-      (dedekind::category::IsTotalOrder<F> ||
-       dedekind::category::IsTotalOrder<F, std::less_equal<>>);
-  template <typename Rel>
-  static constexpr bool is_antisymmetric_v =
-      std::same_as<Rel, std::less_equal<Dual>> &&
-      (dedekind::category::IsTotalOrder<F> ||
-       dedekind::category::IsTotalOrder<F, std::less_equal<>>);
-  template <typename Rel>
-  static constexpr bool is_connex_v =
-      std::same_as<Rel, std::less_equal<Dual>> &&
-      (dedekind::category::IsTotalOrder<F> ||
-       dedekind::category::IsTotalOrder<F, std::less_equal<>>);
-
   friend constexpr Dual operator+(const Dual& a, const Dual& b) {
     if constexpr (std::unsigned_integral<F>) {
       // The exact sum, retracted onto the representable duals monotonically
@@ -504,6 +476,36 @@ export inline constexpr auto embed_ℝ_𝔻 =
 // ---------------------------------------------------------------------------
 
 namespace dedekind::category {
+
+/** @brief The order's laws, for @c <= on @c Dual<F>: the lexicographic order
+ *  on two components is a total order wherever the component's @c <= is one
+ *  (@c IsTotalOrder<F>, under the typed or the transparent @c less_equal, as
+ *  @c F registers it).  Unlike the componentwise order on the same pairs,
+ *  which is no chain, it keeps connexity: two duals differ first in the
+ *  primal or else in the tangent, and that component decides. */
+template <typename F>
+concept HasTotalOrderForDual =
+    IsTotalOrder<F> || IsTotalOrder<F, std::less_equal<>>;
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_reflexive<dedekind::analysis::Dual<F>,
+                    std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_transitive<dedekind::analysis::Dual<F>,
+                     std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_antisymmetric<dedekind::analysis::Dual<F>,
+                        std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_connex<dedekind::analysis::Dual<F>,
+                 std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
 
 template <typename F>
   requires std::semiregular<F>
