@@ -379,12 +379,17 @@ inline constexpr bool
         IsRng<R, std::plus<R>, std::multiplies<R>> &&
         commutative<R>(std::multiplies<R>{});
 
+// Distributivity is inferred, not declared: Complex<R>'s own rule, more
+// specialised than the construction's (@c :total), which it replaces for ℂ.
+// Derivation: (a+bi)(c+di) = (ac − bd) + (ad + bc)i uses R's subtraction, so
+// expanding z(u+v) and zu + zv and comparing parts needs R an Rng (+ an
+// abelian group, × associative and distributive over +); over a bare rig the
+// truncated − breaks it.
 template <typename R>
-inline constexpr bool
-    is_distributive_v<dedekind::numbers::Complex<R>,
-                      std::multiplies<dedekind::numbers::Complex<R>>,
-                      std::plus<dedekind::numbers::Complex<R>>> =
-        IsRng<R, std::plus<R>, std::multiplies<R>>;
+struct infers_distributive<dedekind::numbers::Complex<R>,
+                           std::multiplies<dedekind::numbers::Complex<R>>,
+                           std::plus<dedekind::numbers::Complex<R>>>
+    : std::bool_constant<IsRng<R, std::plus<R>, std::multiplies<R>>> {};
 
 // (Additive identity/inverse and the multiplicative identity for Complex<R> are
 // registered once, next to quotient_algebra_base, under the more-constrained

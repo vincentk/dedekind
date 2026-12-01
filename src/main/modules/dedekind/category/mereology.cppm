@@ -728,12 +728,27 @@ inline constexpr bool is_associative_v<T, Inf> = true;
 template <typename T>
   requires SupInfLattice<T>
 inline constexpr bool is_commutative_v<T, Inf> = true;
+/** @brief Rule (chain): on a certified chain, @c Sup distributes over
+ *  @c Inf and @c Inf over @c Sup, @b inferred from the order.
+ *  @details Derivation.  Let @c ≤ be a total order (@c SupInfLattice: its
+ *  four laws certified), @c ∨ = @c max and @c ∧ = @c min.  For
+ *  @c x ∧ (y ∨ z) = @c (x ∧ y) ∨ (x ∧ z), by connexity assume @c y ≤ z (the
+ *  other case is symmetric); the left side is @c x ∧ z.  On the right,
+ *  @c x ∧ y ≤ x ∧ z since @c ∧ is monotone, so the join is @c x ∧ z.  The
+ *  dual law follows by reversing the order, itself a chain.  Every chain is
+ *  a distributive lattice (Birkhoff, @e Lattice @e Theory); nothing is
+ *  declared.  @tparam T the chain's carrier. */
 template <typename T>
   requires SupInfLattice<T>
-inline constexpr bool is_distributive_v<T, Sup, Inf> = true;
+struct infers_distributive<T, Sup, Inf> : std::true_type {};
 template <typename T>
   requires SupInfLattice<T>
-inline constexpr bool is_distributive_v<T, Inf, Sup> = true;
+struct infers_distributive<T, Inf, Sup> : std::true_type {};
+static_assert(!is_distributive_v<int, Sup, Inf> &&
+                  distributive<int>(Sup{}, Inf{}) &&
+                  distributive<bool>(Inf{}, Sup{}),
+              "max distributes over min on a chain: inferred from the "
+              "order, not declared");
 template <typename T>
   requires SupInfLattice<T>
 inline constexpr bool is_absorptive_v<T, Sup, Inf> = true;
@@ -1032,7 +1047,8 @@ concept IsMereologicalLatticeOperations =
 export template <typename T, typename Join = Sup, typename Meet = Inf>
 concept IsMereologicalDistributiveLatticeOperations =
     IsMereologicalLatticeOperations<T, Join, Meet> &&
-    IsDistributive<T, Join, Meet> && IsDistributive<T, Meet, Join>;
+    distributive<T>(std::remove_cvref_t<Join>{}, std::remove_cvref_t<Meet>{}) &&
+    distributive<T>(std::remove_cvref_t<Meet>{}, std::remove_cvref_t<Join>{});
 
 /**
  * @concept HasExtrema

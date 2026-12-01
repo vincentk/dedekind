@@ -367,9 +367,37 @@ struct inverse_trait {
  * @section species__The_Distributive_Axiom
  * @brief Trait to mark the structural glue between two operators.
  * axiom: a * (b + c) = (a * b) + (a * c)
+ * @details Where the law is @b declared: an entry here is an unproved claim,
+ * and the ledger (@c tools/jlt-lint/axioms.txt, @c laws.txt) lists it.  A
+ * law that follows from other facts is not declared here but inferred
+ * (@c infers_distributive, below); a reader asks @c distributive<T>(Mul{},
+ * Add{}) or the concept @c IsDistributive (@c :total), which take either.
  */
 export template <typename T, typename Mult, typename Add>
 inline constexpr bool is_distributive_v = false;
+
+/**
+ * @brief The distributive law @b inferred: the conclusion of a rule whose
+ *        premises are other certified facts, a theorem where
+ *        @c is_distributive_v is an axiom.
+ * @details Each specialisation is one rule, with its derivation stated
+ * beside it: a construction keeps its base's identities (H, S, P: Birkhoff's
+ * theorem, @c :total), a certified chain is a distributive lattice
+ * (@c :mereology), a word's bitwise operations are a power of @c bool's
+ * (below), ℤ/N is a homomorphic image of ℤ (@c :morphologies's @c Modular).
+ * A struct, so that a rule at a family of types is found across modules.
+ * @tparam T the carrier.  @tparam Mult the operation that distributes.
+ * @tparam Add the operation it distributes over.
+ */
+export template <typename T, typename Mult, typename Add>
+struct infers_distributive : std::false_type {};
+
+/** @brief Whether @c Mult distributes over @c Add on @c T, declared or
+ *  inferred: the value a rule's premise reads, and @c distributive<T>(...)
+ *  returns. */
+export template <typename T, typename Mult, typename Add>
+inline constexpr bool distributes_v =
+    is_distributive_v<T, Mult, Add> || infers_distributive<T, Mult, Add>::value;
 
 /**
  * @brief The laws as functions of the operation: @c associative<T>(Op{}),
@@ -395,9 +423,11 @@ constexpr bool idempotent(Op) {
   return is_idempotent_v<T, Op>;
 }
 
+/** @brief Whether @c Mul distributes over @c Add on @c T: declared
+ *  (@c is_distributive_v) or inferred by a rule (@c infers_distributive). */
 export template <typename T, typename Mul, typename Add>
 constexpr bool distributive(Mul, Add) {
-  return is_distributive_v<T, Mul, Add>;
+  return distributes_v<T, Mul, Add>;
 }
 
 // FIXME(#981): read as functions so far: the unit and the four laws above
@@ -632,21 +662,6 @@ template <typename T>
 inline constexpr bool is_distributive_v<T, std::multiplies<T>, std::plus<T>> =
     std::unsigned_integral<T> && HasTotalProduct<T>;
 
-// Certification: Bitwise AND distributes over Bitwise OR, and OR over AND
-// (the bit lattice is distributive: a Boolean algebra, bit by bit)
-template <typename T>
-inline constexpr bool is_distributive_v<T, std::bit_and<>, std::bit_or<>> =
-    std::integral<T>;
-template <typename T>
-inline constexpr bool is_distributive_v<T, std::bit_or<>, std::bit_and<>> =
-    std::integral<T>;
-template <typename T>
-inline constexpr bool is_distributive_v<T, std::bit_and<T>, std::bit_or<T>> =
-    std::integral<T>;
-template <typename T>
-inline constexpr bool is_distributive_v<T, std::bit_or<T>, std::bit_and<T>> =
-    std::integral<T>;
-
 /**
  * @section species__Taxonomic_Validation
  * @brief Self-verifying the structural integrity of the reified species.
@@ -716,6 +731,42 @@ template <>
 inline constexpr bool
     is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>> =
         true;
+
+/** @brief Rule (P): bitwise AND distributes over bitwise OR, and OR over AND,
+ *  on every integral type, @b inferred from @c bool's.
+ *  @details Derivation.  A word of @c w bits is the @c w-fold power of
+ *  @c bool, and @c & and @c | act on it bit by bit: for each position @c i,
+ *  @c (x&y)_i = @c x_i ∧ y_i and @c (x|y)_i = @c x_i ∨ y_i.  An identity
+ *  holds in a product exactly when it holds in every factor (Birkhoff: a
+ *  variety is closed under products).  So
+ *  @c (x&(y|z))_i = @c x_i ∧ (y_i ∨ z_i) = @c (x_i ∧ y_i) ∨ (x_i ∧ z_i)
+ *  = @c ((x&y)|(x&z))_i for every @c i, by @c bool's law, and dually.  The
+ *  premise read is @c bool's own distributivity of @c ∧ over @c ∨ (and
+ *  back), declared below; a word's is no longer declared.
+ *  @tparam T the integral type. */
+template <std::integral T>
+struct infers_distributive<T, std::bit_and<T>, std::bit_or<T>>
+    : std::bool_constant<
+          distributes_v<bool, std::logical_and<bool>, std::logical_or<bool>>> {
+};
+template <std::integral T>
+struct infers_distributive<T, std::bit_or<T>, std::bit_and<T>>
+    : std::bool_constant<
+          distributes_v<bool, std::logical_or<bool>, std::logical_and<bool>>> {
+};
+/** @brief The same, at the transparent function objects. */
+template <std::integral T>
+struct infers_distributive<T, std::bit_and<>, std::bit_or<>>
+    : std::bool_constant<distributes_v<T, std::bit_and<T>, std::bit_or<T>>> {};
+template <std::integral T>
+struct infers_distributive<T, std::bit_or<>, std::bit_and<>>
+    : std::bool_constant<distributes_v<T, std::bit_or<T>, std::bit_and<T>>> {};
+static_assert(
+    !is_distributive_v<unsigned, std::bit_and<unsigned>,
+                       std::bit_or<unsigned>> &&
+        distributive<unsigned>(std::bit_and<unsigned>{},
+                               std::bit_or<unsigned>{}),
+    "a word's & distributes over |: inferred from bool's law, not declared");
 
 // Finite and transfinite species are mutually exclusive.
 
@@ -793,19 +844,6 @@ static_assert(!IsCommutative<int, std::minus<int>>,
 // Negative Proof: (int, /) is NOT Commutative.
 static_assert(!IsCommutative<int, std::divides<int>>,
               "Commutative: Division must fail the symmetry proof.");
-
-/**
- * @concept IsDistributive
- * @brief The "Glue" of the Ring: a * (b + c) = a*b + a*c.
- */
-export template <typename T, typename Mul, typename Add>
-concept IsDistributive = requires(T a, T b, T c) {
-  // We check the semantic presence of the law (usually via a trait); cv-strip
-  // the op types so a const-qualified op (decltype of a constexpr object) keys
-  // the same registration as the bare type (#934).
-  requires distributive<T>(std::remove_cvref_t<Mul>{},
-                           std::remove_cvref_t<Add>{});
-};
 
 export template <typename T, typename Op>
 concept IsIdempotent = is_idempotent_v<T, std::remove_cvref_t<Op>>;

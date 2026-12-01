@@ -404,13 +404,46 @@ inline constexpr bool is_commutative_v<D, std::multiplies<D>> =
         std::multiplies<typename construction_base<D>::type>{}) &&
     (!construction_base<D>::times_mixes_plus ||
      CommutativeRingLaws<typename construction_base<D>::type>);
+/** @brief Rule (H, S, P): a construction's @c × distributes over its @c +
+ *  where its base's does, @b inferred from the base.
+ *  @details Derivation.  @c D is built from a base @c B by a homomorphic
+ *  image, a subalgebra or a product, each with @c B's operations: a
+ *  quotient computes on representatives, a subalgebra restricts, a product
+ *  works componentwise.  Each of the three keeps every identity of @c B
+ *  (Birkhoff's HSP theorem, the easy direction), and
+ *  @c a·(b+c) = @c a·b + a·c is an identity.  Where @c D's @c × multiplies
+ *  out (a quotient of a polynomial ring: its product is a sum of products of
+ *  coefficients), expanding both sides uses @c B's commutative-ring laws as
+ *  well, so those are premises too.  A carrier whose @c × needs more states
+ *  its own, more specialised rule (@c Complex<R> asks @c IsRng<R>).
+ *  @tparam D the constructed carrier. */
 template <IsConstructed D>
-inline constexpr bool is_distributive_v<D, std::multiplies<D>, std::plus<D>> =
-    distributive<typename construction_base<D>::type>(
-        std::multiplies<typename construction_base<D>::type>{},
-        std::plus<typename construction_base<D>::type>{}) &&
-    (!construction_base<D>::times_mixes_plus ||
-     CommutativeRingLaws<typename construction_base<D>::type>);
+struct infers_distributive<D, std::multiplies<D>, std::plus<D>>
+    : std::bool_constant<
+          distributes_v<typename construction_base<D>::type,
+                        std::multiplies<typename construction_base<D>::type>,
+                        std::plus<typename construction_base<D>::type>> &&
+          (!construction_base<D>::times_mixes_plus ||
+           CommutativeRingLaws<typename construction_base<D>::type>)> {};
+
+/**
+ * @concept IsDistributive
+ * @brief The "glue" of a rig: @c a*(b+c) = @c a*b + a*c, @b declared or
+ *        @b inferred.
+ * @details Holds where the law is an axiom of the carrier, declared in the
+ * registry and listed in the ledger (@c is_distributive_v, @c :species), or
+ * where a rule derives it from other certified facts
+ * (@c infers_distributive): a construction from its base (above), a chain
+ * from its order (@c :mereology), a word's bitwise operations from @c bool's
+ * (@c :species), ℤ/N from ℤ (@c :morphologies).  The operation types are
+ * cv-stripped, so that a const-qualified one (the @c decltype of a
+ * @c constexpr object) keys the same entry as the bare type (#934).
+ * @tparam T the carrier.  @tparam Mul the operation that distributes.
+ * @tparam Add the operation it distributes over.
+ */
+export template <typename T, typename Mul, typename Add>
+concept IsDistributive =
+    distributive<T>(std::remove_cvref_t<Mul>{}, std::remove_cvref_t<Add>{});
 
 /**
  * @concept IsTotal
