@@ -78,13 +78,15 @@ concept HasMonotoneAddition = dedekind::category::is_monotone_v<
     dedekind::category::Section<T, std::plus<T>>, std::less_equal<>>;
 
 /**
- * @brief The MULTIPLICATIVE order-compatibility axiom marker (O2): the
- *        positive cone is closed under @c *, i.e.\ @c 0≤a ∧ @c 0≤b ⟹
- *        @c 0≤a·b --- equivalently, scaling by a positive preserves the
- *        order.  Indexed by the multiplication @c Mult it is a law of.  The
- *        multiplicative sibling of @c HasMonotoneAddition (O1, scaling ↔
- *        translation), which reads monotone sections of @c +; here only the
- *        sections at a positive are monotone, which no arrow type states.
+ * @brief The MULTIPLICATIVE order-compatibility axiom (O2): scaling by a
+ *        non-negative preserves the order, @c a≤b ∧ @c 0≤c ⟹ @c a·c≤b·c ---
+ *        in a ring equivalently the positive cone closed under @c *,
+ *        @c 0≤a ∧ @c 0≤b ⟹ @c 0≤a·b; in a semiring without negatives the
+ *        cone condition says nothing and this form is the law.  Indexed by the
+ * multiplication @c Mult it is a law of.  The multiplicative sibling of @c
+ * HasMonotoneAddition (O1, scaling ↔ translation), which reads monotone
+ * sections of @c +; here only the sections at a positive are monotone, which no
+ * arrow type states.
  *
  * @details Defaults @c false_type; a carrier opts in only when its order is
  * genuinely compatible with @c * (an @b ordered @b field).  This cannot be a
@@ -182,39 +184,70 @@ concept IsOrderedMultiplicativeGroup =
     is_scaling_invariant_ordered_v<T, std::multiplies<T>>;
 
 /**
- * @brief Law of a signature @c (T, Add, Mult): a @b strictly ordered
- *        semiring, addition and multiplication by a positive strictly
- *        monotone, @c a<b ⟹ @c a+c<b+c and @c a<b ∧ 0<c ⟹ @c a·c<b·c
- *        (additive cancellation, and no zero divisors among the positives).
+ * @brief Law of @c (T, Mult): multiplication by a nonzero is injective,
+ *        @c a·c = @c b·c ∧ @c c≠0 ⟹ @c a = @c b (and on the left alike): the
+ *        sections of @c Mult away from zero are monic.
  *
- * @details What the dual numbers over @c T ask to be ordered
- * lexicographically (@c :analysis's @c Dual): the leading coordinate decides,
- * so it must decide strictly.  Every ordered field has it under its
- * @c (+, ×), the default; ℤ and ℕ opt in.  A machine word has it nowhere:
- * wrapping reverses the order, and saturating identifies @c M+1 with @c M+0.
- * The tropical semiring has it nowhere either: its addition, @c max, is
- * idempotent, not cancellative.
+ * @details Weaker than inverses: ℤ and ℕ have it and no @c 1/x; a field has
+ * it by its inverses and need not state it (@c IsStrictlyOrderedSemiring
+ * reads a field's off its field laws).  For a ring it is the absence of zero
+ * divisors (an integral domain); for a semiring it is stronger than that, and
+ * cancellation is what the order's strictness needs.  The duals have it
+ * nowhere: @c ε·ε = @c 0·ε with @c ε ≠ 0.  A primitive law, not a composite:
+ * nothing else implies it, so it cannot disagree with another certificate.
  */
-export template <typename T, typename Add, typename Mult>
-struct is_strictly_ordered_semiring
-    : std::bool_constant<std::same_as<Add, std::plus<T>> &&
-                         std::same_as<Mult, std::multiplies<T>> &&
-                         IsOrderedMultiplicativeGroup<T>> {};
-/** @brief ℤ under @c (+, ×): an ordered domain, exact. */
+export template <typename T, typename Mult>
+struct is_nonzero_cancellative : std::false_type {};
+/** @brief ℤ under @c ×: an integral domain. */
 export template <>
-struct is_strictly_ordered_semiring<dedekind::sets::IntExpr<>,
-                                    std::plus<dedekind::sets::IntExpr<>>,
-                                    std::multiplies<dedekind::sets::IntExpr<>>>
+struct is_nonzero_cancellative<dedekind::sets::IntExpr<>,
+                               std::multiplies<dedekind::sets::IntExpr<>>>
     : std::true_type {};
-/** @brief ℕ under @c (+, ×): exact, and a product of positives is positive. */
+/** @brief ℕ under @c ×: a product with a nonzero factor determines the
+ *  other. */
 export template <>
-struct is_strictly_ordered_semiring<dedekind::sets::NatExpr<>,
-                                    std::plus<dedekind::sets::NatExpr<>>,
+struct is_nonzero_cancellative<dedekind::sets::NatExpr<>,
+                               std::multiplies<dedekind::sets::NatExpr<>>>
+    : std::true_type {};
+export template <typename T, typename Mult>
+inline constexpr bool is_nonzero_cancellative_v =
+    is_nonzero_cancellative<T, Mult>::value;
+
+/** @brief ℕ under @c ×: scaling by a non-negative keeps the order (O2). */
+export template <>
+struct is_scaling_invariant_ordered<dedekind::sets::NatExpr<>,
                                     std::multiplies<dedekind::sets::NatExpr<>>>
     : std::true_type {};
-export template <typename T, typename Add, typename Mult>
-inline constexpr bool is_strictly_ordered_semiring_v =
-    is_strictly_ordered_semiring<T, Add, Mult>::value;
+
+/**
+ * @concept IsStrictlyOrderedSemiring
+ * @brief @c T under @c (+, ×) a @b strictly ordered semiring: addition and
+ *        multiplication by a positive strictly monotone, @c a<b ⟹
+ *        @c a+c<b+c and @c a<b ∧ 0<c ⟹ @c a·c<b·c.
+ *
+ * @details A conjunction of laws stated elsewhere, each for its operation, so
+ * that it cannot disagree with them.  On a chain, monotone and injective is
+ * strictly monotone: O1 (@c HasMonotoneAddition) with additive cancellation
+ * (the monic sections of @c +, which a group has by its inverses) gives the
+ * first; O2 (@c is_scaling_invariant_ordered) with cancellation by a nonzero
+ * (@c is_nonzero_cancellative) the second.  An ordered field has all of it by
+ * its field laws.  What the dual numbers over @c T ask to be ordered
+ * lexicographically (@c :analysis's @c Dual): the leading coordinate decides,
+ * so it must decide strictly.  A machine word has it nowhere: wrapping
+ * reverses the order, and saturating identifies @c M+1 with @c M+0.  The
+ * tropical semiring has it nowhere either: its addition, @c max, is
+ * idempotent, not cancellative.
+ */
+export template <typename T>
+concept IsStrictlyOrderedSemiring =
+    IsOrderedMultiplicativeGroup<T> ||
+    (dedekind::category::IsSemiring<T, std::plus<T>, std::multiplies<T>> &&
+     HasMonotoneAddition<T> &&
+     (dedekind::category::IsAbelianGroup<T, std::plus<T>> ||
+      dedekind::category::IsMonicArrow<
+          dedekind::category::Section<T, std::plus<T>>>) &&
+     is_scaling_invariant_ordered_v<T, std::multiplies<T>> &&
+     is_nonzero_cancellative_v<T, std::multiplies<T>>);
 
 /**
  * @concept IsOrderedCommutativeRing
@@ -266,6 +299,17 @@ template <>
 struct monotone_trait<
     Section<dedekind::sets::IntExpr<>, std::plus<dedekind::sets::IntExpr<>>>,
     std::less_equal<>> : std::true_type {};
+/** @brief ℕ, @c sets::NatExpr, under @c +: exact, so translation keeps the
+ *  order (O1) and is injective (additive cancellation), though ℕ is no
+ *  group. */
+template <>
+struct monotone_trait<
+    Section<dedekind::sets::NatExpr<>, std::plus<dedekind::sets::NatExpr<>>>,
+    std::less_equal<>> : std::true_type {};
+template <>
+inline constexpr bool is_monic_arrow_v<
+    Section<dedekind::sets::NatExpr<>, std::plus<dedekind::sets::NatExpr<>>>> =
+    true;
 
 /**
  * @brief The additive group inverse @c Inverse<G, @c +> is @b antitone exactly

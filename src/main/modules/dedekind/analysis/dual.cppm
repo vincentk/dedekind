@@ -648,7 +648,7 @@ struct is_homomorphism<std::decay_t<decltype(dedekind::analysis::embed_ℝ_𝔻)
 namespace dedekind::algebra {
 /** @section dual__Ordered_Ring  𝔻 = S[ε]/(ε²) under the lexicographic order
  *  is an ordered semiring where @c S is a strictly ordered one
- *  (@c is_strictly_ordered_semiring: ℕ, ℤ, every ordered field).  Let
+ *  (@c IsStrictlyOrderedSemiring: ℕ, ℤ, every ordered field).  Let
  *  @c (a, a′) @c < @c (b, b′), and multiply by @c (c, c′):
  *  - @c a @c < @c b, @c c @c > @c 0: @c ac @c < @c bc by strictness, so
  *    the leading coordinates decide;
@@ -670,10 +670,9 @@ namespace dedekind::algebra {
  *
  *  Registered per operation: under @c +, monotone sections (O1) where @c S
  *  is an ordered group or a strictly ordered semiring, a group or not;
- *  under @c ×, O2 where @c S is besides strictly ordered under @c (+, ×). */
+ *  under @c ×, O2 wherever @c S is a strictly ordered semiring. */
 template <typename F>
-  requires HasMonotoneAddition<F> &&
-           is_strictly_ordered_semiring_v<F, std::plus<F>, std::multiplies<F>>
+  requires IsStrictlyOrderedSemiring<F>
 struct is_scaling_invariant_ordered<
     dedekind::analysis::Dual<F>, std::multiplies<dedekind::analysis::Dual<F>>>
     : std::true_type {};
@@ -690,8 +689,7 @@ namespace dedekind::category {
 template <typename F>
   requires std::unsigned_integral<F> ||
            dedekind::algebra::IsOrderedAdditiveGroup<F> ||
-           dedekind::algebra::is_strictly_ordered_semiring_v<F, std::plus<F>,
-                                                             std::multiplies<F>>
+           dedekind::algebra::IsStrictlyOrderedSemiring<F>
 struct monotone_trait<Section<dedekind::analysis::Dual<F>,
                               std::plus<dedekind::analysis::Dual<F>>>,
                       std::less_equal<>> : std::true_type {};
