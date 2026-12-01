@@ -623,32 +623,48 @@ struct is_homomorphism<std::decay_t<decltype(dedekind::analysis::embed_ℝ_𝔻)
 }  // namespace dedekind::category
 
 namespace dedekind::algebra {
-/** @section dual__Ordered_Ring  𝔻 = F[ε]/(ε²) under the lexicographic order
- *  is an ordered ring where @c F is an ordered field, and its one order up to
- *  the sign of @c ε: were @c ε ≥ @c r for some @c r @c > @c 0 of @c F, then
- *  @c 0 = @c ε² ≥ @c rε ≥ @c r² @c > @c 0.  So @c ε is a positive
- *  infinitesimal and the sign of @c a+bε is @c a's, or @c b's where
- *  @c a = 0: the lexicographic order.  Unlike ℂ, where @c i² = @c −1 rules
- *  out every order compatible with @c ×, every square of 𝔻 is @c ≥ @c 0.
+/** @section dual__Ordered_Ring  𝔻 = S[ε]/(ε²) under the lexicographic order
+ *  is an ordered semiring where @c S is a strictly ordered one
+ *  (@c is_strictly_ordered_semiring: ℕ, ℤ, every ordered field).  Let
+ *  @c (a, a′) @c < @c (b, b′), and multiply by @c (c, c′):
+ *  - @c a @c < @c b, @c c @c > @c 0: @c ac @c < @c bc by strictness, so
+ *    the leading coordinates decide;
+ *  - @c a @c < @c b, @c c @c = @c 0: @c (0, ac′) against @c (0, bc′), by
+ *    monotonicity;
+ *  - @c a @c = @c b: the tangents differ by @c a′c against @c b′c.
+ *  Addition likewise, by cancellation in the leading coordinate.  Strictness
+ *  is what the rule needs: in @c Dual<Dual<ℚ>>, @c (ε, −1) is positive and
+ *  its square @c (0, −2ε) negative, since @c ε·ε @c = @c 0 with @c ε
+ *  @c > @c 0.  The same condition rules out duals over the tropical
+ *  semiring, whose @c max is not cancellative.
  *
- *  O1, translation: the lexicographic product of ordered groups is one.
- *  O2, the positive cone closed under @c ×: @c (a, b)(c, d) = @c (ac, ad+bc),
- *  positive whenever both factors are, PROVIDED positives of @c F have no
- *  zero divisors (@c a, @c c @c > @c 0 ⟹ @c ac @c > @c 0), as in an ordered
- *  field.  Without it the rule fails: in @c Dual<Dual<ℚ>>, @c (ε, −1) is
- *  positive and its square @c (0, −2ε) negative. */
+ *  Over an ordered field it is the one ring order up to the sign of @c ε:
+ *  were @c ε ≥ @c r for some @c r @c > @c 0, then @c 0 = @c ε² ≥ @c rε ≥
+ *  @c r² @c > @c 0; so @c ε is a positive infinitesimal, and the sign of
+ *  @c a+bε is @c a's, or @c b's where @c a = 0.  Unlike ℂ, where
+ *  @c i² = @c −1 rules out every order compatible with @c ×, every square of
+ *  𝔻 is @c ≥ @c 0.
+ *
+ *  Registered as the library's markers: O1 (translation) where @c S is an
+ *  ordered additive group; O2 (the positive cone closed under @c ×) where it
+ *  is besides strictly ordered; an ordered monoid under @c + wherever @c S
+ *  is strictly ordered, a group or not. */
 template <typename F>
   requires IsOrderedAdditiveGroup<F>
 struct is_translation_invariant_ordered<dedekind::analysis::Dual<F>>
     : std::true_type {};
 template <typename F>
-  requires IsOrderedMultiplicativeGroup<F>
+  requires is_translation_invariant_ordered_v<F> &&
+           is_strictly_ordered_semiring_v<F>
 struct is_scaling_invariant_ordered<dedekind::analysis::Dual<F>>
     : std::true_type {};
-/** @brief A dual of unsigned words: no group, but a bounded chain whose @c +
- *  is the exact sum retracted monotonically onto it (@c operator+), so an
- *  ordered monoid: what the tropical @c ⊗ asks to distribute. */
-template <std::unsigned_integral F>
+/** @brief An ordered monoid under @c +: over a strictly ordered semiring by
+ *  cancellation in the leading coordinate; over unsigned words, with neither
+ *  inverses nor cancellation, by the monotone retraction of the exact sum
+ *  onto the representable duals (@c operator+).  What the tropical @c ⊗ asks
+ *  to distribute. */
+template <typename F>
+  requires std::unsigned_integral<F> || is_strictly_ordered_semiring_v<F>
 struct is_monotone_ordered<dedekind::analysis::Dual<F>> : std::true_type {};
 
 static_assert(is_translation_invariant_ordered_v<
@@ -662,6 +678,17 @@ static_assert(
         !is_scaling_invariant_ordered_v<dedekind::analysis::Dual<
             dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>>,
     "Dual<Dual<ℚ>> keeps O1 but not O2: (ε, −1) squared is (0, −2ε).");
+static_assert(
+    is_translation_invariant_ordered_v<
+        dedekind::analysis::Dual<dedekind::sets::IntExpr<>>> &&
+        is_scaling_invariant_ordered_v<
+            dedekind::analysis::Dual<dedekind::sets::IntExpr<>>>,
+    "Dual<ℤ> is an ordered ring: ℤ is strictly ordered, though no field.");
+static_assert(is_monotone_ordered_v<
+                  dedekind::analysis::Dual<dedekind::sets::NatExpr<>>> &&
+                  !is_translation_invariant_ordered_v<
+                      dedekind::analysis::Dual<dedekind::sets::NatExpr<>>>,
+              "Dual<ℕ> is an ordered monoid under +, though no group.");
 
 // The boundary that broke the tropical ⊗ when each component saturated on its
 // own: x ⊗ (y ⊕ z) = (x ⊗ y) ⊕ (x ⊗ z) at x = (1, 0), y = (M−1, 5), z = (M, 0).

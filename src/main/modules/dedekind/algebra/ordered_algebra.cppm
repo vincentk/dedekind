@@ -201,6 +201,34 @@ concept IsOrderedMultiplicativeGroup =
     is_translation_invariant_ordered_v<T> && is_scaling_invariant_ordered_v<T>;
 
 /**
+ * @brief Marker trait: @c T is a @b strictly ordered semiring: addition and
+ *        multiplication by a positive are strictly monotone, @c a<b ⟹
+ *        @c a+c<b+c and @c a<b ∧ 0<c ⟹ @c a·c<b·c (additive cancellation,
+ *        and no zero divisors among the positives).
+ *
+ * @details What the dual numbers over @c T ask to be ordered
+ * lexicographically (@c :analysis's @c Dual): the leading coordinate decides,
+ * so it must decide strictly.  Every ordered field has it, the default; ℤ and
+ * ℕ opt in.  A machine word has it nowhere: wrapping reverses the order, and
+ * saturating identifies @c M+1 with @c M+0.  The tropical semiring has it
+ * nowhere either: its addition, @c max, is idempotent, not cancellative.
+ */
+export template <typename T>
+struct is_strictly_ordered_semiring
+    : std::bool_constant<IsOrderedMultiplicativeGroup<T>> {};
+/** @brief ℤ: an ordered domain, exact. */
+export template <>
+struct is_strictly_ordered_semiring<dedekind::sets::IntExpr<>>
+    : std::true_type {};
+/** @brief ℕ: exact, and a product of positives is positive. */
+export template <>
+struct is_strictly_ordered_semiring<dedekind::sets::NatExpr<>>
+    : std::true_type {};
+export template <typename T>
+inline constexpr bool is_strictly_ordered_semiring_v =
+    is_strictly_ordered_semiring<T>::value;
+
+/**
  * @concept IsOrderedCommutativeRing
  * @brief A commutative ring whose carrier is ordered under the
  *        additive translation marker.
