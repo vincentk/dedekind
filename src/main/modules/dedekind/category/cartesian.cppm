@@ -614,11 +614,11 @@ struct Morphisms {
   static constexpr Morphisms inl(const Sections<T, Op>& s) { return {s}; }
   static constexpr Morphisms inr(const Pointer& p) { return {p}; }
   /** @brief Any stateless arrow on @c T, by its type: called through
-   *  @c call<F{}, T>. */
+   *  @c call<F, T>. */
   template <IsArrow F>
     requires std::same_as<Dom<F>, T> && std::same_as<Cod<F>, T> &&
              std::is_empty_v<F> && (!std::same_as<F, Identity<T>>)
-  constexpr Morphisms(F) : v(Pointer{&call<F{}, T>}) {}
+  constexpr Morphisms(F) : v(Pointer{&call<F, T>}) {}
   constexpr T operator()(const T& x) const {
     return std::visit(detail_arrows::At<T>{x}, v);
   }

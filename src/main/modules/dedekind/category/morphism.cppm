@@ -918,15 +918,18 @@ export struct compose {
 }  // namespace operations
 export using operations::compose;
 
-/** @brief A stateless arrow as a function: @c &call<F{}, T> is a pointer
+/** @brief A stateless arrow as a function: @c &call<F, T> is a pointer
  *  through which @c F{} is called, so that an empty arrow has a
  *  representation with one storage class (@c :cartesian's @c Morphisms).
- *  @tparam f the arrow, a value determined by its type.  @tparam T the
+ *  The arrow is named by its type and made where it is called, as the Jlt
+ *  paper's Listing 1 names a unit by a type and calls @c E{}().
+ *  @tparam F the arrow, a value determined by its type.  @tparam T the
  *  object. */
-export template <auto f, typename T>
-  requires IsArrow<decltype(f)>
+export template <IsArrow F, typename T>
+  requires std::default_initializable<F> && std::same_as<Dom<F>, T> &&
+           std::same_as<Cod<F>, T> && IsValueObject<T>
 constexpr T call(T x) {
-  return f(x);
+  return F{}(x);
 }
 
 /**
