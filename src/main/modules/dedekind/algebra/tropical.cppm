@@ -40,13 +40,15 @@ export struct TropicalPlus;  // ⊕ (defined below; only its identity is used
 /**
  * @concept IsTropicalCarrier
  * @brief What a tropical semiring asks of its carrier @c T and its extremum
- *        @c Ext: a totally ordered, semiregular @c T with an addition, and
- *        @c Ext the extremum of the order, @c Sup or @c Inf, called at two
- *        values of @c T.  @tparam T the carrier.  @tparam Ext the extremum.
+ *        @c Ext: a semiregular @c T with an addition, whose order is a
+ *        certified total order (@c SupInfLattice: reflexive, transitive,
+ *        antisymmetric and connex, not read off the syntax), and @c Ext the
+ *        extremum of the order, @c Sup or @c Inf, called at two values of
+ *        @c T.  @tparam T the carrier.  @tparam Ext the extremum.
  */
 export template <typename T, typename Ext>
 concept IsTropicalCarrier =
-    dedekind::category::SupInfOperand<T> && std::semiregular<T> &&
+    dedekind::category::SupInfLattice<T> && std::semiregular<T> &&
     (std::same_as<Ext, dedekind::category::Sup> ||
      std::same_as<Ext, dedekind::category::Inf>) &&
     requires(const T& a, const T& b) {
@@ -58,8 +60,8 @@ concept IsTropicalCarrier =
  * @brief Tropical carrier @c T ∪ {∞}.  @c finite==false is the @c ⊕-identity
  *        sentinel (@c −∞ for @c Sup, @c +∞ for @c Inf), absorbing under @c ⊗.
  *        @c operator+ is @c ⊗ (honest addition); @c ⊕ is @ref TropicalPlus.
- * @tparam T a totally ordered carrier with an addition.  @tparam Ext the
- *        extremum of its order that @c ⊕ takes, @c Sup or @c Inf.
+ * @tparam T a carrier with an addition and a certified total order.  @tparam
+ * Ext the extremum of its order that @c ⊕ takes, @c Sup or @c Inf.
  */
 export template <typename T, typename Ext = dedekind::category::Sup>
   requires IsTropicalCarrier<T, Ext>
