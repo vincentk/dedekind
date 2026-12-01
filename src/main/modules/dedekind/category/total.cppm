@@ -1228,6 +1228,34 @@ static_assert(
 // Lattice laws for integers under max/min (Total Order).
 static_assert(IsDistributiveLattice<int, Sup, Inf>);
 
+// The two atoms as semirings and as distributive lattices, each at its own
+// signature and with its units, the distributive law inferred in every case
+// (the action rule in :species, the chain rule in :mereology) and declared
+// in none.
+static_assert(
+    IsSemiring<std::size_t, std::plus<std::size_t>,
+               std::multiplies<std::size_t>> &&
+        unit<std::size_t>(std::plus<std::size_t>{}) == 0 &&
+        unit<std::size_t>(std::multiplies<std::size_t>{}) == 1 &&
+        !is_distributive_v<std::size_t, std::multiplies<std::size_t>,
+                           std::plus<std::size_t>>,
+    "(size_t, +, ×, 0, 1) is a semiring; × over + is inferred: × is the "
+    "power of +");
+static_assert(
+    IsSemiring<bool, std::logical_or<bool>, std::logical_and<bool>> &&
+        unit<bool>(std::logical_or<bool>{}) == false &&
+        unit<bool>(std::logical_and<bool>{}) == true &&
+        !is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>>,
+    "(bool, ||, &&, false, true) is a semiring; && over || is inferred from "
+    "the chain false < true");
+static_assert(
+    IsDistributiveLattice<bool, std::logical_or<bool>,
+                          std::logical_and<bool>> &&
+        IsDistributiveLattice<bool> && IsDistributiveLattice<std::size_t> &&
+        !is_distributive_v<std::size_t, Sup, Inf>,
+    "bool under (||, &&) and under (Sup, Inf), and size_t under (Sup, Inf), "
+    "are distributive lattices, both laws inferred from the order");
+
 /** @section total__Lattice_Variety_Ladder (#809)
  *
  * The lattice varieties, pinned on @f$\mathbb{B}@f$ = @c bool under
