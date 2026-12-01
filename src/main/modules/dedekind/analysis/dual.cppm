@@ -90,6 +90,7 @@
  */
 
 module;
+#include <compare>  // the lexicographic order, declared as <=>
 #include <concepts>
 #include <functional>   // std::plus / std::multiplies in IsAlgebra witnesses
 #include <limits>       // saturating componentwise + for unsigned carriers
@@ -142,21 +143,27 @@ struct Dual {
   /**
    * @brief Lexicographic total order: primal first, tangent breaks ties.
    *
-   *  `a < b` iff `a.val < b.val`, or equal primal with `a.der < b.der`.
-   *  This is a @b total order whose induced equality is @c operator==
-   *  (which compares both components), so trichotomy holds and any
-   *  order-extremum over @c Dual --- e.g. the tropical @c ⊕ = @c max ---
-   *  is @b commutative (a genuine semiring join, not an argument-order
-   *  artefact).  On a primal tie the extremum carries the larger tangent,
-   *  the @b upper subgradient: a deterministic, valid selection at a point
-   *  where @c max is non-differentiable.  The primal alone still fixes the
-   *  optimum's @b value (a tie is equal-primal); the tangent only decides
-   *  @b which representative is carried out of the tie, so downstream
-   *  argmax (e.g. @c dedekind.optimization:lp) keeps the same optimal
-   *  value, with degenerate ties now broken deterministically.
+   *  `a < b` iff `a.val < b.val`, or equal primal with `a.der < b.der`,
+   *  declared as @c <=>, so that every comparison is the order's and
+   *  @c std::totally_ordered says so.  This is a @b total order whose
+   *  induced equality is @c operator== (which compares both components), so
+   *  trichotomy holds and any order-extremum over @c Dual --- e.g. the
+   *  tropical @c ⊕ = @c max --- is @b commutative (a genuine semiring join,
+   *  not an argument-order artefact).  On a primal tie the extremum carries
+   *  the larger tangent, the @b upper subgradient: a deterministic, valid
+   *  selection at a point where @c max is non-differentiable.  The primal
+   *  alone still fixes the optimum's @b value (a tie is equal-primal); the
+   *  tangent only decides @b which representative is carried out of the
+   *  tie, so downstream argmax (e.g. @c dedekind.optimization:lp) keeps the
+   *  same optimal value, with degenerate ties now broken deterministically.
    */
-  friend constexpr bool operator<(const Dual& a, const Dual& b) {
-    return a.val < b.val || (a.val == b.val && a.der < b.der);
+  friend constexpr std::strong_ordering operator<=>(const Dual& a,
+                                                    const Dual& b) {
+    if (a.val < b.val) return std::strong_ordering::less;
+    if (!(a.val == b.val)) return std::strong_ordering::greater;
+    if (a.der < b.der) return std::strong_ordering::less;
+    if (!(a.der == b.der)) return std::strong_ordering::greater;
+    return std::strong_ordering::equal;
   }
 
   friend constexpr Dual operator+(const Dual& a, const Dual& b) {

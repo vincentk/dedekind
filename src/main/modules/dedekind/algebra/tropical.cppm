@@ -7,10 +7,12 @@
  * Licensed under the Apache License, Version 2.0.
  *
  * @section tropical__Overview
- * @c Tropical<T, Max> layers over a totally-ordered monoid @c T: the
+ * @c Tropical<T, Ext> layers over a totally-ordered monoid @c T: the
  * multiplication @c ⊗ is @c T's own @c + (exposed as @c operator+), and the
- * addition @c ⊕ is the order-extremum (@c max when @c Max, else @c min),
- * with the sentinel @c ∞ as its identity (@c −∞ for max, @c +∞ for min).  It
+ * addition @c ⊕ is the order-extremum @c Ext, @c Sup (max) or @c Inf (min),
+ * named by its type as the Jlt paper's Listing 1 names an operation
+ * (@c op_of<All> = @c logical_and), with the sentinel @c ∞ as its identity
+ * (@c −∞ for max, @c +∞ for min).  It
  * is an idempotent semiring --- a @b dioid --- since @c ⊕ is a semilattice.
  * @c MaxPlus / @c MinPlus alias the two directions; @c MaxPlus (longest path)
  * is the critical-path carrier.
@@ -37,10 +39,18 @@ export struct TropicalPlus;  // ⊕ (defined below; only its identity is used
 
 /**
  * @brief Tropical carrier @c T ∪ {∞}.  @c finite==false is the @c ⊕-identity
- *        sentinel (@c −∞ for @c Max, @c +∞ for @c Min), absorbing under @c ⊗.
+ *        sentinel (@c −∞ for @c Sup, @c +∞ for @c Inf), absorbing under @c ⊗.
  *        @c operator+ is @c ⊗ (honest addition); @c ⊕ is @ref TropicalPlus.
+ * @tparam T a totally ordered carrier with an addition.  @tparam Ext the
+ *        extremum of its order that @c ⊕ takes, @c Sup or @c Inf.
  */
-export template <typename T, bool Max = true>
+export template <typename T, typename Ext = dedekind::category::Sup>
+  requires dedekind::category::SupInfOperand<T> && std::semiregular<T> &&
+           requires(const T& a, const T& b) {
+             { a + b } -> std::same_as<T>;
+           } &&
+           (std::same_as<Ext, dedekind::category::Sup> ||
+            std::same_as<Ext, dedekind::category::Inf>)
 struct Tropical {
   bool finite = false;
   T val = T{};
@@ -80,26 +90,23 @@ struct Tropical {
   static constexpr bool is_idempotent_v = std::same_as<Op, TropicalPlus>;
 };
 
-/** @brief @c ⊕: the tropical addition, the order-extremum (a semilattice
- *  join for @c Max, meet for @c Min).  Named, not an operator, so @c a+b never
- *  silently means @c max. */
+/** @brief @c ⊕: the tropical addition, the order-extremum @c Ext (a
+ *  semilattice join for @c Sup, meet for @c Inf).  Named, not an operator, so
+ *  @c a+b never silently means @c max. */
 export struct TropicalPlus {
-  template <typename T, bool M>
-  constexpr Tropical<T, M> operator()(const Tropical<T, M>& a,
-                                      const Tropical<T, M>& b) const {
+  template <typename T, typename Ext>
+  constexpr Tropical<T, Ext> operator()(const Tropical<T, Ext>& a,
+                                        const Tropical<T, Ext>& b) const {
     if (!a.finite) return b;
     if (!b.finite) return a;
-    if constexpr (M)
-      return Tropical<T, M>{true, a.val < b.val ? b.val : a.val};
-    else
-      return Tropical<T, M>{true, b.val < a.val ? b.val : a.val};
+    return Tropical<T, Ext>{true, Ext{}(a.val, b.val)};
   }
 };
 
 export template <typename T>
-using MaxPlus = Tropical<T, true>;
+using MaxPlus = Tropical<T, dedekind::category::Sup>;
 export template <typename T>
-using MinPlus = Tropical<T, false>;
+using MinPlus = Tropical<T, dedekind::category::Inf>;
 
 }  // namespace dedekind::algebra
 
@@ -107,16 +114,16 @@ using MinPlus = Tropical<T, false>;
 namespace dedekind::category {
 
 /** @brief @c ⊕-identity is the @c ∞ sentinel. */
-template <typename T, bool M>
-struct unit_trait<dedekind::algebra::Tropical<T, M>,
+template <typename T, typename Ext>
+struct unit_trait<dedekind::algebra::Tropical<T, Ext>,
                   dedekind::algebra::TropicalPlus, void> {
-  static constexpr dedekind::algebra::Tropical<T, M> value{false, T{}};
+  static constexpr dedekind::algebra::Tropical<T, Ext> value{false, T{}};
 };
 /** @brief @c ⊗-identity is @c 0. */
-template <typename T, bool M>
-struct unit_trait<dedekind::algebra::Tropical<T, M>,
-                  std::plus<dedekind::algebra::Tropical<T, M>>, void> {
-  static constexpr dedekind::algebra::Tropical<T, M> value{true, T{}};
+template <typename T, typename Ext>
+struct unit_trait<dedekind::algebra::Tropical<T, Ext>,
+                  std::plus<dedekind::algebra::Tropical<T, Ext>>, void> {
+  static constexpr dedekind::algebra::Tropical<T, Ext> value{true, T{}};
 };
 /** @brief @c ⊗ (= T's @c + with the @c ∞ sentinel absorbing) is total exactly
  *  when T's own @c + is total: the @c ∞ boundary saturates, and the finite part
@@ -124,15 +131,15 @@ struct unit_trait<dedekind::algebra::Tropical<T, M>,
  *  honest --- @c true for a periodic carrier such as @c unsigned (defined
  *  wraparound, no UB), @c false for @c long long (signed overflow is not a
  *  magma; cf. the @c !IsMagma<int,+> rejection in @c category/total.cppm). */
-template <typename T, bool M>
-struct is_saturating<dedekind::algebra::Tropical<T, M>,
-                     std::plus<dedekind::algebra::Tropical<T, M>>>
+template <typename T, typename Ext>
+struct is_saturating<dedekind::algebra::Tropical<T, Ext>,
+                     std::plus<dedekind::algebra::Tropical<T, Ext>>>
     : std::bool_constant<dedekind::category::IsMagma<T, std::plus<T>>> {};
 /** @brief @c ⊗ distributes over @c ⊕. */
-template <typename T, bool M>
+template <typename T, typename Ext>
 inline constexpr bool
-    is_distributive_v<dedekind::algebra::Tropical<T, M>,
-                      std::plus<dedekind::algebra::Tropical<T, M>>,
+    is_distributive_v<dedekind::algebra::Tropical<T, Ext>,
+                      std::plus<dedekind::algebra::Tropical<T, Ext>>,
                       dedekind::algebra::TropicalPlus> = true;
 
 }  // namespace dedekind::category
@@ -151,10 +158,10 @@ concept IsTropical = dedekind::category::IsSemiring<S, Add, Mult> &&
 
 /** @brief The tropical semiring's operations, @c (⊕ = TropicalPlus, ⊗ = +):
  *  its own, not the ring's, registered on @c :universal's @c semiring_ops. */
-template <typename T, bool M>
-struct semiring_ops<Tropical<T, M>> {
+template <typename T, typename Ext>
+struct semiring_ops<Tropical<T, Ext>> {
   using add = TropicalPlus;
-  using mult = std::plus<Tropical<T, M>>;
+  using mult = std::plus<Tropical<T, Ext>>;
 };
 
 // Cross-partition invariant: the tropical carrier is a certified dioid over an
