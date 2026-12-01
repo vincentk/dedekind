@@ -992,17 +992,17 @@ inline constexpr bool
 template <typename S, std::size_t N>
 inline constexpr bool
     is_connex_v<dedekind::sets::Expr<S, N>, std::less_equal<>> = true;
-// ℤ and ℚ: the additive inverse is the negation node.
+// ℤ and ℚ: the additive inverse is the negation node.  ℕ has none, though
+// its terms take a unary minus: stated for every sort, so that the syntactic
+// default (a unary minus read as an inverse) never answers for ℕ.
 template <typename S, std::size_t N>
-  requires(!std::same_as<S, dedekind::sets::NatSort>)
 inline constexpr bool is_invertible_v<dedekind::sets::Expr<S, N>,
                                       std::plus<dedekind::sets::Expr<S, N>>> =
-    true;
+    !std::same_as<S, dedekind::sets::NatSort>;
 template <typename S, std::size_t N>
-  requires(!std::same_as<S, dedekind::sets::NatSort>)
 struct inverse_trait<dedekind::sets::Expr<S, N>,
                      std::plus<dedekind::sets::Expr<S, N>>> {
-  static constexpr bool exists = true;
+  static constexpr bool exists = !std::same_as<S, dedekind::sets::NatSort>;
   using value_type = dedekind::sets::Expr<S, N>;
   static constexpr value_type compute(const value_type& x) { return -x; }
 };

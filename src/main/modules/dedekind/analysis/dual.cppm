@@ -560,22 +560,23 @@ struct unit_trait<dedekind::analysis::Dual<F>,
   static constexpr value_type value = value_type{F{1}, F{}};
 };
 
-// A dual's additive inverse is the componentwise one, so it exists where F's
-// does; not over the words, whose + saturates (a + (−a) is the top, not 0),
-// nor over ℕ, which has none.
+// A dual's additive inverse is the componentwise one, so it exists exactly
+// where F's does; not over the words, whose + saturates (a + (−a) is the top,
+// not 0), nor over ℕ, which has none.  Stated for every F, so that the
+// syntactic default (a unary minus read as an inverse) never answers for a
+// dual.
 template <typename F>
-  requires std::semiregular<F> && (!std::unsigned_integral<F>) &&
-               is_invertible_v<F, std::plus<F>>
+  requires std::semiregular<F>
 inline constexpr bool is_invertible_v<dedekind::analysis::Dual<F>,
                                       std::plus<dedekind::analysis::Dual<F>>> =
-    true;
+    !std::unsigned_integral<F> && is_invertible_v<F, std::plus<F>>;
 
 template <typename F>
-  requires std::semiregular<F> && (!std::unsigned_integral<F>) &&
-           is_invertible_v<F, std::plus<F>>
+  requires std::semiregular<F>
 struct inverse_trait<dedekind::analysis::Dual<F>,
                      std::plus<dedekind::analysis::Dual<F>>> {
-  static constexpr bool exists = true;
+  static constexpr bool exists =
+      !std::unsigned_integral<F> && is_invertible_v<F, std::plus<F>>;
   using value_type = dedekind::analysis::Dual<F>;
   static constexpr value_type compute(
       const dedekind::analysis::Dual<F>& d) noexcept {
