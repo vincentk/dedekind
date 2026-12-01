@@ -27,9 +27,10 @@
  * The construction Dual(R) = R[ε]/(ε²) is well-defined over any
  * commutative ring R.  The Dual<F> constraint is `std::semiregular<F>` and not
  * `std::floating_point<F>` (IEEE floats are not a ring): integer carriers
- * (Dual<int>, Dual<IntExpr>) and the modular ring
- * (Dual<unsigned int>) instantiate cleanly and close the ring-operator
- * surface.
+ * (Dual<int>, Dual<IntExpr>) and the unsigned words (Dual<unsigned int>)
+ * instantiate cleanly and close the ring-operator surface; over the words
+ * × wraps and + saturates by a monotone retraction (@c operator+), so they
+ * are no ring.
  *
  * Note on division semantics: @c Dual<F>::operator/ and @c inverse()
  * delegate to @c F's division (@c F{1}/val plus @c -der/(val*val)), so
@@ -90,9 +91,10 @@
  */
 
 module;
+#include <compare>  // the lexicographic order, declared as <=>
 #include <concepts>
 #include <functional>   // std::plus / std::multiplies in IsAlgebra witnesses
-#include <limits>       // saturating componentwise + for unsigned carriers
+#include <limits>       // the retracted + for unsigned carriers
 #include <optional>     // certify_divisor: a unit, or not
 #include <type_traits>  // std::bool_constant for the composite exactness trait
 
@@ -142,31 +144,54 @@ struct Dual {
   /**
    * @brief Lexicographic total order: primal first, tangent breaks ties.
    *
-   *  `a < b` iff `a.val < b.val`, or equal primal with `a.der < b.der`.
-   *  This is a @b total order whose induced equality is @c operator==
-   *  (which compares both components), so trichotomy holds and any
-   *  order-extremum over @c Dual --- e.g. the tropical @c ⊕ = @c max ---
-   *  is @b commutative (a genuine semiring join, not an argument-order
-   *  artefact).  On a primal tie the extremum carries the larger tangent,
-   *  the @b upper subgradient: a deterministic, valid selection at a point
-   *  where @c max is non-differentiable.  The primal alone still fixes the
-   *  optimum's @b value (a tie is equal-primal); the tangent only decides
-   *  @b which representative is carried out of the tie, so downstream
-   *  argmax (e.g. @c dedekind.optimization:lp) keeps the same optimal
-   *  value, with degenerate ties now broken deterministically.
+   *  `a < b` iff `a.val < b.val`, or equal primal with `a.der < b.der`,
+   *  declared as @c <=>, so that every comparison is the order's and
+   *  @c std::totally_ordered says so.  This is a @b total order whose
+   *  induced equality is @c operator== (which compares both components), so
+   *  trichotomy holds and any order-extremum over @c Dual --- e.g. the
+   *  tropical @c ⊕ = @c max --- is @b commutative (a genuine semiring join,
+   *  not an argument-order artefact).  On a primal tie the extremum carries
+   *  the larger tangent, the @b upper subgradient: a deterministic, valid
+   *  selection at a point where @c max is non-differentiable.  The primal
+   *  alone still fixes the optimum's @b value (a tie is equal-primal); the
+   *  tangent only decides @b which representative is carried out of the
+   *  tie, so downstream argmax (e.g. @c dedekind.optimization:lp) keeps the
+   *  same optimal value, with degenerate ties now broken deterministically.
    */
-  friend constexpr bool operator<(const Dual& a, const Dual& b) {
-    return a.val < b.val || (a.val == b.val && a.der < b.der);
+  friend constexpr std::strong_ordering operator<=>(const Dual& a,
+                                                    const Dual& b)
+    requires std::totally_ordered<F>
+  {
+    if (a.val < b.val) return std::strong_ordering::less;
+    if (!(a.val == b.val)) return std::strong_ordering::greater;
+    if (a.der < b.der) return std::strong_ordering::less;
+    if (!(a.der == b.der)) return std::strong_ordering::greater;
+    return std::strong_ordering::equal;
   }
 
   friend constexpr Dual operator+(const Dual& a, const Dual& b) {
     if constexpr (std::unsigned_integral<F>) {
-      // Saturate each component so + stays monotone over the lex order (hence
-      // a distributive tropical ⊗ when Dual is a MaxPlus carrier): clamp at max
-      // on wraparound rather than wrapping.
-      const F sv = a.val + b.val, sd = a.der + b.der;
-      return {sv < a.val ? std::numeric_limits<F>::max() : sv,
-              sd < a.der ? std::numeric_limits<F>::max() : sd};
+      // The exact sum, retracted onto the representable duals monotonically
+      // in the lexicographic order: a primal past the word is above every
+      // representable dual, so the top; otherwise the primal is exact and a
+      // tangent past the word is clamped at max.  Saturating each component
+      // on its own is not monotone: (M-1, 5) < (M, 0), yet adding (1, 0)
+      // gave (M, 5) > (M, 0), and the tropical ⊗ failed to distribute.
+      // The retraction r commutes with the sum, r(r(u) + z) = r(u + z), and,
+      // monotone on a chain, with max: under (+, max), the tropical
+      // signature, the bounded carrier is a homomorphic image of the exact
+      // one, so every equation of the exact (max, +) semiring holds here.
+      // Not under ×, which still wraps.  A clamped result names an up-set of
+      // exact ones: (p, M) is the value p exactly with a tangent of at least
+      // M; the top (M, M) a primal past the word, or the primal M with a
+      // tangent of at least M.  Not a derivative there; a sound
+      // over-approximation.
+      // Overflow is read before the sum, b > top - a, so that it holds of
+      // bool too, whose 1 + 1 converts back to 1 and would hide it.
+      constexpr F top = std::numeric_limits<F>::max();
+      if (b.val > top - a.val) return {top, top};
+      return {static_cast<F>(a.val + b.val),
+              b.der > top - a.der ? top : static_cast<F>(a.der + b.der)};
     } else {
       return {canonical(a.val + b.val), canonical(a.der + b.der)};
     }
@@ -348,12 +373,11 @@ static_assert(dedekind::algebra::IsAlgebra<Dual<int>, std::plus<Dual<int>>,
               "Dual<int> closes the universal-algebra (A, F) pattern under "
               "(+, *) at the closure tier.");
 
-// Dual<unsigned int> — non-negative AD on the modular ring ℤ/2ⁿℤ.  Closes
-// the ring-operator surface under modular wrap.  Useful as a structural
-// exhibit: Dual respects the underlying ring structure, including modular.
-static_assert(
-    dedekind::algebra::HasRingOperators<Dual<unsigned int>>,
-    "Dual<unsigned int> closes the ring-operator surface under modular wrap.");
+// Dual<unsigned int> — non-negative AD on the words: × wraps, + saturates by
+// the monotone retraction (operator+).  It closes the ring-operator surface,
+// the operators' signatures; it is no ring, its + no group.
+static_assert(dedekind::algebra::HasRingOperators<Dual<unsigned int>>,
+              "Dual<unsigned int> closes the ring-operator surface.");
 
 // The float gate: Dual over an IEEE float is not a type.
 template <typename F>
@@ -453,6 +477,36 @@ export inline constexpr auto embed_ℝ_𝔻 =
 
 namespace dedekind::category {
 
+/** @brief The order's laws, for @c <= on @c Dual<F>: the lexicographic order
+ *  on two components is a total order wherever the component's @c <= is one
+ *  (@c IsTotalOrder<F>, under the typed or the transparent @c less_equal, as
+ *  @c F registers it).  Unlike the componentwise order on the same pairs,
+ *  which is no chain, it keeps connexity: two duals differ first in the
+ *  primal or else in the tangent, and that component decides. */
+template <typename F>
+concept HasTotalOrderForDual =
+    IsTotalOrder<F> || IsTotalOrder<F, std::less_equal<>>;
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_reflexive<dedekind::analysis::Dual<F>,
+                    std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_transitive<dedekind::analysis::Dual<F>,
+                     std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_antisymmetric<dedekind::analysis::Dual<F>,
+                        std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+template <typename F>
+  requires HasTotalOrderForDual<F>
+struct is_connex<dedekind::analysis::Dual<F>,
+                 std::less_equal<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+
 template <typename F>
   requires std::semiregular<F>
 struct quotient_algebra_base<dedekind::analysis::Dual<F>> {
@@ -508,17 +562,23 @@ struct unit_trait<dedekind::analysis::Dual<F>,
   static constexpr value_type value = value_type{F{1}, F{}};
 };
 
+// A dual's additive inverse is the componentwise one, so it exists exactly
+// where F's does; not over the words, whose + saturates (a + (−a) is the top,
+// not 0), nor over ℕ, which has none.  Stated for every F, so that the
+// syntactic default (a unary minus read as an inverse) never answers for a
+// dual.
 template <typename F>
   requires std::semiregular<F>
 inline constexpr bool is_invertible_v<dedekind::analysis::Dual<F>,
                                       std::plus<dedekind::analysis::Dual<F>>> =
-    true;
+    !std::unsigned_integral<F> && is_invertible_v<F, std::plus<F>>;
 
 template <typename F>
   requires std::semiregular<F>
 struct inverse_trait<dedekind::analysis::Dual<F>,
                      std::plus<dedekind::analysis::Dual<F>>> {
-  static constexpr bool exists = true;
+  static constexpr bool exists =
+      !std::unsigned_integral<F> && is_invertible_v<F, std::plus<F>>;
   using value_type = dedekind::analysis::Dual<F>;
   static constexpr value_type compute(
       const dedekind::analysis::Dual<F>& d) noexcept {
@@ -587,6 +647,143 @@ struct is_homomorphism<std::decay_t<decltype(dedekind::analysis::embed_ℝ_𝔻)
                            dedekind::numbers::QuadraticReal<2>>>>
     : std::true_type {};
 }  // namespace dedekind::category
+
+namespace dedekind::algebra {
+/** @section dual__Ordered_Ring  𝔻 = S[ε]/(ε²) under the lexicographic order
+ *  is an ordered semiring where @c S is a strictly ordered one
+ *  (@c IsStrictlyOrderedSemiring: ℕ, ℤ, every ordered field).  Let
+ *  @c (a, a′) @c < @c (b, b′), and multiply by @c (c, c′):
+ *  - @c a @c < @c b, @c c @c > @c 0: @c ac @c < @c bc by strictness, so
+ *    the leading coordinates decide;
+ *  - @c a @c < @c b, @c c @c = @c 0: @c (0, ac′) against @c (0, bc′), by
+ *    monotonicity;
+ *  - @c a @c = @c b: the tangents differ by @c a′c against @c b′c.
+ *  Addition likewise, by cancellation in the leading coordinate.  Strictness
+ *  is what the rule needs: in @c Dual<Dual<ℚ>>, @c (ε, −1) is positive and
+ *  its square @c (0, −2ε) negative, since @c ε·ε @c = @c 0 with @c ε
+ *  @c > @c 0.  The same condition rules out duals over the tropical
+ *  semiring, whose @c max is not cancellative.
+ *
+ *  Over an ordered field it is the one ring order up to the sign of @c ε:
+ *  were @c ε ≥ @c r for some @c r @c > @c 0, then @c 0 = @c ε² ≥ @c rε ≥
+ *  @c r² @c > @c 0; so @c ε is a positive infinitesimal, and the sign of
+ *  @c a+bε is @c a's, or @c b's where @c a = 0.  Unlike ℂ, where
+ *  @c i² = @c −1 rules out every order compatible with @c ×, every square of
+ *  𝔻 is @c ≥ @c 0.
+ *
+ *  Registered per operation: under @c +, monotone sections (O1) where @c S
+ *  is an ordered group or a strictly ordered semiring, a group or not;
+ *  under @c ×, O2 wherever @c S is a strictly ordered semiring. */
+template <typename F>
+  requires IsStrictlyOrderedSemiring<F>
+struct is_scaling_invariant_ordered<
+    dedekind::analysis::Dual<F>, std::multiplies<dedekind::analysis::Dual<F>>>
+    : std::true_type {};
+}  // namespace dedekind::algebra
+
+namespace dedekind::category {
+/** @brief Under @c +, every section of a dual's sum is monotone (O1, an
+ *  ordered monoid): over an ordered group or a strictly ordered semiring by
+ *  cancellation in the leading coordinate; over unsigned words, with neither
+ * inverses nor cancellation, by the monotone retraction of the exact sum onto
+ * the representable duals
+ *  (@c operator+).  Stated for @c + only, the operation it was proved for;
+ *  what the tropical @c ⊗ asks to distribute. */
+template <typename F>
+  requires std::unsigned_integral<F> ||
+           dedekind::algebra::IsOrderedAdditiveGroup<F> ||
+           dedekind::algebra::IsStrictlyOrderedSemiring<F>
+struct monotone_trait<Section<dedekind::analysis::Dual<F>,
+                              std::plus<dedekind::analysis::Dual<F>>>,
+                      std::less_equal<>> : std::true_type {};
+}  // namespace dedekind::category
+
+namespace dedekind::algebra {
+namespace detail_dual_order {
+using DQ = dedekind::analysis::Dual<dedekind::sets::RatExpr<>>;
+using DDQ = dedekind::analysis::Dual<DQ>;
+using DZ = dedekind::analysis::Dual<dedekind::sets::IntExpr<>>;
+using DN = dedekind::analysis::Dual<dedekind::sets::NatExpr<>>;
+}  // namespace detail_dual_order
+static_assert(
+    IsOrderedAdditiveGroup<detail_dual_order::DQ> &&
+        is_scaling_invariant_ordered_v<detail_dual_order::DQ,
+                                       std::multiplies<detail_dual_order::DQ>>,
+    "Dual<ℚ>, ε a positive infinitesimal, is an ordered ring.");
+static_assert(
+    IsOrderedAdditiveGroup<detail_dual_order::DDQ> &&
+        !is_scaling_invariant_ordered_v<
+            detail_dual_order::DDQ, std::multiplies<detail_dual_order::DDQ>>,
+    "Dual<Dual<ℚ>> keeps O1 but not O2: (ε, −1) squared is (0, −2ε).");
+static_assert(
+    IsOrderedAdditiveGroup<detail_dual_order::DZ> &&
+        is_scaling_invariant_ordered_v<detail_dual_order::DZ,
+                                       std::multiplies<detail_dual_order::DZ>>,
+    "Dual<ℤ> is an ordered ring: ℤ is strictly ordered, though no field.");
+static_assert(
+    IsTropicalCarrier<dedekind::analysis::Dual<dedekind::sets::RatExpr<>>,
+                      dedekind::category::Sup>,
+    "Dual<ℚ>'s order is certified (ℚ's under the transparent <=).");
+static_assert(IsTropical<MaxPlus<detail_dual_order::DQ>, TropicalPlus,
+                         std::plus<MaxPlus<detail_dual_order::DQ>>>,
+              "so Dual<ℚ> carries a tropical semiring, its ⊗ distributive "
+              "by its + monotone.");
+static_assert(IsOrderedCommutativeRing<detail_dual_order::DQ> &&
+                  IsOrderedCommutativeRing<detail_dual_order::DZ>,
+              "Dual<ℚ> and Dual<ℤ> are ordered commutative rings.");
+// bool is an unsigned word whose 1 + 1 converts back to 1: the retraction
+// reads overflow before the sum, or (0, 1) < (1, 0) would give
+// (1, 0) + (0, 1) = (1, 1) > (1, 0) = (1, 0) + (1, 0): + not monotone.
+static_assert([] {
+  using D = dedekind::analysis::Dual<bool>;
+  return D{true, false} + D{false, true} == D{true, true} &&
+         D{true, false} + D{true, false} == D{true, true} &&
+         D{false, true} < D{true, false} &&
+         D{true, false} + D{false, true} <= D{true, false} + D{true, false};
+}());
+static_assert(HasMonotoneAddition<detail_dual_order::DN> &&
+                  !IsOrderedAdditiveGroup<detail_dual_order::DN>,
+              "Dual<ℕ> is an ordered monoid under +, though no group: ℕ has "
+              "no additive inverses, so neither has Dual<ℕ>.");
+
+// The boundary that broke the tropical ⊗ when each component saturated on its
+// own: x ⊗ (y ⊕ z) = (x ⊗ y) ⊕ (x ⊗ z) at x = (1, 0), y = (M−1, 5), z = (M, 0).
+static_assert([] {
+  using D = dedekind::analysis::Dual<unsigned long long>;
+  using S = MaxPlus<D>;
+  constexpr unsigned long long m =
+      std::numeric_limits<unsigned long long>::max();
+  constexpr std::plus<S> mul{};
+  constexpr TropicalPlus add{};
+  const S x = S::of(D{1, 0}), y = S::of(D{m - 1, 5}), z = S::of(D{m, 0});
+  return mul(x, add(y, z)) == add(mul(x, y), mul(x, z));
+}());
+static_assert(
+    IsTropical<
+        MaxPlus<dedekind::analysis::Dual<unsigned long long>>, TropicalPlus,
+        std::plus<MaxPlus<dedekind::analysis::Dual<unsigned long long>>>>,
+    "MaxPlus over duals of words is a certified dioid.");
+// The values at the bound, as the homomorphism names them: the top absorbs ⊗
+// among finite values and ⊕ as the greatest element; the −∞ sentinel still
+// wins under ⊗; a clamped tangent keeps the value exact.
+static_assert([] {
+  using D = dedekind::analysis::Dual<unsigned long long>;
+  using S = MaxPlus<D>;
+  constexpr unsigned long long m =
+      std::numeric_limits<unsigned long long>::max();
+  constexpr std::plus<S> mul{};
+  constexpr TropicalPlus add{};
+  const S top = S::of(D{m, m});
+  const S xs[] = {S::of(D{0, 0}), S::of(D{0, 1}), S::of(D{5, 0}),
+                  S::of(D{m - 1, m})};
+  bool ok = true;
+  for (const S& x : xs)
+    ok = ok && mul(top, x) == top && mul(x, top) == top && add(top, x) == top &&
+         add(x, top) == top;
+  return ok && mul(S{}, top) == S{} && D{3, m} + D{4, 1} == D{7, m} &&
+         D{m - 1, 2} + D{1, 3} == D{m, 5};
+}());
+}  // namespace dedekind::algebra
 
 namespace dedekind::analysis {
 

@@ -330,17 +330,24 @@ namespace dedekind::algebra {
  *  instantiation is a REAL quadratic field ℚ(√D) with D>1 (no imaginary ℚ(√−n)
  *  case exists), hence formally real (−1 not a sum of squares), with a genuine
  *  total order (strong_ordering @c <=>, by comparing squares).  So both
- *  order-compatibility axiom markers hold: O1 (translation) and O2 (scaling),
- *  closing @c IsOrderedMultiplicativeGroup<QuadraticReal<D,Q>> --- which in
+ *  order-compatibility laws hold: O1 (translation, for +) and O2 (scaling, for
+ * ×), closing @c IsOrderedMultiplicativeGroup<QuadraticReal<D,Q>> --- which in
  * turn certifies @c Complex<QuadraticReal<D,Q>> as a field (#818). */
 template <long D, typename Q>
-struct is_translation_invariant_ordered<dedekind::numbers::QuadraticReal<D, Q>>
-    : std::true_type {};
-template <long D, typename Q>
-struct is_scaling_invariant_ordered<dedekind::numbers::QuadraticReal<D, Q>>
-    : std::true_type {};
+struct is_scaling_invariant_ordered<
+    dedekind::numbers::QuadraticReal<D, Q>,
+    std::multiplies<dedekind::numbers::QuadraticReal<D, Q>>> : std::true_type {
+};
 
 }  // namespace dedekind::algebra
+
+namespace dedekind::category {
+template <long D, typename Q>
+struct monotone_trait<
+    Section<dedekind::numbers::QuadraticReal<D, Q>,
+            std::plus<dedekind::numbers::QuadraticReal<D, Q>>>,
+    std::less_equal<>> : std::true_type {};
+}  // namespace dedekind::category
 
 namespace dedekind::numbers {
 

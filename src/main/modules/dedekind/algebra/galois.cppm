@@ -280,6 +280,16 @@ export constexpr 𝔽64 operator*(bool s, 𝔽64 v) noexcept { return s ? v : �
  */
 export constexpr 𝔽64 inverse(𝔽64 a, std::plus<𝔽64>) noexcept { return -a; }
 
+/** @brief @c 𝔽64's additive identity, named by a type whose call gives it
+ *  (the units of @c GaloisFieldRegistration). */
+export struct 𝔽64Zero {
+  constexpr 𝔽64 operator()() const { return 𝔽64{}; }
+};
+/** @brief @c 𝔽64's multiplicative identity, named likewise. */
+export struct 𝔽64One {
+  constexpr 𝔽64 operator()() const { return 𝔽64{static_cast<std::uint8_t>(1)}; }
+};
+
 }  // namespace dedekind::algebra
 
 namespace dedekind::category {
@@ -299,8 +309,8 @@ namespace dedekind::category {
 template <>
 struct SpeciesTraits<dedekind::algebra::𝔽64>
     : dedekind::algebra::GaloisFieldRegistration<
-          dedekind::algebra::𝔽64, dedekind::algebra::𝔽64{},
-          dedekind::algebra::𝔽64{static_cast<std::uint8_t>(1)}, 64> {
+          dedekind::algebra::𝔽64, dedekind::algebra::𝔽64Zero,
+          dedekind::algebra::𝔽64One, 64> {
   using Domain = dedekind::algebra::𝔽64;
   using machine_type = std::uint8_t;
 };

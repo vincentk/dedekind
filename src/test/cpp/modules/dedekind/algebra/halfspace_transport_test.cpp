@@ -379,20 +379,19 @@ TEST_CASE(
 // direct concept-satisfaction witness.
 // ---------------------------------------------------------------------------
 
-// ℤ's IntExpr<> is the positive witness: it opts into the
-// translation-invariance marker, so the ordered additive-group concept fires.
-static_assert(dedekind::algebra::is_translation_invariant_ordered_v<IntExpr<>>,
-              "Integer opts into the translation-invariance marker.");
+// ℤ's IntExpr<> is the positive witness: its + is certified translation-
+// invariant (monotone sections), so the ordered additive-group concept fires.
+static_assert(dedekind::algebra::HasMonotoneAddition<IntExpr<>>,
+              "Integer's + is certified translation-invariant.");
 static_assert(dedekind::algebra::IsOrderedAdditiveGroup<IntExpr<>>,
               "ℤ's carrier is an ordered additive group.");
 
 // unsigned int is an additive group (ℤ/2^N ℤ) but MODULAR: its order is not
-// translation-invariant (wrap reverses order at the boundary), so the marker
-// defaults to false and the ordered-group concept rejects it --- even though
-// the underlying IsAbelianGroup gate is satisfied.
-static_assert(
-    !dedekind::algebra::is_translation_invariant_ordered_v<unsigned int>,
-    "modular unsigned does not opt into translation-invariance.");
+// translation-invariant (wrap reverses order at the boundary), so its + is not
+// certified so and the ordered-group concept rejects it --- even though the
+// underlying IsAbelianGroup gate is satisfied.
+static_assert(!dedekind::algebra::HasMonotoneAddition<unsigned int>,
+              "modular unsigned's + is not certified translation-invariant.");
 static_assert(!dedekind::algebra::IsOrderedAdditiveGroup<unsigned int>,
               "modular unsigned is an additive group but not an ORDERED one.");
 
@@ -400,13 +399,3 @@ static_assert(!dedekind::algebra::IsOrderedAdditiveGroup<unsigned int>,
 // UB), so it fails the concept on its algebraic leg.
 static_assert(!dedekind::algebra::IsOrderedAdditiveGroup<int>,
               "machine int is not an additive group (overflow is UB).");
-
-TEST_CASE(
-    "algebra:ordered-algebra concepts survive GroupScout retirement (#895)",
-    "[algebra][ordered_algebra][concept][smoke]") {
-  // The static_asserts above carry the structural claim; this runtime body
-  // gives Codecov a visible line (static_asserts are invisible to coverage).
-  CHECK(dedekind::algebra::is_translation_invariant_ordered_v<IntExpr<>>);
-  CHECK_FALSE(
-      dedekind::algebra::is_translation_invariant_ordered_v<unsigned int>);
-}

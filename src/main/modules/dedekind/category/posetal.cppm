@@ -969,9 +969,10 @@ static_assert(
               ProductLeq<std::less_equal<int>, std::less_equal<int>>>,
     "ℤ×ℤ under the componentwise product order ≤× is a poset (product of "
     "posets is a poset).");
-// ... but not a chain: connexity is the one order law a product does not
-// inherit ((0,1) and (1,0) are incomparable), so it is never derived
-// componentwise (#1043).
+// ... but not a chain: connexity is the one order law the componentwise order
+// does not inherit ((0,1) and (1,0) are incomparable), so it is never derived
+// componentwise (#1043).  The lexicographic order on the same pairs is a
+// chain; it is another order, not the product's.
 static_assert(
     !IsTotalOrder<std::pair<int, int>,
                   ProductLeq<std::less_equal<int>, std::less_equal<int>>>,

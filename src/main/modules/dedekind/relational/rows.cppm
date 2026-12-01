@@ -989,6 +989,23 @@ constexpr Laws laws(const RelExpr<K, Cs...>& r) {
   return detail_rows::laws_at(r, static_cast<unsigned>(columns(r.dom).size()));
 }
 
+namespace detail_rows {
+/** @brief The four laws, each named by a type whose call gives it, as the Jlt
+ *  paper's Listing 1 names a unit: what @c LawSet is parametrised by. */
+struct TotalLaw {
+  constexpr Law operator()() const { return Law::Total; }
+};
+struct UnivalentLaw {
+  constexpr Law operator()() const { return Law::Univalent; }
+};
+struct InjectiveLaw {
+  constexpr Law operator()() const { return Law::Injective; }
+};
+struct SurjectiveLaw {
+  constexpr Law operator()() const { return Law::Surjective; }
+};
+}  // namespace detail_rows
+
 /** @brief The relations certified the law @c W: a datum on the universe of
  *  relations, so @c 𝔸<Re>{} @c & @c Total<Re>{} is the set of total
  *  relations, membership its χ in K₃ (inferred, or not), and a map or an
@@ -997,21 +1014,25 @@ constexpr Laws laws(const RelExpr<K, Cs...>& r) {
  *  @c S(f @c >> @c g); a down-set or an up-set in ⊆; carried by @c ° to its
  *  dagger law.  Its complement is never inhabited by inference (@c ¬True,
  *  else @c Unknown): Σ, not Π.
- *  @tparam Re the relation type.  @tparam W the law. */
-export template <typename Re, Law W>
+ *  @tparam Re the relation type.  @tparam W the law, named by a type whose
+ *  call gives it. */
+export template <typename Re, typename W>
+  requires requires {
+    { W{}() } -> std::same_as<Law>;
+  }
 struct LawSet {
   using Domain = Re;
   using Codomain = dedekind::category::Ternary;
-  constexpr Codomain operator()(const Re& r) const { return laws(r)[W]; }
+  constexpr Codomain operator()(const Re& r) const { return laws(r)[W{}()]; }
 };
 export template <typename Re>
-using Total = LawSet<Re, Law::Total>;
+using Total = LawSet<Re, detail_rows::TotalLaw>;
 export template <typename Re>
-using Univalent = LawSet<Re, Law::Univalent>;
+using Univalent = LawSet<Re, detail_rows::UnivalentLaw>;
 export template <typename Re>
-using Injective = LawSet<Re, Law::Injective>;
+using Injective = LawSet<Re, detail_rows::InjectiveLaw>;
 export template <typename Re>
-using Surjective = LawSet<Re, Law::Surjective>;
+using Surjective = LawSet<Re, detail_rows::SurjectiveLaw>;
 
 /** @brief The value of a relation certified a map, as terms: per codomain
  *  column the term over the domain columns that defines it in @c p, when

@@ -96,7 +96,10 @@ namespace dedekind::algebra {
  * @struct RigRegistration
  * @brief Base class for @c SpeciesTraits<T> of carriers forming a
  *        \emph{rig} (semiring) under @c (Add, Mult) with identities
- *        @c Zero (additive) and @c One (multiplicative).
+ *        @c Zero (additive) and @c One (multiplicative).  Each identity is
+ *        named by a type whose call with no arguments gives it, as the Jlt
+ *        paper's Listing 1 names a monoid's unit: its value alone would not
+ *        say which operation it is the identity of.
  *
  * @details A rig has an additive commutative monoid, a multiplicative
  * monoid, and distributivity of @c Mult over @c Add.  Unlike a ring,
@@ -118,8 +121,13 @@ namespace dedekind::algebra {
  * @c RigRegistration does \emph{not} expose @c is_invertible_v ---
  * a rig has no additive inverse claim.
  */
-export template <typename T, auto Zero, auto One, typename Add = std::plus<T>,
+export template <typename T, typename Zero, typename One,
+                 typename Add = std::plus<T>,
                  typename Mult = std::multiplies<T>>
+  requires requires {
+    { Zero{}() } -> std::same_as<T>;
+    { One{}() } -> std::same_as<T>;
+  }
 struct RigRegistration {
   using Domain = T;
 
@@ -146,7 +154,7 @@ struct RigRegistration {
 
   template <typename Op>
     requires(std::same_as<Op, Add> || std::same_as<Op, Mult>)
-  static constexpr T unit_v = std::same_as<Op, Add> ? T(Zero) : T(One);
+  static constexpr T unit_v = std::same_as<Op, Add> ? Zero{}() : One{}();
 
   template <typename MultOp, typename AddOp>
   static constexpr bool is_distributive_v =
@@ -159,7 +167,8 @@ struct RigRegistration {
  *        additive inverses).  Mult is not required to commute here;
  *        see @c CommutativeRingRegistration for that.
  */
-export template <typename T, auto Zero, auto One, typename Add = std::plus<T>,
+export template <typename T, typename Zero, typename One,
+                 typename Add = std::plus<T>,
                  typename Mult = std::multiplies<T>>
 struct RingRegistration : RigRegistration<T, Zero, One, Add, Mult> {
   template <typename Op>
@@ -170,7 +179,8 @@ struct RingRegistration : RigRegistration<T, Zero, One, Add, Mult> {
  * @struct CommutativeRingRegistration
  * @brief A ring whose multiplication is also commutative.
  */
-export template <typename T, auto Zero, auto One, typename Add = std::plus<T>,
+export template <typename T, typename Zero, typename One,
+                 typename Add = std::plus<T>,
                  typename Mult = std::multiplies<T>>
 struct CommutativeRingRegistration : RingRegistration<T, Zero, One, Add, Mult> {
   template <typename Op>
@@ -188,7 +198,8 @@ struct CommutativeRingRegistration : RingRegistration<T, Zero, One, Add, Mult> {
  * the declared @c Mult operation; zero is excluded by convention
  * (same pattern as the rest of the library).
  */
-export template <typename T, auto Zero, auto One, typename Add = std::plus<T>,
+export template <typename T, typename Zero, typename One,
+                 typename Add = std::plus<T>,
                  typename Mult = std::multiplies<T>>
 struct FieldRegistration
     : CommutativeRingRegistration<T, Zero, One, Add, Mult> {
@@ -206,7 +217,7 @@ struct FieldRegistration
  *         power).  Exposed as @c galois_order_v for the
  *         @c dedekind.algebra:galois traits.
  */
-export template <typename T, auto Zero, auto One, std::size_t Order,
+export template <typename T, typename Zero, typename One, std::size_t Order,
                  typename Add = std::plus<T>,
                  typename Mult = std::multiplies<T>>
 struct GaloisFieldRegistration : FieldRegistration<T, Zero, One, Add, Mult> {

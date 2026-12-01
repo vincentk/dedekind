@@ -398,19 +398,19 @@ inline constexpr bool
 // sum of squares (R is formally real), hence x²+1 is irreducible and ℂ is a
 // field.  Gate on the algebraic concept
 // dedekind::algebra::IsOrderedMultiplicativeGroup<R>, which is
-// category::IsField plus the TWO order-compatibility axiom markers (O1
-// translation, O2 scaling)
+// category::IsField plus the TWO order-compatibility laws (O1 for +, O2 for
+// ×)
 // --- a genuine ordered field.  The carriers with a type-indexed
 // category::IsField AND a compatible order --- ℚ and ℚ(√D) --- opt into both
-// markers, so Complex<ℚ> and Complex<ℚ(√D)> are certified fields through ONE
+// laws, so Complex<ℚ> and Complex<ℚ(√D)> are certified fields through ONE
 // registration, not an ad-hoc per-carrier list.  This is SUFFICIENT, not
 // necessary (x²+1 is also irreducible over the non-orderable 𝔽₃, which simply
 // goes uncertified).  Crucially the gate is NOT std::totally_ordered (mere
 // syntactic comparability, which 𝔽₅ satisfies by representatives even though −1
-// = 2² is a square): the O2 marker is a genuine value-level compatibility
+// = 2² is a square): the O2 law is a genuine value-level compatibility
 // witness 𝔽₅ cannot opt into, so Complex<𝔽₅> is correctly excluded (#818 round
 // 8).  Non-orderable bases get NO field certificate: Complex<Complex<·>> (ℂ
-// opts into neither marker, so the bicomplex base is not an ordered field ---
+// opts into neither law, so the bicomplex base is not an ordered field ---
 // it splits into zero divisors).  Parabolic sibling: Dual<F> = F[ε]/(ε²)
 // registers no multiplicative inverse (ε nilpotent) --- a ring, never a field.
 //
@@ -991,7 +991,10 @@ inline constexpr bool is_invertible_v<
 template <dedekind::numbers::IsComplexScalar R>
 struct inverse_trait<dedekind::numbers::Complex<R>,
                      std::plus<dedekind::numbers::Complex<R>>> {
-  static constexpr bool exists = true;
+  // As the variable above: where R has one.  Were it true outright, the
+  // default reading of is_invertible_v through inverse_trait would certify
+  // Complex<ℕ> where the variable's specialisation does not reach.
+  static constexpr bool exists = is_invertible_v<R, std::plus<R>>;
   using value_type = dedekind::numbers::Complex<R>;
   static constexpr value_type compute(
       const dedekind::numbers::Complex<R>& z) noexcept {

@@ -168,8 +168,12 @@ concept IsAntisymmetric =
 /** @section mereology__Connexity: a <= b || b <= a
  *  Any two elements are comparable: the law that makes a partial order a
  *  chain.  In Rel it reads @c ⊤ @c ≤ @c R @c ∪ @c R°; its disjunction is why
- *  it is not inherited by products (a product of chains is no chain), so it is
- *  certified per carrier, never derived componentwise.  Distinct from
+ *  the componentwise order does not inherit it: a product of chains under
+ *  that order is no chain once two factors have two elements each, (0,1) and
+ *  (1,0) being incomparable.  The same carrier under another order may be
+ *  one: the lexicographic order on pairs, or on words over an ordered
+ *  alphabet, is a chain whenever the factors are.  So it is certified per
+ *  carrier and order, never derived componentwise.  Distinct from
  *  @c is_total_v (@c :total), the totality of an @b operation. */
 export template <typename T, typename Rel>
 struct is_connex : std::false_type {};
