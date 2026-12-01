@@ -75,6 +75,7 @@ module;
 export module dedekind.category:equivalence;
 
 import :morphism;
+import :posetal;    // IsChainDecided*: the laws a chain decides
 import :mereology;  // is_reflexive_v / is_transitive_v / IsReflexive /
                     // IsTransitive
 

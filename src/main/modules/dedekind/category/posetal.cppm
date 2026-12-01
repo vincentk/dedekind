@@ -44,8 +44,10 @@ module;
 #include <algorithm>
 #include <array>  // the laws of a function, enumerated
 #include <concepts>
-#include <cstddef>
+#include <cstddef>  // std::size_t: the walk budget
 #include <functional>
+#include <limits>
+#include <ranges>
 #include <type_traits>  // std::bool_constant: the monotone witness
 #include <utility>
 #include <variant>  // the ordinal sum: std::variant's own order
@@ -59,10 +61,308 @@ import :involution;  // IsInvolution: the law the engine reads, as the iso hook
                      // does
 import :morphism;    // IsArrow / IsBijectiveArrow / Identity (gates for
                      // IsMonotone / IsAntiMonotone / IsOrderIsomorphism)
+import :chain;       // the step and the bounds a law walks
 import :thin;        // IsThinCategory — the faithful row-1 inclusion that
                      // IsPosetal explicitly imports per #698 Slice 1.
 
 namespace dedekind::category {
+
+/** @section posetal__The_Laws_On_A_Chain
+ *  Each law over a whole discrete chain, decided: the law at a point, at every
+ *  point (pair, triple) from @c lo to @c hi, the chain walked by the carrier's
+ *  own @c successor (found by argument-dependent lookup).  @c constexpr, so the
+ *  compiler decides a certificate with them and the program a run-time
+ *  relation with the same functions.  Precondition: @c hi is reached from
+ *  @c lo by the step (the rules below check it before calling). */
+/** @brief The walk budget of a discrete bounded chain: a chain is decided
+ *  only when its top is reached from its bottom within this many steps (a
+ *  machine word is a discrete bounded chain too, but 2⁶⁴ steps is no
+ *  compile-time decision). */
+inline constexpr std::size_t chain_walk_budget = 1024;
+/** @brief Where a walk from @c lo ends: the last value reached and how many
+ *  values it took.  @c reached_hi says whether it stopped at @c hi (rather
+ *  than at a saturating top short of it, or at the end of the budget). */
+template <typename T>
+struct ChainWalk {
+  T last;
+  std::size_t length;
+  bool ended;
+  bool reached_hi;
+  constexpr bool operator==(const ChainWalk&) const = default;
+};
+/** @brief One step of the walk: the next value, or the walk itself once it
+ *  has ended, which makes an ended walk the fixed point @c iterate stops at. */
+template <typename T>
+struct ChainStep {
+  T hi;
+  constexpr ChainWalk<T> operator()(const ChainWalk<T>& w) const {
+    if (w.ended) return w;
+    if (w.last == hi) return {w.last, w.length + 1, true, true};
+    const T next = successor(w.last);
+    if (next == w.last) return {w.last, w.length + 1, true, false};
+    return {next, w.length + 1, false, false};
+  }
+};
+/** @brief The walk from @c lo towards @c hi by the carrier's @c successor,
+ *  within @c chain_walk_budget: the fixed point of one step, reached where the
+ *  chain ends (at @c hi, or at a fixpoint of the step), so it stops there. */
+template <typename T>
+  requires requires(const T& t) {
+    { successor(t) } -> std::convertible_to<T>;
+    { t == t } -> std::convertible_to<bool>;
+  }
+constexpr ChainWalk<T> walk_chain(const T& lo, const T& hi,
+                                  std::size_t budget = chain_walk_budget) {
+  // One more step than values, to see the ended walk stand still.
+  const std::size_t steps =
+      budget == std::numeric_limits<std::size_t>::max() ? budget : budget + 1;
+  return iterate(ChainStep<T>{hi}, ChainWalk<T>{lo, 0, false, false}, steps);
+}
+/** @brief A law of @c Arity points, at every tuple of points from @c lo to
+ *  @c hi: the one walk every law below reads. */
+template <std::size_t Arity, typename Law, typename Rel, typename T,
+          typename... Fixed>
+  requires(sizeof...(Fixed) != Arity) ||
+          std::predicate<const Law&, const Rel&, const Fixed&...>
+constexpr bool holds_on_walk(Law law, const Rel& rel, const T& lo,
+                             std::size_t length, const Fixed&... fixed) {
+  if constexpr (sizeof...(Fixed) == Arity) {
+    return law(rel, fixed...);
+  } else {
+    // The walk's values, one per step of iterate: the state stops changing at
+    // the first counterexample or at the end of the walk, and iterate stops
+    // there. The length is computed once by holds_on, not re-walked at every
+    // arity.
+    struct At {
+      T a;
+      std::size_t left;
+      bool holds;
+      constexpr bool operator==(const At&) const = default;
+    };
+    return iterate(
+               [=](const At& at) {  // by value: the step escapes no reference
+                 if (!at.holds || at.left == 0) return at;
+                 // The law at this point first; advance only if it holds and
+                 // another point remains (no successor past the last one).
+                 if (!holds_on_walk<Arity>(law, rel, lo, length, fixed...,
+                                           at.a))
+                   return At{at.a, at.left - 1, false};
+                 if (at.left == 1) return At{at.a, 0, true};
+                 return At{successor(at.a), at.left - 1, true};
+               },
+               At{lo, length, true}, length + 1)
+        .holds;
+  }
+}
+template <std::size_t Arity, typename Law, typename Rel, typename T>
+constexpr bool holds_on(Law law, const Rel& rel, const T& lo, const T& hi) {
+  // The whole chain: the exported *_on laws are run-time APIs too, and only
+  // the compile-time decisions are gated to chains within the walk budget.
+  return holds_on_walk<Arity>(
+      law, rel, lo,
+      walk_chain(lo, hi, std::numeric_limits<std::size_t>::max()).length);
+}
+export template <typename Rel, typename T>
+  requires requires(const Rel& r, const T& x) {
+    { r(x, x) } -> std::convertible_to<bool>;
+    { successor(x) } -> std::convertible_to<T>;
+  }
+constexpr bool reflexive_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<1>(reflexive_at<Rel, T>, rel, lo, hi);
+}
+export template <typename Rel, typename T>
+  requires requires(const Rel& r, const T& x) {
+    { r(x, x) } -> std::convertible_to<bool>;
+    { successor(x) } -> std::convertible_to<T>;
+  }
+constexpr bool antisymmetric_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<2>(antisymmetric_at<Rel, T>, rel, lo, hi);
+}
+export template <typename Rel, typename T>
+  requires requires(const Rel& r, const T& x) {
+    { r(x, x) } -> std::convertible_to<bool>;
+    { successor(x) } -> std::convertible_to<T>;
+  }
+constexpr bool connex_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<2>(connex_at<Rel, T>, rel, lo, hi);
+}
+export template <typename Rel, typename T>
+  requires requires(const Rel& r, const T& x) {
+    { r(x, x) } -> std::convertible_to<bool>;
+    { successor(x) } -> std::convertible_to<T>;
+  }
+constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<3>(transitive_at<Rel, T>, rel, lo, hi);
+}
+
+/** @brief The evaluation budget of a law: a law of @c k variables on a chain
+ *  of @c n values costs @c nᵏ evaluations, and is decided only within this
+ *  (reflexivity on a long chain, transitivity only on a short one). */
+inline constexpr std::size_t law_evaluation_budget = std::size_t{1} << 16;
+
+/** @brief The number of values from @c lo to @c hi by the carrier's
+ *  @c successor; 0 when @c hi is not reached within @c chain_walk_budget (the
+ *  top, a fixpoint of the step, short of @c hi). */
+template <typename T>
+constexpr std::size_t chain_length(const T& lo, const T& hi) {
+  const ChainWalk<T> w = walk_chain(lo, hi);
+  return w.reached_hi ? w.length : 0;
+}
+/** @brief Whether a law of @c arity variables on a chain of @c n values fits
+ *  @c law_evaluation_budget. */
+constexpr bool fits_budget(std::size_t n, std::size_t arity) {
+  if (n == 0) return false;
+  // n^arity, capped one past the budget so the product cannot overflow
+  // (n <= chain_walk_budget): a fold over arity copies of n (Rule 3).
+  return std::ranges::fold_left(std::views::repeat(n, arity), std::size_t{1},
+                                [](std::size_t cost, std::size_t m) {
+                                  return std::min<std::size_t>(
+                                      cost * m, law_evaluation_budget + 1);
+                                }) <= law_evaluation_budget;
+}
+
+/** @concept IsWalkableChain
+ *  @brief @c Rel is a stateless relation on a discrete bounded chain @c T on
+ *  which a law of @c Arity variables can be decided: a step (@c successor, by
+ *  argument-dependent lookup, as for @c HasNNOStep), a least and a greatest
+ *  value (the identities of @c Sup and @c Inf), the top reached from the
+ *  bottom within @c chain_walk_budget, and @c nᴬʳⁱᵗʸ within
+ *  @c law_evaluation_budget, all as constant expressions (what cannot be
+ *  evaluated at compile time is simply not decided here, rather than an
+ *  error).
+ *  @note The step must be the chain's @b cover, so the walk visits every
+ *  value: that is what makes the chain discrete, the carrier's obligation,
+ *  not checked here.  @b Order: a carrier's step and bounds must be declared
+ *  before anything asks about one of its relations (as for every trait
+ *  registration: an answer, once instantiated, is fixed). */
+export template <typename T, typename Rel, std::size_t Arity>
+concept IsWalkableChain =
+    std::default_initializable<Rel> && std::is_empty_v<Rel> && requires {
+      unit<T>(Sup{});
+      unit<T>(Inf{});
+    } && requires(const Rel& r, const T& x) {
+      { r(x, x) } -> std::convertible_to<bool>;
+      { successor(x) } -> std::convertible_to<T>;
+      { x == x } -> std::convertible_to<bool>;
+    } && requires {
+      typename std::integral_constant<
+          std::size_t, chain_length(unit<T>(Sup{}), unit<T>(Inf{}))>;
+    } && fits_budget(chain_length(unit<T>(Sup{}), unit<T>(Inf{})), Arity);
+
+/** @brief Each law, stated once for every relation on a walkable chain: the
+ *  certificate the concept reads @b is the law over the whole chain, for
+ *  @c ≤, @c ≥, @c ==, or any stateless relation, decided and never registered
+ *  per operator.  A carrier that answers through its own member keeps that
+ *  answer; a law the compiler cannot evaluate is not decided here.  Exported
+ *  conditions, so a rule elsewhere can yield to these. */
+export template <typename T, typename Rel>
+concept IsChainDecidedReflexive = IsWalkableChain<T, Rel, 1> && !requires {
+  T::template is_reflexive_v<Rel>;
+} && requires {
+  typename std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}),
+                                           unit<T>(Inf{}))>;
+};
+export template <typename T, typename Rel>
+concept IsChainDecidedAntisymmetric = IsWalkableChain<T, Rel, 2> && !requires {
+  T::template is_antisymmetric_v<Rel>;
+} && requires {
+  typename std::bool_constant<antisymmetric_on(Rel{}, unit<T>(Sup{}),
+                                               unit<T>(Inf{}))>;
+};
+export template <typename T, typename Rel>
+concept IsChainDecidedConnex = IsWalkableChain<T, Rel, 2> && !requires {
+  T::template is_connex_v<Rel>;
+} && requires {
+  typename std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>;
+};
+export template <typename T, typename Rel>
+concept IsChainDecidedTransitive = IsWalkableChain<T, Rel, 3> && !requires {
+  T::template is_transitive_v<Rel>;
+} && requires {
+  typename std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}),
+                                            unit<T>(Inf{}))>;
+};
+
+template <typename T, typename Rel>
+  requires IsChainDecidedReflexive<T, Rel>
+struct is_reflexive<T, Rel>
+    : std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+};
+template <typename T, typename Rel>
+  requires IsChainDecidedAntisymmetric<T, Rel>
+struct is_antisymmetric<T, Rel> : std::bool_constant<antisymmetric_on(
+                                      Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+};
+template <typename T, typename Rel>
+  requires IsChainDecidedConnex<T, Rel>
+struct is_connex<T, Rel>
+    : std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {};
+template <typename T, typename Rel>
+  requires IsChainDecidedTransitive<T, Rel>
+struct is_transitive<T, Rel>
+    : std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+};
+
+namespace detail_mereology {
+/** @brief A discrete bounded chain of @c N values that is no enum: a class
+ *  with a cover step and two bounds, nothing registered about its relations.
+ */
+template <int N>
+struct Dial {
+  int v;
+  friend constexpr auto operator<=>(const Dial&, const Dial&) = default;
+  friend constexpr Dial successor(Dial d) {
+    return {d.v < N - 1 ? d.v + 1 : d.v};
+  }
+};
+}  // namespace detail_mereology
+template <int N>
+struct unit_trait<detail_mereology::Dial<N>, Sup> {
+  static constexpr detail_mereology::Dial<N> value{0};
+};
+template <int N>
+struct unit_trait<detail_mereology::Dial<N>, Inf> {
+  static constexpr detail_mereology::Dial<N> value{N - 1};
+};
+namespace detail_mereology {
+using D4 = Dial<4>;
+using D100 = Dial<100>;
+}  // namespace detail_mereology
+namespace detail_mereology {
+template <typename Rel>
+inline constexpr bool chain_order =
+    IsReflexive<D4, Rel> && IsTransitive<D4, Rel> && IsAntisymmetric<D4, Rel> &&
+    IsConnex<D4, Rel>;
+}  // namespace detail_mereology
+static_assert(
+    detail_mereology::chain_order<std::less_equal<detail_mereology::D4>> &&
+        detail_mereology::chain_order<std::greater_equal<detail_mereology::D4>>,
+    "a 4-value chain that is no enum: ≤ and ≥ are reflexive, "
+    "transitive, antisymmetric and connex, every law decided, nothing "
+    "registered");
+static_assert(
+    IsTransitive<detail_mereology::D4, std::less<detail_mereology::D4>> &&
+        IsAntisymmetric<detail_mereology::D4,
+                        std::less<detail_mereology::D4>> &&
+        !IsReflexive<detail_mereology::D4, std::less<detail_mereology::D4>> &&
+        !IsConnex<detail_mereology::D4, std::less<detail_mereology::D4>>,
+    "< on it: transitive and antisymmetric, neither reflexive nor connex, "
+    "each decided by its law");
+static_assert(
+    IsAntisymmetric<detail_mereology::D100,
+                    std::less_equal<detail_mereology::D100>> &&
+        IsConnex<detail_mereology::D100,
+                 std::less_equal<detail_mereology::D100>> &&
+        !IsTransitive<detail_mereology::D100,
+                      std::less_equal<detail_mereology::D100>>,
+    "a 100-value chain: the laws of two variables are decided (10⁴ "
+    "evaluations), transitivity is not (10⁶, past the budget: uncertified, "
+    "not refuted)");
+static_assert(
+    !IsReflexive<detail_mereology::Dial<5000>,
+                 std::less_equal<detail_mereology::Dial<5000>>>,
+    "a chain longer than the walk budget gets no certificate from the law "
+    "(uncertified, not refuted)");
 
 /**
  * @concept IsPosetal
