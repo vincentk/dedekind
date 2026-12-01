@@ -118,6 +118,24 @@ inline constexpr bool is_scaling_invariant_ordered_v =
     is_scaling_invariant_ordered<T>::value;
 
 /**
+ * @brief The order-compatibility law of an ordered @b monoid: addition is
+ *        monotone, @c a≤b ⟹ @c a+c≤b+c, on a carrier whose order is a chain.
+ *
+ * @details O1 without the group: what a semiring whose addition is an
+ * order-extremum (the tropical @c ⊕) needs of the carrier's @c + for @c ⊗ to
+ * distribute.  Every translation-invariant ordered group has it, so it
+ * defaults to @c is_translation_invariant_ordered_v.  A bounded chain whose
+ * addition saturates by a monotone retraction onto the chain (an exact sum,
+ * clamped to the top) has it too, though it is no group: such a carrier
+ * opts in by specialisation.  A wrapping (cyclic) addition has it nowhere.
+ */
+export template <typename T>
+struct is_monotone_ordered
+    : std::bool_constant<is_translation_invariant_ordered_v<T>> {};
+export template <typename T>
+inline constexpr bool is_monotone_ordered_v = is_monotone_ordered<T>::value;
+
+/**
  * @concept IsOrderedAdditiveGroup
  * @brief An additive group whose order is translation-invariant.
  *

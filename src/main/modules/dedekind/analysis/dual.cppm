@@ -191,12 +191,16 @@ struct Dual {
 
   friend constexpr Dual operator+(const Dual& a, const Dual& b) {
     if constexpr (std::unsigned_integral<F>) {
-      // Saturate each component so + stays monotone over the lex order (hence
-      // a distributive tropical ⊗ when Dual is a MaxPlus carrier): clamp at max
-      // on wraparound rather than wrapping.
+      // The exact sum, retracted onto the representable duals monotonically
+      // in the lexicographic order: a primal past the word is above every
+      // representable dual, so the top; otherwise the primal is exact and a
+      // tangent past the word is clamped at max.  Saturating each component
+      // on its own is not monotone: (M-1, 5) < (M, 0), yet adding (1, 0)
+      // gave (M, 5) > (M, 0), and the tropical ⊗ failed to distribute.
+      constexpr F top = std::numeric_limits<F>::max();
       const F sv = a.val + b.val, sd = a.der + b.der;
-      return {sv < a.val ? std::numeric_limits<F>::max() : sv,
-              sd < a.der ? std::numeric_limits<F>::max() : sd};
+      if (sv < a.val) return {top, top};
+      return {sv, sd < a.der ? top : sd};
     } else {
       return {canonical(a.val + b.val), canonical(a.der + b.der)};
     }
@@ -617,6 +621,66 @@ struct is_homomorphism<std::decay_t<decltype(dedekind::analysis::embed_ℝ_𝔻)
                            dedekind::numbers::QuadraticReal<2>>>>
     : std::true_type {};
 }  // namespace dedekind::category
+
+namespace dedekind::algebra {
+/** @section dual__Ordered_Ring  𝔻 = F[ε]/(ε²) under the lexicographic order
+ *  is an ordered ring where @c F is an ordered field, and its one order up to
+ *  the sign of @c ε: were @c ε ≥ @c r for some @c r @c > @c 0 of @c F, then
+ *  @c 0 = @c ε² ≥ @c rε ≥ @c r² @c > @c 0.  So @c ε is a positive
+ *  infinitesimal and the sign of @c a+bε is @c a's, or @c b's where
+ *  @c a = 0: the lexicographic order.  Unlike ℂ, where @c i² = @c −1 rules
+ *  out every order compatible with @c ×, every square of 𝔻 is @c ≥ @c 0.
+ *
+ *  O1, translation: the lexicographic product of ordered groups is one.
+ *  O2, the positive cone closed under @c ×: @c (a, b)(c, d) = @c (ac, ad+bc),
+ *  positive whenever both factors are, PROVIDED positives of @c F have no
+ *  zero divisors (@c a, @c c @c > @c 0 ⟹ @c ac @c > @c 0), as in an ordered
+ *  field.  Without it the rule fails: in @c Dual<Dual<ℚ>>, @c (ε, −1) is
+ *  positive and its square @c (0, −2ε) negative. */
+template <typename F>
+  requires IsOrderedAdditiveGroup<F>
+struct is_translation_invariant_ordered<dedekind::analysis::Dual<F>>
+    : std::true_type {};
+template <typename F>
+  requires IsOrderedMultiplicativeGroup<F>
+struct is_scaling_invariant_ordered<dedekind::analysis::Dual<F>>
+    : std::true_type {};
+/** @brief A dual of unsigned words: no group, but a bounded chain whose @c +
+ *  is the exact sum retracted monotonically onto it (@c operator+), so an
+ *  ordered monoid: what the tropical @c ⊗ asks to distribute. */
+template <std::unsigned_integral F>
+struct is_monotone_ordered<dedekind::analysis::Dual<F>> : std::true_type {};
+
+static_assert(is_translation_invariant_ordered_v<
+                  dedekind::analysis::Dual<dedekind::sets::RatExpr<>>> &&
+                  is_scaling_invariant_ordered_v<
+                      dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>,
+              "Dual<ℚ>, ε a positive infinitesimal, is an ordered ring.");
+static_assert(
+    is_translation_invariant_ordered_v<dedekind::analysis::Dual<
+            dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>> &&
+        !is_scaling_invariant_ordered_v<dedekind::analysis::Dual<
+            dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>>,
+    "Dual<Dual<ℚ>> keeps O1 but not O2: (ε, −1) squared is (0, −2ε).");
+
+// The boundary that broke the tropical ⊗ when each component saturated on its
+// own: x ⊗ (y ⊕ z) = (x ⊗ y) ⊕ (x ⊗ z) at x = (1, 0), y = (M−1, 5), z = (M, 0).
+static_assert([] {
+  using D = dedekind::analysis::Dual<unsigned long long>;
+  using S = MaxPlus<D>;
+  constexpr unsigned long long m =
+      std::numeric_limits<unsigned long long>::max();
+  constexpr std::plus<S> mul{};
+  constexpr TropicalPlus add{};
+  const S x = S::of(D{1, 0}), y = S::of(D{m - 1, 5}), z = S::of(D{m, 0});
+  return mul(x, add(y, z)) == add(mul(x, y), mul(x, z));
+}());
+static_assert(
+    IsTropical<
+        MaxPlus<dedekind::analysis::Dual<unsigned long long>>, TropicalPlus,
+        std::plus<MaxPlus<dedekind::analysis::Dual<unsigned long long>>>>,
+    "MaxPlus over duals of words is a certified dioid.");
+}  // namespace dedekind::algebra
 
 namespace dedekind::analysis {
 
