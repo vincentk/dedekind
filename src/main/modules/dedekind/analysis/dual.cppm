@@ -168,9 +168,9 @@ struct Dual {
 
   /** @brief The order's laws, certified as the carrier's: the lexicographic
    *  order on two components is a total order wherever the component's
-   *  @c <= is one (@c IsTotalOrder<F>).  Unlike the componentwise order of a
-   *  product, which is no chain, it keeps connexity: two duals differ first
-   *  in the primal or else in the tangent, and that component decides.
+   *  @c <= is one (@c IsTotalOrder<F>).  Unlike the componentwise order on
+   *  the same pairs, which is no chain, it keeps connexity: two duals differ
+   *  first in the primal or else in the tangent, and that component decides.
    *  @tparam Rel the relation, @c <= on @c Dual. */
   template <typename Rel>
   static constexpr bool is_reflexive_v =
