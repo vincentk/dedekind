@@ -51,9 +51,8 @@ jobs:
     # check compiles an appendix per template: 13 to 15 minutes), and a change
     # to a base partition (:species, :total) rebuilds nearly everything (about
     # 27 minutes), so such a change took 40 to 42 minutes and timed out three
-    # runs in four (#1253, #1256).  50 gives those room; giving the lint a job
-    # of its own, so that it cannot hide the build's and the tests' results,
-    # is the fix proper (#1123).
+    # runs in four (#1253, #1256).  50 gives those room.  A job of its own for
+    # the lint is an option, measured on #1123, not decided.
     timeout-minutes: 50
     permissions:
       contents: read
