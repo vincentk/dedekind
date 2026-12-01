@@ -198,9 +198,8 @@ concept IsCertifiedOrderLatticeOperations =
  */
 export template <typename T, typename Join = Sup, typename Meet = Inf>
 concept IsOrderDistributiveLatticeOperations =
-    IsOrderLatticeOperations<T, Join, Meet> &&
-    distributive<T>(std::remove_cvref_t<Join>{}, std::remove_cvref_t<Meet>{}) &&
-    distributive<T>(std::remove_cvref_t<Meet>{}, std::remove_cvref_t<Join>{});
+    IsOrderLatticeOperations<T, Join, Meet> && DistributesOver<T, Join, Meet> &&
+    DistributesOver<T, Meet, Join>;
 
 /**
  * @concept IsCertifiedOrderDistributiveLatticeOperations

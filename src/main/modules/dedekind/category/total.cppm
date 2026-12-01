@@ -433,17 +433,18 @@ struct infers_distributive<D, std::multiplies<D>, std::plus<D>>
  * @details Holds where the law is an axiom of the carrier, declared in the
  * registry and listed in the ledger (@c is_distributive_v, @c :species), or
  * where a rule derives it from other certified facts
- * (@c infers_distributive): a construction from its base (above), a chain
- * from its order (@c :mereology), a word's bitwise operations from @c bool's
- * (@c :species), ℤ/N from ℤ (@c :morphologies).  The operation types are
- * cv-stripped, so that a const-qualified one (the @c decltype of a
- * @c constexpr object) keys the same entry as the bare type (#934).
+ * (@c infers_distributive): the power of an operation over it
+ * (@c :species), a construction from its base (above), a chain from its
+ * order, @c bool's connectives from its chain and a word's bitwise
+ * operations from @c bool's (@c :mereology), ℤ/N from ℤ
+ * (@c :morphologies).  The one atom, @c DistributesOver (@c :species), is
+ * shared with the lattice concepts upstream, which therefore subsume this
+ * one.
  * @tparam T the carrier.  @tparam Mul the operation that distributes.
  * @tparam Add the operation it distributes over.
  */
 export template <typename T, typename Mul, typename Add>
-concept IsDistributive =
-    distributive<T>(std::remove_cvref_t<Mul>{}, std::remove_cvref_t<Add>{});
+concept IsDistributive = DistributesOver<T, Mul, Add>;
 
 /**
  * @concept IsTotal
@@ -1251,10 +1252,15 @@ static_assert(
 static_assert(
     IsDistributiveLattice<bool, std::logical_or<bool>,
                           std::logical_and<bool>> &&
-        IsDistributiveLattice<bool> && IsDistributiveLattice<std::size_t> &&
+        IsDistributiveLattice<bool, Sup, Inf> &&
+        IsDistributiveLattice<std::size_t, Sup, Inf> &&
         !is_distributive_v<std::size_t, Sup, Inf>,
     "bool under (||, &&) and under (Sup, Inf), and size_t under (Sup, Inf), "
     "are distributive lattices, both laws inferred from the order");
+static_assert(
+    IsDistributiveLattice<bool> && IsDistributiveLattice<std::size_t> &&
+        !is_distributive_v<std::size_t, std::bit_and<>, std::bit_or<>>,
+    "and under the bitwise (|, &), the concept's default, from bool's law");
 
 /** @section total__Lattice_Variety_Ladder (#809)
  *

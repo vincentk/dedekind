@@ -377,15 +377,21 @@ export template <typename T, typename Mult, typename Add>
 inline constexpr bool is_distributive_v = false;
 
 /**
- * @brief The distributive law @b inferred: the conclusion of a rule whose
- *        premises are other certified facts, a theorem where
- *        @c is_distributive_v is an axiom.
+ * @brief The distributive law @b inferred: the conclusion of a rule, a
+ *        theorem where @c is_distributive_v is an axiom.
  * @details Each specialisation is one rule, with its derivation stated
- * beside it: a construction keeps its base's identities (H, S, P: Birkhoff's
- * theorem, @c :total), a certified chain is a distributive lattice
- * (@c :mereology), a word's bitwise operations are a power of @c bool's
- * (below), ℤ/N is a homomorphic image of ℤ (@c :morphologies's @c Modular).
- * A struct, so that a rule at a family of types is found across modules.
+ * beside it: the power of an associative, commutative operation distributes
+ * over it (the action rule, below); a construction keeps its base's
+ * identities (H, S, P: Birkhoff's theorem, @c :total); a certified chain is
+ * a distributive lattice, @c bool's connectives are its chain's, and a word's
+ * bitwise operations are a power of @c bool's (@c :mereology); ℤ/N is a
+ * homomorphic image of ℤ (@c :morphologies's @c Modular).  A rule reads its
+ * premises where they are certified facts (a law, an order, a declared
+ * @c is_power_of); a premise that is the definition of the carrier or of a
+ * built-in operation (that @c Modular<N> reduces modulo @c N; that @c & acts
+ * bit by bit) is stated in the rule's derivation and is what a reader of the
+ * rule takes on trust.  A struct, so that a rule at a family of types is
+ * found across modules.
  * @tparam T the carrier.  @tparam Mult the operation that distributes.
  * @tparam Add the operation it distributes over.
  */
@@ -407,13 +413,19 @@ inline constexpr bool distributes_v =
  * @details True by definition where a type's @c Mult is written as that
  * iteration; declared where it is a primitive, as a machine word's @c * is:
  * unsigned arithmetic is modulo @f$2^n@f$ (ISO C++ [basic.fundamental]), so
- * @c x*n is the @c n-fold sum of @c x in the word.  One fact, from which the
- * rule below infers that @c Mult distributes over @c Add.
+ * @c x*n is the @c n-fold sum of @c x in the word.  On @c bool, whose
+ * @c + and @c * convert back to @c bool, @c + is @c ∨ and @c * is @c ∧, and
+ * the fact still holds: no copies of @c a give @c false, one or more give
+ * @c a.  One fact, from which the rule below infers that @c Mult distributes
+ * over @c Add.  A struct, so that a fact at a family of types is found
+ * across modules; the facts in this partition precede every use.
  * @tparam T the carrier.  @tparam Mult the power.  @tparam Add the monoid's
  * operation.
  */
 export template <typename T, typename Mult, typename Add>
-inline constexpr bool is_power_of_v = false;
+struct is_power_of : std::false_type {};
+export template <typename T, typename Mult, typename Add>
+inline constexpr bool is_power_of_v = is_power_of<T, Mult, Add>::value;
 
 /** @brief Rule (action): where @c Mult is the power of @c Add and @c Add is
  *  associative and commutative, @c Mult distributes over @c Add, @b inferred.
@@ -426,11 +438,15 @@ inline constexpr bool is_power_of_v = false;
  *    the @c x's and the @c y's, by associativity and commutativity (in a
  *    commutative monoid @c x @c ↦ @c x·n is an endomorphism).
  *  Both say that a section of @c Mult is a homomorphism of @c Add, which is
- *  what distributivity is.  Wrap-around does not disturb it: @f$2^n@f$
- *  copies of any @c x sum to zero in the word, so the action of the counts
- *  factors through the word.  The same uniqueness gives @c m·n = @c n·m on
- *  the counts (both maps preserve @c + in each argument and agree at
- *  @c (1, 1)); that law is not read here.
+ *  what distributivity is.  The registry's law is the first
+ *  (@c a*(b+c) = @c a*b + a*c), which needs associativity alone; the rule
+ *  reads commutativity too and so certifies both sides, as a semiring asks.
+ *  The count's own sum is the carrier's, and the action respects it: in a
+ *  word @f$2^n@f$ copies of any @c x sum to zero, so wrap-around does not
+ *  disturb it; on @c bool, where @c true+true is @c true, two copies of
+ *  @c x are @c x, since @c ∨ is idempotent.  The same uniqueness gives
+ *  @c m·n = @c n·m on the counts (both maps preserve @c + in each argument
+ *  and agree at @c (1, 1)); that law is not read here.
  *  @tparam T the carrier, which is also the count.  @tparam Mult the power.
  *  @tparam Add the operation. */
 template <typename T, typename Mult, typename Add>
@@ -462,6 +478,16 @@ export template <typename T, typename Op>
 constexpr bool idempotent(Op) {
   return is_idempotent_v<T, Op>;
 }
+
+/** @brief The atom every concept that asks the distributive law is built
+ *  from (@c IsDistributive in @c :total, the lattice concepts in
+ *  @c :mereology and @c :posetal), so that one subsumes another where it
+ *  asks more.  cv-strips the operation types, so that a const-qualified one
+ *  (the @c decltype of a @c constexpr object) keys the same entry as the
+ *  bare type (#934). */
+template <typename T, typename Mul, typename Add>
+concept DistributesOver =
+    distributes_v<T, std::remove_cvref_t<Mul>, std::remove_cvref_t<Add>>;
 
 /** @brief Whether @c Mul distributes over @c Add on @c T: declared
  *  (@c is_distributive_v) or inferred by a rule (@c infers_distributive). */
@@ -654,8 +680,8 @@ inline constexpr bool is_invertible_v<bool, std::bit_and<bool>> = true;
  *  power of @c + in @f$\mathbb{Z}/2@f$.  The field's distributivity is
  *  inferred from it (the action rule), no longer declared. */
 template <>
-inline constexpr bool
-    is_power_of_v<bool, std::bit_and<bool>, std::bit_xor<bool>> = true;
+struct is_power_of<bool, std::bit_and<bool>, std::bit_xor<bool>>
+    : std::true_type {};
 
 /** @section species__Transparent_Bridges */
 
@@ -703,11 +729,12 @@ inline constexpr bool is_associative_v<T, std::multiplies<>> = false;
 
 /** @brief On an unsigned word whose product does not promote past @c int
  *  (@c HasTotalProduct), @c * is the power of @c +: the word's arithmetic is
- *  modulo @f$2^n@f$.  Its distributivity is inferred from this (the action
- *  rule), no longer declared. */
+ *  modulo @f$2^n@f$ (on @c bool, @c ∧ is the power of @c ∨).  Its
+ *  distributivity is inferred from this (the action rule), no longer
+ *  declared. */
 template <typename T>
   requires HasTotalProduct<T>
-inline constexpr bool is_power_of_v<T, std::multiplies<T>, std::plus<T>> = true;
+struct is_power_of<T, std::multiplies<T>, std::plus<T>> : std::true_type {};
 
 /**
  * @section species__Taxonomic_Validation
@@ -740,7 +767,7 @@ static_assert(
 /** @brief The same fact at the transparent function objects. */
 template <typename T>
   requires HasTotalProduct<T>
-inline constexpr bool is_power_of_v<T, std::multiplies<>, std::plus<>> = true;
+struct is_power_of<T, std::multiplies<>, std::plus<>> : std::true_type {};
 
 static_assert(
     characteristic_v<unsigned char> == 256,

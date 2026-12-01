@@ -10,7 +10,7 @@ Two lines of work have each gone part of the way.
 The first gives generic code a meaning.
 In 2005 Siek and Lumsdaine read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing, for a language extension they proposed~\cite{siek2005essential}.
 A year later Dos Reis and Stroustrup remarked of \Cpp{} as it stood that a type class and its instances ``correspond closely to \Cpp{}'s notion of template partial or full specialization'', which ``morally is what happens when the dictionaries, in the dictionary passing style translation [\ldots], are optimized away''~\cite[Section~6.2]{dosreis2006specifying}.
-The extension, concepts as proposed for \Cpp{0x}, checked a template's definition against its constraints and let a concept state axioms~\cite{gregor2006concepts,gregor2006n2081,dosreis2009axioms,bagge2009axioms}; it was withdrawn in 2009~\cite{stroustrup2009remove}.
+The extension, concepts as proposed for \Cpp{0x}, checked a template's definition against its constraints~\cite{gregor2006concepts} and let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}; it was withdrawn in 2009~\cite{stroustrup2009remove}.
 What shipped in \Cpp{20} checks uses only, and its designer has since written of checking generic code in isolation, ``I now consider that a mistake because isolating templates decreases their usability and can have negative performance implications''~\cite[Section~7.7]{stroustrup2025concept}.
 So the meaning was worked out for a language that does not exist, and remarked of the one that does.
 

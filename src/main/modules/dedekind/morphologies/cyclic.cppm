@@ -363,7 +363,10 @@ namespace dedekind::category {
  *  @c ρ(a)·ρ(b) + ρ(a)·ρ(c) = @c x·y + x·z, the middle step being ℤ's
  *  distributivity.  A homomorphic image keeps every identity of its source
  *  (Birkhoff's HSP theorem, H).  The premise read is ℤ's law at
- *  @c sets::IntExpr; ℤ/N's own is no longer declared.  @tparam N the
+ *  @c sets::IntExpr; that @c Modular<N> computes ℤ/N on representatives is
+ *  its definition (the sum, difference and product are taken in a type wide
+ *  enough not to overflow, then reduced), stated here and not read; ℤ/N's
+ *  own law is no longer declared.  @tparam N the
  *  modulus. */
 template <auto N>
 struct infers_distributive<dedekind::morphologies::Modular<N>,

@@ -757,9 +757,21 @@ static_assert(!is_distributive_v<int, Sup, Inf> &&
  *  @details Derivation.  With @c false @c < @c true, @c a∧b is the smaller
  *  of the two and @c a∨b the larger: @c logical_and is @c Inf and
  *  @c logical_or is @c Sup on @c bool, operation for operation (four cases
- *  each).  So their laws are the chain's, and the chain rule above gives
- *  both distributive laws.  Nothing about @c bool's connectives is declared
- *  for this. */
+ *  each, checked by the assertion below: a law of a finite structure,
+ *  decided by evaluating it everywhere).  So their laws are the chain's,
+ *  and the chain rule above gives both distributive laws.  Nothing about
+ *  @c bool's connectives is declared for this. */
+static_assert(Inf{}(false, false) == (false && false) &&
+                  Inf{}(false, true) == (false && true) &&
+                  Inf{}(true, false) == (true && false) &&
+                  Inf{}(true, true) == (true && true) &&
+                  Sup{}(false, false) == (false || false) &&
+                  Sup{}(false, true) == (false || true) &&
+                  Sup{}(true, false) == (true || false) &&
+                  Sup{}(true, true) == (true || true),
+              "on bool, && is Inf and || is Sup: all four cases of each, so "
+              "the identification the rule below rests on is checked, not "
+              "taken on trust");
 template <>
 struct infers_distributive<bool, std::logical_and<bool>, std::logical_or<bool>>
     : std::bool_constant<distributes_v<bool, Inf, Sup>> {};
@@ -777,7 +789,9 @@ struct infers_distributive<bool, std::logical_or<bool>, std::logical_and<bool>>
  *  @c (x&(y|z))_i = @c x_i ∧ (y_i ∨ z_i) = @c (x_i ∧ y_i) ∨ (x_i ∧ z_i)
  *  = @c ((x&y)|(x&z))_i for every @c i, by @c bool's law, and dually.  The
  *  premise read is @c bool's distributivity of @c ∧ over @c ∨ (and back),
- *  itself inferred above; a word's is not declared.
+ *  itself inferred above; that @c & and @c | act bit by bit is the
+ *  standard's definition of them (ISO C++ [expr.bit.and], [expr.or]),
+ *  stated here and not read; a word's law is not declared.
  *  @tparam T the integral type. */
 template <std::integral T>
 struct infers_distributive<T, std::bit_and<T>, std::bit_or<T>>
@@ -1107,8 +1121,7 @@ concept IsMereologicalLatticeOperations =
 export template <typename T, typename Join = Sup, typename Meet = Inf>
 concept IsMereologicalDistributiveLatticeOperations =
     IsMereologicalLatticeOperations<T, Join, Meet> &&
-    distributive<T>(std::remove_cvref_t<Join>{}, std::remove_cvref_t<Meet>{}) &&
-    distributive<T>(std::remove_cvref_t<Meet>{}, std::remove_cvref_t<Join>{});
+    DistributesOver<T, Join, Meet> && DistributesOver<T, Meet, Join>;
 
 /**
  * @concept HasExtrema

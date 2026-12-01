@@ -216,8 +216,8 @@ category/species.cppm: template <typename T> is_commutative<T, std::bit_or<T>> r
 category/species.cppm: template <typename T> is_idempotent<T, std::bit_and<T>> requires std::is_integral_v<T> = std::true_type
 category/species.cppm: template <typename T> is_idempotent<T, std::bit_or<T>> requires std::is_integral_v<T> = std::true_type
 category/species.cppm: template <typename T> is_idempotent_v<T, std::bit_and<T>> = true
-category/species.cppm: template <typename T> is_power_of_v<T, std::multiplies<>, std::plus<>> requires HasTotalProduct<T> = true
-category/species.cppm: template <typename T> is_power_of_v<T, std::multiplies<T>, std::plus<T>> requires HasTotalProduct<T> = true
+category/species.cppm: template <typename T> is_power_of<T, std::multiplies<>, std::plus<>> requires HasTotalProduct<T> = std::true_type
+category/species.cppm: template <typename T> is_power_of<T, std::multiplies<T>, std::plus<T>> requires HasTotalProduct<T> = std::true_type
 category/topoi.cppm: template <typename A, typename Chi> builds_lattice_nodes<Subobject<A, Chi>> = std::true_type
 category/total.cppm: template <IsConstructed D> infers_distributive<D, std::multiplies<D>, std::plus<D>> = std::bool_constant< distributes_v<typename construction_base<D>::type, std::multiplies<typename construction_base<D>::type>, std::plus<typename construction_base<D>::type>> && (!construction_base<D>::times_mixes_plus || CommutativeRingLaws<typename construction_base<D>::type>)>
 category/total.cppm: template <IsConstructed D> is_associative_v<D, std::multiplies<D>> = associative<typename construction_base<D>::type>( std::multiplies<typename construction_base<D>::type>{}) && (!construction_base<D>::times_mixes_plus || CommutativeRingLaws<typename construction_base<D>::type>)
