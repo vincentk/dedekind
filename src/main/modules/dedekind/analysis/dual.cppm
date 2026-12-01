@@ -197,6 +197,12 @@ struct Dual {
       // tangent past the word is clamped at max.  Saturating each component
       // on its own is not monotone: (M-1, 5) < (M, 0), yet adding (1, 0)
       // gave (M, 5) > (M, 0), and the tropical ⊗ failed to distribute.
+      // The retraction r commutes with the sum, r(r(u) + z) = r(u + z), and,
+      // monotone on a chain, with max: the bounded carrier is a homomorphic
+      // image of the exact one, so every equation of the exact semiring holds
+      // here.  A clamped result names an up-set of exact ones: (p, M) is the
+      // value p exactly with a tangent of at least M, the top (M, M) a value
+      // past the word.  Not a derivative there; a sound over-approximation.
       constexpr F top = std::numeric_limits<F>::max();
       const F sv = a.val + b.val, sd = a.der + b.der;
       if (sv < a.val) return {top, top};
@@ -707,6 +713,26 @@ static_assert(
         MaxPlus<dedekind::analysis::Dual<unsigned long long>>, TropicalPlus,
         std::plus<MaxPlus<dedekind::analysis::Dual<unsigned long long>>>>,
     "MaxPlus over duals of words is a certified dioid.");
+// The values at the bound, as the homomorphism names them: the top absorbs ⊗
+// among finite values and ⊕ as the greatest element; the −∞ sentinel still
+// wins under ⊗; a clamped tangent keeps the value exact.
+static_assert([] {
+  using D = dedekind::analysis::Dual<unsigned long long>;
+  using S = MaxPlus<D>;
+  constexpr unsigned long long m =
+      std::numeric_limits<unsigned long long>::max();
+  constexpr std::plus<S> mul{};
+  constexpr TropicalPlus add{};
+  const S top = S::of(D{m, m});
+  const S xs[] = {S::of(D{0, 0}), S::of(D{0, 1}), S::of(D{5, 0}),
+                  S::of(D{m - 1, m})};
+  bool ok = true;
+  for (const S& x : xs)
+    ok = ok && mul(top, x) == top && mul(x, top) == top && add(top, x) == top &&
+         add(x, top) == top;
+  return ok && mul(S{}, top) == S{} && D{3, m} + D{4, 1} == D{7, m} &&
+         D{m - 1, 2} + D{1, 3} == D{m, 5};
+}());
 }  // namespace dedekind::algebra
 
 namespace dedekind::analysis {
