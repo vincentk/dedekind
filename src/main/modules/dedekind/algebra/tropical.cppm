@@ -38,6 +38,23 @@ export struct TropicalPlus;  // ⊕ (defined below; only its identity is used
                              // here)
 
 /**
+ * @concept IsTropicalCarrier
+ * @brief What a tropical semiring asks of its carrier @c T and its extremum
+ *        @c Ext: a totally ordered, semiregular @c T with an addition, and
+ *        @c Ext the extremum of the order, @c Sup or @c Inf, called at two
+ *        values of @c T.  @tparam T the carrier.  @tparam Ext the extremum.
+ */
+export template <typename T, typename Ext>
+concept IsTropicalCarrier =
+    dedekind::category::SupInfOperand<T> && std::semiregular<T> &&
+    (std::same_as<Ext, dedekind::category::Sup> ||
+     std::same_as<Ext, dedekind::category::Inf>) &&
+    requires(const T& a, const T& b) {
+      { a + b } -> std::same_as<T>;
+      { Ext{}(a, b) } -> std::same_as<T>;
+    };
+
+/**
  * @brief Tropical carrier @c T ∪ {∞}.  @c finite==false is the @c ⊕-identity
  *        sentinel (@c −∞ for @c Sup, @c +∞ for @c Inf), absorbing under @c ⊗.
  *        @c operator+ is @c ⊗ (honest addition); @c ⊕ is @ref TropicalPlus.
@@ -45,12 +62,7 @@ export struct TropicalPlus;  // ⊕ (defined below; only its identity is used
  *        extremum of its order that @c ⊕ takes, @c Sup or @c Inf.
  */
 export template <typename T, typename Ext = dedekind::category::Sup>
-  requires dedekind::category::SupInfOperand<T> && std::semiregular<T> &&
-           requires(const T& a, const T& b) {
-             { a + b } -> std::same_as<T>;
-           } &&
-           (std::same_as<Ext, dedekind::category::Sup> ||
-            std::same_as<Ext, dedekind::category::Inf>)
+  requires IsTropicalCarrier<T, Ext>
 struct Tropical {
   bool finite = false;
   T val = T{};
@@ -95,6 +107,7 @@ struct Tropical {
  *  @c a+b never silently means @c max. */
 export struct TropicalPlus {
   template <typename T, typename Ext>
+    requires IsTropicalCarrier<T, Ext>
   constexpr Tropical<T, Ext> operator()(const Tropical<T, Ext>& a,
                                         const Tropical<T, Ext>& b) const {
     if (!a.finite) return b;
