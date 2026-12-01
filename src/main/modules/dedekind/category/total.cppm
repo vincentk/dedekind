@@ -668,12 +668,23 @@ static_assert(IsCommutativeMonoid<bool, std::logical_and<bool>>);
 
 /**
  * @brief The fact that @c Mult on @c T is the @b power of the monoid
- *        @c (T, Add): @c x @c Mult @c n is @c n copies of @c x under
- *        @c Add, the counts acting on the monoid, where the count's type is
- *        the carrier itself.
- * @details Only a monoid has powers (no copies give its unit), so the fact
- * is read with @c IsMonoid (@c IsPowerOf, below).  Three ways it comes to
- * hold:
+ *        @c (T, Add), with @c T's own elements as the counts: two claims.
+ *        (i) @c x @c Mult @c n is @c n copies of @c x under @c Add, an
+ *        element @c n read as a count; (ii) the counts add under @c Add:
+ *        the copies of @c m @c Add @c n are those of @c m and then those of
+ *        @c n.
+ * @details Claim (ii) is what makes the count's type the carrier, and the
+ * rule below uses it: without it the exponent law fails.  On @c bool with
+ * @c Add @c = @c && and @c x @c Mult @c n @c = @c n @c ? @c x @c : @c true,
+ * the AND-power, claim (i) holds and (ii) does not (@c false @c && @c true
+ * counts no copies, @c false and @c true count none and one), and indeed
+ * @c && does not distribute over itself so (Copilot on #1256).  Counts are
+ * taken in the quotient the action factors through: modulo @f$2^n@f$ in an
+ * @c n-bit word, where @f$2^n@f$ copies of any @c x are its unit; and with
+ * one copy as many as two where @c Add is idempotent (@c bool under @c ∨).
+ * Only a monoid has powers (no copies give its unit), so the fact is read
+ * with @c IsMonoid (@c IsPowerOf, below).  A declaration states both claims;
+ * three ways it comes to hold:
  * - by construction, where a type's @c Mult is written as that iteration,
  *   or is the map a free monoid's universal property gives (the counts
  *   themselves, the free monoid on one generator): nothing to declare;
@@ -681,10 +692,11 @@ static_assert(IsCommutativeMonoid<bool, std::logical_and<bool>>);
  *   every argument;
  * - by declaration, where @c Mult is a primitive, as a machine word's
  *   @c * is: unsigned arithmetic is modulo @f$2^n@f$ (ISO C++
- *   [basic.fundamental]), so @c x*n is the @c n-fold sum of @c x in the
- *   word.  On @c bool, whose @c + and @c * convert back to @c bool, @c + is
- *   @c ∨ and @c * is @c ∧, and the fact still holds: no copies of @c a give
- *   @c false, one or more give @c a.
+ *   [basic.fundamental]), so @c x*n is the @c n-fold sum of @c x (i) and
+ *   the word's @c + is the counts' sum modulo @f$2^n@f$ (ii).  On @c bool,
+ *   whose @c + and @c * convert back to @c bool, @c + is @c ∨ and @c * is
+ *   @c ∧: no copies of @c a give @c false, one or more give @c a (i), and
+ *   @c ∨ adds counts with one copy as many as two (ii).
  * A struct, so that a fact at a family of types is found across modules.
  * @tparam T the carrier.  @tparam Mult the power.  @tparam Add the monoid's
  * operation.
@@ -707,24 +719,31 @@ template <typename T>
 struct is_power_of<T, std::multiplies<T>, std::plus<T>> : std::true_type {};
 
 /** @brief Checked, not declared: on @c bool, AND is the power of XOR, as
- *  @c * is the power of @c + in @f$\mathbb{Z}/2@f$.  All four cases: no
- *  copies of @c a under @c ^ give its unit, @c false; one copy gives
- *  @c a. */
+ *  @c * is the power of @c + in @f$\mathbb{Z}/2@f$.  Both claims, each at
+ *  all four arguments: (i) no copies of @c a under @c ^ give its unit,
+ *  @c false, one copy gives @c a; (ii) @c ^ adds counts modulo 2, the
+ *  quotient the action factors through (two copies of @c a are
+ *  @c a @c ^ @c a @c = @c false). */
 template <>
 struct is_power_of<bool, std::bit_and<bool>, std::bit_xor<bool>>
     : std::bool_constant<std::bit_and<bool>{}(false, false) == false &&
                          std::bit_and<bool>{}(true, false) == false &&
                          std::bit_and<bool>{}(false, true) == false &&
-                         std::bit_and<bool>{}(true, true) == true> {};
+                         std::bit_and<bool>{}(true, true) == true &&
+                         std::bit_xor<bool>{}(false, false) == false &&
+                         std::bit_xor<bool>{}(false, true) == true &&
+                         std::bit_xor<bool>{}(true, false) == true &&
+                         std::bit_xor<bool>{}(true, true) == false> {};
 
 /** @brief Rule (action): the power of a commutative monoid's operation
  *  distributes over it, @b inferred.
  *  @details Derivation.  Let @c (T, +) be a commutative monoid and write
  *  @c x·n for @c n copies of @c x under @c +, none being the unit.
  *  - @c x·(m+n) = @c x·m + x·n: @c m+n copies of @c x are @c m copies and
- *    then @c n copies, by associativity (the exponent law of a monoid; the
- *    map @c n @c ↦ @c x·n is the homomorphism from the counts that sends
- *    @c 1 to @c x, unique by the universal property of the iterator).
+ *    then @c n copies, by claim (ii) of the fact and associativity (the
+ *    exponent law of a monoid; the map @c n @c ↦ @c x·n is the homomorphism
+ *    from the counts that sends @c 1 to @c x, unique by the universal
+ *    property of the iterator).
  *  - @c (x+y)·n = @c x·n + y·n: @c n copies of @c x+y are regrouped into
  *    the @c x's and the @c y's, by associativity and commutativity (in a
  *    commutative monoid @c x @c ↦ @c x·n is an endomorphism).
@@ -745,8 +764,13 @@ template <typename T, typename Mult, typename Add>
 struct infers_distributive<T, Mult, Add>
     : std::bool_constant<IsCommutativeMonoid<T, Add>> {};
 /** @brief The same law at the transparent function objects, read off the
- *  typed ones. */
+ *  typed ones, for the unsigned words alone: there the transparent
+ *  operators compute the typed ones up to the conversion back to the word
+ *  (@c HasTotalProduct).  Not in general: a transparent operator returns
+ *  what the operands' own operator does, which need not be @c T (Copilot on
+ *  #1256). */
 template <typename T>
+  requires HasTotalProduct<T>
 struct infers_distributive<T, std::multiplies<>, std::plus<>>
     : std::bool_constant<distributes_v<T, std::multiplies<T>, std::plus<T>>> {};
 

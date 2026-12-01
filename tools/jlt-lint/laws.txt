@@ -227,7 +227,7 @@ category/total.cppm: template <typename A, typename B, typename Op> is_antimonot
 category/total.cppm: template <typename A, typename B, typename Op> is_monotone_v<ConstantMorphism<A, B>, Op> requires is_reflexive_v<B, Op> = true
 category/total.cppm: template <typename T, std::semiregular Op> is_total<T, detail_involution::Reversed<Op>> = std::bool_constant<is_total_v<T, Op>>
 category/total.cppm: template <typename T, typename Mult, typename Add> infers_distributive<T, Mult, Add> requires IsPowerOf<T, Mult, Add> = std::bool_constant<IsCommutativeMonoid<T, Add>>
-category/total.cppm: template <typename T> infers_distributive<T, std::multiplies<>, std::plus<>> = std::bool_constant<distributes_v<T, std::multiplies<T>, std::plus<T>>>
+category/total.cppm: template <typename T> infers_distributive<T, std::multiplies<>, std::plus<>> requires HasTotalProduct<T> = std::bool_constant<distributes_v<T, std::multiplies<T>, std::plus<T>>>
 category/total.cppm: template <typename T> is_periodic<T, std::minus<T>> requires std::unsigned_integral<T> && (!std::same_as<T, bool>) = std::true_type
 category/total.cppm: template <typename T> is_periodic<T, std::multiplies<T>> requires std::unsigned_integral<T> && (!std::same_as<T, bool>) && HasTotalProduct<T> = std::true_type
 category/total.cppm: template <typename T> is_periodic<T, std::plus<T>> requires std::unsigned_integral<T> && (!std::same_as<T, bool>) = std::true_type
