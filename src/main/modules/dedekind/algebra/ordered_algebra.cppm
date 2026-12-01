@@ -12,12 +12,13 @@
  * Compatibility of a total order with the algebraic operations is a
  * @f$\forall@f$-law over VALUES, not a property of types or operation
  * signatures.  A concept can only inspect the latter, so the order-
- * compatibility axioms are carried by @b opt-in @b markers
- * (@c is_translation_invariant_ordered / @c is_scaling_invariant_ordered)
- * that a carrier specialises when its arithmetic genuinely preserves the
- * order.  The markers are then composed with the type-indexed algebraic
- * concepts (@c IsAbelianGroup / @c IsCommutativeRing / @c IsField) to give
- * the ordered-algebra concepts (@c IsOrderedAdditiveGroup /
+ * compatibility axioms are carried by @b opt-in laws, each stated for the
+ * operation it is a law of: O1 as the monotone sections of @c +
+ * (@c HasMonotoneAddition), O2 as @c is_scaling_invariant_ordered<T, Mult>,
+ * specialised where the arithmetic genuinely preserves the order.  The markers
+ * are then composed with the type-indexed algebraic concepts (@c IsAbelianGroup
+ * / @c IsCommutativeRing / @c IsField) to give the ordered-algebra concepts (@c
+ * IsOrderedAdditiveGroup /
  * @c IsOrderedCommutativeRing / @c IsOrderedMultiplicativeGroup).  The
  * additive marker is the translation-invariance axiom for an ordered group,
  * made a per-carrier opt-in; the field concepts add the Artin--Schreier
@@ -58,41 +59,32 @@ import :group;            // Inverse<G, Op>: the reified group-inverse arrow
 namespace dedekind::algebra {
 
 /**
- * @brief Marker trait: @c T is a non-cyclic ordered additive group
- *        whose order is translation-invariant.
+ * @brief O1, translation invariance, is a law of @c + and is stated as one:
+ *        every section of @c + (@c b @c ↦ @c a+b, @c category::Section<T,
+ *        @c std::plus<T>>) is monotone, @c a≤b ⟹ @c a+c≤b+c
+ *        (@c category::monotone_trait, the law of arrows).  Not a marker on
+ *        the carrier: a carrier may be ordered compatibly with one operation
+ *        and not another.
  *
- * @details
- * Defaults to @c false.  Carriers opt in via specialisation when their
- * arithmetic is @b not @b cyclic: translation preserves the order
- * @f$\le@f$ (if @c a @c <= @c b then @c a+c @c <= @c b+c); wrapping does
- * @b not (the modular wrap reverses the order at the boundary).
- *
- * @note The fact this marker discriminates is @b cyclicity, not
- *       boundedness: an exact carrier (ℤ = @c sets::IntExpr, ℚ) stays
- *       order-preserving under translation; a modular
- *       carrier (@c unsigned @c int, @c sets::ExtensionalCardinal<W>)
- *       wraps, reversing the order at the boundary, and fails the marker by
- *       default.
+ * @note The fact it discriminates is @b cyclicity, not boundedness: an exact
+ *       carrier (ℤ = @c sets::IntExpr, ℚ) stays order-preserving under
+ *       translation; a modular carrier (@c unsigned @c int,
+ *       @c sets::ExtensionalCardinal<W>) wraps, reversing the order at the
+ *       boundary, and is not registered.  A bounded chain whose @c + saturates
+ *       monotonically has it, though it is no group.
  */
 export template <typename T>
-struct is_translation_invariant_ordered : std::false_type {};
-
-/** @brief ℤ, @c sets::IntExpr: exact, so translation preserves the order
- *  everywhere, with no boundary to escalate at. */
-export template <>
-struct is_translation_invariant_ordered<dedekind::sets::IntExpr<>>
-    : std::true_type {};
-
-export template <typename T>
-inline constexpr bool is_translation_invariant_ordered_v =
-    is_translation_invariant_ordered<T>::value;
+concept HasMonotoneAddition = dedekind::category::is_monotone_v<
+    dedekind::category::Section<T, std::plus<T>>, std::less_equal<>>;
 
 /**
  * @brief The MULTIPLICATIVE order-compatibility axiom marker (O2): the
  *        positive cone is closed under @c *, i.e.\ @c 0≤a ∧ @c 0≤b ⟹
  *        @c 0≤a·b --- equivalently, scaling by a positive preserves the
- *        order.  The multiplicative sibling of
- *        @c is_translation_invariant_ordered (O1, scaling ↔ translation).
+ *        order.  Indexed by the multiplication @c Mult it is a law of.  The
+ *        multiplicative sibling of @c HasMonotoneAddition (O1, scaling ↔
+ *        translation), which reads monotone sections of @c +; here only the
+ *        sections at a positive are monotone, which no arrow type states.
  *
  * @details Defaults @c false_type; a carrier opts in only when its order is
  * genuinely compatible with @c * (an @b ordered @b field).  This cannot be a
@@ -110,12 +102,18 @@ inline constexpr bool is_translation_invariant_ordered_v =
  * The structural @c <=> check belongs at this opt-in site (per carrier), not
  * in the concept --- exactly as for the additive marker.
  */
-export template <typename T>
+export template <typename T, typename Mult>
 struct is_scaling_invariant_ordered : std::false_type {};
 
-export template <typename T>
+export template <typename T, typename Mult>
 inline constexpr bool is_scaling_invariant_ordered_v =
-    is_scaling_invariant_ordered<T>::value;
+    is_scaling_invariant_ordered<T, Mult>::value;
+
+/** @brief ℤ under @c ×: a product of non-negatives is non-negative (O2). */
+export template <>
+struct is_scaling_invariant_ordered<dedekind::sets::IntExpr<>,
+                                    std::multiplies<dedekind::sets::IntExpr<>>>
+    : std::true_type {};
 
 /**
  * @concept IsOrderedAdditiveGroup
@@ -123,27 +121,27 @@ inline constexpr bool is_scaling_invariant_ordered_v =
  *
  * @details
  * Combines the algebraic gate (@c IsAdditiveGroup) with the @b axiom
- * marker (@c is_translation_invariant_ordered_v).  This is the right
- * precondition for halfspace-pivot transport: shifting
+ * O1, the monotone sections of @c + (@c HasMonotoneAddition).  This is the
+ * right precondition for halfspace-pivot transport: shifting
  * @f$\{x \mid x > k\}@f$ by @c +c yields @f$\{y \mid y > k+c\}@f$
  * exactly when @c c-translation preserves the order, which is what
- * the marker certifies.
+ * the law certifies.
  *
- * @note No separate order check here: the marker carries the order claim
+ * @note No separate order check here: the law carries the order claim
  *       (translation invariance is an axiom of the ordered group, not a
  *       consequence of the carrier being a chain), and the chain itself is
  *       certified where the carrier registers its order laws (ℤ,
  *       @c sets::IntExpr, is a registered @c IsTotallyOrdered chain).
  *
  * Modular carriers (@c unsigned @c int as @f$\mathbb{Z}/2^N\mathbb{Z}@f$)
- * satisfy @c IsAdditiveGroup but NOT this concept --- they fail the
- * marker by default.  Honest Rejection on halfspace-pipe attempts with
- * modular carriers.
+ * satisfy @c IsAdditiveGroup but NOT this concept --- their sections of
+ * @c + are not registered monotone.  Honest Rejection on halfspace-pipe
+ * attempts with modular carriers.
  */
 export template <typename T>
 concept IsOrderedAdditiveGroup =
     dedekind::category::IsAbelianGroup<T, std::plus<T>> &&
-    is_translation_invariant_ordered_v<T>;
+    HasMonotoneAddition<T>;
 
 /**
  * @concept IsOrderedMultiplicativeGroup
@@ -157,10 +155,10 @@ concept IsOrderedAdditiveGroup =
  *   * @c category::IsField<T, ...> --- the type-indexed field axioms
  *     on @c T (the multiplicative group on the non-zero cone
  *     @c (T \\ {0}, @c *) is abelian with inverses).
- *   * @c is_translation_invariant_ordered_v<T> --- O1, the additive
- *     compatibility axiom (@c a≤b ⟹ @c a+c≤b+c).
- *   * @c is_scaling_invariant_ordered_v<T> --- O2, the multiplicative
- *     compatibility axiom (@c 0≤a,0≤b ⟹ @c 0≤a·b).
+ *   * @c HasMonotoneAddition<T> --- O1, the additive compatibility axiom
+ *     (@c a≤b ⟹ @c a+c≤b+c).
+ *   * @c is_scaling_invariant_ordered_v<T, std::multiplies<T>> --- O2, the
+ *     multiplicative compatibility axiom (@c 0≤a,0≤b ⟹ @c 0≤a·b).
  *
  * O1 ∧ O2 on a field is exactly an ORDERED FIELD, hence (Artin--Schreier)
  * FORMALLY REAL: @c −1 is not a sum of squares.  That is the precondition for
@@ -174,41 +172,49 @@ concept IsOrderedAdditiveGroup =
  * (@f$\mathbb{F}_5@f$), which this concept must reject.  Compatibility is a
  * value-law, carried by the markers at their per-carrier opt-in sites --- the
  * same design as @c IsOrderedAdditiveGroup.  @c RatExpr, @c QuadraticReal,
- * @c Real all opt into both markers; @c Complex<R> never opts into @c O2 (no
+ * @c Real all opt into both laws; @c Complex<R> never opts into @c O2 (no
  * order compatible with complex @c *).
  */
 export template <typename T>
 concept IsOrderedMultiplicativeGroup =
     dedekind::category::IsField<T, std::plus<T>, std::multiplies<T>> &&
-    is_translation_invariant_ordered_v<T> && is_scaling_invariant_ordered_v<T>;
+    HasMonotoneAddition<T> &&
+    is_scaling_invariant_ordered_v<T, std::multiplies<T>>;
 
 /**
- * @brief Marker trait: @c T is a @b strictly ordered semiring: addition and
- *        multiplication by a positive are strictly monotone, @c a<b ⟹
- *        @c a+c<b+c and @c a<b ∧ 0<c ⟹ @c a·c<b·c (additive cancellation,
- *        and no zero divisors among the positives).
+ * @brief Law of a signature @c (T, Add, Mult): a @b strictly ordered
+ *        semiring, addition and multiplication by a positive strictly
+ *        monotone, @c a<b ⟹ @c a+c<b+c and @c a<b ∧ 0<c ⟹ @c a·c<b·c
+ *        (additive cancellation, and no zero divisors among the positives).
  *
  * @details What the dual numbers over @c T ask to be ordered
  * lexicographically (@c :analysis's @c Dual): the leading coordinate decides,
- * so it must decide strictly.  Every ordered field has it, the default; ℤ and
- * ℕ opt in.  A machine word has it nowhere: wrapping reverses the order, and
- * saturating identifies @c M+1 with @c M+0.  The tropical semiring has it
- * nowhere either: its addition, @c max, is idempotent, not cancellative.
+ * so it must decide strictly.  Every ordered field has it under its
+ * @c (+, ×), the default; ℤ and ℕ opt in.  A machine word has it nowhere:
+ * wrapping reverses the order, and saturating identifies @c M+1 with @c M+0.
+ * The tropical semiring has it nowhere either: its addition, @c max, is
+ * idempotent, not cancellative.
  */
-export template <typename T>
+export template <typename T, typename Add, typename Mult>
 struct is_strictly_ordered_semiring
-    : std::bool_constant<IsOrderedMultiplicativeGroup<T>> {};
-/** @brief ℤ: an ordered domain, exact. */
+    : std::bool_constant<std::same_as<Add, std::plus<T>> &&
+                         std::same_as<Mult, std::multiplies<T>> &&
+                         IsOrderedMultiplicativeGroup<T>> {};
+/** @brief ℤ under @c (+, ×): an ordered domain, exact. */
 export template <>
-struct is_strictly_ordered_semiring<dedekind::sets::IntExpr<>>
+struct is_strictly_ordered_semiring<dedekind::sets::IntExpr<>,
+                                    std::plus<dedekind::sets::IntExpr<>>,
+                                    std::multiplies<dedekind::sets::IntExpr<>>>
     : std::true_type {};
-/** @brief ℕ: exact, and a product of positives is positive. */
+/** @brief ℕ under @c (+, ×): exact, and a product of positives is positive. */
 export template <>
-struct is_strictly_ordered_semiring<dedekind::sets::NatExpr<>>
+struct is_strictly_ordered_semiring<dedekind::sets::NatExpr<>,
+                                    std::plus<dedekind::sets::NatExpr<>>,
+                                    std::multiplies<dedekind::sets::NatExpr<>>>
     : std::true_type {};
-export template <typename T>
+export template <typename T, typename Add, typename Mult>
 inline constexpr bool is_strictly_ordered_semiring_v =
-    is_strictly_ordered_semiring<T>::value;
+    is_strictly_ordered_semiring<T, Add, Mult>::value;
 
 /**
  * @concept IsOrderedCommutativeRing
@@ -219,11 +225,11 @@ inline constexpr bool is_strictly_ordered_semiring_v =
  * Composes:
  *   * @c category::IsCommutativeRing<T, +, *> --- @c T is an
  *     axiomatic commutative ring.
- *   * @c is_translation_invariant_ordered_v<T> --- @c T's order is
- *     compatible with the additive group (re-use of the additive
- *     marker; in a commutative ring with ordered addition,
- *     positive-scalar multiplication automatically preserves order
- *     and negative-scalar multiplication automatically reverses).
+ *   * @c HasMonotoneAddition<T> --- O1, @c T's order compatible with @c +.
+ *   * @c is_scaling_invariant_ordered_v<T, std::multiplies<T>> --- O2,
+ *     the positive cone closed under @c ×.  Not implied by O1: ℤ/2ⁿ with
+ *     its representatives' order fails it, and so would any ring whose
+ *     order is compatible with @c + alone.
  *
  * @c ℤ (@c sets::IntExpr) satisfies this; @c ℚ also does (a field
  * is a fortiori a commutative ring), and the two are distinguished by
@@ -234,7 +240,8 @@ export template <typename T>
 concept IsOrderedCommutativeRing =
     dedekind::category::IsCommutativeRing<T, std::plus<T>,
                                           std::multiplies<T>> &&
-    is_translation_invariant_ordered_v<T>;
+    HasMonotoneAddition<T> &&
+    is_scaling_invariant_ordered_v<T, std::multiplies<T>>;
 
 /**
  * @brief The additive inverse @c x @c ↦ @c -x --- the additive instance of the
@@ -253,18 +260,12 @@ using AdditiveInverse = Inverse<G, std::plus<G>>;
 }  // namespace dedekind::algebra
 
 namespace dedekind::category {
-/**
- * @brief O1 read per signature: on a translation-invariant ordered carrier
- *        every section of @c + (@c b @c ↦ @c a+b, @c Section<T, +>) is
- *        monotone.  A law of the operation, not of the carrier alone: a
- *        carrier may be monotone under one operation and not another, and
- *        a carrier that is no group (a bounded chain whose @c + saturates
- *        monotonically) states it for its @c + by its own specialisation.
- */
-template <typename T>
-  requires dedekind::algebra::is_translation_invariant_ordered_v<T>
-struct monotone_trait<Section<T, std::plus<T>>, std::less_equal<>>
-    : std::true_type {};
+/** @brief ℤ, @c sets::IntExpr: exact, so translation preserves the order
+ *  everywhere, with no boundary to escalate at (O1, for @c +). */
+template <>
+struct monotone_trait<
+    Section<dedekind::sets::IntExpr<>, std::plus<dedekind::sets::IntExpr<>>>,
+    std::less_equal<>> : std::true_type {};
 
 /**
  * @brief The additive group inverse @c Inverse<G, @c +> is @b antitone exactly

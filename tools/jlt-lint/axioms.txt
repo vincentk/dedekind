@@ -12,9 +12,10 @@ algebra/initial_ring.cppm: is_initial_f_algebra_v< maybe_functor<dedekind::sets:
 algebra/initial_ring.cppm: is_initial_rig_v<NatExpr<>>
 algebra/initial_ring.cppm: is_initial_ring_v<IntExpr<>>
 algebra/ordered_algebra.cppm: is_adjoint_v<dedekind::algebra::AdditiveInverse<dedekind::sets::IntExpr<>>, dedekind::algebra::AdditiveInverse<dedekind::sets::IntExpr<>>, std::less_equal<>>
-algebra/ordered_algebra.cppm: is_strictly_ordered_semiring<dedekind::sets::IntExpr<>>
-algebra/ordered_algebra.cppm: is_strictly_ordered_semiring<dedekind::sets::NatExpr<>>
-algebra/ordered_algebra.cppm: is_translation_invariant_ordered<dedekind::sets::IntExpr<>>
+algebra/ordered_algebra.cppm: is_scaling_invariant_ordered<dedekind::sets::IntExpr<>, std::multiplies<dedekind::sets::IntExpr<>>>
+algebra/ordered_algebra.cppm: is_strictly_ordered_semiring<dedekind::sets::IntExpr<>, std::plus<dedekind::sets::IntExpr<>>, std::multiplies<dedekind::sets::IntExpr<>>>
+algebra/ordered_algebra.cppm: is_strictly_ordered_semiring<dedekind::sets::NatExpr<>, std::plus<dedekind::sets::NatExpr<>>, std::multiplies<dedekind::sets::NatExpr<>>>
+algebra/ordered_algebra.cppm: monotone_trait< Section<dedekind::sets::IntExpr<>, std::plus<dedekind::sets::IntExpr<>>>, std::less_equal<>>
 algebra/vectorspace.cppm: is_linear_action<dedekind::algebra::𝔽64, bool, std::plus<dedekind::algebra::𝔽64>, std::bit_xor<bool>, std::bit_and<bool>, std::multiplies<>>
 algebra/vectorspace.cppm: is_linear_action<std::uint64_t, bool, std::bit_xor<std::uint64_t>, std::bit_xor<bool>, std::bit_and<bool>, dedekind::algebra::Bit2U64Action>
 analysis/dual.cppm: is_homomorphism< std::decay_t<decltype(dedekind::analysis::embed_ℝ_𝔻)>, dedekind::numbers::QuadraticReal<2>, std::plus<dedekind::numbers::QuadraticReal<2>>, std::plus<dedekind::analysis::Dual<dedekind::numbers::QuadraticReal<2>>>>
@@ -91,8 +92,8 @@ numbers/rational.cppm: is_monic_arrow_v<std::decay_t<decltype(dedekind::numbers:
 numbers/rational.cppm: is_monic_arrow_v<std::decay_t<decltype(dedekind::numbers::embed_𝕃_ℚ)>>
 numbers/rational.cppm: is_monotone_v< std::decay_t<decltype(dedekind::numbers::embed_ℤ_ℚ_)>, std::less_equal<>>
 numbers/rational.cppm: is_nonzero_refinement<dedekind::numbers::Positive, dedekind::sets::RatExpr<>>
-numbers/rational.cppm: is_scaling_invariant_ordered<dedekind::sets::RatExpr<>>
-numbers/rational.cppm: is_translation_invariant_ordered<dedekind::sets::RatExpr<>>
+numbers/rational.cppm: is_scaling_invariant_ordered<dedekind::sets::RatExpr<>, std::multiplies<dedekind::sets::RatExpr<>>>
+numbers/rational.cppm: monotone_trait< Section<dedekind::sets::RatExpr<>, std::plus<dedekind::sets::RatExpr<>>>, std::less_equal<>>
 numbers/real_bridge.cppm: is_homomorphism< dedekind::numbers::EmbedRationalToReal, dedekind::sets::RatExpr<>, std::multiplies<dedekind::sets::RatExpr<>>, std::multiplies< dedekind::numbers::QuadraticReal<2, dedekind::sets::RatExpr<>>>>
 numbers/real_bridge.cppm: is_homomorphism< dedekind::numbers::EmbedRationalToReal, dedekind::sets::RatExpr<>, std::plus<dedekind::sets::RatExpr<>>, std::plus<dedekind::numbers::QuadraticReal<2, dedekind::sets::RatExpr<>>>>
 numbers/real_bridge.cppm: is_monic_arrow_v<dedekind::numbers::EmbedRationalToReal>

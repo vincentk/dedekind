@@ -16,12 +16,12 @@
  * operations are @b ordered-group operations: they slide a @f$\le@f$-defined
  * halfspace by @c +K, which is sound exactly when the carrier's order is
  * translation-invariant.  That property is the canonical @c
- * algebra::IsOrderedAdditiveGroup (its marker @c
- * is_translation_invariant_ordered naming precisely "a non-cyclic ordered
- * additive group"), and @c algebra sits downstream of @c order, so this is
- * where the gate is in scope --- no order-layer reconstruction.  This is the
- * deliberate front-loading: an order-facing DSL whose transport slice is backed
- * by algebra.
+ * algebra::IsOrderedAdditiveGroup (its law @c HasMonotoneAddition, the
+ * monotone sections of @c +, naming precisely "a non-cyclic ordered additive
+ * group" together with the group), and @c algebra sits downstream of @c order,
+ * so this is where the gate is in scope --- no order-layer reconstruction. This
+ * is the deliberate front-loading: an order-facing DSL whose transport slice is
+ * backed by algebra.
  *
  * @section halfspace_transport__Functional_vs_Entire
  * The relation-property split follows the same logic.  @b Functionality

@@ -94,12 +94,15 @@ struct Tropical {
 
   static constexpr Tropical of(T v) { return Tropical{true, v}; }
 
-  // Self-declared law traits, discovered by the :species registry.  Only ⊕
-  // (TropicalPlus) is idempotent --- the dioid law; ⊗ (+) is not.
+  // Self-declared law traits, discovered by the :species registry, each for
+  // the two operations of the signature only: ⊕ (TropicalPlus) and ⊗ (+).
+  // Only ⊕ is idempotent --- the dioid law; ⊗ is not.
   template <typename Op>
-  static constexpr bool is_associative_v = true;
+  static constexpr bool is_associative_v =
+      std::same_as<Op, TropicalPlus> || std::same_as<Op, std::plus<Tropical>>;
   template <typename Op>
-  static constexpr bool is_commutative_v = true;
+  static constexpr bool is_commutative_v =
+      std::same_as<Op, TropicalPlus> || std::same_as<Op, std::plus<Tropical>>;
   template <typename Op>
   static constexpr bool is_idempotent_v = std::same_as<Op, TropicalPlus>;
 };

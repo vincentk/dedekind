@@ -233,14 +233,18 @@ export inline constexpr 𝔸<RatExpr<>, Boole, ℵ_0> ℚ =
 // ---------------------------------------------------------------------------
 namespace dedekind::algebra {
 // ℚ is an ORDERED field (Lang, Algebra §III.1): the order is compatible with
-// translation (O1) and with scaling by positives (O2).
+// translation (O1, for +) and with scaling by positives (O2, for ×).
 template <>
-struct is_translation_invariant_ordered<dedekind::sets::RatExpr<>>
-    : std::true_type {};
-template <>
-struct is_scaling_invariant_ordered<dedekind::sets::RatExpr<>>
+struct is_scaling_invariant_ordered<dedekind::sets::RatExpr<>,
+                                    std::multiplies<dedekind::sets::RatExpr<>>>
     : std::true_type {};
 }  // namespace dedekind::algebra
+namespace dedekind::category {
+template <>
+struct monotone_trait<
+    Section<dedekind::sets::RatExpr<>, std::plus<dedekind::sets::RatExpr<>>>,
+    std::less_equal<>> : std::true_type {};
+}  // namespace dedekind::category
 
 namespace dedekind::category {
 using Q_ = dedekind::sets::RatExpr<>;

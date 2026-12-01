@@ -560,14 +560,19 @@ struct unit_trait<dedekind::analysis::Dual<F>,
   static constexpr value_type value = value_type{F{1}, F{}};
 };
 
+// A dual's additive inverse is the componentwise one, so it exists where F's
+// does; not over the words, whose + saturates (a + (−a) is the top, not 0),
+// nor over ℕ, which has none.
 template <typename F>
-  requires std::semiregular<F>
+  requires std::semiregular<F> && (!std::unsigned_integral<F>) &&
+               is_invertible_v<F, std::plus<F>>
 inline constexpr bool is_invertible_v<dedekind::analysis::Dual<F>,
                                       std::plus<dedekind::analysis::Dual<F>>> =
     true;
 
 template <typename F>
-  requires std::semiregular<F>
+  requires std::semiregular<F> && (!std::unsigned_integral<F>) &&
+           is_invertible_v<F, std::plus<F>>
 struct inverse_trait<dedekind::analysis::Dual<F>,
                      std::plus<dedekind::analysis::Dual<F>>> {
   static constexpr bool exists = true;
@@ -663,54 +668,56 @@ namespace dedekind::algebra {
  *  @c i² = @c −1 rules out every order compatible with @c ×, every square of
  *  𝔻 is @c ≥ @c 0.
  *
- *  Registered as the library's markers: O1 (translation) where @c S is an
- *  ordered additive group; O2 (the positive cone closed under @c ×) where it
- *  is besides strictly ordered; an ordered monoid under @c + wherever @c S
- *  is strictly ordered, a group or not. */
+ *  Registered per operation: under @c +, monotone sections (O1) where @c S
+ *  is an ordered group or a strictly ordered semiring, a group or not;
+ *  under @c ×, O2 where @c S is besides strictly ordered under @c (+, ×). */
 template <typename F>
-  requires IsOrderedAdditiveGroup<F>
-struct is_translation_invariant_ordered<dedekind::analysis::Dual<F>>
+  requires HasMonotoneAddition<F> &&
+           is_strictly_ordered_semiring_v<F, std::plus<F>, std::multiplies<F>>
+struct is_scaling_invariant_ordered<
+    dedekind::analysis::Dual<F>, std::multiplies<dedekind::analysis::Dual<F>>>
     : std::true_type {};
-template <typename F>
-  requires is_translation_invariant_ordered_v<F> &&
-           is_strictly_ordered_semiring_v<F>
-struct is_scaling_invariant_ordered<dedekind::analysis::Dual<F>>
-    : std::true_type {};
-
 }  // namespace dedekind::algebra
 
 namespace dedekind::category {
-/** @brief Under @c +, every section of a dual's sum is monotone (an ordered
- *  monoid): over a strictly ordered semiring by cancellation in the leading
- *  coordinate; over unsigned words, with neither inverses nor cancellation,
- *  by the monotone retraction of the exact sum onto the representable duals
+/** @brief Under @c +, every section of a dual's sum is monotone (O1, an
+ *  ordered monoid): over an ordered group or a strictly ordered semiring by
+ *  cancellation in the leading coordinate; over unsigned words, with neither
+ * inverses nor cancellation, by the monotone retraction of the exact sum onto
+ * the representable duals
  *  (@c operator+).  Stated for @c + only, the operation it was proved for;
  *  what the tropical @c ⊗ asks to distribute. */
 template <typename F>
   requires std::unsigned_integral<F> ||
-           dedekind::algebra::is_strictly_ordered_semiring_v<F>
+           dedekind::algebra::IsOrderedAdditiveGroup<F> ||
+           dedekind::algebra::is_strictly_ordered_semiring_v<F, std::plus<F>,
+                                                             std::multiplies<F>>
 struct monotone_trait<Section<dedekind::analysis::Dual<F>,
                               std::plus<dedekind::analysis::Dual<F>>>,
                       std::less_equal<>> : std::true_type {};
 }  // namespace dedekind::category
 
 namespace dedekind::algebra {
-static_assert(is_translation_invariant_ordered_v<
-                  dedekind::analysis::Dual<dedekind::sets::RatExpr<>>> &&
-                  is_scaling_invariant_ordered_v<
-                      dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>,
-              "Dual<ℚ>, ε a positive infinitesimal, is an ordered ring.");
+namespace detail_dual_order {
+using DQ = dedekind::analysis::Dual<dedekind::sets::RatExpr<>>;
+using DDQ = dedekind::analysis::Dual<DQ>;
+using DZ = dedekind::analysis::Dual<dedekind::sets::IntExpr<>>;
+using DN = dedekind::analysis::Dual<dedekind::sets::NatExpr<>>;
+}  // namespace detail_dual_order
 static_assert(
-    is_translation_invariant_ordered_v<dedekind::analysis::Dual<
-            dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>> &&
-        !is_scaling_invariant_ordered_v<dedekind::analysis::Dual<
-            dedekind::analysis::Dual<dedekind::sets::RatExpr<>>>>,
+    IsOrderedAdditiveGroup<detail_dual_order::DQ> &&
+        is_scaling_invariant_ordered_v<detail_dual_order::DQ,
+                                       std::multiplies<detail_dual_order::DQ>>,
+    "Dual<ℚ>, ε a positive infinitesimal, is an ordered ring.");
+static_assert(
+    IsOrderedAdditiveGroup<detail_dual_order::DDQ> &&
+        !is_scaling_invariant_ordered_v<
+            detail_dual_order::DDQ, std::multiplies<detail_dual_order::DDQ>>,
     "Dual<Dual<ℚ>> keeps O1 but not O2: (ε, −1) squared is (0, −2ε).");
 static_assert(
-    is_translation_invariant_ordered_v<
-        dedekind::analysis::Dual<dedekind::sets::IntExpr<>>> &&
-        is_scaling_invariant_ordered_v<
-            dedekind::analysis::Dual<dedekind::sets::IntExpr<>>>,
+    IsOrderedAdditiveGroup<detail_dual_order::DZ> &&
+        is_scaling_invariant_ordered_v<detail_dual_order::DZ,
+                                       std::multiplies<detail_dual_order::DZ>>,
     "Dual<ℤ> is an ordered ring: ℤ is strictly ordered, though no field.");
 static_assert(
     IsTropicalCarrier<dedekind::analysis::Dual<dedekind::sets::RatExpr<>>,
@@ -732,13 +739,10 @@ static_assert([] {
          D{true, false} + D{true, false} == D{true, true} &&
          mul(x, add(y, z)) == add(mul(x, y), mul(x, z));
 }());
-static_assert(
-    dedekind::category::IsMonotone<dedekind::category::Section<
-            dedekind::analysis::Dual<dedekind::sets::NatExpr<>>,
-            std::plus<dedekind::analysis::Dual<dedekind::sets::NatExpr<>>>>> &&
-        !is_translation_invariant_ordered_v<
-            dedekind::analysis::Dual<dedekind::sets::NatExpr<>>>,
-    "Dual<ℕ> is an ordered monoid under +, though no group.");
+static_assert(HasMonotoneAddition<detail_dual_order::DN> &&
+                  !IsOrderedAdditiveGroup<detail_dual_order::DN>,
+              "Dual<ℕ> is an ordered monoid under +, though no group: ℕ has "
+              "no additive inverses, so neither has Dual<ℕ>.");
 
 // The boundary that broke the tropical ⊗ when each component saturated on its
 // own: x ⊗ (y ⊕ z) = (x ⊗ y) ⊕ (x ⊗ z) at x = (1, 0), y = (M−1, 5), z = (M, 0).
