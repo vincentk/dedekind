@@ -721,8 +721,14 @@ static_assert(
 static_assert(
     IsTropicalCarrier<dedekind::analysis::Dual<dedekind::sets::RatExpr<>>,
                       dedekind::category::Sup>,
-    "Dual<ℚ>'s order is certified (ℚ's under the transparent <=), so it "
-    "carries a tropical semiring.");
+    "Dual<ℚ>'s order is certified (ℚ's under the transparent <=).");
+static_assert(IsTropical<MaxPlus<detail_dual_order::DQ>, TropicalPlus,
+                         std::plus<MaxPlus<detail_dual_order::DQ>>>,
+              "so Dual<ℚ> carries a tropical semiring, its ⊗ distributive "
+              "by its + monotone.");
+static_assert(IsOrderedCommutativeRing<detail_dual_order::DQ> &&
+                  IsOrderedCommutativeRing<detail_dual_order::DZ>,
+              "Dual<ℚ> and Dual<ℤ> are ordered commutative rings.");
 // bool is an unsigned word whose 1 + 1 converts back to 1: the retraction
 // reads overflow before the sum, or (0, 1) < (1, 0) would give
 // (1, 0) + (0, 1) = (1, 1) > (1, 0) = (1, 0) + (1, 0), and ⊗ would not

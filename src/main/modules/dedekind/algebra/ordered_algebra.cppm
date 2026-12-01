@@ -1,7 +1,7 @@
 /**
  * @file dedekind/algebra/ordered_algebra.cppm
  * @partition :ordered_algebra
- * @brief Ordered-algebra markers and concepts: carriers whose order is
+ * @brief Ordered-algebra laws and concepts: carriers whose order is
  *        compatible with their group / ring / field structure (#664, #895).
  *
  * @copyright 2026 The Dedekind Authors
@@ -15,14 +15,12 @@
  * compatibility axioms are carried by @b opt-in laws, each stated for the
  * operation it is a law of: O1 as the monotone sections of @c +
  * (@c HasMonotoneAddition), O2 as @c is_scaling_invariant_ordered<T, Mult>,
- * specialised where the arithmetic genuinely preserves the order.  The markers
+ * specialised where the arithmetic genuinely preserves the order.  The laws
  * are then composed with the type-indexed algebraic concepts (@c IsAbelianGroup
- * / @c IsCommutativeRing / @c IsField) to give the ordered-algebra concepts (@c
- * IsOrderedAdditiveGroup /
- * @c IsOrderedCommutativeRing / @c IsOrderedMultiplicativeGroup).  The
- * additive marker is the translation-invariance axiom for an ordered group,
- * made a per-carrier opt-in; the field concepts add the Artin--Schreier
- * order-compatibility axioms that pin an @b ordered (formally real) field.
+ * / @c IsCommutativeRing / @c IsField) to give the ordered-algebra concepts
+ * (@c IsOrderedAdditiveGroup / @c IsOrderedCommutativeRing /
+ * @c IsOrderedMultiplicativeGroup / @c IsStrictlyOrderedSemiring); with a
+ * field, O1 and O2 pin an @b ordered (formally real) field (Artin--Schreier).
  *
  * @section ordered_algebra__Consumers
  *
@@ -89,20 +87,21 @@ concept HasMonotoneAddition = dedekind::category::is_monotone_v<
  * arrow type states.
  *
  * @details Defaults @c false_type; a carrier opts in only when its order is
- * genuinely compatible with @c * (an @b ordered @b field).  This cannot be a
+ * genuinely compatible with its @c Mult: ℚ and ℚ(√D), ordered fields; ℤ and
+ * ℕ; the duals over a strictly ordered semiring.  This cannot be a
  * concept check: O2 is a @f$\forall@f$-law over VALUES, and a concept inspects
  * only types / operation signatures --- the same wall that makes
  * @c is_invertible_v / @c is_associative_v opt-in traits, not concept checks.
  *
  * @warning An earlier design leaned on @c order::IsTotallyOrdered<T> to stand
- * in for this axiom ("a separate marker would only re-state what the upstream
+ * in for this axiom ("a separate law would only re-state what the upstream
  * concepts prove").  That is FALSE: @c std::totally_ordered is mere syntactic
  * comparability and does NOT prove O2.  @f$\mathbb{F}_5@f$ orders its
  * representatives @c 0<1<2<3<4 (so it is @c std::totally_ordered) yet
  * @c 1·3=3 > 2·3=1 flips the order and @c −1=2² is a square --- it is a field
  * that is NOT formally real, and @c Complex<𝔽₅> splits into zero divisors.
  * The structural @c <=> check belongs at this opt-in site (per carrier), not
- * in the concept --- exactly as for the additive marker.
+ * in the concept --- exactly as for the additive law.
  */
 export template <typename T, typename Mult>
 struct is_scaling_invariant_ordered : std::false_type {};
@@ -153,14 +152,15 @@ concept IsOrderedAdditiveGroup =
  * @details
  * A field with a total order compatible with BOTH operations.  Composed,
  * symmetrically with the additive sibling, from the field axioms plus the two
- * order-compatibility axiom markers --- NOT from @c order::IsTotallyOrdered:
+ * order-compatibility laws --- NOT from @c order::IsTotallyOrdered:
  *   * @c category::IsField<T, ...> --- the type-indexed field axioms
  *     on @c T (the multiplicative group on the non-zero cone
  *     @c (T \\ {0}, @c *) is abelian with inverses).
  *   * @c HasMonotoneAddition<T> --- O1, the additive compatibility axiom
  *     (@c a≤b ⟹ @c a+c≤b+c).
  *   * @c is_scaling_invariant_ordered_v<T, std::multiplies<T>> --- O2, the
- *     multiplicative compatibility axiom (@c 0≤a,0≤b ⟹ @c 0≤a·b).
+ *     multiplicative compatibility axiom (@c a≤b ∧ 0≤c ⟹ @c a·c≤b·c, in a
+ *     ring the positive cone closed under @c ×).
  *
  * O1 ∧ O2 on a field is exactly an ORDERED FIELD, hence (Artin--Schreier)
  * FORMALLY REAL: @c −1 is not a sum of squares.  That is the precondition for
@@ -172,9 +172,9 @@ concept IsOrderedAdditiveGroup =
  * syntactic comparability and does not prove O2: a field can be
  * @c std::totally_ordered by representatives yet have @c −1 a square
  * (@f$\mathbb{F}_5@f$), which this concept must reject.  Compatibility is a
- * value-law, carried by the markers at their per-carrier opt-in sites --- the
- * same design as @c IsOrderedAdditiveGroup.  @c RatExpr, @c QuadraticReal,
- * @c Real all opt into both laws; @c Complex<R> never opts into @c O2 (no
+ * value-law, carried by the laws at their per-carrier opt-in sites --- the
+ * same design as @c IsOrderedAdditiveGroup.  @c RatExpr and @c QuadraticReal
+ * opt into both laws; @c Complex<R> never opts into @c O2 (no
  * order compatible with complex @c *).
  */
 export template <typename T>
@@ -226,14 +226,16 @@ struct is_scaling_invariant_ordered<dedekind::sets::NatExpr<>,
  *        @c a+c<b+c and @c a<b ∧ 0<c ⟹ @c a·c<b·c.
  *
  * @details A conjunction of laws stated elsewhere, each for its operation, so
- * that it cannot disagree with them.  On a chain, monotone and injective is
- * strictly monotone: O1 (@c HasMonotoneAddition) with additive cancellation
+ * that it cannot disagree with them.  Monotone and injective is strictly
+ * monotone: O1 (@c HasMonotoneAddition) with additive cancellation
  * (the monic sections of @c +, which a group has by its inverses) gives the
  * first; O2 (@c is_scaling_invariant_ordered) with cancellation by a nonzero
  * (@c is_nonzero_cancellative) the second.  An ordered field has all of it by
  * its field laws.  What the dual numbers over @c T ask to be ordered
  * lexicographically (@c :analysis's @c Dual): the leading coordinate decides,
- * so it must decide strictly.  A machine word has it nowhere: wrapping
+ * so it must decide strictly.  Multiplication is asked to commute: O2 and the
+ * duals' rule are read on one side, and a dual's product multiplies on both.
+ * A machine word has it nowhere: wrapping
  * reverses the order, and saturating identifies @c M+1 with @c M+0.  The
  * tropical semiring has it nowhere either: its addition, @c max, is
  * idempotent, not cancellative.
@@ -246,13 +248,14 @@ concept IsStrictlyOrderedSemiring =
      (dedekind::category::IsAbelianGroup<T, std::plus<T>> ||
       dedekind::category::IsMonicArrow<
           dedekind::category::Section<T, std::plus<T>>>) &&
+     dedekind::category::IsCommutative<T, std::multiplies<T>> &&
      is_scaling_invariant_ordered_v<T, std::multiplies<T>> &&
      is_nonzero_cancellative_v<T, std::multiplies<T>>);
 
 /**
  * @concept IsOrderedCommutativeRing
- * @brief A commutative ring whose carrier is ordered under the
- *        additive translation marker.
+ * @brief A commutative ring whose order is compatible with both its
+ *        operations: O1 for @c +, O2 for @c ×.
  *
  * @details
  * Composes:
@@ -260,9 +263,9 @@ concept IsStrictlyOrderedSemiring =
  *     axiomatic commutative ring.
  *   * @c HasMonotoneAddition<T> --- O1, @c T's order compatible with @c +.
  *   * @c is_scaling_invariant_ordered_v<T, std::multiplies<T>> --- O2,
- *     the positive cone closed under @c ×.  Not implied by O1: ℤ/2ⁿ with
- *     its representatives' order fails it, and so would any ring whose
- *     order is compatible with @c + alone.
+ *     the positive cone closed under @c ×.  Not implied by O1:
+ *     @c Dual<Dual<ℚ>> has O1, yet @c (ε, −1) is positive and its square
+ *     @c (0, −2ε) negative (witnessed in @c :analysis's @c Dual).
  *
  * @c ℤ (@c sets::IntExpr) satisfies this; @c ℚ also does (a field
  * is a fortiori a commutative ring), and the two are distinguished by
