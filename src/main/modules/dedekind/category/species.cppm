@@ -400,6 +400,46 @@ inline constexpr bool distributes_v =
     is_distributive_v<T, Mult, Add> || infers_distributive<T, Mult, Add>::value;
 
 /**
+ * @brief The declared fact that @c Mult on @c T is the @b power of @c Add:
+ *        @c x @c Mult @c n is @c n copies of @c x under @c Add, the counts
+ *        acting on the monoid @c (T, Add), where the count's type is the
+ *        carrier itself.
+ * @details True by definition where a type's @c Mult is written as that
+ * iteration; declared where it is a primitive, as a machine word's @c * is:
+ * unsigned arithmetic is modulo @f$2^n@f$ (ISO C++ [basic.fundamental]), so
+ * @c x*n is the @c n-fold sum of @c x in the word.  One fact, from which the
+ * rule below infers that @c Mult distributes over @c Add.
+ * @tparam T the carrier.  @tparam Mult the power.  @tparam Add the monoid's
+ * operation.
+ */
+export template <typename T, typename Mult, typename Add>
+inline constexpr bool is_power_of_v = false;
+
+/** @brief Rule (action): where @c Mult is the power of @c Add and @c Add is
+ *  associative and commutative, @c Mult distributes over @c Add, @b inferred.
+ *  @details Derivation.  Write @c x·n for @c n copies of @c x under @c +.
+ *  - @c x·(m+n) = @c x·m + x·n: @c m+n copies of @c x are @c m copies and
+ *    then @c n copies, by associativity (the exponent law of a monoid; the
+ *    map @c n @c ↦ @c x·n is the homomorphism from the counts that sends
+ *    @c 1 to @c x, unique by the universal property of the iterator).
+ *  - @c (x+y)·n = @c x·n + y·n: @c n copies of @c x+y are regrouped into
+ *    the @c x's and the @c y's, by associativity and commutativity (in a
+ *    commutative monoid @c x @c ↦ @c x·n is an endomorphism).
+ *  Both say that a section of @c Mult is a homomorphism of @c Add, which is
+ *  what distributivity is.  Wrap-around does not disturb it: @f$2^n@f$
+ *  copies of any @c x sum to zero in the word, so the action of the counts
+ *  factors through the word.  The same uniqueness gives @c m·n = @c n·m on
+ *  the counts (both maps preserve @c + in each argument and agree at
+ *  @c (1, 1)); that law is not read here.
+ *  @tparam T the carrier, which is also the count.  @tparam Mult the power.
+ *  @tparam Add the operation. */
+template <typename T, typename Mult, typename Add>
+  requires is_power_of_v<T, Mult, Add>
+struct infers_distributive<T, Mult, Add>
+    : std::bool_constant<is_associative_v<T, Add> && is_commutative_v<T, Add>> {
+};
+
+/**
  * @brief The laws as functions of the operation: @c associative<T>(Op{}),
  *        @c commutative<T>(Op{}), @c idempotent<T>(Op{}) and
  *        @c distributive<T>(Mul{}, Add{}).
@@ -609,10 +649,13 @@ struct unit_trait<bool, std::bit_and<bool>> {
 template <>
 inline constexpr bool is_invertible_v<bool, std::bit_and<bool>> = true;
 
-/** @brief AND distributes over XOR on bool: the field distributivity axiom. */
+/** @brief On @c bool, AND is the power of XOR: @c a&n is @c n copies of
+ *  @c a under @c ^ (none for @c n false, one for @c n true), as @c * is the
+ *  power of @c + in @f$\mathbb{Z}/2@f$.  The field's distributivity is
+ *  inferred from it (the action rule), no longer declared. */
 template <>
 inline constexpr bool
-    is_distributive_v<bool, std::bit_and<bool>, std::bit_xor<bool>> = true;
+    is_power_of_v<bool, std::bit_and<bool>, std::bit_xor<bool>> = true;
 
 /** @section species__Transparent_Bridges */
 
@@ -658,9 +701,13 @@ inline constexpr bool is_associative_v<T, std::multiplies<>> = true;
 template <std::signed_integral T>
 inline constexpr bool is_associative_v<T, std::multiplies<>> = false;
 
+/** @brief On an unsigned word whose product does not promote past @c int
+ *  (@c HasTotalProduct), @c * is the power of @c +: the word's arithmetic is
+ *  modulo @f$2^n@f$.  Its distributivity is inferred from this (the action
+ *  rule), no longer declared. */
 template <typename T>
-inline constexpr bool is_distributive_v<T, std::multiplies<T>, std::plus<T>> =
-    std::unsigned_integral<T> && HasTotalProduct<T>;
+  requires HasTotalProduct<T>
+inline constexpr bool is_power_of_v<T, std::multiplies<T>, std::plus<T>> = true;
 
 /**
  * @section species__Taxonomic_Validation
@@ -686,13 +733,14 @@ static_assert(
  * @section species__Ring_like_distributivity_for_unsigned_integrals
  * The @c Modular<N> carrier and its trait specialisations moved to
  * @c dedekind.morphologies:cyclic as part of #378; see that partition
- * for the finite-cyclic-ring story.  The generic distributivity
- * claim for @c std::unsigned_integral carriers (which covers
- * @c unsigned int / @c unsigned long / @c size_t) stays here.
+ * for the finite-cyclic-ring story.  For @c std::unsigned_integral carriers
+ * (@c unsigned int / @c unsigned long / @c size_t) the fact stated here is
+ * that @c * is the power of @c +; their distributivity is inferred from it.
  */
+/** @brief The same fact at the transparent function objects. */
 template <typename T>
-inline constexpr bool is_distributive_v<T, std::multiplies<>, std::plus<>> =
-    std::unsigned_integral<T> && HasTotalProduct<T>;
+  requires HasTotalProduct<T>
+inline constexpr bool is_power_of_v<T, std::multiplies<>, std::plus<>> = true;
 
 static_assert(
     characteristic_v<unsigned char> == 256,
@@ -721,52 +769,9 @@ template <typename T>
   requires std::is_integral_v<T>
 struct is_associative<T, std::bit_or<T>> : std::true_type {};
 
-// Boolean uniqueness: (a ∨ b) ∧ (a ∨ c) = a ∨ (b ∧ c)
-template <>
-inline constexpr bool
-    is_distributive_v<bool, std::logical_or<bool>, std::logical_and<bool>> =
-        true;
-
-template <>
-inline constexpr bool
-    is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>> =
-        true;
-
-/** @brief Rule (P): bitwise AND distributes over bitwise OR, and OR over AND,
- *  on every integral type, @b inferred from @c bool's.
- *  @details Derivation.  A word of @c w bits is the @c w-fold power of
- *  @c bool, and @c & and @c | act on it bit by bit: for each position @c i,
- *  @c (x&y)_i = @c x_i ∧ y_i and @c (x|y)_i = @c x_i ∨ y_i.  An identity
- *  holds in a product exactly when it holds in every factor (Birkhoff: a
- *  variety is closed under products).  So
- *  @c (x&(y|z))_i = @c x_i ∧ (y_i ∨ z_i) = @c (x_i ∧ y_i) ∨ (x_i ∧ z_i)
- *  = @c ((x&y)|(x&z))_i for every @c i, by @c bool's law, and dually.  The
- *  premise read is @c bool's own distributivity of @c ∧ over @c ∨ (and
- *  back), declared below; a word's is no longer declared.
- *  @tparam T the integral type. */
-template <std::integral T>
-struct infers_distributive<T, std::bit_and<T>, std::bit_or<T>>
-    : std::bool_constant<
-          distributes_v<bool, std::logical_and<bool>, std::logical_or<bool>>> {
-};
-template <std::integral T>
-struct infers_distributive<T, std::bit_or<T>, std::bit_and<T>>
-    : std::bool_constant<
-          distributes_v<bool, std::logical_or<bool>, std::logical_and<bool>>> {
-};
-/** @brief The same, at the transparent function objects. */
-template <std::integral T>
-struct infers_distributive<T, std::bit_and<>, std::bit_or<>>
-    : std::bool_constant<distributes_v<T, std::bit_and<T>, std::bit_or<T>>> {};
-template <std::integral T>
-struct infers_distributive<T, std::bit_or<>, std::bit_and<>>
-    : std::bool_constant<distributes_v<T, std::bit_or<T>, std::bit_and<T>>> {};
-static_assert(
-    !is_distributive_v<unsigned, std::bit_and<unsigned>,
-                       std::bit_or<unsigned>> &&
-        distributive<unsigned>(std::bit_and<unsigned>{},
-                               std::bit_or<unsigned>{}),
-    "a word's & distributes over |: inferred from bool's law, not declared");
+// bool's ∧ over ∨ and ∨ over ∧ are inferred from its chain, false < true,
+// in :mereology, where the order's laws and Sup / Inf are; a word's & over |
+// follows there from bool's.  Neither is declared here.
 
 // Finite and transfinite species are mutually exclusive.
 
@@ -987,8 +992,10 @@ static_assert(!commutative<int>(std::modulus<>{}),
 /** @section species__Distributive_Certifications */
 
 // 1. Unsigned: Multiplicative Distribution over Addition is Total.
-static_assert(distributive<unsigned int>(std::multiplies<>{}, std::plus<>{}),
-              "Axiom Error: Unsigned * must distribute over +.");
+static_assert(
+    !is_distributive_v<unsigned int, std::multiplies<>, std::plus<>> &&
+        distributive<unsigned int>(std::multiplies<>{}, std::plus<>{}),
+    "Axiom Error: Unsigned * must distribute over +.");
 
 // 2. Signed: Multiplicative Distribution over Addition is REJECTED.
 static_assert(!distributive<int>(std::multiplies<>{}, std::plus<>{}),
@@ -997,9 +1004,8 @@ static_assert(!distributive<int>(std::multiplies<>{}, std::plus<>{}),
 // Modular<N>'s distributivity static_assert lives in morphologies:cyclic
 // (the carrier moved there as part of #378).
 
-// 3. Bitwise Distributivity: AND distributes over OR (Boolean Ring properties).
-static_assert(distributive<unsigned int>(std::bit_and<>{}, std::bit_or<>{}),
-              "Axiom Error: Bitwise AND must distribute over bitwise OR.");
+// 3. Bitwise distributivity (AND over OR) is inferred in :mereology, from
+// bool's chain; its witness is there.
 
 // 4. Verification: Multiplication does NOT distribute over bitwise OR.
 // (a * (b | c) != (a * b) | (a * c) in general).

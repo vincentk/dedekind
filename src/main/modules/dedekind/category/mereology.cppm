@@ -746,9 +746,69 @@ template <typename T>
 struct infers_distributive<T, Inf, Sup> : std::true_type {};
 static_assert(!is_distributive_v<int, Sup, Inf> &&
                   distributive<int>(Sup{}, Inf{}) &&
+                  distributive<std::size_t>(Sup{}, Inf{}) &&
+                  distributive<std::size_t>(Inf{}, Sup{}) &&
                   distributive<bool>(Inf{}, Sup{}),
               "max distributes over min on a chain: inferred from the "
               "order, not declared");
+
+/** @brief Rule (identification): on @c bool, @c ∧ distributes over @c ∨ and
+ *  @c ∨ over @c ∧, @b inferred from its chain.
+ *  @details Derivation.  With @c false @c < @c true, @c a∧b is the smaller
+ *  of the two and @c a∨b the larger: @c logical_and is @c Inf and
+ *  @c logical_or is @c Sup on @c bool, operation for operation (four cases
+ *  each).  So their laws are the chain's, and the chain rule above gives
+ *  both distributive laws.  Nothing about @c bool's connectives is declared
+ *  for this. */
+template <>
+struct infers_distributive<bool, std::logical_and<bool>, std::logical_or<bool>>
+    : std::bool_constant<distributes_v<bool, Inf, Sup>> {};
+template <>
+struct infers_distributive<bool, std::logical_or<bool>, std::logical_and<bool>>
+    : std::bool_constant<distributes_v<bool, Sup, Inf>> {};
+
+/** @brief Rule (P): bitwise AND distributes over bitwise OR, and OR over AND,
+ *  on every integral type, @b inferred from @c bool's.
+ *  @details Derivation.  A word of @c w bits is the @c w-fold power of
+ *  @c bool, and @c & and @c | act on it bit by bit: for each position @c i,
+ *  @c (x&y)_i = @c x_i ∧ y_i and @c (x|y)_i = @c x_i ∨ y_i.  An identity
+ *  holds in a product exactly when it holds in every factor (Birkhoff: a
+ *  variety is closed under products).  So
+ *  @c (x&(y|z))_i = @c x_i ∧ (y_i ∨ z_i) = @c (x_i ∧ y_i) ∨ (x_i ∧ z_i)
+ *  = @c ((x&y)|(x&z))_i for every @c i, by @c bool's law, and dually.  The
+ *  premise read is @c bool's distributivity of @c ∧ over @c ∨ (and back),
+ *  itself inferred above; a word's is not declared.
+ *  @tparam T the integral type. */
+template <std::integral T>
+struct infers_distributive<T, std::bit_and<T>, std::bit_or<T>>
+    : std::bool_constant<
+          distributes_v<bool, std::logical_and<bool>, std::logical_or<bool>>> {
+};
+template <std::integral T>
+struct infers_distributive<T, std::bit_or<T>, std::bit_and<T>>
+    : std::bool_constant<
+          distributes_v<bool, std::logical_or<bool>, std::logical_and<bool>>> {
+};
+/** @brief The same, at the transparent function objects. */
+template <std::integral T>
+struct infers_distributive<T, std::bit_and<>, std::bit_or<>>
+    : std::bool_constant<distributes_v<T, std::bit_and<T>, std::bit_or<T>>> {};
+template <std::integral T>
+struct infers_distributive<T, std::bit_or<>, std::bit_and<>>
+    : std::bool_constant<distributes_v<T, std::bit_or<T>, std::bit_and<T>>> {};
+static_assert(
+    !is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>> &&
+        distributive<bool>(std::logical_and<bool>{}, std::logical_or<bool>{}) &&
+        distributive<bool>(std::logical_or<bool>{}, std::logical_and<bool>{}),
+    "bool's ∧ and ∨ distribute over each other: inferred from the chain "
+    "false < true, not declared");
+static_assert(
+    !is_distributive_v<unsigned, std::bit_and<unsigned>,
+                       std::bit_or<unsigned>> &&
+        distributive<unsigned>(std::bit_and<unsigned>{},
+                               std::bit_or<unsigned>{}) &&
+        distributive<unsigned int>(std::bit_and<>{}, std::bit_or<>{}),
+    "a word's & distributes over |: inferred from bool's law, not declared");
 template <typename T>
   requires SupInfLattice<T>
 inline constexpr bool is_absorptive_v<T, Sup, Inf> = true;

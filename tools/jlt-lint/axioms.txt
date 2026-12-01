@@ -55,13 +55,11 @@ category/periodic.cppm: length_coherent<Reverse>
 category/species.cppm: is_associative_v<bool, std::bit_and<bool>>
 category/species.cppm: is_associative_v<bool, std::bit_xor<bool>>
 category/species.cppm: is_commutative_v<bool, std::bit_and<bool>>
-category/species.cppm: is_distributive_v<bool, std::bit_and<bool>, std::bit_xor<bool>>
-category/species.cppm: is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>>
-category/species.cppm: is_distributive_v<bool, std::logical_or<bool>, std::logical_and<bool>>
 category/species.cppm: is_idempotent<bool, std::logical_and<bool>>
 category/species.cppm: is_idempotent<bool, std::logical_or<bool>>
 category/species.cppm: is_invertible_v<bool, std::bit_and<bool>>
 category/species.cppm: is_invertible_v<bool, std::bit_xor<bool>>
+category/species.cppm: is_power_of_v<bool, std::bit_and<bool>, std::bit_xor<bool>>
 category/total.cppm: is_complemented_v<bool, std::logical_or<bool>, std::logical_and<bool>, std::logical_not<bool>>
 geometry/lattice.cppm: is_monic_arrow_v<std::decay_t<decltype(dedekind::geometry::embed_z2_r2)>>
 linear_algebra/embeddings.cppm: is_homomorphism< dedekind::linear_algebra::detail::ComplexToMatrix2x2Hom, dedekind::numbers::Complex<dedekind::linear_algebra::detail::Rat>, std::multiplies< dedekind::numbers::Complex<dedekind::linear_algebra::detail::Rat>>, std::multiplies<dedekind::linear_algebra::Matrix2x2V< dedekind::linear_algebra::detail::Rat>>>
