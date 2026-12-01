@@ -509,7 +509,7 @@ using ι = Injection<K, A, B>;
  *    under composition by the rewrites @c id >> s = s and @c s >> s' = s''
  *    (associativity): a monoid.
  *  - @c Morphisms<T, Op>: a section, or a morphism over a function pointer,
- *    which every stateless arrow on @c T becomes through @c call<F{}, T>.
+ *    which every stateless arrow on @c T becomes through @c call<F, T>.
  *    Two pointers compose to a closure, so this is not closed: it composes
  *    into @c Arrows.
  *  - @c Arrows<T, Op>: a @c Morphisms, or the composite of two.  Composition
@@ -617,7 +617,8 @@ struct Morphisms {
    *  @c call<F, T>. */
   template <IsArrow F>
     requires std::same_as<Dom<F>, T> && std::same_as<Cod<F>, T> &&
-             std::is_empty_v<F> && (!std::same_as<F, Identity<T>>)
+             std::is_empty_v<F> && std::default_initializable<F> &&
+             IsValueObject<T> && (!std::same_as<F, Identity<T>>)
   constexpr Morphisms(F) : v(Pointer{&call<F, T>}) {}
   constexpr T operator()(const T& x) const {
     return std::visit(detail_arrows::At<T>{x}, v);

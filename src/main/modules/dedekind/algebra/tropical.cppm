@@ -154,8 +154,9 @@ struct is_saturating<dedekind::algebra::Tropical<T, Ext>,
 /** @brief @c ⊗ distributes over @c ⊕ exactly where @c ⊗ is monotone over the
  *  order, since an extremum commutes with a monotone map: an unsigned word,
  *  whose @c ⊗ this carrier saturates itself, or a carrier certified an
- *  ordered monoid (@c is_monotone_ordered).  Not for every @c T: a
- *  componentwise saturating dual broke it at the boundary. */
+ *  ordered monoid (@c is_monotone_ordered).  Not for every @c T: a signed
+ *  word's overflow is undefined, and a saturation that is not monotone in
+ *  the order breaks it at the bound. */
 template <typename T, typename Ext>
 inline constexpr bool
     is_distributive_v<dedekind::algebra::Tropical<T, Ext>,
