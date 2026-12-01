@@ -728,12 +728,101 @@ inline constexpr bool is_associative_v<T, Inf> = true;
 template <typename T>
   requires SupInfLattice<T>
 inline constexpr bool is_commutative_v<T, Inf> = true;
+/** @brief Rule (chain): on a certified chain, @c Sup distributes over
+ *  @c Inf and @c Inf over @c Sup, @b inferred from the order.
+ *  @details Derivation.  Let @c ≤ be a total order (@c SupInfLattice: its
+ *  four laws certified), @c ∨ = @c max and @c ∧ = @c min.  For
+ *  @c x ∧ (y ∨ z) = @c (x ∧ y) ∨ (x ∧ z), by connexity assume @c y ≤ z (the
+ *  other case is symmetric); the left side is @c x ∧ z.  On the right,
+ *  @c x ∧ y ≤ x ∧ z since @c ∧ is monotone, so the join is @c x ∧ z.  The
+ *  dual law follows by reversing the order, itself a chain.  Every chain is
+ *  a distributive lattice (Birkhoff, @e Lattice @e Theory); nothing is
+ *  declared.  @tparam T the chain's carrier. */
 template <typename T>
   requires SupInfLattice<T>
-inline constexpr bool is_distributive_v<T, Sup, Inf> = true;
+struct infers_distributive<T, Sup, Inf> : std::true_type {};
 template <typename T>
   requires SupInfLattice<T>
-inline constexpr bool is_distributive_v<T, Inf, Sup> = true;
+struct infers_distributive<T, Inf, Sup> : std::true_type {};
+static_assert(!is_distributive_v<int, Sup, Inf> &&
+                  distributive<int>(Sup{}, Inf{}) &&
+                  distributive<std::size_t>(Sup{}, Inf{}) &&
+                  distributive<std::size_t>(Inf{}, Sup{}) &&
+                  distributive<bool>(Inf{}, Sup{}),
+              "max distributes over min on a chain: inferred from the "
+              "order, not declared");
+
+/** @brief Rule (identification): on @c bool, @c ∧ distributes over @c ∨ and
+ *  @c ∨ over @c ∧, @b inferred from its chain.
+ *  @details Derivation.  With @c false @c < @c true, @c a∧b is the smaller
+ *  of the two and @c a∨b the larger: @c logical_and is @c Inf and
+ *  @c logical_or is @c Sup on @c bool, operation for operation (four cases
+ *  each, checked by the assertion below: a law of a finite structure,
+ *  decided by evaluating it everywhere).  So their laws are the chain's,
+ *  and the chain rule above gives both distributive laws.  Nothing about
+ *  @c bool's connectives is declared for this. */
+static_assert(Inf{}(false, false) == (false && false) &&
+                  Inf{}(false, true) == (false && true) &&
+                  Inf{}(true, false) == (true && false) &&
+                  Inf{}(true, true) == (true && true) &&
+                  Sup{}(false, false) == (false || false) &&
+                  Sup{}(false, true) == (false || true) &&
+                  Sup{}(true, false) == (true || false) &&
+                  Sup{}(true, true) == (true || true),
+              "on bool, && is Inf and || is Sup: all four cases of each, so "
+              "the identification the rule below rests on is checked, not "
+              "taken on trust");
+template <>
+struct infers_distributive<bool, std::logical_and<bool>, std::logical_or<bool>>
+    : std::bool_constant<distributes_v<bool, Inf, Sup>> {};
+template <>
+struct infers_distributive<bool, std::logical_or<bool>, std::logical_and<bool>>
+    : std::bool_constant<distributes_v<bool, Sup, Inf>> {};
+
+/** @brief Rule (P): bitwise AND distributes over bitwise OR, and OR over AND,
+ *  on every integral type, @b inferred from @c bool's.
+ *  @details Derivation.  A word of @c w bits is the @c w-fold power of
+ *  @c bool, and @c & and @c | act on it bit by bit: for each position @c i,
+ *  @c (x&y)_i = @c x_i ∧ y_i and @c (x|y)_i = @c x_i ∨ y_i.  An identity
+ *  holds in a product exactly when it holds in every factor (Birkhoff: a
+ *  variety is closed under products).  So
+ *  @c (x&(y|z))_i = @c x_i ∧ (y_i ∨ z_i) = @c (x_i ∧ y_i) ∨ (x_i ∧ z_i)
+ *  = @c ((x&y)|(x&z))_i for every @c i, by @c bool's law, and dually.  The
+ *  premise read is @c bool's distributivity of @c ∧ over @c ∨ (and back),
+ *  itself inferred above; that @c & and @c | act bit by bit is the
+ *  standard's definition of them (ISO C++ [expr.bit.and], [expr.or]),
+ *  stated here and not read; a word's law is not declared.
+ *  @tparam T the integral type. */
+template <std::integral T>
+struct infers_distributive<T, std::bit_and<T>, std::bit_or<T>>
+    : std::bool_constant<
+          distributes_v<bool, std::logical_and<bool>, std::logical_or<bool>>> {
+};
+template <std::integral T>
+struct infers_distributive<T, std::bit_or<T>, std::bit_and<T>>
+    : std::bool_constant<
+          distributes_v<bool, std::logical_or<bool>, std::logical_and<bool>>> {
+};
+/** @brief The same, at the transparent function objects. */
+template <std::integral T>
+struct infers_distributive<T, std::bit_and<>, std::bit_or<>>
+    : std::bool_constant<distributes_v<T, std::bit_and<T>, std::bit_or<T>>> {};
+template <std::integral T>
+struct infers_distributive<T, std::bit_or<>, std::bit_and<>>
+    : std::bool_constant<distributes_v<T, std::bit_or<T>, std::bit_and<T>>> {};
+static_assert(
+    !is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>> &&
+        distributive<bool>(std::logical_and<bool>{}, std::logical_or<bool>{}) &&
+        distributive<bool>(std::logical_or<bool>{}, std::logical_and<bool>{}),
+    "bool's ∧ and ∨ distribute over each other: inferred from the chain "
+    "false < true, not declared");
+static_assert(
+    !is_distributive_v<unsigned, std::bit_and<unsigned>,
+                       std::bit_or<unsigned>> &&
+        distributive<unsigned>(std::bit_and<unsigned>{},
+                               std::bit_or<unsigned>{}) &&
+        distributive<unsigned int>(std::bit_and<>{}, std::bit_or<>{}),
+    "a word's & distributes over |: inferred from bool's law, not declared");
 template <typename T>
   requires SupInfLattice<T>
 inline constexpr bool is_absorptive_v<T, Sup, Inf> = true;
@@ -1032,7 +1121,7 @@ concept IsMereologicalLatticeOperations =
 export template <typename T, typename Join = Sup, typename Meet = Inf>
 concept IsMereologicalDistributiveLatticeOperations =
     IsMereologicalLatticeOperations<T, Join, Meet> &&
-    IsDistributive<T, Join, Meet> && IsDistributive<T, Meet, Join>;
+    DistributesOver<T, Join, Meet> && DistributesOver<T, Meet, Join>;
 
 /**
  * @concept HasExtrema

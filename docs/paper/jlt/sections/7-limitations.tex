@@ -10,6 +10,8 @@ Table~\ref{tab:posture} says which instrument holds each rule at build time.
 Definition checking was the half of the \Cpp{0x} design~\cite{gregor2006concepts} that \Cpp{20} did not take up (Section~\ref{sec:intro}).
 So Rule~2 is posture: it is held outside the compiler.
 The archetypes of Section~\ref{sec:check} bring one part of it back in, and one part only: an archetype tests the operations a body uses, not the overload a body selects, so \cppinline{guessed_power} in Listing~\ref{lst:declare} compiles at every archetype, and the overload is left to the linter's first stage.
+Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
+Their design kept that dispatch and declined the static discipline that rules it out, as too costly to the specialisations programmers rely on~\cite[Sections~4.1.1 and~4.3]{jarvi2006specialization}; Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change where it is used (Section~\ref{sec:check}), and pays for it in the hooks of the next paragraph.
 Rules~1 and~3 are posture outside compile-time evaluation (Table~\ref{tab:posture}).
 
 \paragraph{Lookup stops at \cppinline{std}.}

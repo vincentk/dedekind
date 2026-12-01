@@ -404,13 +404,47 @@ inline constexpr bool is_commutative_v<D, std::multiplies<D>> =
         std::multiplies<typename construction_base<D>::type>{}) &&
     (!construction_base<D>::times_mixes_plus ||
      CommutativeRingLaws<typename construction_base<D>::type>);
+/** @brief Rule (H, S, P): a construction's @c × distributes over its @c +
+ *  where its base's does, @b inferred from the base.
+ *  @details Derivation.  @c D is built from a base @c B by a homomorphic
+ *  image, a subalgebra or a product, each with @c B's operations: a
+ *  quotient computes on representatives, a subalgebra restricts, a product
+ *  works componentwise.  Each of the three keeps every identity of @c B
+ *  (Birkhoff's HSP theorem, the easy direction), and
+ *  @c a·(b+c) = @c a·b + a·c is an identity.  Where @c D's @c × multiplies
+ *  out (a quotient of a polynomial ring: its product is a sum of products of
+ *  coefficients), expanding both sides uses @c B's commutative-ring laws as
+ *  well, so those are premises too.  A carrier whose @c × needs more states
+ *  its own, more specialised rule (@c Complex<R> asks @c IsRng<R>).
+ *  @tparam D the constructed carrier. */
 template <IsConstructed D>
-inline constexpr bool is_distributive_v<D, std::multiplies<D>, std::plus<D>> =
-    distributive<typename construction_base<D>::type>(
-        std::multiplies<typename construction_base<D>::type>{},
-        std::plus<typename construction_base<D>::type>{}) &&
-    (!construction_base<D>::times_mixes_plus ||
-     CommutativeRingLaws<typename construction_base<D>::type>);
+struct infers_distributive<D, std::multiplies<D>, std::plus<D>>
+    : std::bool_constant<
+          distributes_v<typename construction_base<D>::type,
+                        std::multiplies<typename construction_base<D>::type>,
+                        std::plus<typename construction_base<D>::type>> &&
+          (!construction_base<D>::times_mixes_plus ||
+           CommutativeRingLaws<typename construction_base<D>::type>)> {};
+
+/**
+ * @concept IsDistributive
+ * @brief The "glue" of a rig: @c a*(b+c) = @c a*b + a*c, @b declared or
+ *        @b inferred.
+ * @details Holds where the law is an axiom of the carrier, declared in the
+ * registry and listed in the ledger (@c is_distributive_v, @c :species), or
+ * where a rule derives it from other certified facts
+ * (@c infers_distributive): the power of an operation over it
+ * (@c :species), a construction from its base (above), a chain from its
+ * order, @c bool's connectives from its chain and a word's bitwise
+ * operations from @c bool's (@c :mereology), ℤ/N from ℤ
+ * (@c :morphologies).  The one atom, @c DistributesOver (@c :species), is
+ * shared with the lattice concepts upstream, which therefore subsume this
+ * one.
+ * @tparam T the carrier.  @tparam Mul the operation that distributes.
+ * @tparam Add the operation it distributes over.
+ */
+export template <typename T, typename Mul, typename Add>
+concept IsDistributive = DistributesOver<T, Mul, Add>;
 
 /**
  * @concept IsTotal
@@ -631,6 +665,134 @@ concept IsCommutativeMonoid = IsMonoid<T, Op> && IsCommutative<T, Op>;
 
 static_assert(IsCommutativeMonoid<bool, std::logical_or<bool>>);
 static_assert(IsCommutativeMonoid<bool, std::logical_and<bool>>);
+
+/**
+ * @brief The fact that @c Mult on @c T is the @b power of the monoid
+ *        @c (T, Add), with @c T's own elements as the counts: two claims.
+ *        (i) @c x @c Mult @c n is @c n copies of @c x under @c Add, an
+ *        element @c n read as a count; (ii) the counts add under @c Add:
+ *        the copies of @c m @c Add @c n are those of @c m and then those of
+ *        @c n.
+ * @details Claim (ii) is what makes the count's type the carrier, and the
+ * rule below uses it: without it the exponent law fails.  On @c bool with
+ * @c Add @c = @c && and @c x @c Mult @c n @c = @c n @c ? @c x @c : @c true,
+ * the AND-power, claim (i) holds and (ii) does not (@c false @c && @c true
+ * counts no copies, @c false and @c true count none and one), and indeed
+ * @c && does not distribute over itself so (Copilot on #1256).  Counts are
+ * taken in the quotient the action factors through: modulo @f$2^n@f$ in an
+ * @c n-bit word, where @f$2^n@f$ copies of any @c x are its unit; and with
+ * one copy as many as two where @c Add is idempotent (@c bool under @c ∨).
+ * Only a monoid has powers (no copies give its unit), so the fact is read
+ * with @c IsMonoid (@c IsPowerOf, below).  A declaration states both claims;
+ * three ways it comes to hold:
+ * - by construction, where a type's @c Mult is written as that iteration,
+ *   or is the map a free monoid's universal property gives (the counts
+ *   themselves, the free monoid on one generator): nothing to declare;
+ * - by evaluation, on a finite carrier: @c bool's, below, is checked at
+ *   every argument;
+ * - by declaration, where @c Mult is a primitive, as a machine word's
+ *   @c * is: unsigned arithmetic is modulo @f$2^n@f$ (ISO C++
+ *   [basic.fundamental]), so @c x*n is the @c n-fold sum of @c x (i) and
+ *   the word's @c + is the counts' sum modulo @f$2^n@f$ (ii).  On @c bool,
+ *   whose @c + and @c * convert back to @c bool, @c + is @c ∨ and @c * is
+ *   @c ∧: no copies of @c a give @c false, one or more give @c a (i), and
+ *   @c ∨ adds counts with one copy as many as two (ii).
+ * A struct, so that a fact at a family of types is found across modules.
+ * @tparam T the carrier.  @tparam Mult the power.  @tparam Add the monoid's
+ * operation.
+ */
+export template <typename T, typename Mult, typename Add>
+struct is_power_of : std::false_type {};
+export template <typename T, typename Mult, typename Add>
+inline constexpr bool is_power_of_v = is_power_of<T, Mult, Add>::value;
+
+/** @brief @c Mult is the power of the monoid @c (T, Add): the fact, where
+ *  there is a monoid for it to be a fact about.  The fact is asked first, so
+ *  that the monoid is looked for only where a power is claimed. */
+export template <typename T, typename Mult, typename Add>
+concept IsPowerOf = is_power_of_v<T, Mult, Add> && IsMonoid<T, Add>;
+
+/** @brief Declared: on an unsigned word whose product does not promote past
+ *  @c int (@c HasTotalProduct), @c * is the power of @c +. */
+template <typename T>
+  requires HasTotalProduct<T>
+struct is_power_of<T, std::multiplies<T>, std::plus<T>> : std::true_type {};
+
+/** @brief Checked, not declared: on @c bool, AND is the power of XOR, as
+ *  @c * is the power of @c + in @f$\mathbb{Z}/2@f$.  Both claims, each at
+ *  all four arguments: (i) no copies of @c a under @c ^ give its unit,
+ *  @c false, one copy gives @c a; (ii) @c ^ adds counts modulo 2, the
+ *  quotient the action factors through (two copies of @c a are
+ *  @c a @c ^ @c a @c = @c false). */
+template <>
+struct is_power_of<bool, std::bit_and<bool>, std::bit_xor<bool>>
+    : std::bool_constant<std::bit_and<bool>{}(false, false) == false &&
+                         std::bit_and<bool>{}(true, false) == false &&
+                         std::bit_and<bool>{}(false, true) == false &&
+                         std::bit_and<bool>{}(true, true) == true &&
+                         std::bit_xor<bool>{}(false, false) == false &&
+                         std::bit_xor<bool>{}(false, true) == true &&
+                         std::bit_xor<bool>{}(true, false) == true &&
+                         std::bit_xor<bool>{}(true, true) == false> {};
+
+/** @brief Rule (action): the power of a commutative monoid's operation
+ *  distributes over it, @b inferred.
+ *  @details Derivation.  Let @c (T, +) be a commutative monoid and write
+ *  @c x·n for @c n copies of @c x under @c +, none being the unit.
+ *  - @c x·(m+n) = @c x·m + x·n: @c m+n copies of @c x are @c m copies and
+ *    then @c n copies, by claim (ii) of the fact and associativity (the
+ *    exponent law of a monoid; the map @c n @c ↦ @c x·n is the homomorphism
+ *    from the counts that sends @c 1 to @c x, unique by the universal
+ *    property of the iterator).
+ *  - @c (x+y)·n = @c x·n + y·n: @c n copies of @c x+y are regrouped into
+ *    the @c x's and the @c y's, by associativity and commutativity (in a
+ *    commutative monoid @c x @c ↦ @c x·n is an endomorphism).
+ *  Both say that a section of @c Mult is a homomorphism of @c Add, which is
+ *  what distributivity is.  The registry's law is the first
+ *  (@c a*(b+c) = @c a*b + a*c), which needs the monoid alone; the rule asks
+ *  commutativity too and so certifies both sides, as a semiring asks.  The
+ *  count's own sum is the carrier's, and the action respects it: in a word
+ *  @f$2^n@f$ copies of any @c x sum to zero, so wrap-around does not
+ *  disturb it; on @c bool, where @c true+true is @c true, two copies of
+ *  @c x are @c x, since @c ∨ is idempotent.  The same uniqueness gives
+ *  @c m·n = @c n·m on the counts (both maps preserve @c + in each argument
+ *  and agree at @c (1, 1)); that law is not read here.
+ *  @tparam T the carrier, which is also the count.  @tparam Mult the power.
+ *  @tparam Add the monoid's operation. */
+template <typename T, typename Mult, typename Add>
+  requires IsPowerOf<T, Mult, Add>
+struct infers_distributive<T, Mult, Add>
+    : std::bool_constant<IsCommutativeMonoid<T, Add>> {};
+/** @brief The same law at the transparent function objects, read off the
+ *  typed ones, for the unsigned words alone: there the transparent
+ *  operators compute the typed ones up to the conversion back to the word
+ *  (@c HasTotalProduct).  Not in general: a transparent operator returns
+ *  what the operands' own operator does, which need not be @c T (Copilot on
+ *  #1256). */
+template <typename T>
+  requires HasTotalProduct<T>
+struct infers_distributive<T, std::multiplies<>, std::plus<>>
+    : std::bool_constant<distributes_v<T, std::multiplies<T>, std::plus<T>>> {};
+
+// A word's * over +: an unsigned word's holds, inferred and not declared; a
+// signed one's is refused (its + is no monoid: overflow is undefined).
+static_assert(
+    !is_distributive_v<unsigned int, std::multiplies<unsigned int>,
+                       std::plus<unsigned int>> &&
+        distributive<unsigned int>(std::multiplies<unsigned int>{},
+                                   std::plus<unsigned int>{}) &&
+        distributive<unsigned int>(std::multiplies<>{}, std::plus<>{}),
+    "an unsigned word's * distributes over +: inferred, * being the power "
+    "of +");
+static_assert(!distributive<int>(std::multiplies<int>{}, std::plus<int>{}) &&
+                  !distributive<int>(std::multiplies<>{}, std::plus<>{}),
+              "a signed word's * over + is refused: signed overflow is "
+              "undefined, so (int, +) is no monoid");
+static_assert(
+    !is_distributive_v<bool, std::bit_and<bool>, std::bit_xor<bool>> &&
+        distributive<bool>(std::bit_and<bool>{}, std::bit_xor<bool>{}),
+    "on bool, & distributes over ^: inferred, & being the power of ^ "
+    "(checked on the four cases)");
 
 // Strictly False: Multiplication on integers is NOT a Total Commutative Monoid
 // (integer overflow). It is also NOT a group (no integer inverse for 2).
@@ -1194,6 +1356,39 @@ static_assert(
 
 // Lattice laws for integers under max/min (Total Order).
 static_assert(IsDistributiveLattice<int, Sup, Inf>);
+
+// The two atoms as semirings and as distributive lattices, each at its own
+// signature and with its units, the distributive law inferred in every case
+// (the action rule in :species, the chain rule in :mereology) and declared
+// in none.
+static_assert(
+    IsSemiring<std::size_t, std::plus<std::size_t>,
+               std::multiplies<std::size_t>> &&
+        unit<std::size_t>(std::plus<std::size_t>{}) == 0 &&
+        unit<std::size_t>(std::multiplies<std::size_t>{}) == 1 &&
+        !is_distributive_v<std::size_t, std::multiplies<std::size_t>,
+                           std::plus<std::size_t>>,
+    "(size_t, +, ×, 0, 1) is a semiring; × over + is inferred: × is the "
+    "power of +");
+static_assert(
+    IsSemiring<bool, std::logical_or<bool>, std::logical_and<bool>> &&
+        unit<bool>(std::logical_or<bool>{}) == false &&
+        unit<bool>(std::logical_and<bool>{}) == true &&
+        !is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>>,
+    "(bool, ||, &&, false, true) is a semiring; && over || is inferred from "
+    "the chain false < true");
+static_assert(
+    IsDistributiveLattice<bool, std::logical_or<bool>,
+                          std::logical_and<bool>> &&
+        IsDistributiveLattice<bool, Sup, Inf> &&
+        IsDistributiveLattice<std::size_t, Sup, Inf> &&
+        !is_distributive_v<std::size_t, Sup, Inf>,
+    "bool under (||, &&) and under (Sup, Inf), and size_t under (Sup, Inf), "
+    "are distributive lattices, both laws inferred from the order");
+static_assert(
+    IsDistributiveLattice<bool> && IsDistributiveLattice<std::size_t> &&
+        !is_distributive_v<std::size_t, std::bit_and<>, std::bit_or<>>,
+    "and under the bitwise (|, &), the concept's default, from bool's law");
 
 /** @section total__Lattice_Variety_Ladder (#809)
  *

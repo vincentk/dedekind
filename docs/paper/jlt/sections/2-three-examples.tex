@@ -152,7 +152,7 @@ Its carrier is not declared but read off the operation, as its codomain, \cppinl
 The unit's type is checked to be that carrier.
 The triple of algebra is still there, written once where the monoid is declared and not at every use.
 The unit's value does not determine the monoid, since $0$ is the unit of both \cppinline{+} and \cppinline{max} on \cppinline{size_t}, so its type does: a name.
-That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite{gregor2006concepts,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
+That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite[Section~3.2.5]{gregor2006n2081}, \cite{dosreis2009axioms,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
 The monoids of \cppinline{size_t} and of strings are declared the same way, as \cppinline{Sum}, \cppinline{Product} and \cppinline{Concat}, and the truth values have a second monoid, \cppinline{Any}.
 The unit is also checked at one point, by an assertion beside its axiom, which can refute a false claim and cannot prove a true one.
 The shape itself asks of the carrier only that its values can be copied, and in particular no equality, for a reason that Section~\ref{sec:translation} gives.

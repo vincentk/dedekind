@@ -55,9 +55,6 @@ category/periodic.cppm: length_coherent<Reverse>
 category/species.cppm: is_associative_v<bool, std::bit_and<bool>>
 category/species.cppm: is_associative_v<bool, std::bit_xor<bool>>
 category/species.cppm: is_commutative_v<bool, std::bit_and<bool>>
-category/species.cppm: is_distributive_v<bool, std::bit_and<bool>, std::bit_xor<bool>>
-category/species.cppm: is_distributive_v<bool, std::logical_and<bool>, std::logical_or<bool>>
-category/species.cppm: is_distributive_v<bool, std::logical_or<bool>, std::logical_and<bool>>
 category/species.cppm: is_idempotent<bool, std::logical_and<bool>>
 category/species.cppm: is_idempotent<bool, std::logical_or<bool>>
 category/species.cppm: is_invertible_v<bool, std::bit_and<bool>>

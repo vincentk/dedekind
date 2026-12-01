@@ -352,15 +352,47 @@ namespace dedekind::category {
 
 /** @section cyclic__Distributivity_and_Invertibility */
 
+/** @brief Rule (H): in ℤ/N, @c × distributes over @c +, @b inferred from
+ *  ℤ's law.
+ *  @details Derivation.  Reduction modulo @c N, @c ρ : ℤ → ℤ/N, is onto and
+ *  a ring homomorphism: @c ρ(a+b) = @c ρ(a)+ρ(b) and @c ρ(a·b) =
+ *  @c ρ(a)·ρ(b), which is how @c Modular<N> computes, on representatives.
+ *  Given @c x, @c y, @c z in ℤ/N, choose @c a, @c b, @c c in ℤ with
+ *  @c ρ(a) = x, @c ρ(b) = y, @c ρ(c) = z.  Then
+ *  @c x·(y+z) = @c ρ(a)·ρ(b+c) = @c ρ(a·(b+c)) = @c ρ(a·b + a·c) =
+ *  @c ρ(a)·ρ(b) + ρ(a)·ρ(c) = @c x·y + x·z, the middle step being ℤ's
+ *  distributivity.  A homomorphic image keeps every identity of its source
+ *  (Birkhoff's HSP theorem, H).  The premise read is ℤ's law at
+ *  @c sets::IntExpr; that @c Modular<N> computes ℤ/N on representatives is
+ *  its definition (the sum, difference and product are taken in a type wide
+ *  enough not to overflow, then reduced), stated here and not read; ℤ/N's
+ *  own law is no longer declared.  @tparam N the
+ *  modulus. */
 template <auto N>
-inline constexpr bool is_distributive_v<dedekind::morphologies::Modular<N>,
-                                        std::multiplies<>, std::plus<>> = true;
-
+struct infers_distributive<dedekind::morphologies::Modular<N>,
+                           std::multiplies<dedekind::morphologies::Modular<N>>,
+                           std::plus<dedekind::morphologies::Modular<N>>>
+    : std::bool_constant<distributes_v<
+          dedekind::sets::IntExpr<>, std::multiplies<dedekind::sets::IntExpr<>>,
+          std::plus<dedekind::sets::IntExpr<>>>> {};
+/** @brief The same, at the transparent function objects. */
 template <auto N>
-inline constexpr bool
-    is_distributive_v<dedekind::morphologies::Modular<N>,
-                      std::multiplies<dedekind::morphologies::Modular<N>>,
-                      std::plus<dedekind::morphologies::Modular<N>>> = true;
+struct infers_distributive<dedekind::morphologies::Modular<N>,
+                           std::multiplies<>, std::plus<>>
+    : std::bool_constant<
+          distributes_v<dedekind::morphologies::Modular<N>,
+                        std::multiplies<dedekind::morphologies::Modular<N>>,
+                        std::plus<dedekind::morphologies::Modular<N>>>> {};
+static_assert(
+    !is_distributive_v<dedekind::morphologies::Modular<8u>,
+                       std::multiplies<dedekind::morphologies::Modular<8u>>,
+                       std::plus<dedekind::morphologies::Modular<8u>>> &&
+        IsDistributive<dedekind::morphologies::Modular<8u>,
+                       std::multiplies<dedekind::morphologies::Modular<8u>>,
+                       std::plus<dedekind::morphologies::Modular<8u>>> &&
+        IsDistributive<dedekind::morphologies::Modular<8u>, std::multiplies<>,
+                       std::plus<>>,
+    "ℤ/8's distributivity is inferred from ℤ's (H), not declared");
 
 template <auto N>
 inline constexpr bool

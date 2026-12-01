@@ -39,6 +39,8 @@ These formalise the part of \Cpp{} that Rule~1 excludes, objects with identity a
 \paragraph{Laws as rewrite rules.}
 GHC lets a library declare equations the optimiser rewrites by~\cite{peytonjones2001rules}, wherever their pattern matches and unchecked.
 A law in Jlt is as unchecked, a certificate the compiler finds but does not prove (Section~\ref{sec:limits}); the difference is where it lives and what it does: a declared instance, so what a program assumes is in its types, licensing one overload that resolution chooses once.
+Dos Reis defines \emph{axiomatic programming} as generic programming that ``expresses and uses axioms or mathematical properties directly in code''~\cite[Section~2]{dosreis2012axiomatic}, an idea he credits to Stepanov and McJones~\cite{stepanov2009elements}, and gives it a language, Liz, an extension of a subset of \Cpp{} whose axioms take the operation as a parameter, as a law here is declared of a monoid by its name, which fixes the carrier and the operation.
+Liz reasons with its axioms to check concepts and types; a law in Jlt is a trait of standard \Cpp{23}, and what follows from the declared ones is found by the compiler's own resolution.
 
 \subsubsection*{Neighbours of the method: a sublanguage held by a tool}
 
