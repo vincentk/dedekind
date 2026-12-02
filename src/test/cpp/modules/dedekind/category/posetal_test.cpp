@@ -214,6 +214,7 @@ namespace {
 using dedekind::category::posetal_witness::Dial;
 using dedekind::category::posetal_witness::RuntimeLe;
 using D4 = Dial<4>;
+using D16 = Dial<16>;
 using D100 = Dial<100>;
 using D5000 = Dial<5000>;
 
@@ -231,12 +232,17 @@ TEST_CASE("Posetal: the laws on a chain, decided by the walk",
     STATIC_CHECK(IsAntisymmetric<D4, std::less<D4>>);
     STATIC_CHECK(!IsReflexive<D4, std::less<D4>>);
     STATIC_CHECK(!IsConnex<D4, std::less<D4>>);
-    // 100 values: laws of two variables cost 10⁴ evaluations, decided;
-    // transitivity costs 10⁶, past the budget: uncertified, not refuted.
-    STATIC_CHECK(IsAntisymmetric<D100, std::less_equal<D100>>);
-    STATIC_CHECK(IsConnex<D100, std::less_equal<D100>>);
-    STATIC_CHECK(!IsTransitive<D100, std::less_equal<D100>>);
-    // Longer than the walk budget: no certificate at all.
+    // The evaluation budget, 2⁸: on 16 values the laws of two variables
+    // cost 256 evaluations, decided; transitivity costs 4096, past the
+    // budget: uncertified, not refuted.
+    STATIC_CHECK(IsAntisymmetric<D16, std::less_equal<D16>>);
+    STATIC_CHECK(IsConnex<D16, std::less_equal<D16>>);
+    STATIC_CHECK(!IsTransitive<D16, std::less_equal<D16>>);
+    // On 100 values reflexivity is decided (100), the laws of two variables
+    // are not (10⁴).
+    STATIC_CHECK(IsReflexive<D100, std::less_equal<D100>>);
+    STATIC_CHECK(!IsAntisymmetric<D100, std::less_equal<D100>>);
+    // Longer than the walk budget (256 values): no certificate at all.
     STATIC_CHECK(!IsReflexive<D5000, std::less_equal<D5000>>);
     // A relation that is no constant expression is not decided: uncertified,
     // and no compile error.
@@ -261,7 +267,8 @@ TEST_CASE("Posetal: the laws on a chain, decided by the walk",
   }
 
   SECTION("at run time no budget applies: what was uncertified holds") {
-    CHECK(transitive_on(std::less_equal<D100>{}, D100{0}, D100{99}));
+    CHECK(transitive_on(std::less_equal<D16>{}, D16{0}, D16{15}));
+    CHECK(antisymmetric_on(std::less_equal<D100>{}, D100{0}, D100{99}));
     CHECK(reflexive_on(std::less_equal<D5000>{}, D5000{0}, D5000{4999}));
   }
 

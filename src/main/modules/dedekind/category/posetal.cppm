@@ -78,11 +78,12 @@ namespace dedekind::category {
  *  view end @b at @c hi, by @c == (@c chain_length below): a walk cut short
  *  is not decided, rather than decided on part of the chain.  Precondition
  *  of the run-time laws: the same. */
-/** @brief The walk budget of a discrete bounded chain: a chain is decided
- *  only when its top is reached from its bottom within this many steps (a
- *  machine word is a discrete bounded chain too, but 2⁶⁴ steps is no
- *  compile-time decision). */
-inline constexpr std::size_t chain_walk_budget = 1024;
+/** @brief The walk budget of a discrete bounded chain, a guard on compile
+ *  time: past this many values the walk is not attempted (a machine word is
+ *  a discrete bounded chain too, but 2⁶⁴ steps is no compile-time
+ *  decision).  No longer than the evaluation budget: a longer chain could
+ *  not have even a law of one variable decided. */
+inline constexpr std::size_t chain_walk_budget = 256;
 /** @brief A law of @c Arity points, at every tuple of points of the chain
  *  @c [lo, hi]: the one walk every law below reads, stopping at the first
  *  counterexample. */
@@ -135,10 +136,13 @@ constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<3>(transitive_at<Rel, T>, rel, lo, hi);
 }
 
-/** @brief The evaluation budget of a law: a law of @c k variables on a chain
- *  of @c n values costs @c nᵏ evaluations, and is decided only within this
- *  (reflexivity on a long chain, transitivity only on a short one). */
-inline constexpr std::size_t law_evaluation_budget = std::size_t{1} << 16;
+/** @brief The evaluation budget of a law, a guard on compile time: a law of
+ *  @c k variables on a chain of @c n values costs @c nᵏ evaluations, and is
+ *  not attempted past this (reflexivity on a longer chain, transitivity only
+ *  on a short one).  Sized to the chains the library decides (K₃'s
+ *  transitivity costs 27), not to what the compiler could do; what is
+ *  decided where is pinned by the tests. */
+inline constexpr std::size_t law_evaluation_budget = std::size_t{1} << 8;
 
 /** @brief How far a walk has come: the values counted, and whether the last
  *  one was the chain's top. */
