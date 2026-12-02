@@ -75,7 +75,8 @@ module;
 export module dedekind.category:equivalence;
 
 import :morphism;
-import :posetal;    // IsChainDecided*: the laws a chain decides
+import :nno;        // HasNNOStep: the step a walkable chain has
+import :posetal;    // IsChainDecided*, holds_on: the laws a chain decides
 import :mereology;  // is_reflexive_v / is_transitive_v / IsReflexive /
                     // IsTransitive
 
@@ -200,12 +201,12 @@ export template <typename Rel, typename T>
 constexpr bool symmetric_at(const Rel& rel, const T& a, const T& b) {
   return static_cast<bool>(rel(a, b)) == static_cast<bool>(rel(b, a));
 }
-/** @brief Symmetry over a whole chain (@c mereology__The_Laws_On_A_Chain). */
+/** @brief Symmetry over a whole chain (@c posetal__The_Laws_On_A_Chain). */
 export template <typename Rel, typename T>
-  requires requires(const Rel& r, const T& x) {
-    { r(x, x) } -> std::convertible_to<bool>;
-    { successor(x) } -> std::convertible_to<T>;
-  }
+  requires HasNNOStep<T> && std::totally_ordered<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
 constexpr bool symmetric_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<2>(symmetric_at<Rel, T>, rel, lo, hi);
 }
