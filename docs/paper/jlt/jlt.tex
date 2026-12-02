@@ -34,67 +34,45 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 \maketitle
 
 \begin{abstract}
-% THE ABSTRACT was redrafted on 2026-11-25 in the shape of the Featherweight
-% line of abstracts, one move a sentence, each statement once: lineage, the
-% reduction, kernel and sugar, what is established and how, utility (laws,
-% the linter, where it was run), what is new.  The promise below is no longer
-% its opening sentence; it is carried by the last two paragraphs.
-%
-% THE PROMISE (agreed 2026-11-20).  The sentence was what the paper offers
-% its reader, a C++ programmer who knows the theory and cannot use it at work.
-% If the paper strays from it, the sentence is false and must not stay.
-%
-% Keeping the three rules is a discipline: a value can be replaced by its
-% equal, a generic function depends on a type only through what its
-% declaration names, and every computation has a bound read off before it
-% starts.  That much rests on the programmer's care.
-\Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code; System~F offers those guarantees, and Haskell's type classes are the established way for overloading to reach it.
+% THE SHORT VERSION (branch docs/paper-short, 2026-12-02).  The paper makes
+% one claim in three parts and nothing else:
+%   (R) three rules delimit a fragment of C++23 as shipped;
+%   (T) the fragment's kernel has a meaning in System F by the known
+%       dictionary-passing translation, and the one step the fragment adds
+%       (C++'s resolution selects the dictionary the translation selects) is
+%       stated and proved;
+%   (L) a linter outside the compiler classifies each definition, so a code
+%       base enters the fragment one definition at a time.
+% Budget: 12 to 14 pages in this class, at most 2 pages of appendix.  A
+% paragraph that supports none of R, T, L goes.  Nothing comes in unless
+% something of its size goes out.  The draft on main is the quarry.
+\Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code; System~F offers those guarantees, and type classes are the established way for overloading to reach it.
+In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes, with the dictionaries of their translation into System~F optimised away.
+This paper makes the remark precise for a fragment of \Cpp{23} as shipped.
 
-We restrict \Cpp{23} to what can be evaluated at compile time under three rules: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
-This drops input and output, state that outlives a call, and unbounded data and computation.
-What remains, the Juliet Posture, is ordinary \Cpp{23} with templates, concepts and overloading, and needs no extension and no tool to compile.
+Three rules delimit the fragment: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
+The fragment is ordinary \Cpp{23} and needs no extension and no tool to compile.
+Its kernel translates into System~F by dictionary passing, the established translation of type classes; the one step the fragment adds, that \Cpp{}'s resolution selects the dictionary the translation selects, is stated and proved.
+% TO CONFIRM when Section 3 is written: the lemma, its hypotheses, and
+% whether "proved" or "argued" is the support it gets here.
 
-Jlt is the part of the posture in which every definition also has a meaning in System~F.
-Its kernel, Featherweight Jlt (FJlt), translates into System~F by dictionary passing, and the rest of Jlt is sugar, such as local state and loops, that desugars into the kernel.
-The translation is defined on every well-formed kernel program and proved on paper, under stated assumptions, to preserve types and values.
-The desugaring is argued and tested, not proved.
-That \Cpp{} evaluates a kernel program as the calculus does is assumed, with constant evaluation, which every compiler performs, as the reference it is tested against.
-
-Laws are stated as plain \Cpp{} traits, and a declared law licenses a faster program through specialisation and constant folding.
-We present a linter with an extensible rule book.
-It scans a \Cpp{} code base and classifies each definition, with its reason, as shown to be in Jlt, not shown to be, or undecided, and it lists the laws the code takes on trust.
-We apply it to the library whose development motivated Jlt and to Catch2, a well-known third-party library.
-
-\Cpp{23} already contains a language that reads as System~F, and a code base can enter it gradually, checked by a linter in continuous integration, not by a new compiler.
+A linter outside the compiler classifies each definition of a code base as shown to be in the fragment, not shown to be, or undecided, with its reason, and lists the laws the code takes on trust.
+It runs in continuous integration on the library that motivated the work and on Catch2.
+A code base can enter the fragment one definition at a time, checked by a linter, not by a new compiler.
 \end{abstract}
 
-% Section skeleton (#981).  Each section names what it must establish; prose
-% follows once the calculus (appendix) is drafted.
-
 \input{sections/1-introduction}
-\input{sections/2-three-examples}
-\input{sections/3-kernel}
+\input{sections/2-posture}
+\input{sections/3-meaning}
 \input{sections/4-check}
-\input{sections/6-partial-evaluation}
-\section{Discussion}
-\label{sec:discussion}
-
-\input{sections/7-limitations}
-\input{sections/8-related-work}
-\input{sections/9-conclusion}
+\input{sections/5-discussion}
 \acks
 The author wishes to thank Bernhard Kräutler, Gisela Reichmuth, Simon Schwarz, and Ivanna Smolyana for interesting discussions and critical feedback.
 
 \input{sections/disclosure}
 \newpage
 \appendix
-\input{sections/a2-sugar}
-\input{sections/a3-typing}
-\input{sections/a4-translation}
-\input{sections/a5-evaluation}
-\input{sections/a6-theorems}
-\input{sections/a7-compiler-language}
-\input{sections/a9-lint}
+\input{sections/a1-kernel}
 
 \printbibliography
 \end{document}
