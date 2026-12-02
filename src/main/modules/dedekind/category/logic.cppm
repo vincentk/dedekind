@@ -442,12 +442,12 @@ constexpr P operator!(P a) noexcept {
 }
 
 // NB (#923): the op-type bridge WITNESSES (is_distributive_v / is_absorptive_v
-// / unit_v static_asserts) are placed at the END of this partition, below
-// the #912/#933 Ternary :total identities (unit<Ternary>(Sup{}),
-// unit<Ternary>(Inf{})) and the Ternary operator<=> that SupInfLattice<Ternary>
-// needs.  The Kleene witnesses forward-reference those, so they must follow
-// them.  The member aliases (JoinOp / MeetOp / RflOp) stay inside each species
-// struct (they instantiate no trait).
+// on 𝔹 and Chain<int>, the unit_v static_asserts) are placed at the END of
+// this partition, below the #912/#933 Ternary identities (unit<Ternary>(Sup{}),
+// unit<Ternary>(Inf{})) they forward-reference.  K₃'s own distributivity and
+// absorption read SupInfLattice<Ternary>, which K₃'s decided order answers
+// only from :posetal on, so they are there.  The member aliases (JoinOp /
+// MeetOp / RflOp) stay inside each species struct (they instantiate no trait).
 
 export constexpr Ternary operator&&(Ternary a, Ternary b) {
   return Kleene::AND(a, b);
@@ -1532,10 +1532,11 @@ static_assert(!is_decided<Kleene>(Ternary::Unknown),
  *  in @c logic_lattice_structure_test.cpp.  The reflection @c RflOp is bridged
  *  separately: @c logic_complement<L> is the @c :involution witness that ¬ is
  *  an involution (@c logic_negation_is_involutive_v above).
- *  @note At the END of the partition on purpose: the @c Kleene witnesses
- * consume the merged #912/#933 @c Ternary bounds (@c unit_trait<Ternary,
- * Sup/Inf>) and the @c Ternary @c operator<=> (@c SupInfLattice<Ternary>), all
- * declared earlier in the file.
+ *  @note At the END of the partition on purpose: the @c Kleene witness
+ * consumes the merged #912/#933 @c Ternary bounds (@c unit_trait<Ternary,
+ * Sup/Inf>), declared earlier in the file.  K₃'s distributivity and absorption
+ * read @c SupInfLattice<Ternary>, decided only from @c :posetal on, so they
+ * are witnessed there.
  *  @note @c Percent is @b not bridged here (its @c [0,100] invariant is not
  *  enforced for a publicly-mutable @c Percentage::v, so generic @c Sup / @c Inf
  *  disagree with @c Percent::OR / @c AND on out-of-range representatives ---

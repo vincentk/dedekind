@@ -73,10 +73,11 @@ namespace dedekind::category {
  *  @c constexpr, so the compiler decides a certificate with them and the
  *  program a run-time relation with the same functions.  The view stops
  *  past @c hi by the carrier's own @c <=, the order a law here may be
- *  deciding; a wrong @c <= (or @c <, which the cover reads) can only end it
- *  early, at a prefix of the step's walk.  So a certificate asks that the
- *  view end @b at @c hi, by @c == (@c chain_length below): a walk cut short
- *  is not decided, rather than decided on part of the chain.  Precondition
+ *  deciding; a wrong @c <= (or @c <, which the cover reads) can end it
+ *  early, at a prefix of the step's walk, or run it past @c hi, up to the
+ *  step's top.  So a certificate asks that the view end @b at @c hi, by
+ *  @c == (@c chain_length below): a walk cut short or run past is not
+ *  decided, rather than decided on part of the chain.  Precondition
  *  of the run-time laws: the same. */
 /** @brief The walk budget of a discrete bounded chain, a guard on compile
  *  time: past this many values the walk is not attempted (a machine word is
@@ -104,7 +105,7 @@ constexpr bool holds_on(Law law, const Rel& rel, const T& lo, const T& hi,
   }
 }
 export template <typename Rel, typename T>
-  requires HasNNOStep<T> && std::totally_ordered<T> &&
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
            requires(const Rel& r, const T& x) {
              { r(x, x) } -> std::convertible_to<bool>;
            }
@@ -112,7 +113,7 @@ constexpr bool reflexive_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<1>(reflexive_at<Rel, T>, rel, lo, hi);
 }
 export template <typename Rel, typename T>
-  requires HasNNOStep<T> && std::totally_ordered<T> &&
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
            requires(const Rel& r, const T& x) {
              { r(x, x) } -> std::convertible_to<bool>;
            }
@@ -120,7 +121,7 @@ constexpr bool antisymmetric_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<2>(antisymmetric_at<Rel, T>, rel, lo, hi);
 }
 export template <typename Rel, typename T>
-  requires HasNNOStep<T> && std::totally_ordered<T> &&
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
            requires(const Rel& r, const T& x) {
              { r(x, x) } -> std::convertible_to<bool>;
            }
@@ -128,7 +129,7 @@ constexpr bool connex_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<2>(connex_at<Rel, T>, rel, lo, hi);
 }
 export template <typename Rel, typename T>
-  requires HasNNOStep<T> && std::totally_ordered<T> &&
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
            requires(const Rel& r, const T& x) {
              { r(x, x) } -> std::convertible_to<bool>;
            }
@@ -162,7 +163,7 @@ struct CountTo {
  *  value is not @c hi (a walk cut short, by a fixpoint of the step or by the
  *  carrier's order) or when it is longer than @c chain_walk_budget. */
 template <typename T>
-  requires HasNNOStep<T> && std::totally_ordered<T>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T>
 constexpr std::size_t chain_length(const T& lo, const T& hi) {
   const WalkCount w = std::ranges::fold_left(
       chain_view<T>(lo, hi) | std::views::take(chain_walk_budget + 1),
@@ -196,11 +197,16 @@ constexpr bool fits_budget(std::size_t n, std::size_t arity) {
  *  value: that is what makes the chain discrete, the carrier's obligation,
  *  not checked here.  @b Order: a carrier's step and bounds must be declared
  *  before anything asks about one of its relations (as for every trait
- *  registration: an answer, once instantiated, is fixed). */
+ *  registration: an answer, once instantiated, is fixed); and so must this
+ *  partition.  A partition upstream of @c :posetal (@c :logic, @c :nno,
+ *  @c :chain, @c :thin, @c :filtered) sees the primary @c false for a law
+ *  the walk decides here, so a query there would be answered twice: ask
+ *  about @c Ternary's order (and @c SupInfLattice<Ternary>) only here or
+ *  downstream. */
 export template <typename T, typename Rel, std::size_t Arity>
 concept IsWalkableChain =
     std::default_initializable<Rel> && std::is_empty_v<Rel> && HasNNOStep<T> &&
-    std::totally_ordered<T> && requires {
+    std::totally_ordered<T> && std::semiregular<T> && requires {
       unit<T>(Sup{});
       unit<T>(Inf{});
     } && requires(const Rel& r, const T& x) {
@@ -271,9 +277,9 @@ struct is_transitive<T, Rel>
  *  @c False @c < @c Unknown @c < @c True; a scoped enum, so no blanket over
  *  types covers it (an arbitrary enum's @c <=> may fail the laws; #946
  *  review).  Nothing registered here: */
-// K₃ is a discrete bounded chain (its step above,
-// its bounds the identities of Sup / Inf), so each order law is decided by
-// its law for every relation on K₃ (the laws on a chain, above).
+// K₃ is a discrete bounded chain (its step in :logic, its bounds the
+// identities of Sup / Inf), so each order law is decided by its law for
+// every relation on K₃ (the laws on a chain, above).
 
 static_assert(is_reflexive_v<Ternary, std::less_equal<>> &&
                   is_transitive_v<Ternary, std::less_equal<>> &&
@@ -282,14 +288,13 @@ static_assert(is_reflexive_v<Ternary, std::less_equal<>> &&
 
 /** @brief K₃'s total order under the @b typed relation @c std::less_equal<T>.
  *  The @c order:: concepts (@c IsPreOrdered / @c IsTotallyOrdered) query the
- *  @b transparent @c std::less_equal<> registered above, but the @c category::
+ *  @b transparent @c std::less_equal<> asserted above, but the @c category::
  *  order concepts (@c IsPartRelation / @c IsPosetal / @c IsTotalOrder / @c
  *  IsThinCategory) default @c Rel to the @b typed @c std::less_equal<Ternary>
  *  and query the traits for @b that exact type, so the transparent form does
  *  not reach them.  Each law is decided by its law, for every relation on
  *  K₃ (the laws on a chain, above), nothing registered for THIS carrier, and
- * never by
- *  @c std::totally_ordered (#1043).  It
+ *  never by @c std::totally_ordered (#1043).  It
  *  is also the order the @c :mereology @c SupInfLattice gate certifies against
  * (a genuine total order cannot contain NaN). */
 

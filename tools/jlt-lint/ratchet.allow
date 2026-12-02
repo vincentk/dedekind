@@ -2,4 +2,4 @@
 # reason: <rule> <file> <reason>.  Read by ratchet.py; emptied once merged.
 undecided-by-type src/main/modules/dedekind/category/limit.cppm mediate_product was not admitted (it called an arrow at a Dom<F> that IsArrow does not promise); now it asks IsValueObject<Dom<F>>, and it is undecided only for a negated callee in arrow (#1252)
 undecided-by-type src/main/modules/dedekind/category/posetal.cppm the chain walk moved here from :mereology (#1110): its six findings move with it (mereology 11 -> 5), none added
-levels library the test carrier Dial<N> (its comparison, step and bounds, at four sizes) moved from :posetal and :equivalence to posetal_test.cpp (#1110): a test that lived in the library, not a definition lost
+levels library the test carrier Dial<N> (its comparison, step and bounds, at four sizes) moved from :mereology and :equivalence to posetal_test.cpp (#1110): a test that lived in the library, not a definition lost

@@ -203,7 +203,7 @@ constexpr bool symmetric_at(const Rel& rel, const T& a, const T& b) {
 }
 /** @brief Symmetry over a whole chain (@c posetal__The_Laws_On_A_Chain). */
 export template <typename Rel, typename T>
-  requires HasNNOStep<T> && std::totally_ordered<T> &&
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
            requires(const Rel& r, const T& x) {
              { r(x, x) } -> std::convertible_to<bool>;
            }

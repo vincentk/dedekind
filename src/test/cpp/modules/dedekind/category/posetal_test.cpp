@@ -242,7 +242,11 @@ TEST_CASE("Posetal: the laws on a chain, decided by the walk",
     // are not (10⁴).
     STATIC_CHECK(IsReflexive<D100, std::less_equal<D100>>);
     STATIC_CHECK(!IsAntisymmetric<D100, std::less_equal<D100>>);
-    // Longer than the walk budget (256 values): no certificate at all.
+    // 256 values, the most either budget admits: reflexivity decided; 257
+    // values: no certificate at all.
+    STATIC_CHECK(IsReflexive<Dial<256>, std::less_equal<Dial<256>>>);
+    STATIC_CHECK(!IsReflexive<Dial<257>, std::less_equal<Dial<257>>>);
+    // Far longer than the walk budget: nothing either.
     STATIC_CHECK(!IsReflexive<D5000, std::less_equal<D5000>>);
     // A relation that is no constant expression is not decided: uncertified,
     // and no compile error.

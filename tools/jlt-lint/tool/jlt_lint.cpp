@@ -1420,13 +1420,17 @@ bool isTakeCall(const clang::Expr* e, unsigned args) {
     callee = op->getArg(0)->IgnoreParenImpCasts();
     first = 1;
   }
-  const clang::NamedDecl* d = nullptr;
+  if (call->getNumArgs() != first + args) return false;
   if (const auto* ref = llvm::dyn_cast<clang::DeclRefExpr>(callee))
-    d = ref->getDecl();
-  else if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(callee))
-    d = u->decls().empty() ? nullptr : *u->decls().begin();
-  return d && inStd(d) && d->getName() == "take" &&
-         call->getNumArgs() == first + args;
+    return inStd(ref->getDecl()) && ref->getDecl()->getName() == "take";
+  // An overload set: every candidate the standard's take, none a user's.
+  if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(callee))
+    return !u->decls().empty() &&
+           std::all_of(u->decls().begin(), u->decls().end(),
+                       [](const clang::NamedDecl* d) {
+                         return inStd(d) && d->getName() == "take";
+                       });
+  return false;
 }
 
 /// Whether a folded range is cut to a count before the first step: the
@@ -1436,9 +1440,12 @@ bool isTakenView(const clang::Expr* r) {
   if (!r) return false;
   r = r->IgnoreImplicit();
   if (isTakeCall(r, 2)) return true;
-  if (const auto* op = llvm::dyn_cast<clang::CXXOperatorCallExpr>(r))
+  // A resolved pipe is the standard's adaptor pipe, not a user's operator|.
+  if (const auto* op = llvm::dyn_cast<clang::CXXOperatorCallExpr>(r)) {
+    const clang::FunctionDecl* f = op->getDirectCallee();
     return op->getOperator() == clang::OO_Pipe && op->getNumArgs() == 2 &&
-           isTakeCall(op->getArg(1), 1);
+           (!f || inStd(f)) && isTakeCall(op->getArg(1), 1);
+  }
   if (const auto* bo = llvm::dyn_cast<clang::BinaryOperator>(r))
     return bo->getOpcode() == clang::BO_Or && isTakeCall(bo->getRHS(), 1);
   return false;
@@ -1527,11 +1534,9 @@ const clang::Expr* foldedRange(const clang::DeclRefExpr* fold,
 bool foldsBoundedParameter(const clang::DeclRefExpr* fold,
                            const clang::FunctionDecl* f,
                            clang::ASTContext& ctx) {
-  if (isCountedView(foldedRange(fold, ctx)) ||
-      isTakenView(foldedRange(fold, ctx)))
-    return true;
-  const auto* r =
-      llvm::dyn_cast_or_null<clang::DeclRefExpr>(foldedRange(fold, ctx));
+  const clang::Expr* range = foldedRange(fold, ctx);
+  if (isCountedView(range) || isTakenView(range)) return true;
+  const auto* r = llvm::dyn_cast_or_null<clang::DeclRefExpr>(range);
   if (!r || !llvm::isa<clang::ParmVarDecl>(r->getDecl())) return false;
   const clang::QualType t = r->getDecl()
                                 ->getType()
