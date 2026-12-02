@@ -14,7 +14,6 @@
 \label{sec:posture}
 
 This section states the three rules on one listing, of a function every \Cpp{} programmer has written.
-Five words recur, and Section~\ref{sec:meaning} makes them precise.
 A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}, and an \emph{arrow} a function object, a \cppinline{struct} with a call operator.
 A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type.
 A \emph{trait} is a value read at a type, a variable template, and an \emph{entry} is its specialisation at one type.
@@ -119,9 +118,6 @@ constexpr carrier_t<E> concat(R r) {
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 static_assert(
-concat<Sum>(array{1uz, 2uz, 3uz}) == 6 &&
-concat<Concat>(array{"ab"s, "c"s})
-    == "abc"s &&
 concat<All>(array{true, false})
     == false &&
 concat<BareMonoid>(
@@ -143,9 +139,8 @@ guessed_concat : no image
 
 A monoid is built up as algebra builds it: a \emph{magma}, \cppinline{IsMagma}, is a binary operation on a carrier, a \emph{unital magma} is a magma with an element that is a unit, and a \emph{monoid} is a unital magma whose operation is associative.
 A monoid is named by a type, \cppinline{Sum} or \cppinline{All}, whose call takes no arguments and gives the unit.
-Its operation is declared once, as the entry of \cppinline{op_of} for that name, its carrier is read off the operation as its codomain, and its laws are keyed on that name.
+Its operation is declared once, as the entry of \cppinline{op_of} for that name, its carrier is the operation's result type, and its laws are keyed on that name.
 That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite[Section~3.2.5]{gregor2006n2081}, \cite{dosreis2009axioms,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
-The monoids of \cppinline{size_t} and of strings are declared the same way, as \cppinline{Sum} and \cppinline{Concat}.
 
 \cppinline{guessed_concat} is the loop one writes without a second thought: a sum that starts from a default value.
 Its signature asks only for a range.
@@ -155,8 +150,8 @@ At the truth values it is disjunction from \cppinline{false}, since the compiler
 \cppinline{Bare} is the smallest monoid there is: a type with one operation and one unit, and an equality only so that the test can state a result.
 Asked whether \cppinline{guessed_concat} accepts a range of it, \Cpp{} answers yes, as the last line of the test shows, because it reads the signature and not the body; the call itself does not compile.
 
-\cppinline{concat} names in its signature what it uses, and its body uses nothing else.
-So it is right at all three monoids, and it is defined at \cppinline{Bare}.
+\cppinline{concat} names in its signature what it uses.
+So its caller says which monoid is meant, \cppinline{All} for conjunction, and it is defined at \cppinline{Bare}.
 Its image below the panels says the same in another language: a shape becomes a record with one field for each thing the shape asks, and the function takes that record as an argument.
 A range is there its length $n$ and the arrow $f$ from an index to an element, and the body reaches a value of $T$ only through $q$.
 \cppinline{guessed_concat} has no image: no record gives it a \cppinline{+}.
@@ -177,8 +172,8 @@ Table~\ref{tab:posture} sets them side by side.
 \toprule
 rule & keeps out & buys & costs & held by \\
 \midrule
-1 Substitution & state, pointers, exceptions & one program, at compile time and at run time & no state beyond a call's own locals, no I/O & $\ast$~in part\newline $\dagger$~syntax \\
-2 Abstraction & a body using what its constraints do not name & parametricity & no ad hoc use of a type & $\dagger$~names\newline $\ddagger$~the rest \\
+1 Substitution & state, pointers, exceptions & a value replaced by its equal; tests by \texttt{static\_assert} & no state beyond a call's own locals, no I/O & $\ast$~in part\newline $\dagger$~syntax \\
+2 Abstraction & a body using what its constraints do not name & parametricity (argued) & no ad hoc use of a type & $\dagger$~names\newline $\ddagger$~the rest \\
 3 Descent & unbounded loops, general recursion & termination & a bound on every fold, stated before it starts & $\ast$~compile time\newline $\dagger$, $\ddagger$~loops \\
 \bottomrule
 \end{tabularx}
@@ -189,9 +184,9 @@ rule & keeps out & buys & costs & held by \\
 \paragraph{Rule 1, Substitution.}
 \phantomsection\label{def:rule1}
 A value is data that can be copied, and a function depends on its arguments alone and can be evaluated while compiling.
-Every function in the listing is \cppinline{constexpr} and takes and returns values, which is why each can be tested by a \cppinline{static_assert}.
+Every function in the listing is \cppinline{constexpr}, which is why each can be tested by a \cppinline{static_assert}.
 The rule keeps out state that outlives a call, pointers, exceptions and input and output.
-What it buys is that a value may be replaced by its equal anywhere, and that a program means the same while compiling and while running.
+What it buys is that a value may be replaced by its equal anywhere.
 
 \paragraph{Rule 2, Abstraction.}
 \phantomsection\label{def:rule2}
@@ -199,10 +194,7 @@ Generic code varies with a type only through what its declaration names.
 \cppinline{guessed_concat} breaks it by using a \cppinline{+} that its signature never asked for.
 What a declaration may name is a shape, and a shape asks for calls and for laws.
 A law is a trait: a value that the compiler looks up by type, \cppinline{false} unless someone has said otherwise.
-The rule also covers a choice among overloads.
-A generic function that calls an overloaded function depends on whichever law selects the overload at the caller's types, and if its signature names neither that law nor that call, a false axiom elsewhere changes its result silently.
-\Cpp{20} accepts such a function; the tension between specialising an algorithm and checking a generic body against its constraints was named for the concepts proposed for \Cpp{0x}~\cite{jarvi2006specialization}.
-The repository's listings hold the case: a power of a monoid that gives two for ten twos under a planted axiom, and its twin, which names the call in its signature.
+The rule also covers which overload a body selects: a generic function decides in its signature every choice of case that its body depends on.
 
 \paragraph{Rule 3, Descent.}
 \phantomsection\label{def:rule3}

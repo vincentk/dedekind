@@ -49,17 +49,16 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 % something of its size goes out.  The draft on main is the quarry.
 \Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code; System~F offers those guarantees, and type classes are the established way for overloading to reach it.
 In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes, with the dictionaries of their translation into System~F optimised away.
-This paper makes the remark precise for a fragment of \Cpp{23} as shipped.
+This paper makes the remark precise for a kernel whose syntax is a subset of \Cpp{23} as shipped.
 
 Three rules delimit the fragment: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
 The fragment is ordinary \Cpp{23} and needs no extension and no tool to compile.
 Its kernel translates into System~F by dictionary passing, the established translation of type classes.
-The translation is a function of a well-formed kernel program and is proved to keep types and values; the proofs accompany the paper, which states the theorems and the ideas of their proofs.
+The translation is proved on paper, without mechanisation, to keep types and values; the proofs accompany the paper, which states the theorems and the ideas of their proofs.
 That \Cpp{} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
 
-A linter outside the compiler classifies each definition of a code base as shown to be in the fragment, not shown to be, or undecided, with its reason, and lists the laws the code takes on trust.
+A linter outside the compiler classifies each definition of a code base as written in the fragment's forms, refused, or undecided, with its reason, and lists the laws the code takes on trust.
 It runs in continuous integration on the library that motivated the work and on Catch2.
-A code base can enter the fragment one definition at a time, checked by a linter, not by a new compiler.
 \end{abstract}
 
 \input{sections/1-introduction}

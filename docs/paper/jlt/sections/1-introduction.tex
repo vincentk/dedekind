@@ -16,28 +16,20 @@ The first gives generic code a meaning.
 In 2005 Siek and Lumsdaine read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing, for a language extension they proposed~\cite{siek2005essential}.
 A year later Dos Reis and Stroustrup remarked of \Cpp{} as it stood that a type class and its instances ``correspond closely to \Cpp{}'s notion of template partial or full specialization'', which ``morally is what happens when the dictionaries, in the dictionary passing style translation [\ldots], are optimized away''~\cite[Section~6.2]{dosreis2006specifying}.
 The extension, concepts as proposed for \Cpp{0x}, checked a template's definition against its constraints~\cite{gregor2006concepts} and let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}; it was withdrawn in 2009~\cite{stroustrup2009remove}.
-What shipped in \Cpp{20} checks uses only, and its designer has since written of checking generic code in isolation, ``I now consider that a mistake because isolating templates decreases their usability and can have negative performance implications''~\cite[Section~7.7]{stroustrup2025concept}.
 So the meaning was worked out for a language that does not exist, and remarked of the one that does.
 The second line restricts the language as it is, with a tool.
-In 2000 Siek and Lumsdaine's Concept Check Library tested a template's body against archetypes, types with only what a concept requires, written by hand and with no calculus behind them~\cite{siek2000concept}.
 In 2005 Stroustrup argued that a general-purpose language augmented by a library can be subset by a tool that then gives guarantees the full language cannot, the programs remaining standard \Cpp{}~\cite{stroustrup2005sell}.
-In 2010 Dos Reis and Stroustrup introduced \cppinline{constexpr} functions as ``a functional sub-language'', free of side effects, with one value at compile time and at run time~\cite{dosreis2010constexpr}.
 In 2013 Ironclad \Cpp{} put the pieces together for memory safety: a subset of unmodified \Cpp{}, a validator outside the compiler, a core calculus and a theorem, with templates and overloading outside its model~\cite{delozier2013ironclad}.
-So the method exists, and it has not been applied to what generic code means.
-This paper sets a keystone between the two.
-For \Cpp{23} as shipped, it delimits a fragment by three stated rules, gives the translation into System~F for the fragment's kernel, and decides membership with a linter outside the compiler, so that a code base can enter one definition at a time.
-We know of no earlier statement of this for the shipped language.
-It makes the remark of 2006 precise for a fragment, to the point where membership is checked mechanically in continuous integration.
-It does not argue the general case.
-Stroustrup's judgement is of the language as a whole, and this paper asks the check only of a fragment inside it, which a team enters by choice and leaves at will.
+The method exists, and it has not been applied to what generic code means.
+This paper joins the two.
+For \Cpp{23} as shipped, it delimits a fragment by three stated rules, gives the translation into System~F for the fragment's kernel, and classifies each definition with a linter outside the compiler, so that a code base can enter one definition at a time.
 
-The fragment is the \emph{Juliet Posture}, and the language inside it, the part a linter can show, is Jlt.
+The fragment is the \emph{Juliet Posture}, and the language inside it is Jlt.
 The name refers to structural typing, in the classification of Cardelli and of Pierce~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type may stand where a constraint asks is decided by its structure, not by its name or lineage.\footnote{``A rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.}
-It is called a posture because it asks only for a style of programming: every ingredient is in the ISO standard~\cite{cpp23standard} and implemented by toolchains in wide use, and a linter helps but is not required to compile.
 
 Figure~\ref{fig:arrows} draws the languages of the paper and the maps between them.
 The compiler's path on the right is partial: a program may not compile, and may not end or may meet undefined behaviour when run.
-The upper path factors it on a part of the language and ends in an evaluation that is total; a path is as sure as its weakest arrow.
+The upper path factors it on a part of the language and ends in an evaluation that is total.
 The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
 The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
 Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
@@ -64,17 +56,8 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 \label{fig:arrows}
 \end{figure}
 
-Each claim of the paper names its support.
-That the translation keeps types and values is proved, in a document that accompanies the paper in its repository~\cite{Krautler_dedekind_2026}; Section~\ref{sec:meaning} states the theorems and the ideas of their proofs.
-That sugar desugars into the kernel is argued and tested, form by form.
-That \Cpp{} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation, which every compiler performs.
-
 \paragraph{Contributions.}
 Each step from \Cpp{23} to System~F is known.
 What is new is the kernel's theorem, that its translation keeps types and values, and with it an account, for \Cpp{} as shipped, of everything that theorem rests on, each step with its support (Figure~\ref{fig:arrows}).
-\begin{enumerate}
-\item The posture: three rules on standard \Cpp{23}, each with a listing, with what the compiler checks of it and what it leaves to the author (Section~\ref{sec:posture}).
-\item Featherweight Jlt, the kernel: a subset of \Cpp{23} as written, with its translation into System~F by dictionary passing, a function of a well-formed program that keeps types and values (Section~\ref{sec:meaning}).
-\item The linter: a rule book, and for each definition whether it is shown to be in Jlt, not shown to be, or undecided, with the laws a program takes on trust listed, run on the listings, on the library that motivated Jlt and on Catch2 (Section~\ref{sec:check}).
-\end{enumerate}
-Every \Cpp{} listing in this paper compiles and runs under a stock compiler, at compile time and at run time, by a test in the accompanying repository.
+Section~\ref{sec:posture} states the rules, Section~\ref{sec:meaning} the kernel and its theorems, whose proofs accompany the paper in its repository~\cite{Krautler_dedekind_2026}, and Section~\ref{sec:check} the linter.
+The paper's listing compiles and runs under a stock compiler, at compile time and at run time, by a test in that repository.
