@@ -26,9 +26,10 @@ A law is what modelling asks beyond satisfying, and the posture makes it a decla
 Constant evaluation refuses core-language undefined behaviour and run time does not, one way a program's value at compile time and at run time can disagree in \Cpp{} where it cannot in the image, and the reason the listings' carriers are unsigned.
 A Jlt program on \cppinline{int} is a Jlt program only where its arithmetic cannot overflow, a fact no rule checks.
 
-\paragraph{The evidence covers part of the library.}
-The listings are within the forms shown to be sugar; the library is so in part, and Table~\ref{tab:summary} counts its definitions that the linter refuses or leaves undecided.
-The type check decides few templates outside the listings.
+\paragraph{The linter judges definitions, not programs.}
+The theorems of Section~\ref{sec:meaning} are about a well-formed program as a whole; the linter classifies one definition at a time and makes no statement about a code base as a whole.
+\Cpp{} was not designed for the fragment, and this joint between the kernel and what a tool can check of shipped code is stated here, not closed.
+Table~\ref{tab:summary} counts what the linter refuses or leaves undecided, in the library and in code not written under the rules, and the type check decides few templates outside the listings.
 The compiler and the standard library are trusted, as every \Cpp{} program trusts them~\cite{thompson1984reflections}.
 
 \subsection{Related work}
