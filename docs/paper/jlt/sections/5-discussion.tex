@@ -5,3 +5,72 @@
 \section{Discussion}
 \label{sec:discussion}
 
+\subsection{Limits}
+\label{sec:limits}
+
+\paragraph{The compiler does not check a template's definition against its constraints.}
+Definition checking was the half of the \Cpp{0x} design~\cite{gregor2006concepts} that \Cpp{20} did not take up (Section~\ref{sec:intro}).
+So \RuleTwo{} is held outside the compiler.
+The archetypes of Section~\ref{sec:check} bring one part of it back in, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the linter's first stage.
+Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
+Their design kept that dispatch; Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change where it is used.
+
+\paragraph{Lookup stops at \cppinline{std}.}
+A name in a template is looked up at the template's definition, and at instantiation only by argument-dependent lookup, which for a standard type searches \cppinline{std}, where no instance of ours lives.
+So an entry declared after the shape is found only as a specialisation of a primary template the shape names, and FJlt admits only programs in which the order makes no difference.
+The cost is to extension: a faster version of a function for one's own type cannot be added below earlier calls as a plain overload, and goes through a hook that the function declares.
+
+\paragraph{A shape knows the laws someone declared.}
+The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
+A law is what modelling asks beyond satisfying, and the posture makes it a declared certificate, which the compiler finds but does not check against the operation.
+
+\paragraph{Undefined behaviour has one binding time.}
+Constant evaluation refuses it and run time does not, the one way a program's value at compile time and at run time can disagree in \Cpp{} where it cannot in the image, and the reason the listings' carriers are unsigned.
+A Jlt program on \cppinline{int} is a Jlt program only where its arithmetic cannot overflow, a fact no rule checks.
+
+\paragraph{The evidence covers part of the library.}
+The listings are within the forms shown to be sugar, each definition at its level (Table~\ref{tab:levels}); the library is so in part, and Table~\ref{tab:summary} counts its definitions that the linter refuses or leaves undecided.
+The compiler and the standard library are trusted, as every \Cpp{} program trusts them~\cite{thompson1984reflections}.
+
+\subsection{Related work}
+\label{sec:related}
+
+The introduction tells the two lines of work this paper joins, and what follows are the neighbours of each.
+
+\paragraph{Type classes.}
+Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}.
+A shape is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of concepts and type classes.
+Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
+FJlt takes the strict side by construction, since an instance is an entry of a trait and FJlt admits one per head.
+Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, the half \Cpp{20} dropped, and the posture, with the linter of Section~\ref{sec:check}, is what recovering it by hand costs.
+
+\paragraph{The calculus next door.}
+The nearest neighbour of FJlt is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
+$F^G$'s models are nominal and can be declared for whole families of types; FJlt's syntax is \Cpp{23} as written, a constraint is satisfied structurally and may be negated, and recursion is one iterator over a count.
+FJlt is the smaller calculus, and the price of being a subset of a shipped language.
+Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core calculus whose syntax is a subset of the host language's, and \emph{Generic Go to Go}~\cite{ellis2022generic} proves a dictionary-passing translation correct by a bisimulation, the genre of Section~\ref{sec:meaning}.
+
+\paragraph{A sublanguage held by a tool.}
+SPARK is a long-standing instance: a subset of Ada with a tool that verifies the programs written in it~\cite{hoang2015spark}.
+ADsafety is the nearest in how its evidence is layered: for a sublanguage of JavaScript that a linter defines, Politz et al.\ prove a type system sound, and of the step from the linter to the type system they state a claim and ``validate this claim by testing''~\cite{politz2011adsafety}.
+This paper's layers are the same three: a translation proved, sugar that is argued and tested, and assumptions that are stated.
+Python's type hints are the arrangement of adoption at its largest: the language checks nothing, a separate checker is run voluntarily~\cite{pep484}, and a code base adopts it a module at a time.
+The safety profiles aimed at \Cpp{29}~\cite{sutter2025profiles,sutter2026london} are named sets of rules the compiler would enforce, and the criticism of them is that a profile should come with the invariant it upholds~\cite{muller2025principled}: the posture reads as a functional profile whose invariant is the translation.
+
+\paragraph{The nearest tool.}
+Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
+It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
+
+\subsection{Conclusion}
+\label{sec:conclusion}
+
+Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it Jlt, in which every definition has a meaning in System~F.
+For the kernel, the translation is a function of a well-formed program and keeps types and values; termination follows from its target, and parametricity is argued from the cited abstraction theorem.
+For the sugar around the kernel, the reading is argued and tested, not proved.
+That \Cpp{} evaluates a kernel program as FJlt does is assumed, with constant evaluation as the reference.
+The compiler holds no rule in full; the rest is held by the author, a linter and a reviewer.
+The linter says of each definition whether it is shown to be in Jlt, and what it cannot settle it names.
+Nothing was added to the language, the compiler or the library: what was added is a boundary, meant as a route and not a wall, which a team takes one file and one rule at a time.
+Dos Reis and Stroustrup remarked in 2006 that template specialisation ``morally'' is what happens when the dictionaries are optimised away.
+That is a statement about the general case.
+This paper gives up the general case for a fragment of the language as shipped, and in return replaces ``morally'' by ``mechanically'': membership in the fragment is checked in continuous integration.
