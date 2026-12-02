@@ -411,7 +411,6 @@ template <std::integral T>
 inline constexpr bool is_commutative_v<T, std::bit_xor<T>> = true;
 
 // 2. Bitwise AND: Associative and Commutative.
-// Note: We intentionally omit unit_v for (int, &).
 template <std::integral T>
 inline constexpr bool is_associative_v<T, std::bit_and<T>> = true;
 

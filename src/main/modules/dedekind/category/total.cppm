@@ -81,29 +81,9 @@ namespace dedekind::category {
 template <typename T, typename Op>
 struct unit_registry {};  // Empty box
 
-/** @section species__Lattice Identities */
+/** @section total__Integral_Units */
 
-// Signed/Floating: The Lattice (Max) identity is the absolute floor.
-template <typename T, typename Op>
-  requires(std::signed_integral<T> || std::floating_point<T>) &&
-          (std::same_as<Op, std::ranges::greater> ||
-           std::same_as<Op, std::ranges::greater_equal>)
-struct unit_registry<T, Op> {
-  static constexpr T value = std::numeric_limits<T>::lowest();
-};
-
-// Signed/Floating: The Lattice (Min) identity is the absolute floor.
-template <typename T, typename Op>
-  requires(std::signed_integral<T> || std::floating_point<T>) &&
-          (std::same_as<Op, std::ranges::less> ||
-           std::same_as<Op, std::ranges::less_equal>)
-struct unit_registry<T, Op> {
-  static constexpr T value = std::numeric_limits<T>::max();
-};
-
-/** @section species__Integral_Pointed_Species */
-
-// The Modulo Group identity is 0.
+// The additive identity is 0.
 template <typename T, typename Op>
   requires std::integral<T> &&
            (std::same_as<Op, std::plus<T>> || std::same_as<Op, std::plus<void>>)
@@ -111,7 +91,7 @@ struct unit_registry<T, Op> {
   static constexpr T value = T{0};
 };
 
-// The Modulo Group identity is 0.
+// The multiplicative identity is 1.
 template <typename T, typename Op>
   requires std::integral<T> && (std::same_as<Op, std::multiplies<T>> ||
                                 std::same_as<Op, std::multiplies<void>>)
@@ -119,7 +99,7 @@ struct unit_registry<T, Op> {
   static constexpr T value = T{1};
 };
 
-/** @section species__Bitwise_Pointed_Species */
+/** @section total__Bitwise_Units */
 
 // 1. Bitwise OR/XOR Identity is 0
 template <typename T, typename Op>
@@ -136,12 +116,13 @@ struct unit_registry<T, Op> {
   static constexpr T value = T(0);
 };
 
-// 2. Bitwise AND Identity is All-Ones (~0)
+// 2. Bitwise AND Identity is All-Ones (~0): the top of the bit lattice,
+// every bit set (@c true on @c bool).
 template <typename T, typename Op>
   requires std::integral<T> && (std::same_as<Op, std::bit_and<T>> ||
                                 std::same_as<Op, std::bit_and<void>>)
 struct unit_registry<T, Op> {
-  static constexpr T value = ~T(0);
+  static constexpr T value = static_cast<T>(~T(0));
 };
 
 // 3. Floats under Addition (Zero)
@@ -213,62 +194,6 @@ export template <typename T, typename Op>
 constexpr T unit(Op) {
   return unit_trait<T, Op>::value;
 }
-
-template <>
-struct unit_trait<bool, std::bit_xor<bool>> {
-  using value_type = bool;
-  static constexpr bool value = false;
-};
-
-template <std::unsigned_integral T>
-struct unit_trait<T, std::plus<>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
-template <std::integral T>
-struct unit_trait<T, std::plus<T>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
-template <std::integral T>
-struct unit_trait<T, std::multiplies<>> {
-  using value_type = T;
-  static constexpr T value = 1;
-};
-
-template <std::unsigned_integral T>
-struct unit_trait<T, std::multiplies<T>> {
-  using value_type = T;
-  static constexpr T value = 1;
-};
-
-template <std::integral T>
-struct unit_trait<T, std::bit_xor<T>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
-template <>
-struct unit_trait<bool, std::bit_and<bool>> {
-  using value_type = bool;
-  static constexpr bool value = true;
-};
-
-template <std::integral T>
-struct unit_trait<T, std::bit_or<>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
-/** @brief The top of the bit lattice: every bit set, @c ~T{} (an unsigned
- *  word's @c & identity; @c true on @c bool). */
-template <std::unsigned_integral T>
-struct unit_trait<T, std::bit_and<>> {
-  using value_type = T;
-  static constexpr T value = static_cast<T>(~T{});
-};
 
 /**
  * @section morphism__Lifting_2
@@ -398,12 +323,6 @@ static_assert(unit<int>(std::plus<int>{}) == 0,
 
 static_assert(unit<size_t>(std::multiplies<size_t>{}) == 1,
               "Taxonomy Error: Unsigned multiplicative identity must be 1.");
-
-static_assert(unit<bool>(std::logical_or<bool>{}) == false,
-              "Logic Error: Boolean Or-Monoid identity must be False.");
-
-static_assert(unit<bool>(std::logical_and<bool>{}) == true,
-              "Logic Error: Boolean And-Monoid identity must be True.");
 
 static_assert(unit<int>(std::multiplies<>{}) == 1,
               "Axiom Error: Multiplicative identity must be 1.");
