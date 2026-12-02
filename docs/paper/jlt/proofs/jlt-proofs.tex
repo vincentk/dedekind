@@ -1,0 +1,36 @@
+% !TEX TS-program = lualatex
+% The proofs behind "The Juliet Posture": the kernel in full, its typing and
+% translation, and the proofs of the theorems the paper states.  These are
+% the appendices of the long draft (main, 2026-12-01), kept beside the paper;
+% the paper states the theorems and the ideas of their proofs.
+% Build from this directory: lualatex -shell-escape -halt-on-error jlt-proofs.tex
+% TODO (experiment): references into the long draft's main text (its
+% sections, figures and listings) are unresolved here and print as "??".
+\documentclass[english,submission]{../programming}
+\input{../preamble-jlt}
+\addbibresource{../../references.bib}
+\graphicspath{{../../figures/}}
+\paperdetails{
+  perspective=art,
+  area={Systems programming, Type systems, Generic programming},
+}
+\title{The Juliet Posture: Proofs}
+\titlerunning{The Juliet Posture: Proofs}
+\author{Vincent Kräutler}[https://orcid.org/0009-0006-7317-3502]
+\affiliation{Unaffiliated}
+\authorinfo{Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
+\keywords{C++ concepts, type classes, System F}
+\input{../generated/summary-facts}
+\begin{document}
+\maketitle
+\begin{abstract}
+The kernel of the Juliet Posture, Featherweight Jlt, in full: its sugar, its typing, its translation into System~F and its evaluation, with the proofs of the theorems the paper states.
+\end{abstract}
+\input{sections/a2-sugar}
+\input{sections/a3-typing}
+\input{sections/a4-translation}
+\input{sections/a5-evaluation}
+\input{sections/a6-theorems}
+\input{sections/a7-compiler-language}
+\printbibliography
+\end{document}

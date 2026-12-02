@@ -37,10 +37,11 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 % THE SHORT VERSION (branch docs/paper-short, 2026-12-02).  The paper makes
 % one claim in three parts and nothing else:
 %   (R) three rules delimit a fragment of C++23 as shipped;
-%   (T) the fragment's kernel has a meaning in System F by the known
-%       dictionary-passing translation, and the one step the fragment adds
-%       (C++'s resolution selects the dictionary the translation selects) is
-%       stated and proved;
+%   (T) the fragment's kernel has a meaning in System F by dictionary
+%       passing: the translation is a function of a well-formed program
+%       (coherence) and keeps types and values; the paper states the
+%       theorems and the proof ideas, the proofs are in proofs/ beside it;
+%       that C++ resolves and evaluates as the calculus does is assumed;
 %   (L) a linter outside the compiler classifies each definition, so a code
 %       base enters the fragment one definition at a time.
 % Budget: 12 to 14 pages in this class, at most 2 pages of appendix.  A
@@ -52,9 +53,9 @@ This paper makes the remark precise for a fragment of \Cpp{23} as shipped.
 
 Three rules delimit the fragment: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
 The fragment is ordinary \Cpp{23} and needs no extension and no tool to compile.
-Its kernel translates into System~F by dictionary passing, the established translation of type classes; the one step the fragment adds, that \Cpp{}'s resolution selects the dictionary the translation selects, is stated and proved.
-% TO CONFIRM when Section 3 is written: the lemma, its hypotheses, and
-% whether "proved" or "argued" is the support it gets here.
+Its kernel translates into System~F by dictionary passing, the established translation of type classes.
+The translation is a function of a well-formed kernel program and is proved to keep types and values; the proofs accompany the paper, which states the theorems and the ideas of their proofs.
+That \Cpp{} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
 
 A linter outside the compiler classifies each definition of a code base as shown to be in the fragment, not shown to be, or undecided, with its reason, and lists the laws the code takes on trust.
 It runs in continuous integration on the library that motivated the work and on Catch2.
