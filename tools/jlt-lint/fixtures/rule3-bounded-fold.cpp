@@ -91,8 +91,10 @@ template <typename A>
 constexpr auto operator|(Endless, A) {  // drops its right side
   return std::views::iota(0);
 }
-constexpr int dropped = std::ranges::fold_left(Endless{} | std::views::take(4),
-                                               0, std::plus<>{});  // finding 12
+constexpr int dropped() {  // never called: the range it folds does not end
+  return std::ranges::fold_left(Endless{} | std::views::take(4), 0,
+                                std::plus<>{});  // finding 12
+}
 template <typename M, typename H>
 constexpr M from_zero(const M v, const H h) {
   return std::ranges::fold_left(std::views::iota(0), v, h);  // finding 8
