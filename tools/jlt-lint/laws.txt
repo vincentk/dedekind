@@ -60,6 +60,7 @@ category/comprehension.cppm: template <typename P> ascends_by_position<Where<P>>
 category/comprehension.cppm: template <typename T> is_maybe_v<Maybe<T>> = true
 category/discrete.cppm: template <typename A, typename B, typename Op> is_associative_v<ConstantMorphism<A, B>, Op> = true
 category/discrete.cppm: template <typename A, typename B> is_constant_arrow_v<ConstantMorphism<A, B>> = true
+category/equivalence.cppm: template <typename T, typename Rel> is_symmetric<T, Rel> requires IsChainDecidedSymmetric<T, Rel> = std::bool_constant<symmetric_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
 category/equivalence.cppm: template <typename T> is_equality<T, std::equal_to<>> requires std::is_integral_v<T> = std::true_type
 category/equivalence.cppm: template <typename T> is_equality<T, std::equal_to<T>> requires std::is_integral_v<T> = std::true_type
 category/f_algebra.cppm: template <IsArrow F, IsArrow G> honours_signature<Compose<F, G>> = std::bool_constant<honours_signature<F>::value && honours_signature<G>::value>
@@ -175,6 +176,10 @@ category/posetal.cppm: template <typename F, typename G, typename Op> is_monoton
 category/posetal.cppm: template <typename L, typename Op> is_antimonotone_v<NegationArrow<L>, Op> = true
 category/posetal.cppm: template <typename L, typename Op> is_monotone_v<LiftLogic<L>, Op> = true
 category/posetal.cppm: template <typename T, typename Op> is_monotone_v<Identity<T>, Op> = true
+category/posetal.cppm: template <typename T, typename Rel> is_antisymmetric<T, Rel> requires IsChainDecidedAntisymmetric<T, Rel> = std::bool_constant<antisymmetric_on( Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
+category/posetal.cppm: template <typename T, typename Rel> is_connex<T, Rel> requires IsChainDecidedConnex<T, Rel> = std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
+category/posetal.cppm: template <typename T, typename Rel> is_reflexive<T, Rel> requires IsChainDecidedReflexive<T, Rel> = std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
+category/posetal.cppm: template <typename T, typename Rel> is_transitive<T, Rel> requires IsChainDecidedTransitive<T, Rel> = std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
 category/posetal.cppm: template <typename X, typename Y> is_antisymmetric_v<std::variant<X, Y>, std::less_equal<>> = IsAntisymmetric<X, std::less_equal<>> && IsAntisymmetric<Y, std::less_equal<>>
 category/posetal.cppm: template <typename X, typename Y> is_antisymmetric_v<std::variant<X, Y>, std::less_equal<std::variant<X, Y>>> = IsAntisymmetric<X, std::less_equal<X>> && IsAntisymmetric<Y, std::less_equal<Y>>
 category/posetal.cppm: template <typename X, typename Y> is_connex_v<std::variant<X, Y>, std::less_equal<>> = IsConnex<X, std::less_equal<>> && IsConnex<Y, std::less_equal<>>
@@ -216,6 +221,7 @@ category/species.cppm: template <typename T> is_idempotent<T, std::bit_and<T>> r
 category/species.cppm: template <typename T> is_idempotent<T, std::bit_or<T>> requires std::is_integral_v<T> = std::true_type
 category/species.cppm: template <typename T> is_idempotent_v<T, std::bit_and<T>> = true
 category/topoi.cppm: template <typename A, typename Chi> builds_lattice_nodes<Subobject<A, Chi>> = std::true_type
+category/total.cppm: is_power_of<bool, std::bit_and<bool>, std::bit_xor<bool>> = std::bool_constant<std::bit_and<bool>{}(false, false) == false && std::bit_and<bool>{}(true, false) == false && std::bit_and<bool>{}(false, true) == false && std::bit_and<bool>{}(true, true) == true && std::bit_xor<bool>{}(false, false) == false && std::bit_xor<bool>{}(false, true) == true && std::bit_xor<bool>{}(true, false) == true && std::bit_xor<bool>{}(true, true) == false>
 category/total.cppm: template <IsConstructed D> infers_distributive<D, std::multiplies<D>, std::plus<D>> = std::bool_constant< distributes_v<typename construction_base<D>::type, std::multiplies<typename construction_base<D>::type>, std::plus<typename construction_base<D>::type>> && (!construction_base<D>::times_mixes_plus || CommutativeRingLaws<typename construction_base<D>::type>)>
 category/total.cppm: template <IsConstructed D> is_associative_v<D, std::multiplies<D>> = associative<typename construction_base<D>::type>( std::multiplies<typename construction_base<D>::type>{}) && (!construction_base<D>::times_mixes_plus || CommutativeRingLaws<typename construction_base<D>::type>)
 category/total.cppm: template <IsConstructed D> is_associative_v<D, std::plus<D>> = associative<typename construction_base<D>::type>( std::plus<typename construction_base<D>::type>{})

@@ -85,7 +85,8 @@
 //                     negation or a disjunction.  A range counted before
 //                     the first step is bounded where it stands:
 //                     views::iota(a, b), views::repeat(x, n), and anything
-//                     cut by views::take(n).
+//                     cut by views::take(r, n) (or by r | views::take(n)
+//                     where the pipe resolves to the standard's).
 //   inheritance       Jlt has no subtyping: a class with a base that is not
 //                     an empty class, or with a virtual function, is a
 //                     finding.  An empty base (`: std::true_type`,
@@ -1434,20 +1435,22 @@ bool isTakeCall(const clang::Expr* e, unsigned args) {
 }
 
 /// Whether a folded range is cut to a count before the first step: the
-/// standard's views::take, piped (r | views::take(n)) or called
-/// (views::take(r, n)); take(n) ends after n elements whatever r is.
+/// standard's views::take, called (views::take(r, n)) or piped through the
+/// standard's pipe (r | views::take(n), resolved); take(n) ends after n
+/// elements whatever r is.
 bool isTakenView(const clang::Expr* r) {
   if (!r) return false;
   r = r->IgnoreImplicit();
   if (isTakeCall(r, 2)) return true;
-  // A resolved pipe is the standard's adaptor pipe, not a user's operator|.
+  // A pipe only where it resolves to the standard's adaptor pipe: an
+  // unresolved one (over a dependent range) may find a user's operator| by
+  // argument-dependent lookup, which need not apply the take; write
+  // views::take(r, n) there.
   if (const auto* op = llvm::dyn_cast<clang::CXXOperatorCallExpr>(r)) {
     const clang::FunctionDecl* f = op->getDirectCallee();
-    return op->getOperator() == clang::OO_Pipe && op->getNumArgs() == 2 &&
-           (!f || inStd(f)) && isTakeCall(op->getArg(1), 1);
+    return op->getOperator() == clang::OO_Pipe && op->getNumArgs() == 2 && f &&
+           inStd(f) && isTakeCall(op->getArg(1), 1);
   }
-  if (const auto* bo = llvm::dyn_cast<clang::BinaryOperator>(r))
-    return bo->getOpcode() == clang::BO_Or && isTakeCall(bo->getRHS(), 1);
   return false;
 }
 

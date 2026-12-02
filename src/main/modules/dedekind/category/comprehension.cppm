@@ -843,10 +843,10 @@ struct KeepBest {
         std::ranges::upper_bound(best, x, before) - best.begin());
     if (at == K) return best;
     const AtMost<T, K> head = std::ranges::fold_left(
-        best | std::views::take(at), AtMost<T, K>{}, detail_periodic::With{});
+        std::views::take(best, at), AtMost<T, K>{}, detail_periodic::With{});
     return std::ranges::fold_left(
-        best | std::views::drop(at) | std::views::take(K - at - 1),
-        head.with(x), detail_periodic::With{});
+        std::views::take(best | std::views::drop(at), K - at - 1), head.with(x),
+        detail_periodic::With{});
   }
 };
 }  // namespace detail_comprehension

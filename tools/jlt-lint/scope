@@ -25,7 +25,7 @@ rule1-local-state            tools/jlt-lint/fixtures/local-state.cpp  jlt_listin
 rule1-lvalue-reference-params tools/jlt-lint/fixtures/local-state.cpp  jlt_listing  1
 rule1-no-reference-returns   tools/jlt-lint/fixtures/local-state.cpp  jlt_listing  0
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/local-state.cpp  jlt_listing  0
-rule3-bounded-fold           tools/jlt-lint/fixtures/rule3-bounded-fold.cpp  jlt_listing  10
+rule3-bounded-fold           tools/jlt-lint/fixtures/rule3-bounded-fold.cpp  jlt_listing  12
 rule2-definition             tools/jlt-lint/fixtures/rule2-definition.cpp  jlt_listing  17
 rule2-constrained-templates  tools/jlt-lint/fixtures/rule2-constraints.cpp  jlt_listing  2
 rule2-no-inline-requires     tools/jlt-lint/fixtures/rule2-inline-requires.cpp  jlt_listing  4

@@ -90,8 +90,9 @@ inline constexpr std::size_t chain_walk_budget = 256;
  *  counterexample. */
 template <std::size_t Arity, typename Law, typename Rel, typename T,
           typename... Fixed>
-  requires(sizeof...(Fixed) != Arity) ||
-          std::predicate<const Law&, const Rel&, const Fixed&...>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
+           ((sizeof...(Fixed) != Arity) ||
+            std::predicate<const Law&, const Rel&, const Fixed&...>)
 constexpr bool holds_on(Law law, const Rel& rel, const T& lo, const T& hi,
                         const Fixed&... fixed) {
   if constexpr (sizeof...(Fixed) == Arity) {
@@ -152,7 +153,7 @@ struct WalkCount {
   bool at_hi;
 };
 /** @brief One value more on the walk to @c hi. */
-template <typename T>
+template <std::equality_comparable T>
 struct CountTo {
   T hi;
   constexpr WalkCount operator()(WalkCount w, const T& x) const {
@@ -166,7 +167,7 @@ template <typename T>
   requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T>
 constexpr std::size_t chain_length(const T& lo, const T& hi) {
   const WalkCount w = std::ranges::fold_left(
-      chain_view<T>(lo, hi) | std::views::take(chain_walk_budget + 1),
+      std::views::take(chain_view<T>(lo, hi), chain_walk_budget + 1),
       WalkCount{0, false}, CountTo<T>{hi});
   return w.at_hi && w.length <= chain_walk_budget ? w.length : 0;
 }
