@@ -38,14 +38,12 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 %   (R) three rules delimit a fragment of C++23 as shipped;
 %   (T) the fragment's kernel has a meaning in System F by dictionary
 %       passing: the translation is a function of a well-formed program
-%       (coherence) and keeps types and values; Section 3 states the
-%       theorems and the proof ideas, Appendices B to E hold the rules and
-%       the proofs (routine lemmas and cases stay in proofs/ beside it);
+%       (coherence) and keeps types and values; the paper states the
+%       theorems and the proof ideas, the proofs are in proofs/ beside it;
 %       that C++ resolves and evaluates as the calculus does is assumed;
 %   (L) a linter outside the compiler classifies each definition, so a code
 %       base enters the fragment one definition at a time.
-% Budget: 12 to 14 pages of main text in this class; the appendix about 10
-% pages (2026-12-02: the author allows proof material back in).  A
+% Budget: 12 to 14 pages in this class, at most 2 pages of appendix.  A
 % paragraph that supports none of R, T, L goes.  Nothing comes in unless
 % something of its size goes out.  The draft on main is the quarry.
 \Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code; System~F offers those guarantees, and type classes are the established way for overloading to reach it.
@@ -55,7 +53,7 @@ This paper makes the remark precise for a kernel whose syntax is a subset of \Cp
 Three rules delimit the fragment: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
 The fragment is ordinary \Cpp{23} and needs no extension and no tool to compile.
 Its kernel translates into System~F by dictionary passing, the established translation of type classes.
-The translation is proved on paper, without mechanisation, to keep types and values; the rules and the proofs are in the appendix.
+The translation is proved on paper, without mechanisation, to keep types and values; the proofs accompany the paper, which states the theorems and the ideas of their proofs.
 That \Cpp{} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
 
 A linter outside the compiler classifies each definition of a code base as not refused, refused, or undecided, with its reason, and lists the laws the code takes on trust; it judges one definition at a time and makes no statement about a code base as a whole.
@@ -74,10 +72,6 @@ The author wishes to thank Bernhard Kräutler, Gisela Reichmuth, Simon Schwarz, 
 \newpage
 \appendix
 \input{sections/a1-kernel}
-\input{sections/a2-typing}
-\input{sections/a3-translation}
-\input{sections/a4-evaluation}
-\input{sections/a5-theorems}
 
 \printbibliography
 \end{document}

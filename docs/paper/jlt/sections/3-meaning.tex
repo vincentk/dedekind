@@ -17,7 +17,6 @@ This section defines Jlt inside the posture, in two steps, the arrows $-$sugar a
 
 \subsection{The kernel}
 \label{sec:meaning:kernel}
-\label{sec:kernel:fjlt}
 
 FJlt has two layers.
 The \emph{value layer} is what a program computes with: the atoms \cppinline{bool} and \cppinline{size_t}, carriers, pairs and records, sums, function objects, the conditional, and one iteration, the standard's fold over the counts below a bound.
@@ -41,7 +40,6 @@ A form not shown to be sugar leaves a definition that uses it undecided.
 
 \subsection{The image}
 \label{sec:meaning:image}
-\label{sec:translation}
 
 The meaning of a kernel program is its image in System~F with truth values, counts and an iterator over a count, the \emph{target}.
 The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
@@ -74,10 +72,10 @@ It is needed for what a generic definition means before anyone uses it: a templa
 \subsection{What is proved}
 \label{sec:meaning:proved}
 
-A program is \emph{well formed} when the kernel's rules type it (Appendix~\ref{app:fjlt:typing}) and it meets eight conditions that the grammar cannot state (\ref{wf:shapes} to~\ref{wf:acyclic}), among them that of two specialisations or cases that apply one is the more specific, that a specialisation stands above every use that could read it, and that no function calls itself.
-Appendix~\ref{app:fjlt:translation} gives the translation in full, Appendix~\ref{app:fjlt:evaluation} the kernel's evaluation, and Appendix~\ref{app:fjlt:theorems} three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
-It proves the two theorems below on paper, without mechanisation and with the textbook cases omitted; the routine lemmas and cases are in the repository~\cite{Krautler_dedekind_2026}, and each theorem is followed here by the idea of its proof.
-Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness (\ref{wf:function}) and is argued there (Proposition~\ref{thm:coherence}).
+A program is \emph{well formed} when the kernel's rules type it and it meets conditions that the grammar cannot state, among them that of two specialisations or cases that apply one is the more specific, that a specialisation stands above every use that could read it, and that no function calls itself.
+The proofs that accompany the paper~\cite{Krautler_dedekind_2026} give the typing rules, the conditions and three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
+They prove the two theorems below on paper, without mechanisation and with the textbook cases omitted; each is followed here by the idea of its proof.
+Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness, that every use resolves to one declaration, and is argued there.
 
 \begin{theorem}[Type preservation]
 \label{thm:preservation}
@@ -88,7 +86,7 @@ By induction on the typing derivation, mutually with a lemma that the record bui
 
 \begin{theorem}[Simulation]
 \label{thm:simulation}
-If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the target in one or more steps, up to the count of an iteration, which Appendix~\ref{app:fjlt:theorems} makes precise.
+If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the target in one or more steps, up to the count of an iteration, which the proofs make precise.
 For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if and only if $\llbracket e\rrbracket$ has the normal form $\llbracket v\rrbracket$.
 \end{theorem}
 \noindent\emph{Idea.}\
@@ -97,8 +95,8 @@ The case of a call through a concept rests on a lemma that dictionaries agree wi
 
 \medskip
 \noindent Three consequences are what the rules buy.
-The target is strongly normalising and confluent under the assumptions (Proposition~\ref{prop:target}), so every well-formed kernel program ends (Corollary~\ref{cor:termination}).
-A well-typed closed program of an atom evaluates to a value (Corollary~\ref{cor:soundness}): it does not go wrong~\cite{pierce2002tapl}.
+The proofs show the target strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
+A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
 And a generic definition commutes with every homomorphism of the concept it names, by the theorem that its type alone gives~\cite{reynolds1983types,wadler1989theorems}; this is the cited abstraction theorem at the image, argued, not proved, to extend to the target's constants and iterator.
 
 \subsection{What is assumed}
