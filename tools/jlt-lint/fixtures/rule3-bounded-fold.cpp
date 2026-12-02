@@ -5,7 +5,9 @@
 // without a bound, an iota and a repeat bounded by unreachable_sentinel; and
 // none of the three that fold a bounded parameter (type
 // constraint, requires clause, trailing clause), nor one over a sized_range
-// parameter, nor one over a counted iota, nor the one outside the namespace.
+// parameter, nor one over a counted iota, nor three cut by views::take
+// (piped, called, and piped in a template over a dependent range), nor the one
+// outside the namespace.
 // Standalone, no imports, so it is checked without the build.
 #include <algorithm>
 #include <array>
@@ -68,6 +70,15 @@ constexpr M sized(const R& r, const M v, const H h) {
 }
 constexpr int counted =
     std::ranges::fold_left(std::views::iota(0, 4), 0, std::plus<>{});  // exempt
+constexpr int taken = std::ranges::fold_left(
+    std::views::iota(0) | std::views::take(4), 0, std::plus<>{});  // exempt
+constexpr int taken_called = std::ranges::fold_left(
+    std::views::take(std::views::iota(0), 4), 0, std::plus<>{});  // exempt
+template <typename T, typename M, typename H>
+constexpr M taken_dependent(const T lo, const M v, const H h) {
+  return std::ranges::fold_left(std::views::iota(lo) | std::views::take(4), v,
+                                h);  // exempt: the take bounds it
+}
 template <typename M, typename H>
 constexpr M from_zero(const M v, const H h) {
   return std::ranges::fold_left(std::views::iota(0), v, h);  // finding 8
