@@ -1,6 +1,7 @@
 /** @file test/cpp/modules/dedekind/category/posetal_test.cpp */
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <compare>
 #include <functional>  // std::less_equal (default order relation for the
                        // IsMonotone family below)
 
@@ -162,5 +163,126 @@ TEST_CASE("Posetal: negation is the canonical antitone witness (#908)",
     STATIC_CHECK(neg(Ternary::Unknown) == Ternary::Unknown);  // fixed point
     // Order-reversal across the chain: False < True, so ¬True <= ¬False.
     STATIC_CHECK(neg(Ternary::True) <= neg(Ternary::False));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The laws on a chain (the walk): a class carrier, no enum, nothing
+// registered about its relations.  Each law is certified at compile time
+// within the budget (the static_asserts), and the same deciders run at run
+// time, where no budget applies.
+
+namespace dedekind::category {
+namespace posetal_witness {
+/** @brief A discrete bounded chain of @c N values: the covering step both
+ *  ways and two bounds. */
+template <int N>
+struct Dial {
+  int v;
+  friend constexpr auto operator<=>(const Dial&, const Dial&) = default;
+  friend constexpr Dial successor(Dial d) {
+    return {d.v < N - 1 ? d.v + 1 : d.v};
+  }
+  friend constexpr Dial predecessor(Dial d) { return {d.v > 0 ? d.v - 1 : 0}; }
+};
+/** @brief A relation the compiler cannot evaluate: its call is not
+ *  constexpr. */
+struct RuntimeLe {
+  template <int N>
+  bool operator()(const Dial<N>& a, const Dial<N>& b) const {
+    return a <= b;
+  }
+};
+}  // namespace posetal_witness
+template <int N>
+struct unit_trait<posetal_witness::Dial<N>, Sup> {
+  static constexpr posetal_witness::Dial<N> value{0};
+};
+template <int N>
+struct unit_trait<posetal_witness::Dial<N>, Inf> {
+  static constexpr posetal_witness::Dial<N> value{N - 1};
+};
+// A chain whose == is also certified equality: the chain law and the
+// equality rule would both answer; the equality rule yields (:equivalence),
+// so there is one answer and no ambiguity.
+template <>
+struct is_equality<posetal_witness::Dial<3>,
+                   std::equal_to<posetal_witness::Dial<3>>> : std::true_type {};
+}  // namespace dedekind::category
+
+namespace {
+using dedekind::category::posetal_witness::Dial;
+using dedekind::category::posetal_witness::RuntimeLe;
+using D4 = Dial<4>;
+using D16 = Dial<16>;
+using D100 = Dial<100>;
+using D5000 = Dial<5000>;
+
+template <typename T, typename Rel>
+constexpr bool chain_order = IsReflexive<T, Rel> && IsTransitive<T, Rel> &&
+                             IsAntisymmetric<T, Rel> && IsConnex<T, Rel>;
+}  // namespace
+
+TEST_CASE("Posetal: the laws on a chain, decided by the walk",
+          "[category][posetal][chain]") {
+  SECTION("certified at compile time, within the budget") {
+    STATIC_CHECK(chain_order<D4, std::less_equal<D4>>);
+    STATIC_CHECK(chain_order<D4, std::greater_equal<D4>>);
+    STATIC_CHECK(IsTransitive<D4, std::less<D4>>);
+    STATIC_CHECK(IsAntisymmetric<D4, std::less<D4>>);
+    STATIC_CHECK(!IsReflexive<D4, std::less<D4>>);
+    STATIC_CHECK(!IsConnex<D4, std::less<D4>>);
+    // The evaluation budget, 2⁸: on 16 values the laws of two variables
+    // cost 256 evaluations, decided; transitivity costs 4096, past the
+    // budget: uncertified, not refuted.
+    STATIC_CHECK(IsAntisymmetric<D16, std::less_equal<D16>>);
+    STATIC_CHECK(IsConnex<D16, std::less_equal<D16>>);
+    STATIC_CHECK(!IsTransitive<D16, std::less_equal<D16>>);
+    // On 100 values reflexivity is decided (100), the laws of two variables
+    // are not (10⁴).
+    STATIC_CHECK(IsReflexive<D100, std::less_equal<D100>>);
+    STATIC_CHECK(!IsAntisymmetric<D100, std::less_equal<D100>>);
+    // 256 values, the most either budget admits: reflexivity decided; 257
+    // values: no certificate at all.
+    STATIC_CHECK(IsReflexive<Dial<256>, std::less_equal<Dial<256>>>);
+    STATIC_CHECK(!IsReflexive<Dial<257>, std::less_equal<Dial<257>>>);
+    // Far longer than the walk budget: nothing either.
+    STATIC_CHECK(!IsReflexive<D5000, std::less_equal<D5000>>);
+    // A relation that is no constant expression is not decided: uncertified,
+    // and no compile error.
+    STATIC_CHECK(!IsReflexive<D4, RuntimeLe>);
+    STATIC_CHECK(!IsTransitive<D4, RuntimeLe>);
+    // == on a chain that is also equality: reflexive, once.
+    STATIC_CHECK(IsReflexive<Dial<3>, std::equal_to<Dial<3>>>);
+    STATIC_CHECK(IsEquivalence<Dial<3>, std::equal_to<Dial<3>>>);
+  }
+
+  SECTION("the same deciders at run time, on the same chain") {
+    const D4 lo{0};
+    const D4 hi{3};
+    CHECK(reflexive_on(std::less_equal<D4>{}, lo, hi));
+    CHECK(antisymmetric_on(std::less_equal<D4>{}, lo, hi));
+    CHECK(connex_on(std::less_equal<D4>{}, lo, hi));
+    CHECK(transitive_on(std::less_equal<D4>{}, lo, hi));
+    CHECK_FALSE(reflexive_on(std::less<D4>{}, lo, hi));
+    CHECK_FALSE(connex_on(std::less<D4>{}, lo, hi));
+    CHECK(transitive_on(std::less<D4>{}, lo, hi));
+    CHECK(reflexive_on(RuntimeLe{}, lo, hi));
+  }
+
+  SECTION("at run time no budget applies: what was uncertified holds") {
+    CHECK(transitive_on(std::less_equal<D16>{}, D16{0}, D16{15}));
+    CHECK(antisymmetric_on(std::less_equal<D100>{}, D100{0}, D100{99}));
+    CHECK(reflexive_on(std::less_equal<D5000>{}, D5000{0}, D5000{4999}));
+  }
+
+  SECTION("K₃, the library's chain, at run time") {
+    using dedekind::category::Ternary;
+    CHECK(transitive_on(std::less_equal<Ternary>{}, Ternary::False,
+                        Ternary::True));
+    CHECK(antisymmetric_on(std::greater_equal<Ternary>{}, Ternary::False,
+                           Ternary::True));
+    CHECK_FALSE(reflexive_on(std::not_equal_to<Ternary>{}, Ternary::False,
+                             Ternary::True));
   }
 }

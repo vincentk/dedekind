@@ -82,7 +82,11 @@
 //                     the compiler then checks the bound at every call.  Any
 //                     other call is a finding: an iterator pair, a range
 //                     that is not the bounded parameter, a bound under a
-//                     negation or a disjunction.
+//                     negation or a disjunction.  A range counted before
+//                     the first step is bounded where it stands:
+//                     views::iota(a, b), views::repeat(x, n), and anything
+//                     cut by views::take(r, n) (or by r | views::take(n)
+//                     where the pipe resolves to the standard's).
 //   inheritance       Jlt has no subtyping: a class with a base that is not
 //                     an empty class, or with a virtual function, is a
 //                     finding.  An empty base (`: std::true_type`,
@@ -1404,6 +1408,52 @@ bool isCountedView(const clang::Expr* r) {
          std::string::npos;
 }
 
+/// Whether `e` calls the standard's views::take with `args` arguments (after
+/// the callee object): take(n), the adaptor a pipe applies, or take(r, n).
+bool isTakeCall(const clang::Expr* e, unsigned args) {
+  const auto* call = llvm::dyn_cast_or_null<clang::CallExpr>(
+      e ? e->IgnoreImplicit() : nullptr);
+  if (!call) return false;
+  const clang::Expr* callee = call->getCallee()->IgnoreParenImpCasts();
+  unsigned first = 0;
+  if (const auto* op = llvm::dyn_cast<clang::CXXOperatorCallExpr>(call)) {
+    if (op->getOperator() != clang::OO_Call) return false;
+    callee = op->getArg(0)->IgnoreParenImpCasts();
+    first = 1;
+  }
+  if (call->getNumArgs() != first + args) return false;
+  if (const auto* ref = llvm::dyn_cast<clang::DeclRefExpr>(callee))
+    return inStd(ref->getDecl()) && ref->getDecl()->getName() == "take";
+  // An overload set: every candidate the standard's take, none a user's.
+  if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(callee))
+    return !u->decls().empty() &&
+           std::all_of(u->decls().begin(), u->decls().end(),
+                       [](const clang::NamedDecl* d) {
+                         return inStd(d) && d->getName() == "take";
+                       });
+  return false;
+}
+
+/// Whether a folded range is cut to a count before the first step: the
+/// standard's views::take, called (views::take(r, n)) or piped through the
+/// standard's pipe (r | views::take(n), resolved); take(n) ends after n
+/// elements whatever r is.
+bool isTakenView(const clang::Expr* r) {
+  if (!r) return false;
+  r = r->IgnoreImplicit();
+  if (isTakeCall(r, 2)) return true;
+  // A pipe only where it resolves to the standard's adaptor pipe: an
+  // unresolved one (over a dependent range) may find a user's operator| by
+  // argument-dependent lookup, which need not apply the take; write
+  // views::take(r, n) there.
+  if (const auto* op = llvm::dyn_cast<clang::CXXOperatorCallExpr>(r)) {
+    const clang::FunctionDecl* f = op->getDirectCallee();
+    return op->getOperator() == clang::OO_Pipe && op->getNumArgs() == 2 && f &&
+           inStd(f) && isTakeCall(op->getArg(1), 1);
+  }
+  return false;
+}
+
 /// The template parameters a constraint bounds: IsBoundedRange<P> as a
 /// conjunct, through && and parentheses only; a negation or a disjunction
 /// bounds nothing.  A parameter is keyed by its depth and index.
@@ -1487,9 +1537,9 @@ const clang::Expr* foldedRange(const clang::DeclRefExpr* fold,
 bool foldsBoundedParameter(const clang::DeclRefExpr* fold,
                            const clang::FunctionDecl* f,
                            clang::ASTContext& ctx) {
-  if (isCountedView(foldedRange(fold, ctx))) return true;
-  const auto* r =
-      llvm::dyn_cast_or_null<clang::DeclRefExpr>(foldedRange(fold, ctx));
+  const clang::Expr* range = foldedRange(fold, ctx);
+  if (isCountedView(range) || isTakenView(range)) return true;
+  const auto* r = llvm::dyn_cast_or_null<clang::DeclRefExpr>(range);
   if (!r || !llvm::isa<clang::ParmVarDecl>(r->getDecl())) return false;
   const clang::QualType t = r->getDecl()
                                 ->getType()
@@ -1502,8 +1552,8 @@ bool foldsBoundedParameter(const clang::DeclRefExpr* fold,
 }
 
 /// A standard fold called directly, outside a function that states the
-/// bound in its signature and not over a counted view: one finding per
-/// reference to the fold.
+/// bound in its signature and not over a counted or taken view: one finding
+/// per reference to the fold.
 class BoundedFold : public clang::ASTConsumer,
                     public clang::RecursiveASTVisitor<BoundedFold> {
  public:

@@ -1,11 +1,15 @@
 // Negative control for rules/rule3-bounded-fold.query: the gate must flag
-// ten standard folds inside the jlt_listing namespace: three at namespace
+// twelve standard folds inside the jlt_listing namespace: three at namespace
 // scope, one with no bound stated, one folding a range other than the bounded
 // parameter, one under a negation, one under a disjunction, one over an iota
 // without a bound, an iota and a repeat bounded by unreachable_sentinel; and
 // none of the three that fold a bounded parameter (type
 // constraint, requires clause, trailing clause), nor one over a sized_range
-// parameter, nor one over a counted iota, nor the one outside the namespace.
+// parameter, nor one over a counted iota, nor three cut by views::take
+// (piped, called, and called in a template over a dependent range), nor the
+// one outside the namespace; but two pipes that are not provably the
+// standard's (over a dependent range, and a user's operator| that drops the
+// take) are findings 11 and 12.
 // Standalone, no imports, so it is checked without the build.
 #include <algorithm>
 #include <array>
@@ -68,6 +72,29 @@ constexpr M sized(const R& r, const M v, const H h) {
 }
 constexpr int counted =
     std::ranges::fold_left(std::views::iota(0, 4), 0, std::plus<>{});  // exempt
+constexpr int taken = std::ranges::fold_left(
+    std::views::iota(0) | std::views::take(4), 0, std::plus<>{});  // exempt
+constexpr int taken_called = std::ranges::fold_left(
+    std::views::take(std::views::iota(0), 4), 0, std::plus<>{});  // exempt
+template <typename T, typename M, typename H>
+constexpr M taken_dependent(const T lo, const M v, const H h) {
+  return std::ranges::fold_left(std::views::take(std::views::iota(lo), 4), v,
+                                h);  // exempt: the take bounds it
+}
+template <typename T, typename M, typename H>
+constexpr M piped_dependent(const T lo, const M v, const H h) {
+  return std::ranges::fold_left(std::views::iota(lo) | std::views::take(4), v,
+                                h);  // finding 11: the pipe is unresolved
+}
+struct Endless {};
+template <typename A>
+constexpr auto operator|(Endless, A) {  // drops its right side
+  return std::views::iota(0);
+}
+constexpr int dropped() {  // never called: the range it folds does not end
+  return std::ranges::fold_left(Endless{} | std::views::take(4), 0,
+                                std::plus<>{});  // finding 12
+}
 template <typename M, typename H>
 constexpr M from_zero(const M v, const H h) {
   return std::ranges::fold_left(std::views::iota(0), v, h);  // finding 8

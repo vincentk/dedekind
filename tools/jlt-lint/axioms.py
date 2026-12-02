@@ -58,7 +58,7 @@ LAW = re.compile(
 LAW_STRUCT = re.compile(
     r"template\s*<(?P<params>[^;{}]*?)>\s*(?:requires\s+(?P<req>[^;{}]*?)\s+)?struct\s+"
     r"(?P<what>[A-Za-z_]\w*\s*<[^;{]*>)\s*:\s*(?:public\s+)?"
-    r"(?P<value>std::true_type|std::bool_constant\s*<[^{]*>)\s*\{\s*\}\s*;"
+    r"(?P<value>std::true_type|std::bool_constant\s*<(?:[^;{}]|\{\})*>)\s*\{\s*\}\s*;"
 )
 
 
@@ -142,7 +142,8 @@ def main(argv):
         got = laws_of((ROOT / "tools/jlt-lint/fixtures/axioms.cpp").read_text(encoding="utf-8"))
         want = ["associative<int, Plus> = injective<Succ>",
                 "template <typename F, typename G> injective<Then<F, G>> = injective<F> && injective<G>",
-                "template <typename F> associative<F, Then<F, F>> = true"]
+                "template <typename F> associative<F, Then<F, F>> = true",
+                "template <typename F> decided<F, Le> requires injective<F> = std::bool_constant<Le{}(0, 1)>"]
         if got != sorted(want):
             sys.exit(f"axioms.py: selftest: laws read {got}, expected {sorted(want)}")
         if not at_floating_type("x.cppm: associative<double, Plus>") or \

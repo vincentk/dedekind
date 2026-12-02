@@ -442,12 +442,12 @@ constexpr P operator!(P a) noexcept {
 }
 
 // NB (#923): the op-type bridge WITNESSES (is_distributive_v / is_absorptive_v
-// / unit_v static_asserts) are placed at the END of this partition, below
-// the #912/#933 Ternary :total identities (unit<Ternary>(Sup{}),
-// unit<Ternary>(Inf{})) and the Ternary operator<=> that SupInfLattice<Ternary>
-// needs.  The Kleene witnesses forward-reference those, so they must follow
-// them.  The member aliases (JoinOp / MeetOp / RflOp) stay inside each species
-// struct (they instantiate no trait).
+// on 𝔹 and Chain<int>, the unit_v static_asserts) are placed at the END of
+// this partition, below the #912/#933 Ternary identities (unit<Ternary>(Sup{}),
+// unit<Ternary>(Inf{})) they forward-reference.  K₃'s own distributivity and
+// absorption read SupInfLattice<Ternary>, which K₃'s decided order answers
+// only from :posetal on, so they are there.  The member aliases (JoinOp /
+// MeetOp / RflOp) stay inside each species struct (they instantiate no trait).
 
 export constexpr Ternary operator&&(Ternary a, Ternary b) {
   return Kleene::AND(a, b);
@@ -1207,55 +1207,6 @@ static_assert(unit<Truth<Boole>>(Sup{}).value == false &&
                   unit<Truth<Boole>>(Inf{}).value == true,
               "a truth wrapper's ends are its species' ⊥ / ⊤ too");
 
-/** @brief K₃'s total order under @c <=.  @c Ternary is the 3-chain
- *  @c False @c < @c Unknown @c < @c True; a scoped enum, so no blanket over
- *  types covers it (an arbitrary enum's @c <=> may fail the laws; #946
- *  review).  Nothing registered here: */
-// K₃ is a discrete bounded chain (its step above,
-// its bounds the identities of Sup / Inf), so each order law is decided by
-// its law for every relation on K₃ (:mereology, the laws on a chain).
-
-static_assert(is_reflexive_v<Ternary, std::less_equal<>> &&
-                  is_transitive_v<Ternary, std::less_equal<>> &&
-                  is_antisymmetric_v<Ternary, std::less_equal<>>,
-              "K₃ is a partial (indeed total) order under <=");
-
-/** @brief K₃'s total order under the @b typed relation @c std::less_equal<T>.
- *  The @c order:: concepts (@c IsPreOrdered / @c IsTotallyOrdered) query the
- *  @b transparent @c std::less_equal<> registered above, but the @c category::
- *  order concepts (@c IsPartRelation / @c IsPosetal / @c IsTotalOrder / @c
- *  IsThinCategory) default @c Rel to the @b typed @c std::less_equal<Ternary>
- *  and query the traits for @b that exact type, so the transparent form does
- *  not reach them.  Each law is decided by its law, for every relation on
- *  K₃ (@c :mereology), nothing registered for THIS carrier, and never by
- *  @c std::totally_ordered (#1043).  It
- *  is also the order the @c :mereology @c SupInfLattice gate certifies against
- * (a genuine total order cannot contain NaN). */
-
-static_assert(is_reflexive_v<Ternary, std::less_equal<Ternary>> &&
-                  is_transitive_v<Ternary, std::less_equal<Ternary>> &&
-                  is_antisymmetric_v<Ternary, std::less_equal<Ternary>>,
-              "K₃ is a total order under the typed std::less_equal<Ternary> "
-              "(every order law decided along the chain)");
-
-// One law, every relation on K₃: ≤ (both spellings), ≥ and == are reflexive,
-// <, > and != are not, with no registration per operator.
-static_assert(IsReflexive<Ternary, std::less_equal<Ternary>> &&
-                  IsReflexive<Ternary, std::less_equal<>> &&
-                  IsReflexive<Ternary, std::greater_equal<Ternary>> &&
-                  IsReflexive<Ternary, std::equal_to<Ternary>>,
-              "≤, ≥ and == on K₃ are reflexive: the law decides each");
-static_assert(IsTotalOrder<Ternary, std::greater_equal<Ternary>> &&
-                  IsReflexive<Ternary, std::equal_to<Ternary>> &&
-                  IsTransitive<Ternary, std::equal_to<Ternary>> &&
-                  IsAntisymmetric<Ternary, std::equal_to<Ternary>>,
-              "≥ on K₃ is a total order, == reflexive, transitive and "
-              "antisymmetric: every law decided, none registered");
-static_assert(!IsReflexive<Ternary, std::less<Ternary>> &&
-                  !IsReflexive<Ternary, std::greater<Ternary>> &&
-                  !IsReflexive<Ternary, std::not_equal_to<Ternary>>,
-              "<, > and != on K₃ are not reflexive: the law refutes each");
-
 /** @brief @c Percentage's total order under @c <=: the 101-chain
  *  @c 0 @c < @c 1 @c < @c … @c < @c 100, with a defaulted @c <=> on one
  *  @c uint8_t, so the laws hold by construction.  Registered in both the
@@ -1581,10 +1532,11 @@ static_assert(!is_decided<Kleene>(Ternary::Unknown),
  *  in @c logic_lattice_structure_test.cpp.  The reflection @c RflOp is bridged
  *  separately: @c logic_complement<L> is the @c :involution witness that ¬ is
  *  an involution (@c logic_negation_is_involutive_v above).
- *  @note At the END of the partition on purpose: the @c Kleene witnesses
- * consume the merged #912/#933 @c Ternary bounds (@c unit_trait<Ternary,
- * Sup/Inf>) and the @c Ternary @c operator<=> (@c SupInfLattice<Ternary>), all
- * declared earlier in the file.
+ *  @note At the END of the partition on purpose: the @c Kleene witness
+ * consumes the merged #912/#933 @c Ternary bounds (@c unit_trait<Ternary,
+ * Sup/Inf>), declared earlier in the file.  K₃'s distributivity and absorption
+ * read @c SupInfLattice<Ternary>, decided only from @c :posetal on, so they
+ * are witnessed there.
  *  @note @c Percent is @b not bridged here (its @c [0,100] invariant is not
  *  enforced for a publicly-mutable @c Percentage::v, so generic @c Sup / @c Inf
  *  disagree with @c Percent::OR / @c AND on out-of-range representatives ---
@@ -1596,9 +1548,6 @@ static_assert(!is_decided<Kleene>(Ternary::Unknown),
 static_assert(distributive<Boole::Ω>(Boole::JoinOp{}, Boole::MeetOp{}) &&
                   distributive<Boole::Ω>(Boole::MeetOp{}, Boole::JoinOp{}),
               "𝔹: the OR/AND op-types distribute (logical_or / logical_and)");
-static_assert(distributive<Kleene::Ω>(Kleene::JoinOp{}, Kleene::MeetOp{}) &&
-                  distributive<Kleene::Ω>(Kleene::MeetOp{}, Kleene::JoinOp{}),
-              "K₃: the OR/AND op-types distribute (Sup / Inf on Ternary)");
 static_assert(distributive<Chain<int>::Ω>(Chain<int>::JoinOp{},
                                           Chain<int>::MeetOp{}) &&
                   distributive<Chain<int>::Ω>(Chain<int>::MeetOp{},
@@ -1608,9 +1557,9 @@ static_assert(distributive<Chain<int>::Ω>(Chain<int>::JoinOp{},
 // Absorption resolves through the declared op-types (a ∨ (a ∧ b) = a).
 static_assert(
     is_absorptive_v<Boole::Ω, Boole::JoinOp, Boole::MeetOp> &&
-        is_absorptive_v<Kleene::Ω, Kleene::JoinOp, Kleene::MeetOp> &&
         is_absorptive_v<Chain<int>::Ω, Chain<int>::JoinOp, Chain<int>::MeetOp>,
-    "shipped species: OR/AND op-types are mutually absorptive");
+    "𝔹 and Chain<int>: OR/AND op-types are mutually absorptive (K₃ in "
+    ":posetal, where its order is decided)");
 
 // Bounds resolve through the declared op-types for the finite Kleene chain
 // (⊥ = ∨-identity, ⊤ = ∧-identity), via the merged #912/#933 Ternary bounds.

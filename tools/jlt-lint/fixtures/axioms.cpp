@@ -2,9 +2,12 @@
 // axioms inside the jlt_listing namespace, an entry at one type whose value is
 // the literal true, and none of: a trait's default, an entry declared false,
 // an entry at a form (a theorem, whatever its value), an entry at one type
-// whose value is computed, a constant that is not an entry, or the axiom
+// whose value is computed, a constant that is not an entry, a trait entry
+// whose value is computed with a value-initialised object (Le{}), or the axiom
 // outside the namespace.
 // Standalone, no imports, so it is checked without the build.
+#include <type_traits>
+
 namespace jlt_listing {
 
 struct Succ {};
@@ -34,6 +37,15 @@ template <typename F>
 constexpr bool associative<F, Then<F, F>> = true;  // a theorem: at a form
 template <>
 constexpr bool associative<int, Plus> = injective<Succ>;  // computed
+
+template <typename F, typename Rel>
+struct decided : std::false_type {};  // a default
+struct Le {
+  constexpr bool operator()(int a, int b) const { return a <= b; }
+};
+template <typename F>
+  requires injective<F>
+struct decided<F, Le> : std::bool_constant<Le{}(0, 1)> {};  // computed
 
 constexpr bool flag = true;  // not an entry
 

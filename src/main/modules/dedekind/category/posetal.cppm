@@ -44,8 +44,9 @@ module;
 #include <algorithm>
 #include <array>  // the laws of a function, enumerated
 #include <concepts>
-#include <cstddef>
+#include <cstddef>  // std::size_t: the walk budget
 #include <functional>
+#include <ranges>
 #include <type_traits>  // std::bool_constant: the monotone witness
 #include <utility>
 #include <variant>  // the ordinal sum: std::variant's own order
@@ -59,10 +60,277 @@ import :involution;  // IsInvolution: the law the engine reads, as the iso hook
                      // does
 import :morphism;    // IsArrow / IsBijectiveArrow / Identity (gates for
                      // IsMonotone / IsAntiMonotone / IsOrderIsomorphism)
+import :chain;       // the step and the bounds a law walks
 import :thin;        // IsThinCategory — the faithful row-1 inclusion that
                      // IsPosetal explicitly imports per #698 Slice 1.
 
 namespace dedekind::category {
+
+/** @section posetal__The_Laws_On_A_Chain
+ *  Each law over a whole discrete chain, decided: the law at a point, at every
+ *  point (pair, triple) of the chain @c [lo, hi], read as @c :chain's
+ *  @c chain_view: the unfold of @c lo by the carrier's covering step.
+ *  @c constexpr, so the compiler decides a certificate with them and the
+ *  program a run-time relation with the same functions.  The view stops
+ *  past @c hi by the carrier's own @c <=, the order a law here may be
+ *  deciding; a wrong @c <= (or @c <, which the cover reads) can end it
+ *  early, at a prefix of the step's walk, or run it past @c hi, up to the
+ *  step's top.  So a certificate asks that the view end @b at @c hi, by
+ *  @c == (@c chain_length below): a walk cut short or run past is not
+ *  decided, rather than decided on part of the chain.  Precondition
+ *  of the run-time laws: the same. */
+/** @brief The walk budget of a discrete bounded chain, a guard on compile
+ *  time: past this many values the walk is not attempted (a machine word is
+ *  a discrete bounded chain too, but 2⁶⁴ steps is no compile-time
+ *  decision).  No longer than the evaluation budget: a longer chain could
+ *  not have even a law of one variable decided. */
+inline constexpr std::size_t chain_walk_budget = 256;
+/** @brief A law of @c Arity points, at every tuple of points of the chain
+ *  @c [lo, hi]: the one walk every law below reads, stopping at the first
+ *  counterexample. */
+template <std::size_t Arity, typename Law, typename Rel, typename T,
+          typename... Fixed>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
+           ((sizeof...(Fixed) != Arity) ||
+            std::predicate<const Law&, const Rel&, const Fixed&...>)
+constexpr bool holds_on(Law law, const Rel& rel, const T& lo, const T& hi,
+                        const Fixed&... fixed) {
+  if constexpr (sizeof...(Fixed) == Arity) {
+    return law(rel, fixed...);
+  } else {
+    return std::ranges::all_of(
+        chain_view<T>(lo, hi),
+        [=](const T& a) {  // by value: the predicate escapes no reference
+          return holds_on<Arity>(law, rel, lo, hi, fixed..., a);
+        });
+  }
+}
+export template <typename Rel, typename T>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
+constexpr bool reflexive_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<1>(reflexive_at<Rel, T>, rel, lo, hi);
+}
+export template <typename Rel, typename T>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
+constexpr bool antisymmetric_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<2>(antisymmetric_at<Rel, T>, rel, lo, hi);
+}
+export template <typename Rel, typename T>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
+constexpr bool connex_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<2>(connex_at<Rel, T>, rel, lo, hi);
+}
+export template <typename Rel, typename T>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
+constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
+  return holds_on<3>(transitive_at<Rel, T>, rel, lo, hi);
+}
+
+/** @brief The evaluation budget of a law, a guard on compile time: a law of
+ *  @c k variables on a chain of @c n values costs @c nᵏ evaluations, and is
+ *  not attempted past this (reflexivity on a longer chain, transitivity only
+ *  on a short one).  Sized to the chains the library decides (K₃'s
+ *  transitivity costs 27), not to what the compiler could do; what is
+ *  decided where is pinned by the tests. */
+inline constexpr std::size_t law_evaluation_budget = std::size_t{1} << 8;
+
+/** @brief How far a walk has come: the values counted, and whether the last
+ *  one was the chain's top. */
+struct WalkCount {
+  std::size_t length;
+  bool at_hi;
+};
+/** @brief One value more on the walk to @c hi. */
+template <std::equality_comparable T>
+struct CountTo {
+  T hi;
+  constexpr WalkCount operator()(WalkCount w, const T& x) const {
+    return {w.length + 1, x == hi};
+  }
+};
+/** @brief The number of values of @c chain_view(lo, hi); 0 when its last
+ *  value is not @c hi (a walk cut short, by a fixpoint of the step or by the
+ *  carrier's order) or when it is longer than @c chain_walk_budget. */
+template <typename T>
+  requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T>
+constexpr std::size_t chain_length(const T& lo, const T& hi) {
+  const WalkCount w = std::ranges::fold_left(
+      std::views::take(chain_view<T>(lo, hi),
+                       static_cast<std::ptrdiff_t>(chain_walk_budget + 1)),
+      WalkCount{0, false}, CountTo<T>{hi});
+  return w.at_hi && w.length <= chain_walk_budget ? w.length : 0;
+}
+/** @brief Whether a law of @c arity variables on a chain of @c n values fits
+ *  @c law_evaluation_budget. */
+constexpr bool fits_budget(std::size_t n, std::size_t arity) {
+  if (n == 0) return false;
+  // n^arity, capped one past the budget so the product cannot overflow
+  // (n <= chain_walk_budget): a fold over arity copies of n (Rule 3).
+  return std::ranges::fold_left(std::views::repeat(n, arity), std::size_t{1},
+                                [](std::size_t cost, std::size_t m) {
+                                  return std::min<std::size_t>(
+                                      cost * m, law_evaluation_budget + 1);
+                                }) <= law_evaluation_budget;
+}
+
+/** @concept IsWalkableChain
+ *  @brief @c Rel is a stateless relation on a discrete bounded chain @c T on
+ *  which a law of @c Arity variables can be decided: the covering step
+ *  (@c HasNNOStep, by argument-dependent lookup) and the comparisons
+ *  @c chain_view reads, a least and a greatest value (the identities of
+ *  @c Sup and @c Inf), the view from the bottom ending at the top within
+ *  @c chain_walk_budget, and @c nᴬʳⁱᵗʸ within
+ *  @c law_evaluation_budget, all as constant expressions (what cannot be
+ *  evaluated at compile time is simply not decided here, rather than an
+ *  error).
+ *  @note The step must be the chain's @b cover, so the walk visits every
+ *  value: that is what makes the chain discrete, the carrier's obligation,
+ *  not checked here.  @b Order: a carrier's step and bounds must be declared
+ *  before anything asks about one of its relations (as for every trait
+ *  registration: an answer, once instantiated, is fixed); and so must this
+ *  partition.  A partition upstream of @c :posetal (@c :logic, @c :nno,
+ *  @c :chain, @c :thin, @c :filtered) sees the primary @c false for a law
+ *  the walk decides here, so a query there would be answered twice: ask
+ *  about @c Ternary's order (and @c SupInfLattice<Ternary>) only here or
+ *  downstream. */
+export template <typename T, typename Rel, std::size_t Arity>
+concept IsWalkableChain =
+    std::default_initializable<Rel> && std::is_empty_v<Rel> && HasNNOStep<T> &&
+    std::totally_ordered<T> && std::semiregular<T> && requires {
+      unit<T>(Sup{});
+      unit<T>(Inf{});
+    } && requires(const Rel& r, const T& x) {
+      { r(x, x) } -> std::convertible_to<bool>;
+    } && requires {
+      typename std::integral_constant<
+          std::size_t, chain_length(unit<T>(Sup{}), unit<T>(Inf{}))>;
+    } && fits_budget(chain_length(unit<T>(Sup{}), unit<T>(Inf{})), Arity);
+
+/** @brief Each law, stated once for every relation on a walkable chain: the
+ *  certificate the concept reads @b is the law over the whole chain, for
+ *  @c ≤, @c ≥, @c ==, or any stateless relation, decided and never registered
+ *  per operator.  A carrier that answers through its own member keeps that
+ *  answer; a law the compiler cannot evaluate is not decided here.  Exported
+ *  conditions, so a rule elsewhere can yield to these. */
+export template <typename T, typename Rel>
+concept IsChainDecidedReflexive = IsWalkableChain<T, Rel, 1> && !requires {
+  T::template is_reflexive_v<Rel>;
+} && requires {
+  typename std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}),
+                                           unit<T>(Inf{}))>;
+};
+export template <typename T, typename Rel>
+concept IsChainDecidedAntisymmetric = IsWalkableChain<T, Rel, 2> && !requires {
+  T::template is_antisymmetric_v<Rel>;
+} && requires {
+  typename std::bool_constant<antisymmetric_on(Rel{}, unit<T>(Sup{}),
+                                               unit<T>(Inf{}))>;
+};
+export template <typename T, typename Rel>
+concept IsChainDecidedConnex = IsWalkableChain<T, Rel, 2> && !requires {
+  T::template is_connex_v<Rel>;
+} && requires {
+  typename std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>;
+};
+export template <typename T, typename Rel>
+concept IsChainDecidedTransitive = IsWalkableChain<T, Rel, 3> && !requires {
+  T::template is_transitive_v<Rel>;
+} && requires {
+  typename std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}),
+                                            unit<T>(Inf{}))>;
+};
+
+template <typename T, typename Rel>
+  requires IsChainDecidedReflexive<T, Rel>
+struct is_reflexive<T, Rel>
+    : std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+};
+template <typename T, typename Rel>
+  requires IsChainDecidedAntisymmetric<T, Rel>
+struct is_antisymmetric<T, Rel> : std::bool_constant<antisymmetric_on(
+                                      Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+};
+template <typename T, typename Rel>
+  requires IsChainDecidedConnex<T, Rel>
+struct is_connex<T, Rel>
+    : std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {};
+template <typename T, typename Rel>
+  requires IsChainDecidedTransitive<T, Rel>
+struct is_transitive<T, Rel>
+    : std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+};
+
+// The walk's own witnesses on a class carrier (Dial<N>) are tests:
+// src/test/cpp/modules/dedekind/category/posetal_test.cpp.
+
+/** @brief K₃'s total order under @c <=.  @c Ternary is the 3-chain
+ *  @c False @c < @c Unknown @c < @c True; a scoped enum, so no blanket over
+ *  types covers it (an arbitrary enum's @c <=> may fail the laws; #946
+ *  review).  Nothing registered here: */
+// K₃ is a discrete bounded chain (its step in :logic, its bounds the
+// identities of Sup / Inf), so each order law is decided by its law for
+// every relation on K₃ (the laws on a chain, above).
+
+static_assert(is_reflexive_v<Ternary, std::less_equal<>> &&
+                  is_transitive_v<Ternary, std::less_equal<>> &&
+                  is_antisymmetric_v<Ternary, std::less_equal<>>,
+              "K₃ is a partial (indeed total) order under <=");
+
+/** @brief K₃'s total order under the @b typed relation @c std::less_equal<T>.
+ *  The @c order:: concepts (@c IsPreOrdered / @c IsTotallyOrdered) query the
+ *  @b transparent @c std::less_equal<> asserted above, but the @c category::
+ *  order concepts (@c IsPartRelation / @c IsPosetal / @c IsTotalOrder / @c
+ *  IsThinCategory) default @c Rel to the @b typed @c std::less_equal<Ternary>
+ *  and query the traits for @b that exact type, so the transparent form does
+ *  not reach them.  Each law is decided by its law, for every relation on
+ *  K₃ (the laws on a chain, above), nothing registered for THIS carrier, and
+ *  never by @c std::totally_ordered (#1043).  It
+ *  is also the order the @c :mereology @c SupInfLattice gate certifies against
+ * (a genuine total order cannot contain NaN). */
+
+static_assert(is_reflexive_v<Ternary, std::less_equal<Ternary>> &&
+                  is_transitive_v<Ternary, std::less_equal<Ternary>> &&
+                  is_antisymmetric_v<Ternary, std::less_equal<Ternary>>,
+              "K₃ is a total order under the typed std::less_equal<Ternary> "
+              "(every order law decided along the chain)");
+
+// One law, every relation on K₃: ≤ (both spellings), ≥ and == are reflexive,
+// <, > and != are not, with no registration per operator.
+static_assert(IsReflexive<Ternary, std::less_equal<Ternary>> &&
+                  IsReflexive<Ternary, std::less_equal<>> &&
+                  IsReflexive<Ternary, std::greater_equal<Ternary>> &&
+                  IsReflexive<Ternary, std::equal_to<Ternary>>,
+              "≤, ≥ and == on K₃ are reflexive: the law decides each");
+static_assert(IsTotalOrder<Ternary, std::greater_equal<Ternary>> &&
+                  IsReflexive<Ternary, std::equal_to<Ternary>> &&
+                  IsTransitive<Ternary, std::equal_to<Ternary>> &&
+                  IsAntisymmetric<Ternary, std::equal_to<Ternary>>,
+              "≥ on K₃ is a total order, == reflexive, transitive and "
+              "antisymmetric: every law decided, none registered");
+static_assert(!IsReflexive<Ternary, std::less<Ternary>> &&
+                  !IsReflexive<Ternary, std::greater<Ternary>> &&
+                  !IsReflexive<Ternary, std::not_equal_to<Ternary>>,
+              "<, > and != on K₃ are not reflexive: the law refutes each");
+
+// K₃'s lattice laws through its species' op-types (moved from :logic, where
+// the order Sup / Inf read is not yet decided).
+static_assert(distributive<Kleene::Ω>(Kleene::JoinOp{}, Kleene::MeetOp{}) &&
+                  distributive<Kleene::Ω>(Kleene::MeetOp{}, Kleene::JoinOp{}),
+              "K₃: the OR/AND op-types distribute (Sup / Inf on Ternary)");
+static_assert(is_absorptive_v<Kleene::Ω, Kleene::JoinOp, Kleene::MeetOp>,
+              "K₃: the OR/AND op-types are mutually absorptive");
 
 /**
  * @concept IsPosetal
