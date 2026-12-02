@@ -167,7 +167,8 @@ template <typename T>
   requires HasNNOStep<T> && std::totally_ordered<T> && std::semiregular<T>
 constexpr std::size_t chain_length(const T& lo, const T& hi) {
   const WalkCount w = std::ranges::fold_left(
-      std::views::take(chain_view<T>(lo, hi), chain_walk_budget + 1),
+      std::views::take(chain_view<T>(lo, hi),
+                       static_cast<std::ptrdiff_t>(chain_walk_budget + 1)),
       WalkCount{0, false}, CountTo<T>{hi});
   return w.at_hi && w.length <= chain_walk_budget ? w.length : 0;
 }
