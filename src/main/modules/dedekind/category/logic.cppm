@@ -442,11 +442,10 @@ constexpr P operator!(P a) noexcept {
 }
 
 // NB (#923): the op-type bridge WITNESSES (is_distributive_v / is_absorptive_v
-// on 𝔹 and Chain<int>, the unit_v static_asserts) are placed at the END of
-// this partition, below the #912/#933 Ternary identities (unit<Ternary>(Sup{}),
-// unit<Ternary>(Inf{})) they forward-reference.  K₃'s own distributivity and
-// absorption read SupInfLattice<Ternary>, which K₃'s decided order answers
-// only from :posetal on, so they are there.  The member aliases (JoinOp /
+// on 𝔹 and Chain<int>) are placed at the END of this partition.  K₃'s own
+// distributivity and absorption read SupInfLattice<Ternary>, which K₃'s
+// decided order answers only from :posetal on, so they are there; the unit
+// witnesses are in :total, where units are read.  The member aliases (JoinOp /
 // MeetOp / RflOp) stay inside each species struct (they instantiate no trait).
 
 export constexpr Ternary operator&&(Ternary a, Ternary b) {
@@ -724,22 +723,6 @@ using classifier_logic_t =
 export template <typename T>
 concept IsClassifierAnswer =
     requires { typename ClassifierLogic<std::remove_cvref_t<T>>::type; };
-
-/** @brief A classifier answer's ends are its species' ⊥ and ⊤: the identities
- *  of @c Sup (∨) and @c Inf (∧), derived once for every answer (𝔹, K₃,
- *  @c Percentage, …), the one spelling of a truth chain's bottom and top. */
-template <IsClassifierAnswer C>
-  requires requires { classifier_logic_t<C>::False; }
-struct unit_trait<C, Sup> {
-  using value_type = C;
-  static constexpr C value = C{classifier_logic_t<C>::False};
-};
-template <IsClassifierAnswer C>
-  requires requires { classifier_logic_t<C>::True; }
-struct unit_trait<C, Inf> {
-  using value_type = C;
-  static constexpr C value = C{classifier_logic_t<C>::True};
-};
 
 // ---------------------------------------------------------------------------
 // The dominance order on logic species: a meet-semilattice with 𝔹 at the
@@ -1167,7 +1150,7 @@ static_assert(Kleene::RFL(Ternary::True) == Ternary::False &&
  * IsDistributiveLattice<Ternary, Sup, Inf> follows once the two pieces below
  * are supplied:
  *
- *   1. the @b bounds (@c unit_v): @c ⊥ @c = @c False (∨-identity) and
+ *   1. the @b bounds (@c :total's units): @c ⊥ @c = @c False (∨-identity) and
  *      @c ⊤ @c = @c True (∧-identity), lifting the finite chain from
  *      @c IsDistributiveLattice up to @c IsBoundedLattice / @c IsPointed
  *      (@c Chain<int> cannot reach this rung: @c ℤ is unbounded);
@@ -1196,16 +1179,7 @@ static_assert(Inf{}(Ternary::True, Ternary::False) == Ternary::False &&
               "K₃: ⊤ = True is the meet (∧ = Inf) identity");
 
 // K₃'s ∨ / ∧ identities are its species' ⊥ / ⊤, derived for every classifier
-// answer (unit_trait<C, Sup / Inf> above).
-static_assert(unit<Ternary>(Sup{}) == Ternary::False,
-              "K₃: the ∨-identity is ⊥ = False");
-static_assert(unit<Ternary>(Inf{}) == Ternary::True,
-              "K₃: the ∧-identity is ⊤ = True");
-static_assert(unit<bool>(Sup{}) == false && unit<bool>(Inf{}) == true,
-              "𝔹: the ∨ / ∧ identities are ⊥ / ⊤");
-static_assert(unit<Truth<Boole>>(Sup{}).value == false &&
-                  unit<Truth<Boole>>(Inf{}).value == true,
-              "a truth wrapper's ends are its species' ⊥ / ⊤ too");
+// answer in :total (total__Units), where units are read.
 
 /** @brief @c Percentage's total order under @c <=: the 101-chain
  *  @c 0 @c < @c 1 @c < @c … @c < @c 100, with a defaulted @c <=> on one
@@ -1532,11 +1506,9 @@ static_assert(!is_decided<Kleene>(Ternary::Unknown),
  *  in @c logic_lattice_structure_test.cpp.  The reflection @c RflOp is bridged
  *  separately: @c logic_complement<L> is the @c :involution witness that ¬ is
  *  an involution (@c logic_negation_is_involutive_v above).
- *  @note At the END of the partition on purpose: the @c Kleene witness
- * consumes the merged #912/#933 @c Ternary bounds (@c unit_trait<Ternary,
- * Sup/Inf>), declared earlier in the file.  K₃'s distributivity and absorption
- * read @c SupInfLattice<Ternary>, decided only from @c :posetal on, so they
- * are witnessed there.
+ *  @note K₃'s distributivity and absorption read
+ *  @c SupInfLattice<Ternary>, decided only from @c :posetal on, so they are
+ *  witnessed there; its bounds' witness is in @c :total, where units are read.
  *  @note @c Percent is @b not bridged here (its @c [0,100] invariant is not
  *  enforced for a publicly-mutable @c Percentage::v, so generic @c Sup / @c Inf
  *  disagree with @c Percent::OR / @c AND on out-of-range representatives ---
@@ -1563,8 +1535,5 @@ static_assert(
 
 // Bounds resolve through the declared op-types for the finite Kleene chain
 // (⊥ = ∨-identity, ⊤ = ∧-identity), via the merged #912/#933 Ternary bounds.
-static_assert(unit<Kleene::Ω>(Kleene::JoinOp{}) == Kleene::False &&
-                  unit<Kleene::Ω>(Kleene::MeetOp{}) == Kleene::True,
-              "K₃ bounds via op-types: ⊥ = False (∨-id), ⊤ = True (∧-id)");
 
 }  // namespace dedekind::category

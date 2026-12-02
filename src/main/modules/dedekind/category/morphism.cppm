@@ -846,16 +846,6 @@ inline constexpr bool is_commutative_v<Identity<T>, Op> =
     is_commutative_v<T, Op>;
 
 /**
- * @section morphism__Lifting_2
- * The identity element of the Identity Morphism under composition
- * is the Identity Morphism itself (id ∘ id = id).
- */
-template <typename T, typename Op>
-struct unit_trait<Identity<T>, Op> {
-  static constexpr Identity<T> value{};
-};
-
-/**
  * @section morphism__Categorical
  * @brief Synthesizes an arrow A -> C from A -> B and B -> C.
  * @details By requiring A, B, and C as template parameters, we ensure
@@ -1238,23 +1228,6 @@ concept IsMagmaHomomorphism =
     std::invocable<const F&, const T&> &&
     is_homomorphism_v<std::remove_cvref_t<F>, T, std::remove_cvref_t<Op>,
                       std::remove_cvref_t<Op2>>;
-
-/** @concept PreservesUnit
- *  @brief A map on @c T carries the unit of @c Op to the unit of @c Op2,
- *  @f$f(e) = e'@f$, computed at the one unit: the comparison is a template
- *  argument, so a map that is no @c constexpr function object is refused
- *  rather than an error.  The unit half of a monoid homomorphism, and of a
- *  homomorphism of any signature whose operations have units.
- *  @tparam F the map.  @tparam T its carrier.  @tparam Op @tparam Op2 the
- *  operations. */
-export template <typename F, typename T, typename Op, typename Op2 = Op>
-concept PreservesUnit =
-    std::default_initializable<std::remove_cvref_t<F>> && requires {
-      requires std::bool_constant<(
-          std::remove_cvref_t<F>{}(unit<T>(std::remove_cvref_t<Op>{})) ==
-          unit<detail_morphism::image_t<F, T>>(
-              std::remove_cvref_t<Op2>{}))>::value;
-    };
 
 // The retract / iso-enabling surface (IsoRetract, the blanket iso retract, and
 // the IsRetractableArrow concept) was extracted to the @c :iso partition, which

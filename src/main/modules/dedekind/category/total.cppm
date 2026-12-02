@@ -65,6 +65,376 @@ import :chain;  // the counting chain, for concat on n copies of one value
 
 namespace dedekind::category {
 
+/** @section total__Units
+ *  The unit of an operation, the signature's constant: N2887's
+ *  @c identity_element(Op), read as @c unit<T>(op).  Here, beside its
+ *  consumers @c IsPointed / @c IsUnitalMagma / @c IsMonoid, rather than in
+ *  @c :species: no partition upstream reads a unit (a chain's ends, which
+ *  the walk in @c :posetal reads, are its step's fixpoints, #1110).  The
+ *  registrations follow the reader: the integral and @c bool monoids (from
+ *  @c :species), a truth chain's ends as the units of @c Sup / @c Inf (from
+ *  @c :mereology and @c :logic), the reversed operation's (from
+ *  @c :involution); and the laws that read a unit: @c PreservesUnit (from
+ *  @c :morphism), the dagger's (co)isometry (from @c :involution). */
+
+// --- THE STORAGE (Facts) ---
+template <typename T, typename Op>
+struct unit_registry {};  // Empty box
+
+/** @section species__Lattice Identities */
+
+// Signed/Floating: The Lattice (Max) identity is the absolute floor.
+template <typename T, typename Op>
+  requires(std::signed_integral<T> || std::floating_point<T>) &&
+          (std::same_as<Op, std::ranges::greater> ||
+           std::same_as<Op, std::ranges::greater_equal>)
+struct unit_registry<T, Op> {
+  static constexpr T value = std::numeric_limits<T>::lowest();
+};
+
+// Signed/Floating: The Lattice (Min) identity is the absolute floor.
+template <typename T, typename Op>
+  requires(std::signed_integral<T> || std::floating_point<T>) &&
+          (std::same_as<Op, std::ranges::less> ||
+           std::same_as<Op, std::ranges::less_equal>)
+struct unit_registry<T, Op> {
+  static constexpr T value = std::numeric_limits<T>::max();
+};
+
+/** @section species__Integral_Pointed_Species */
+
+// The Modulo Group identity is 0.
+template <typename T, typename Op>
+  requires std::integral<T> &&
+           (std::same_as<Op, std::plus<T>> || std::same_as<Op, std::plus<void>>)
+struct unit_registry<T, Op> {
+  static constexpr T value = T{0};
+};
+
+// The Modulo Group identity is 0.
+template <typename T, typename Op>
+  requires std::integral<T> && (std::same_as<Op, std::multiplies<T>> ||
+                                std::same_as<Op, std::multiplies<void>>)
+struct unit_registry<T, Op> {
+  static constexpr T value = T{1};
+};
+
+/** @section species__Bitwise_Pointed_Species */
+
+// 1. Bitwise OR/XOR Identity is 0
+template <typename T, typename Op>
+  requires std::integral<T> && (std::same_as<Op, std::bit_or<T>> ||
+                                std::same_as<Op, std::bit_or<void>>)
+struct unit_registry<T, Op> {
+  static constexpr T value = T(0);
+};
+
+template <typename T, typename Op>
+  requires std::integral<T> && (std::same_as<Op, std::bit_xor<T>> ||
+                                std::same_as<Op, std::bit_xor<void>>)
+struct unit_registry<T, Op> {
+  static constexpr T value = T(0);
+};
+
+// 2. Bitwise AND Identity is All-Ones (~0)
+template <typename T, typename Op>
+  requires std::integral<T> && (std::same_as<Op, std::bit_and<T>> ||
+                                std::same_as<Op, std::bit_and<void>>)
+struct unit_registry<T, Op> {
+  static constexpr T value = ~T(0);
+};
+
+// 3. Floats under Addition (Zero)
+template <typename T>
+  requires std::floating_point<T>
+struct unit_registry<T, std::plus<T>> {
+  static constexpr T value = T(0.0);
+};
+
+// 3. Floats under Multiplication (One)
+template <typename T>
+  requires std::floating_point<T>
+struct unit_registry<T, std::multiplies<T>> {
+  static constexpr T value = T(1.0);
+};
+
+// 1. Boolean 'Addition' (OR) has identity FALSE
+// a ∨ false = a
+template <typename Op>
+  requires std::same_as<Op, std::logical_or<bool>> ||
+           std::same_as<Op, std::logical_or<void>>
+struct unit_registry<bool, Op> {
+  static constexpr bool value = false;
+};
+
+// 2. Boolean 'Multiplication' (AND) has identity TRUE
+// a ∧ true = a
+template <typename Op>
+  requires std::same_as<Op, std::logical_and<bool>> ||
+           std::same_as<Op, std::logical_and<void>>
+struct unit_registry<bool, Op> {
+  static constexpr bool value = true;
+};
+
+// 3. Boolean 'XOR' (Ring Addition) has identity FALSE
+// a ⊕ false = a
+template <typename Op>
+  requires std::same_as<Op, std::bit_xor<bool>> ||
+           std::same_as<Op, std::bit_xor<void>>
+struct unit_registry<bool, Op> {
+  static constexpr bool value = false;
+};
+
+// --- THE LIBRARIAN (Discovery Logic) ---
+// Exported so that types defined in other modules (e.g. dedekind.numbers)
+// can provide explicit specializations to register their identity elements.
+export template <typename T, typename Op, typename = void>
+struct unit_trait : unit_registry<T, Op> {};
+
+// Special "Discovery" track for types that define their own identity internally
+template <typename T, typename Op>
+struct unit_trait<T, Op, std::void_t<decltype(T::template unit_v<Op>)>> {
+  static constexpr T value = T::template unit_v<Op>;
+};
+
+// --- THE SERVICE DESK (Public API) ---
+/**
+ * @brief The unit of @c Op at the carrier @c T, read as @c unit<T>(Op{}).
+ * @details A function of the operation's value: concepts read it at compile
+ *          time, an ordinary call reads it at runtime.  Registration stays
+ *          with @c unit_trait / @c unit_registry, since a class template
+ *          admits partial specialisation (whole families of carriers, across
+ *          modules) and a function template does not.
+ * @tparam T  The carrier.
+ * @tparam Op The operation (deduced).
+ */
+export template <typename T, typename Op>
+  requires requires { unit_trait<T, Op>::value; }
+constexpr T unit(Op) {
+  return unit_trait<T, Op>::value;
+}
+
+template <>
+struct unit_trait<bool, std::bit_xor<bool>> {
+  using value_type = bool;
+  static constexpr bool value = false;
+};
+
+template <std::unsigned_integral T>
+struct unit_trait<T, std::plus<>> {
+  using value_type = T;
+  static constexpr T value = 0;
+};
+
+template <std::integral T>
+struct unit_trait<T, std::plus<T>> {
+  using value_type = T;
+  static constexpr T value = 0;
+};
+
+template <std::integral T>
+struct unit_trait<T, std::multiplies<>> {
+  using value_type = T;
+  static constexpr T value = 1;
+};
+
+template <std::unsigned_integral T>
+struct unit_trait<T, std::multiplies<T>> {
+  using value_type = T;
+  static constexpr T value = 1;
+};
+
+template <std::integral T>
+struct unit_trait<T, std::bit_xor<T>> {
+  using value_type = T;
+  static constexpr T value = 0;
+};
+
+template <>
+struct unit_trait<bool, std::bit_and<bool>> {
+  using value_type = bool;
+  static constexpr bool value = true;
+};
+
+template <std::integral T>
+struct unit_trait<T, std::bit_or<>> {
+  using value_type = T;
+  static constexpr T value = 0;
+};
+
+/** @brief The top of the bit lattice: every bit set, @c ~T{} (an unsigned
+ *  word's @c & identity; @c true on @c bool). */
+template <std::unsigned_integral T>
+struct unit_trait<T, std::bit_and<>> {
+  using value_type = T;
+  static constexpr T value = static_cast<T>(~T{});
+};
+
+/**
+ * @section morphism__Lifting_2
+ * The identity element of the Identity Morphism under composition
+ * is the Identity Morphism itself (id ∘ id = id).
+ */
+template <typename T, typename Op>
+struct unit_trait<Identity<T>, Op> {
+  static constexpr Identity<T> value{};
+};
+
+template <typename T, std::semiregular Op>
+struct unit_trait<T, detail_involution::Reversed<Op>> : unit_trait<T, Op> {};
+
+/** @brief @c bool's ends, the identities of @c Sup and @c Inf, declared beside
+ *  them: every partition that can ask (a chain walk on @c bool, as
+ *  @c :equivalence does) then sees the one definition, before @c :logic's
+ *  classifier-answer specialisation could give it a second. */
+template <>
+struct unit_trait<bool, Sup> {
+  using value_type = bool;
+  static constexpr bool value = false;
+};
+
+template <>
+struct unit_trait<bool, Inf> {
+  using value_type = bool;
+  static constexpr bool value = true;
+};
+
+/** @brief A classifier answer's ends are its species' ⊥ and ⊤: the identities
+ *  of @c Sup (∨) and @c Inf (∧), derived once for every answer (𝔹, K₃,
+ *  @c Percentage, …), the one spelling of a truth chain's bottom and top. */
+template <IsClassifierAnswer C>
+  requires requires { classifier_logic_t<C>::False; }
+struct unit_trait<C, Sup> {
+  using value_type = C;
+  static constexpr C value = C{classifier_logic_t<C>::False};
+};
+
+template <IsClassifierAnswer C>
+  requires requires { classifier_logic_t<C>::True; }
+struct unit_trait<C, Inf> {
+  using value_type = C;
+  static constexpr C value = C{classifier_logic_t<C>::True};
+};
+
+/** @concept PreservesUnit
+ *  @brief A map on @c T carries the unit of @c Op to the unit of @c Op2,
+ *  @f$f(e) = e'@f$, computed at the one unit: the comparison is a template
+ *  argument, so a map that is no @c constexpr function object is refused
+ *  rather than an error.  The unit half of a monoid homomorphism, and of a
+ *  homomorphism of any signature whose operations have units.
+ *  @tparam F the map.  @tparam T its carrier.  @tparam Op @tparam Op2 the
+ *  operations. */
+export template <typename F, typename T, typename Op, typename Op2 = Op>
+concept PreservesUnit =
+    std::default_initializable<std::remove_cvref_t<F>> && requires {
+      requires std::bool_constant<(
+          std::remove_cvref_t<F>{}(unit<T>(std::remove_cvref_t<Op>{})) ==
+          unit<detail_morphism::image_t<F, T>>(
+              std::remove_cvref_t<Op2>{}))>::value;
+    };
+
+/** @brief The isometry law, @b computed on an arrow @c f:
+ *  @f$f^\dagger \circ f = \mathrm{id}@f$ --- the dagger is a @b left inverse.
+ *  General over the dagger @c Dagger and composition @c Op (@c id is the
+ *  @c Op-identity @c unit_v); @b no linearity.  @c f is an @b endo-arrow
+ *  (@c Op a monoid on the single object @c T); a general @f$f:A\to B@f$
+ * isometry is the multi-object case, left to the arrow surface. */
+export template <typename Dagger, typename Op, typename T>
+  requires std::equality_comparable<T> && requires(const T& g) {
+    Op{}(Dagger{}(g), g);
+    unit<T>(Op{});
+  }
+constexpr bool is_isometry(const T& f) {
+  return Op{}(Dagger{}(f), f) == unit<T>(Op{});
+}
+
+/** @brief The coisometry law: @f$f \circ f^\dagger = \mathrm{id}@f$ --- the
+ *  dagger is a @b right inverse. */
+export template <typename Dagger, typename Op, typename T>
+  requires std::equality_comparable<T> && requires(const T& g) {
+    Op{}(g, Dagger{}(g));
+    unit<T>(Op{});
+  }
+constexpr bool is_coisometry(const T& f) {
+  return Op{}(f, Dagger{}(f)) == unit<T>(Op{});
+}
+
+/** @brief The unitary law: isometry @b and coisometry, hence
+ *  @f$f^\dagger = f^{-1}@f$ (a dagger-iso).  Generalises the permutation's
+ *  P° ; P = Δ check: the @b one predicate reads as "the converse is the
+ * inverse" (bijection, @c Mat(𝔹)), "the transpose is the inverse" (orthogonal,
+ *  @c Mat(ℝ)) and "the adjoint is the inverse" (unitary, @c Mat(ℂ)) --- the
+ *  real / complex face of the same law. */
+export template <typename Dagger, typename Op, typename T>
+constexpr bool is_unitary(const T& f) {
+  return is_isometry<Dagger, Op>(f) && is_coisometry<Dagger, Op>(f);
+}
+
+/** @concept IsIsometry
+ *  @brief A @b singleton morphism-carrier @c F (its default value @b is the
+ *  arrow) whose dagger is a left inverse: the @b named non-linear intermediate
+ *  (Heunen &amp; Vicary).  For a value-level carrier, use the @c is_isometry
+ *  predicate instead. */
+export template <typename F, typename Dagger, typename Op>
+concept IsIsometry = IsDagger<Dagger, F, Op> && std::default_initializable<F> &&
+                     requires { requires is_isometry<Dagger, Op>(F{}); };
+
+/** @concept IsUnitary
+ *  @brief A singleton morphism-carrier whose dagger @b is its inverse (isometry
+ *  @b and coisometry) --- a dagger-iso, @f$f^\dagger = f^{-1}@f$.  Hence an
+ *  @c IsIsomorphism once lifted into the arrow surface (follow-up). */
+export template <typename F, typename Dagger, typename Op>
+concept IsUnitary = IsIsometry<F, Dagger, Op> &&
+                    requires { requires is_coisometry<Dagger, Op>(F{}); };
+
+static_assert(unit<bool>(std::logical_or<bool>{}) == false,
+              "Taxonomy Error: Boolean OR identity must be False (⊥).");
+
+static_assert(unit<bool>(std::logical_and<bool>{}) == true,
+              "Taxonomy Error: Boolean AND identity must be True (⊤).");
+
+static_assert(unit<int>(std::plus<int>{}) == 0,
+              "Taxonomy Error: Integer additive identity must be 0.");
+
+static_assert(unit<size_t>(std::multiplies<size_t>{}) == 1,
+              "Taxonomy Error: Unsigned multiplicative identity must be 1.");
+
+static_assert(unit<bool>(std::logical_or<bool>{}) == false,
+              "Logic Error: Boolean Or-Monoid identity must be False.");
+
+static_assert(unit<bool>(std::logical_and<bool>{}) == true,
+              "Logic Error: Boolean And-Monoid identity must be True.");
+
+static_assert(unit<int>(std::multiplies<>{}) == 1,
+              "Axiom Error: Multiplicative identity must be 1.");
+
+static_assert(unit<int>(std::bit_or<>{}) == 0,
+              "Logic Error: Bitwise OR identity must be 0.");
+
+// K₃'s ∨ / ∧ identities are its species' ⊥ / ⊤ (the classifier-answer rule
+// above).
+static_assert(unit<Ternary>(Sup{}) == Ternary::False,
+              "K₃: the ∨-identity is ⊥ = False");
+
+static_assert(unit<Ternary>(Inf{}) == Ternary::True,
+              "K₃: the ∧-identity is ⊤ = True");
+
+static_assert(unit<bool>(Sup{}) == false && unit<bool>(Inf{}) == true,
+              "𝔹: the ∨ / ∧ identities are ⊥ / ⊤");
+
+static_assert(unit<Truth<Boole>>(Sup{}).value == false &&
+                  unit<Truth<Boole>>(Inf{}).value == true,
+              "a truth wrapper's ends are its species' ⊥ / ⊤ too");
+
+static_assert(unit<Kleene::Ω>(Kleene::JoinOp{}) == Kleene::False &&
+                  unit<Kleene::Ω>(Kleene::MeetOp{}) == Kleene::True,
+              "K₃ bounds via op-types: ⊥ = False (∨-id), ⊤ = True (∧-id)");
+
+static_assert(!IsIsometry<int, std::bit_not<int>, std::plus<int>>,
+              "int is not an isometry under (bit_not, +).");
+static_assert(!IsUnitary<int, std::bit_not<int>, std::plus<int>>,
+              "int is not unitary under (bit_not, +): ~0 + 0 = -1 ≠ 0.");
+
 /** @section total__Property_Ledger: Periodicity
  *  A type is periodic if it defines a circular topology where
  *  "stepping off the edge" results in a valid, defined wrap.

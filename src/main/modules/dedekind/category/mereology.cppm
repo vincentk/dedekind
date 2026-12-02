@@ -376,21 +376,6 @@ export struct Inf {
   }
 };
 
-/** @brief @c bool's ends, the identities of @c Sup and @c Inf, declared beside
- *  them: every partition that can ask (a chain walk on @c bool, as
- *  @c :equivalence does) then sees the one definition, before @c :logic's
- *  classifier-answer specialisation could give it a second. */
-template <>
-struct unit_trait<bool, Sup> {
-  using value_type = bool;
-  static constexpr bool value = false;
-};
-template <>
-struct unit_trait<bool, Inf> {
-  using value_type = bool;
-  static constexpr bool value = true;
-};
-
 // Sup (∨) / Inf (∧) are the SOLE carriers of the order-lattice laws (#934
 // retired the parallel std::ranges::max / min niebloid blanket); registered
 // here since the concepts are trait-gated (IsIdempotent / IsCommutative / ...
