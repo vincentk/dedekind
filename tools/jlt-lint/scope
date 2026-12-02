@@ -167,7 +167,7 @@ rule3-bounded-fold           src/main/modules/dedekind/category/cartesian.cppm  
 rule3-bounded-fold           src/main/modules/dedekind/category/cartesian_bicategory.cppm  category  0
 rule3-bounded-fold           src/main/modules/dedekind/category/category.cppm  category  0
 rule3-bounded-fold           src/main/modules/dedekind/category/chain.cppm  category  3
-rule3-bounded-fold           src/main/modules/dedekind/category/comprehension.cppm  category  9
+rule3-bounded-fold           src/main/modules/dedekind/category/comprehension.cppm  category  7
 rule3-bounded-fold           src/main/modules/dedekind/category/concrete.cppm  category  0
 rule3-bounded-fold           src/main/modules/dedekind/category/discrete.cppm  category  0
 rule3-bounded-fold           src/main/modules/dedekind/category/equivalence.cppm  category  0
