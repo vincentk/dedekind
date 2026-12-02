@@ -38,7 +38,7 @@ A definition that no rule refuses is written at the level FJlt when it uses the 
 On the repository's listing tests the linter refuses exactly the definitions planted to break \RuleTwo{}, \cppinline{guessed_concat} among them, and a gate holds that in every build.
 
 \paragraph{At scale.}
-Table~\ref{tab:summary} counts the levels over four bodies of code: the listing tests, the library that motivated Jlt, and two not written under the rules, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
+Table~\ref{tab:summary} counts the levels over four bodies of code: the listing tests, dedekind, written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
 Every build checks the whole library and compares this table with the one it computes; the findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
 Of the \JltCatchHeadersDefinitions{} definitions in Catch2's headers, \JltCatchHeadersShown{} are written in Jlt's forms and not refused, and of the \JltCatchSourcesDefinitions{} in its sources, \JltCatchSourcesShown{}.
 The ranges library is the opposite case, constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
@@ -46,8 +46,8 @@ The type check decides none of its templates, a gap in the tool: the check reads
 Where a definition is undecided, that it means what its signature says rests on the deny-rules, the programmer and a reviewer.
 
 \paragraph{In practice.}
-In the library's development the rules were enforced, not only stated: since the linter became a gate in continuous integration, about a quarter of the changes merged moved what it holds the library to, and its findings and the reviews turned a change back many times over.
-The gate was necessary: the library was written with substantial AI assistance, and the author generally experienced that without the linter the assistant reverts to idiomatic \Cpp{}, to \cppinline{for} loops and \cppinline{std::vector}, where the rules ask for folds and values.
+In the library's development the rules were held by a ratchet, not only stated: since the linter became a gate in continuous integration, about a quarter of the changes merged also changed its gates, and its findings and the reviews turned a change back many times over.
+In the author's experience the gate was necessary: the library was written with substantial AI assistance, and without the linter the assistant reverted to idiomatic \Cpp{}, to \cppinline{for} loops and \cppinline{std::vector}, where the rules ask for folds and values.
 
 \makeatletter\let\lintinput\@@input\makeatother
 \begin{table}[tb]

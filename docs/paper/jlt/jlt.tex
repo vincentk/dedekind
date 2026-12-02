@@ -19,7 +19,7 @@
 \authorinfo{holds a PhD in computational biophysics from ETH Z\"urich, Switzerland, and enjoys working on software that has to be fast.
 Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 
-\keywords{C++ concepts, type classes, System F, parametricity, structural recursion}
+\keywords{C++ concepts, type classes, System F, structural recursion}
 
 \ccsdesc[500]{Software and its engineering~Polymorphism}
 \ccsdesc[500]{Theory of computation~Type theory}
@@ -56,8 +56,8 @@ Its kernel translates into System~F by dictionary passing, the established trans
 The translation is proved on paper, without mechanisation, to keep types and values; the proofs accompany the paper, which states the theorems and the ideas of their proofs.
 That \Cpp{} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
 
-A linter outside the compiler classifies each definition of a code base as written in the fragment's forms, refused, or undecided, with its reason, and lists the laws the code takes on trust; it judges one definition at a time and makes no statement about a code base as a whole.
-It runs in continuous integration on the library that motivated the work and on Catch2.
+A linter outside the compiler classifies each definition of a code base as not refused, refused, or undecided, with its reason, and lists the laws the code takes on trust; it judges one definition at a time and makes no statement about a code base as a whole.
+It runs in continuous integration on dedekind, the algebra library that motivated the work, and is measured on the standard's ranges library and on Catch2.
 \end{abstract}
 
 \input{sections/1-introduction}

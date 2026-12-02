@@ -146,11 +146,11 @@ Its signature asks only for a range.
 Its body needs more: an operation \cppinline{+} on the elements, and a default value that is that operation's unit.
 At \cppinline{size_t} and at strings that is the monoid a caller has in mind.
 At the truth values it is disjunction from \cppinline{false}, since the compiler adds two truth values as integers, so \cppinline{guessed_concat} returns \cppinline{true} for a range of \cppinline{true} and \cppinline{false}: right for a caller who meant ``some'', wrong for one who meant ``all'', and nothing in the signature says which.
-\cppinline{Bare} is the smallest monoid there is: a type with one operation and one unit, and an equality only so that the test can state a result.
+\cppinline{BareMonoid} is the smallest monoid there is: a carrier, \cppinline{Bare}, with one operation and one unit, and an equality only so that the test can state a result.
 Asked whether \cppinline{guessed_concat} accepts a range of it, \Cpp{} answers yes, as the last line of the test shows, because it reads the signature and not the body; the call itself does not compile.
 
 \cppinline{concat} names in its signature what it uses.
-So its caller says which monoid is meant, \cppinline{All} for conjunction, and it is defined at \cppinline{Bare}.
+So its caller says which monoid is meant, \cppinline{All} for conjunction, and it is defined at \cppinline{BareMonoid}.
 Its image below the panels says the same in another language: a concept becomes a record with one field for each thing the concept asks, and the function takes that record as an argument.
 A range is there its length $n$ and the function $f$ from an index to an element, and the body reaches a value of $T$ only through $q$.
 \cppinline{guessed_concat} has no image: no record gives it a \cppinline{+}.
@@ -198,7 +198,6 @@ A law is a trait: a value that the compiler looks up by type, \cppinline{false} 
 \phantomsection\label{def:rule3}
 Recursion is structural, and its number of steps is bounded before the first step.
 In \cppinline{concat} it is the standard's fold over a sized range, and the bound is the length of the range.
-The compiler's own search among traits and overloads descends on the structure of a type, from a composite to its proper parts, so it ends as well.
 The rule keeps out a loop with no stated end and a function that calls itself.
 It admits a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 
