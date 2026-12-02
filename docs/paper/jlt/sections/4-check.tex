@@ -47,7 +47,7 @@ Where a definition is undecided, that it means what its signature says rests on 
 
 \paragraph{In practice.}
 In the library's development the rules were enforced, not only stated: since the linter became a gate in continuous integration, about a quarter of the changes merged moved what it holds the library to, and its findings and the reviews turned a change back many times over.
-The author's experience is that the gate was necessary: the library was written with substantial AI assistance, and without the linter an assistant reverts to idiomatic \Cpp{}, to \cppinline{for} loops and \cppinline{std::vector}, where the rules ask for folds and values.
+The gate was necessary: the library was written with substantial AI assistance, and the author generally experienced that without the linter the assistant reverts to idiomatic \Cpp{}, to \cppinline{for} loops and \cppinline{std::vector}, where the rules ask for folds and values.
 
 \makeatletter\let\lintinput\@@input\makeatother
 \begin{table}[tb]
