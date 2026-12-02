@@ -175,7 +175,7 @@ TEST_CASE("Posetal: negation is the canonical antitone witness (#908)",
 namespace dedekind::category {
 namespace posetal_witness {
 /** @brief A discrete bounded chain of @c N values: the covering step both
- *  ways and two bounds. */
+ *  ways, saturating at 0 and at N - 1, its ends (nothing registered). */
 template <int N>
 struct Dial {
   int v;
@@ -194,14 +194,6 @@ struct RuntimeLe {
   }
 };
 }  // namespace posetal_witness
-template <int N>
-struct unit_trait<posetal_witness::Dial<N>, Sup> {
-  static constexpr posetal_witness::Dial<N> value{0};
-};
-template <int N>
-struct unit_trait<posetal_witness::Dial<N>, Inf> {
-  static constexpr posetal_witness::Dial<N> value{N - 1};
-};
 // A chain whose == is also certified equality: the chain law and the
 // equality rule would both answer; the equality rule yields (:equivalence),
 // so there is one answer and no ambiguity.
