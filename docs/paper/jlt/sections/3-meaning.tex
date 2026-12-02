@@ -13,3 +13,139 @@
 \section{The Meaning}
 \label{sec:meaning}
 
+Section~\ref{sec:posture} drew the posture, by the three rules, and this section defines Jlt inside it, in two steps, the arrows $-$sugar and $\llbracket\cdot\rrbracket$ of Figure~\ref{fig:arrows}.
+The kernel, FJlt, is a subset of \Cpp{} whose meaning is its image under $\llbracket\cdot\rrbracket$.
+Jlt is the kernel with sugar, each form of which is a way of writing something the kernel can already say.
+The first step follows Featherweight Java~\cite{igarashi2001featherweight}: a kernel small enough to reason about, every program of which is a program of the full language.
+The second follows the treatment of JavaScript by a small core and a desugaring into it~\cite{guha2010essence}.
+
+\subsection{The kernel}
+\label{sec:meaning:kernel}
+
+FJlt has two layers.
+The \emph{value layer} is what a program computes with: the atoms \cppinline{bool} and \cppinline{size_t}, carriers, pairs and records, sums, arrows, the conditional, and one iteration, the standard's fold over the counts below a bound.
+The \emph{resolution layer} is what the compiler chooses before the program runs: named types, shapes and their negation, traits with their entries, the cases of a function, and associated types.
+Appendix~\ref{app:kernel} gives the grammar (Figure~\ref{fig:fjlt-syntax}), says of each construct how \Cpp{} writes it (Table~\ref{tab:kernel}), and lists what the kernel leaves out, by its grammar or by a rule the grammar cannot state (Table~\ref{tab:excluded}).
+A carrier is a type the kernel never looks inside: a generic definition reaches a value of it only through the calls that a shape names.
+
+\begin{definition}[Sugar, Jlt]
+\label{def:sugar}
+A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
+A form is \emph{sugar} when
+(a) it is recognised on the tree, by its shape and a condition decidable there;
+(b) it has a \emph{reading}, a program in the kernel's forms or in sugar already admitted, which has the form's value wherever the condition holds, the value of a closed term at an atom as \Cpp{23} defines it, while compiling and while running; and
+(c) no other reading applies to it.
+\emph{Jlt} is the set of programs of the posture written in the kernel's forms and in sugar.
+\end{definition}
+
+\noindent A reading may change types inside the program, and time is not observed, so a program and its reading may differ in cost and in nothing else.
+Two forms carry most programs: a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count, and a mutable local is the state of such a fold.
+That a form meets (b) is argued and tested for that form, and not proved, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: a test sets the form beside its reading and lets constant evaluation compare the two.
+A form not shown to be sugar leaves a definition that uses it undecided.
+
+\subsection{The image}
+\label{sec:meaning:image}
+
+The meaning of a kernel program is its image in System~F with truth values, counts and an iterator over a count.
+The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
+
+\begin{table}[tb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+in the kernel & in the image \\
+\midrule
+the value layer & itself \\
+a template over a type & an abstraction over a type, $\Lambda T$ \\
+a shape & a type of records, with a field for each law, each required call and each shape it names \\
+a \texttt{requires} clause & one more parameter, a record of the shape's type \\
+a law & a field of type $\mathit{Bool}$, which holds $\mathit{true}$ and proves nothing \\
+a trait & a definition for its default and one for each entry, an entry at a form taking its values at the parts as arguments \\
+a function with several cases & a definition for each case \\
+a use of a shape, a trait or a function & the record, the entry or the case that the compiler selected, applied \\
+an associated type read at a type variable & one more type parameter, supplied at each use by the entry at the concrete types \\
+\bottomrule
+\end{tabularx}
+\caption{The translation of the kernel into System~F.}
+\label{tab:image}
+\end{table}
+
+Everything in the resolution layer is gone from the image: a named type is its fields, a shape is a record that is passed, and where the source had a selection the image has the thing that was selected.
+The selection is made while compiling, so no record exists when the program runs.
+A program is instantiated in full before it runs, and after instantiation nothing in it is polymorphic, so System~F is not needed to say what a kernel program computes.
+It is needed for what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
+
+\subsection{What is proved}
+\label{sec:meaning:proved}
+
+A program is \emph{well formed} when the kernel's rules type it and it meets eight conditions that the grammar cannot state, among them that of two entries or cases that apply one is the more specific, that an entry stands above every use that could read it, and that no function calls itself.
+The proofs that accompany the paper~\cite{Krautler_dedekind_2026} give the typing rules, the conditions and three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
+They prove the three theorems below, with the textbook cases omitted; each is followed here by the idea of its proof.
+
+\begin{theorem}[Coherence]
+\label{thm:coherence}
+The translation is a function of a well-formed program: two resolutions of the same constraint at the same concrete types yield the same record.
+\end{theorem}
+\noindent\emph{Idea.}\
+At concrete types a read of a trait or of an associated type resolves to one entry or to the default, and a call to the unique most specific case among those whose constraints hold; the record is built by induction on that resolution, so it is unique as the resolution is.
+
+\begin{theorem}[Type preservation]
+\label{thm:preservation}
+If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in the target.
+\end{theorem}
+\noindent\emph{Idea.}\
+By induction on the typing derivation, one case per rule, mutually with a lemma that the record built for a constraint has the record type of its shape; a second lemma lets the translation commute with the substitution of types and terms.
+
+\begin{theorem}[Simulation]
+\label{thm:simulation}
+If a closed well-typed term $e$ takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the target in one or more steps, up to the reduction of an iteration's count.
+For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if and only if $\llbracket e\rrbracket$ has the normal form $\llbracket v\rrbracket$.
+\end{theorem}
+\noindent\emph{Idea.}\
+A forward simulation, one case per evaluation rule.
+The case of a call through a shape rests on a lemma that dictionaries agree with resolution: the field of a shape's record for a required call is that call's expression at the concrete types with every call resolved, so projecting the field and applying it reduces to what the source calls directly.
+
+\medskip
+\noindent Three consequences are what a programmer uses.
+The target is strongly normalising and confluent, so every well-formed kernel program ends~\cite{girard1989proofs}, provided the arrows supplied with carriers end.
+A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
+And a generic definition commutes with every homomorphism of the shape it names, by the theorem that its type alone gives~\cite{reynolds1983types,wadler1989theorems}; this is the cited abstraction theorem at the image, argued, not proved, to extend to the target's constants and iterator.
+The first two need nothing of \RuleTwo{}: the compiler checks every body once it is instantiated.
+Only the third does, since it is about a definition before it is instantiated, and \Cpp{} does not check a body against its declaration.
+
+\subsection{What is assumed}
+\label{sec:meaning:assumed}
+
+The theorems are about the kernel and its image.
+That a closed program has the same value in \Cpp{} and in its image is the paper's one hypothesis, the bottom arrow of Figure~\ref{fig:arrows}.
+
+\begin{hypothesis}[Adequacy]
+\label{hyp:adequacy}
+Let $p$ be a closed program of Jlt of an atom, and $p'$ its reading in the kernel (Definition~\ref{def:sugar}).
+Wherever the compiler's path gives a value,
+\begin{equation}
+\label{eq:adequacy}
+\mathit{run}\,(\texttt{clang++}\;p) \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
+\end{equation}
+\end{hypothesis}
+
+\noindent Equation~\eqref{eq:adequacy} is a chain of four, and each link has its own support, drawn as the lines of Figure~\ref{fig:arrows} are, $=$ for solid, $\approx$ for dashed and $\doteq$ for dotted:
+\begin{equation}
+\label{eq:adequacy-chain}
+\mathit{run}\,(\texttt{clang++}\;p)
+\;\underset{\text{trusted}}{\doteq}\; \mathit{std}\,p
+\;\underset{\text{argued, tested}}{\approx}\; \mathit{std}\,p'
+\;\underset{\text{assumed}}{\doteq}\; v \text{ with } p' \Downarrow v
+\;\underset{\text{proved}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket ,
+\end{equation}
+where $\mathit{std}$ is the value the standard gives a program, and $\Downarrow$ FJlt's own evaluation.
+The first link trusts the compiler, the second is the sugar (Definition~\ref{def:sugar}), the third takes constant evaluation as its reference, and the fourth is Theorem~\ref{thm:simulation}.
+The chain is as sure as its weakest link.
+
+What is specific to \Cpp{} concerns the selection.
+The image is a function of the program only if the compiler's choice of an entry or a case is.
+\Cpp{} makes it one at concrete types, by its rules for the most specialised candidate; that the choice be the same wherever it is asked, \Cpp{} requires and does not check.
+So the kernel asks two things that \Cpp{} does not check: that a generic body selects only by what its declaration names (\RuleTwo{}), and that an entry stands above every use that could read it.
+Those two are among the conditions of Theorem~\ref{thm:coherence}, and the linter checks them where it can (Section~\ref{sec:check}).
+None of this says that a declared law is true: \cppinline{true} means declared, and puts the law on the list of what the program takes on trust; \cppinline{false} means not known, not no.
