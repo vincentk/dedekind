@@ -46,7 +46,6 @@ module;
 #include <concepts>
 #include <cstddef>  // std::size_t: the walk budget
 #include <functional>
-#include <limits>
 #include <ranges>
 #include <type_traits>  // std::bool_constant: the monotone witness
 #include <utility>
@@ -69,128 +68,69 @@ namespace dedekind::category {
 
 /** @section posetal__The_Laws_On_A_Chain
  *  Each law over a whole discrete chain, decided: the law at a point, at every
- *  point (pair, triple) from @c lo to @c hi, the chain walked by the carrier's
- *  own @c successor (found by argument-dependent lookup).  @c constexpr, so the
- *  compiler decides a certificate with them and the program a run-time
- *  relation with the same functions.  Precondition: @c hi is reached from
- *  @c lo by the step (the rules below check it before calling). */
+ *  point (pair, triple) of the chain @c [lo, hi], read as @c :chain's
+ *  @c chain_view: the unfold of @c lo by the carrier's covering step.
+ *  @c constexpr, so the compiler decides a certificate with them and the
+ *  program a run-time relation with the same functions.  The view stops
+ *  past @c hi by the carrier's own @c <=, the order a law here may be
+ *  deciding; a wrong @c <= (or @c <, which the cover reads) can only end it
+ *  early, at a prefix of the step's walk.  So a certificate asks that the
+ *  view end @b at @c hi, by @c == (@c chain_length below): a walk cut short
+ *  is not decided, rather than decided on part of the chain.  Precondition
+ *  of the run-time laws: the same. */
 /** @brief The walk budget of a discrete bounded chain: a chain is decided
  *  only when its top is reached from its bottom within this many steps (a
  *  machine word is a discrete bounded chain too, but 2⁶⁴ steps is no
  *  compile-time decision). */
 inline constexpr std::size_t chain_walk_budget = 1024;
-/** @brief Where a walk from @c lo ends: the last value reached and how many
- *  values it took.  @c reached_hi says whether it stopped at @c hi (rather
- *  than at a saturating top short of it, or at the end of the budget). */
-template <typename T>
-struct ChainWalk {
-  T last;
-  std::size_t length;
-  bool ended;
-  bool reached_hi;
-  constexpr bool operator==(const ChainWalk&) const = default;
-};
-/** @brief One step of the walk: the next value, or the walk itself once it
- *  has ended, which makes an ended walk the fixed point @c iterate stops at. */
-template <typename T>
-struct ChainStep {
-  T hi;
-  constexpr ChainWalk<T> operator()(const ChainWalk<T>& w) const {
-    if (w.ended) return w;
-    if (w.last == hi) return {w.last, w.length + 1, true, true};
-    const T next = successor(w.last);
-    if (next == w.last) return {w.last, w.length + 1, true, false};
-    return {next, w.length + 1, false, false};
-  }
-};
-/** @brief The walk from @c lo towards @c hi by the carrier's @c successor,
- *  within @c chain_walk_budget: the fixed point of one step, reached where the
- *  chain ends (at @c hi, or at a fixpoint of the step), so it stops there. */
-template <typename T>
-  requires requires(const T& t) {
-    { successor(t) } -> std::convertible_to<T>;
-    { t == t } -> std::convertible_to<bool>;
-  }
-constexpr ChainWalk<T> walk_chain(const T& lo, const T& hi,
-                                  std::size_t budget = chain_walk_budget) {
-  // One more step than values, to see the ended walk stand still.
-  const std::size_t steps =
-      budget == std::numeric_limits<std::size_t>::max() ? budget : budget + 1;
-  return iterate(ChainStep<T>{hi}, ChainWalk<T>{lo, 0, false, false}, steps);
-}
-/** @brief A law of @c Arity points, at every tuple of points from @c lo to
- *  @c hi: the one walk every law below reads. */
+/** @brief A law of @c Arity points, at every tuple of points of the chain
+ *  @c [lo, hi]: the one walk every law below reads, stopping at the first
+ *  counterexample. */
 template <std::size_t Arity, typename Law, typename Rel, typename T,
           typename... Fixed>
   requires(sizeof...(Fixed) != Arity) ||
           std::predicate<const Law&, const Rel&, const Fixed&...>
-constexpr bool holds_on_walk(Law law, const Rel& rel, const T& lo,
-                             std::size_t length, const Fixed&... fixed) {
+constexpr bool holds_on(Law law, const Rel& rel, const T& lo, const T& hi,
+                        const Fixed&... fixed) {
   if constexpr (sizeof...(Fixed) == Arity) {
     return law(rel, fixed...);
   } else {
-    // The walk's values, one per step of iterate: the state stops changing at
-    // the first counterexample or at the end of the walk, and iterate stops
-    // there. The length is computed once by holds_on, not re-walked at every
-    // arity.
-    struct At {
-      T a;
-      std::size_t left;
-      bool holds;
-      constexpr bool operator==(const At&) const = default;
-    };
-    return iterate(
-               [=](const At& at) {  // by value: the step escapes no reference
-                 if (!at.holds || at.left == 0) return at;
-                 // The law at this point first; advance only if it holds and
-                 // another point remains (no successor past the last one).
-                 if (!holds_on_walk<Arity>(law, rel, lo, length, fixed...,
-                                           at.a))
-                   return At{at.a, at.left - 1, false};
-                 if (at.left == 1) return At{at.a, 0, true};
-                 return At{successor(at.a), at.left - 1, true};
-               },
-               At{lo, length, true}, length + 1)
-        .holds;
+    return std::ranges::all_of(
+        chain_view<T>(lo, hi),
+        [=](const T& a) {  // by value: the predicate escapes no reference
+          return holds_on<Arity>(law, rel, lo, hi, fixed..., a);
+        });
   }
-}
-template <std::size_t Arity, typename Law, typename Rel, typename T>
-constexpr bool holds_on(Law law, const Rel& rel, const T& lo, const T& hi) {
-  // The whole chain: the exported *_on laws are run-time APIs too, and only
-  // the compile-time decisions are gated to chains within the walk budget.
-  return holds_on_walk<Arity>(
-      law, rel, lo,
-      walk_chain(lo, hi, std::numeric_limits<std::size_t>::max()).length);
 }
 export template <typename Rel, typename T>
-  requires requires(const Rel& r, const T& x) {
-    { r(x, x) } -> std::convertible_to<bool>;
-    { successor(x) } -> std::convertible_to<T>;
-  }
+  requires HasNNOStep<T> && std::totally_ordered<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
 constexpr bool reflexive_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<1>(reflexive_at<Rel, T>, rel, lo, hi);
 }
 export template <typename Rel, typename T>
-  requires requires(const Rel& r, const T& x) {
-    { r(x, x) } -> std::convertible_to<bool>;
-    { successor(x) } -> std::convertible_to<T>;
-  }
+  requires HasNNOStep<T> && std::totally_ordered<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
 constexpr bool antisymmetric_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<2>(antisymmetric_at<Rel, T>, rel, lo, hi);
 }
 export template <typename Rel, typename T>
-  requires requires(const Rel& r, const T& x) {
-    { r(x, x) } -> std::convertible_to<bool>;
-    { successor(x) } -> std::convertible_to<T>;
-  }
+  requires HasNNOStep<T> && std::totally_ordered<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
 constexpr bool connex_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<2>(connex_at<Rel, T>, rel, lo, hi);
 }
 export template <typename Rel, typename T>
-  requires requires(const Rel& r, const T& x) {
-    { r(x, x) } -> std::convertible_to<bool>;
-    { successor(x) } -> std::convertible_to<T>;
-  }
+  requires HasNNOStep<T> && std::totally_ordered<T> &&
+           requires(const Rel& r, const T& x) {
+             { r(x, x) } -> std::convertible_to<bool>;
+           }
 constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<3>(transitive_at<Rel, T>, rel, lo, hi);
 }
@@ -200,13 +140,30 @@ constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
  *  (reflexivity on a long chain, transitivity only on a short one). */
 inline constexpr std::size_t law_evaluation_budget = std::size_t{1} << 16;
 
-/** @brief The number of values from @c lo to @c hi by the carrier's
- *  @c successor; 0 when @c hi is not reached within @c chain_walk_budget (the
- *  top, a fixpoint of the step, short of @c hi). */
+/** @brief How far a walk has come: the values counted, and whether the last
+ *  one was the chain's top. */
+struct WalkCount {
+  std::size_t length;
+  bool at_hi;
+};
+/** @brief One value more on the walk to @c hi. */
 template <typename T>
+struct CountTo {
+  T hi;
+  constexpr WalkCount operator()(WalkCount w, const T& x) const {
+    return {w.length + 1, x == hi};
+  }
+};
+/** @brief The number of values of @c chain_view(lo, hi); 0 when its last
+ *  value is not @c hi (a walk cut short, by a fixpoint of the step or by the
+ *  carrier's order) or when it is longer than @c chain_walk_budget. */
+template <typename T>
+  requires HasNNOStep<T> && std::totally_ordered<T>
 constexpr std::size_t chain_length(const T& lo, const T& hi) {
-  const ChainWalk<T> w = walk_chain(lo, hi);
-  return w.reached_hi ? w.length : 0;
+  const WalkCount w = std::ranges::fold_left(
+      chain_view<T>(lo, hi) | std::views::take(chain_walk_budget + 1),
+      WalkCount{0, false}, CountTo<T>{hi});
+  return w.at_hi && w.length <= chain_walk_budget ? w.length : 0;
 }
 /** @brief Whether a law of @c arity variables on a chain of @c n values fits
  *  @c law_evaluation_budget. */
@@ -223,10 +180,11 @@ constexpr bool fits_budget(std::size_t n, std::size_t arity) {
 
 /** @concept IsWalkableChain
  *  @brief @c Rel is a stateless relation on a discrete bounded chain @c T on
- *  which a law of @c Arity variables can be decided: a step (@c successor, by
- *  argument-dependent lookup, as for @c HasNNOStep), a least and a greatest
- *  value (the identities of @c Sup and @c Inf), the top reached from the
- *  bottom within @c chain_walk_budget, and @c nᴬʳⁱᵗʸ within
+ *  which a law of @c Arity variables can be decided: the covering step
+ *  (@c HasNNOStep, by argument-dependent lookup) and the comparisons
+ *  @c chain_view reads, a least and a greatest value (the identities of
+ *  @c Sup and @c Inf), the view from the bottom ending at the top within
+ *  @c chain_walk_budget, and @c nᴬʳⁱᵗʸ within
  *  @c law_evaluation_budget, all as constant expressions (what cannot be
  *  evaluated at compile time is simply not decided here, rather than an
  *  error).
@@ -237,13 +195,12 @@ constexpr bool fits_budget(std::size_t n, std::size_t arity) {
  *  registration: an answer, once instantiated, is fixed). */
 export template <typename T, typename Rel, std::size_t Arity>
 concept IsWalkableChain =
-    std::default_initializable<Rel> && std::is_empty_v<Rel> && requires {
+    std::default_initializable<Rel> && std::is_empty_v<Rel> && HasNNOStep<T> &&
+    std::totally_ordered<T> && requires {
       unit<T>(Sup{});
       unit<T>(Inf{});
     } && requires(const Rel& r, const T& x) {
       { r(x, x) } -> std::convertible_to<bool>;
-      { successor(x) } -> std::convertible_to<T>;
-      { x == x } -> std::convertible_to<bool>;
     } && requires {
       typename std::integral_constant<
           std::size_t, chain_length(unit<T>(Sup{}), unit<T>(Inf{}))>;

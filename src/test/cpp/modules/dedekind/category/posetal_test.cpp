@@ -174,8 +174,8 @@ TEST_CASE("Posetal: negation is the canonical antitone witness (#908)",
 
 namespace dedekind::category {
 namespace posetal_witness {
-/** @brief A discrete bounded chain of @c N values: a cover step and two
- *  bounds. */
+/** @brief A discrete bounded chain of @c N values: the covering step both
+ *  ways and two bounds. */
 template <int N>
 struct Dial {
   int v;
@@ -183,6 +183,7 @@ struct Dial {
   friend constexpr Dial successor(Dial d) {
     return {d.v < N - 1 ? d.v + 1 : d.v};
   }
+  friend constexpr Dial predecessor(Dial d) { return {d.v > 0 ? d.v - 1 : 0}; }
 };
 /** @brief A relation the compiler cannot evaluate: its call is not
  *  constexpr. */
