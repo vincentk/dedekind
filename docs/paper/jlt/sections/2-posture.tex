@@ -6,6 +6,216 @@
 % refuses it (Section 4).
 % BUDGET: 3.5 pages.  QUARRY: main's 2-three-examples.tex (concat, power,
 % the homomorphism), at most three listings.
+% TODO: the listing is the long draft's Listing 1, in the unit form
+% (IsMonoid<E>, the operation by op_of<E>), since that is the code CI tests
+% (jlt_listings_test.cpp).  Decided on #1110: it moves to N2887's form,
+% IsMonoid<T, Op> with the unit a function of the operation; the test first.
 \section{The Posture}
 \label{sec:posture}
 
+This section states the three rules on one listing, of a function every \Cpp{} programmer has written.
+Five words recur, and Section~\ref{sec:meaning} makes them precise.
+A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}, and an \emph{arrow} a function object, a \cppinline{struct} with a call operator.
+A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type.
+A \emph{trait} is a value read at a type, a variable template, and an \emph{entry} is its specialisation at one type.
+The \emph{image} of a definition is the term of System~F it translates to.
+Listing~\ref{lst:motivation} has its code on the left, the tests of that code on the right, and below them what the code becomes under the translation.
+
+\subsection{What a signature prevents}
+\label{sec:posture:signature}
+
+\begin{listing}[tp]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E>
+constexpr bool associative = false;
+template <typename E>
+constexpr bool unital = false;
+template <typename E> struct op_of {};
+template <typename E>
+using op_t = typename op_of<E>::type;
+template <typename E>
+using carrier_t = cod_t<op_t<E>>;
+template <typename E>
+concept IsMagma =
+  copyable<carrier_t<E>> &&
+  requires(carrier_t<E> a, carrier_t<E> b) {
+    { op_t<E>{}(a, b) }
+      -> same_as<carrier_t<E>>; };
+template <typename E>
+concept IsUnitalMagma = IsMagma<E> &&
+  requires { { E{}() }
+    -> same_as<carrier_t<E>>; } &&
+  unital<E>;
+template <typename E>
+concept IsMonoid =
+  IsUnitalMagma<E> && associative<E>;
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct All { constexpr bool
+  operator()() const { return true; } };
+template <> struct op_of<All> {
+  using type = logical_and<bool>; };
+template <> constexpr bool
+associative<All> = true;
+template <> constexpr bool
+unital<All> = true;
+static_assert(op_t<All>{}(
+    All{}(), All{}()) == All{}());
+struct Bare { constexpr bool
+  operator==(const Bare&) const = default; };
+struct BareOp { constexpr Bare
+  operator()(Bare, Bare) const { return {}; } };
+struct BareMonoid { constexpr Bare
+  operator()() const { return {}; } };
+template <> struct op_of<BareMonoid> {
+  using type = BareOp; };
+template <> constexpr bool
+associative<BareMonoid> = true;
+template <> constexpr bool
+unital<BareMonoid> = true;
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <ranges::range R>
+constexpr ranges::range_value_t<R>
+guessed_concat(R r) {
+  ranges::range_value_t<R> s{};
+  for (auto x : r) s = s + x;
+  return s; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename R>
+concept Accepts =
+    requires(R r) { guessed_concat(r); };
+static_assert(
+guessed_concat(array{1uz, 2uz, 3uz}) == 6 &&
+guessed_concat(array{"ab"s, "c"s}) == "abc"s &&
+guessed_concat(array{true, false}) == true &&
+Accepts<array<Bare, 2>>);
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E,
+          ranges::sized_range R>
+  requires IsMonoid<E> && same_as<
+      ranges::range_value_t<R>,
+      carrier_t<E>>
+constexpr carrier_t<E> concat(R r) {
+  return ranges::fold_left(
+      r, E{}(), op_t<E>{}); }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+static_assert(
+concat<Sum>(array{1uz, 2uz, 3uz}) == 6 &&
+concat<Concat>(array{"ab"s, "c"s})
+    == "abc"s &&
+concat<All>(array{true, false})
+    == false &&
+concat<BareMonoid>(
+    array{Bare{}, Bare{}}) == Bare{});
+\end{cpp}
+\end{minipage}
+\vspace{-7pt}
+\begin{sysf}
+Magma T        = { op : T → T → T }
+UnitalMagma T  = { m : Magma T, unit : T, unital : Bool }
+Monoid T       = { um : UnitalMagma T, assoc : Bool }
+concat = ΛE. ΛT. ΛOp. λq : Monoid T. λn. λf.
+  π₂ (iter n (λ(k, s). (k + 1, q.um.m.op s (f k))) (0, q.um.unit))
+guessed_concat : no image
+\end{sysf}
+\caption{What a signature prevents. Left: a monoid as a shape; the two functions. Right: two monoids, the second the smallest; tests. Below: the images.}
+\label{lst:motivation}
+\end{listing}
+
+A monoid is built up as algebra builds it: a \emph{magma}, \cppinline{IsMagma}, is a binary operation on a carrier, a \emph{unital magma} is a magma with an element that is a unit, and a \emph{monoid} is a unital magma whose operation is associative.
+A monoid is named by a type, \cppinline{Sum} or \cppinline{All}, whose call takes no arguments and gives the unit.
+Its operation is declared once, as the entry of \cppinline{op_of} for that name, its carrier is read off the operation as its codomain, and its laws are keyed on that name.
+That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite[Section~3.2.5]{gregor2006n2081}, \cite{dosreis2009axioms,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
+The monoids of \cppinline{size_t} and of strings are declared the same way, as \cppinline{Sum} and \cppinline{Concat}.
+
+\cppinline{guessed_concat} is the loop one writes without a second thought: a sum that starts from a default value.
+Its signature asks only for a range.
+Its body needs more: an operation \cppinline{+} on the elements, and a default value that is that operation's unit.
+At \cppinline{size_t} and at strings that is the monoid a caller has in mind.
+At the truth values it is disjunction from \cppinline{false}, since the compiler adds two truth values as integers, so \cppinline{guessed_concat} returns \cppinline{true} for a range of \cppinline{true} and \cppinline{false}: right for a caller who meant ``some'', wrong for one who meant ``all'', and nothing in the signature says which.
+\cppinline{Bare} is the smallest monoid there is: a type with one operation and one unit, and an equality only so that the test can state a result.
+Asked whether \cppinline{guessed_concat} accepts a range of it, \Cpp{} answers yes, as the last line of the test shows, because it reads the signature and not the body; the call itself does not compile.
+
+\cppinline{concat} names in its signature what it uses, and its body uses nothing else.
+So it is right at all three monoids, and it is defined at \cppinline{Bare}.
+Its image below the panels says the same in another language: a shape becomes a record with one field for each thing the shape asks, and the function takes that record as an argument.
+A range is there its length $n$ and the arrow $f$ from an index to an element, and the body reaches a value of $T$ only through $q$.
+\cppinline{guessed_concat} has no image: no record gives it a \cppinline{+}.
+\Cpp{} accepts both functions, and the linter refuses \cppinline{guessed_concat} (Section~\ref{sec:check}).
+
+\subsection{The three rules}
+\label{sec:posture:rules}
+
+The listing needs nothing but standard \Cpp{}.
+What it needs is that a signature can be trusted, and nothing in \Cpp{} ensures that.
+What \cppinline{concat} has and \cppinline{guessed_concat} lacks can be said in three rules, which together are the \emph{Juliet Posture}.
+Table~\ref{tab:posture} sets them side by side.
+
+\begin{table}[tb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+rule & keeps out & buys & costs & held by \\
+\midrule
+1 Substitution & state, pointers, exceptions & one program, at compile time and at run time & no state beyond a call's own locals, no I/O & $\ast$~in part\newline $\dagger$~syntax \\
+2 Abstraction & a body using what its constraints do not name & parametricity & no ad hoc use of a type & $\dagger$~names\newline $\ddagger$~the rest \\
+3 Descent & unbounded loops, general recursion & termination & a bound on every fold, stated before it starts & $\ast$~compile time\newline $\dagger$, $\ddagger$~loops \\
+\bottomrule
+\end{tabularx}
+\caption{The posture at a glance: what each rule keeps out, what it buys, what it costs and who holds it: $\ast$~the compiler, $\dagger$~the linter, $\ddagger$~review, by a person or an agent, which checks nothing.}
+\label{tab:posture}
+\end{table}
+
+\paragraph{Rule 1, Substitution.}
+\phantomsection\label{def:rule1}
+A value is data that can be copied, and a function depends on its arguments alone and can be evaluated while compiling.
+Every function in the listing is \cppinline{constexpr} and takes and returns values, which is why each can be tested by a \cppinline{static_assert}.
+The rule keeps out state that outlives a call, pointers, exceptions and input and output.
+What it buys is that a value may be replaced by its equal anywhere, and that a program means the same while compiling and while running.
+
+\paragraph{Rule 2, Abstraction.}
+\phantomsection\label{def:rule2}
+Generic code varies with a type only through what its declaration names.
+\cppinline{guessed_concat} breaks it by using a \cppinline{+} that its signature never asked for.
+What a declaration may name is a shape, and a shape asks for calls and for laws.
+A law is a trait: a value that the compiler looks up by type, \cppinline{false} unless someone has said otherwise.
+The rule also covers a choice among overloads.
+A generic function that calls an overloaded function depends on whichever law selects the overload at the caller's types, and if its signature names neither that law nor that call, a false axiom elsewhere changes its result silently.
+\Cpp{20} accepts such a function; the tension between specialising an algorithm and checking a generic body against its constraints was named for the concepts proposed for \Cpp{0x}~\cite{jarvi2006specialization}.
+The repository's listings hold the case: a power of a monoid that gives two for ten twos under a planted axiom, and its twin, which names the call in its signature.
+
+\paragraph{Rule 3, Descent.}
+\phantomsection\label{def:rule3}
+Recursion is structural, and its number of steps is bounded before the first step.
+In \cppinline{concat} it is the standard's fold over a sized range, and the bound is the length of the range.
+The compiler's own search among traits and overloads descends on the structure of a type, from a composite to its proper parts, so it ends as well.
+The rule keeps out a loop with no stated end and a function that calls itself.
+It keeps a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
+
+\begin{definition}[The posture]
+\label{def:posture}
+The \emph{posture} is the set of \Cpp{23} programs that keep the three rules.
+\end{definition}
+
+\noindent The rules are what a programmer keeps in mind, and they give no test of membership: whether a program keeps them is, in general, for its author and a reviewer to say.
+The rest of the paper supplies what can be tested: a small language inside the posture in which a signature means what it says (Section~\ref{sec:meaning}), and a check that a program is written in it (Section~\ref{sec:check}).
