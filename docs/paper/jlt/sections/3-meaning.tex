@@ -19,8 +19,8 @@ This section defines Jlt inside the posture, in two steps, the arrows $-$sugar a
 \label{sec:meaning:kernel}
 
 FJlt has two layers.
-The \emph{value layer} is what a program computes with: the atoms \cppinline{bool} and \cppinline{size_t}, carriers, pairs and records, sums, arrows, the conditional, and one iteration, the standard's fold over the counts below a bound.
-The \emph{resolution layer} is what the compiler chooses before the program runs: named types, shapes and their negation, traits with their entries, the cases of a function, and associated types.
+The \emph{value layer} is what a program computes with: the atoms \cppinline{bool} and \cppinline{size_t}, carriers, pairs and records, sums, function objects, the conditional, and one iteration, the standard's fold over the counts below a bound.
+The \emph{resolution layer} is what the compiler chooses before the program runs: named types, concepts and their negation, traits with their specialisations, the cases of a function, and associated types.
 Appendix~\ref{app:kernel} gives the grammar (Figure~\ref{fig:fjlt-syntax}) and says of each construct how \Cpp{} writes it (Table~\ref{tab:kernel}).
 
 \begin{definition}[Sugar, Jlt]
@@ -52,13 +52,13 @@ in the kernel & in the image \\
 \midrule
 the value layer & itself \\
 a template over a type & an abstraction over a type, $\Lambda T$ \\
-a shape & a type of records, with a field for each law, each required call and each shape it names \\
-a \texttt{requires} clause & one more parameter, a record of the shape's type \\
+a concept & a type of records, with a field for each law, each required call and each concept it names \\
+a \texttt{requires} clause & one more parameter, a record of the concept's type \\
 a law & a field of type $\mathit{Bool}$, which holds $\mathit{true}$ and proves nothing \\
-a trait & a definition for its default and one for each entry \\
+a trait & a definition for its default and one for each specialisation \\
 a function with several cases & a definition for each case \\
-a use of a shape, a trait or a function & the record, the entry or the case that the compiler selected, applied \\
-an associated type read at a type variable & one more type parameter, supplied at each use by the entry at the concrete types \\
+a use of a concept, a trait or a function & the record, the specialisation or the case that the compiler selected, applied \\
+an associated type read at a type variable & one more type parameter, supplied at each use by the specialisation at the concrete types \\
 \bottomrule
 \end{tabularx}
 \caption{The translation of the kernel into System~F.}
@@ -71,7 +71,7 @@ It is needed for what a generic definition means before anyone uses it: a templa
 \subsection{What is proved}
 \label{sec:meaning:proved}
 
-A program is \emph{well formed} when the kernel's rules type it and it meets conditions that the grammar cannot state, among them that of two entries or cases that apply one is the more specific, that an entry stands above every use that could read it, and that no function calls itself.
+A program is \emph{well formed} when the kernel's rules type it and it meets conditions that the grammar cannot state, among them that of two specialisations or cases that apply one is the more specific, that a specialisation stands above every use that could read it, and that no function calls itself.
 The proofs that accompany the paper~\cite{Krautler_dedekind_2026} give the typing rules, the conditions and three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
 They prove the two theorems below on paper, without mechanisation and with the textbook cases omitted; each is followed here by the idea of its proof.
 Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by construction and is argued there: that every use resolves to one declaration is a condition of well-formedness.
@@ -81,7 +81,7 @@ Coherence, that two resolutions of the same constraint at the same concrete type
 If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in the target.
 \end{theorem}
 \noindent\emph{Idea.}\
-By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its shape.
+By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its concept.
 
 \begin{theorem}[Simulation]
 \label{thm:simulation}
@@ -90,13 +90,13 @@ For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if
 \end{theorem}
 \noindent\emph{Idea.}\
 A forward simulation, one case per evaluation rule.
-The case of a call through a shape rests on a lemma that dictionaries agree with resolution: the field of a shape's record for a required call is that call's expression at the concrete types with every call resolved, so projecting the field and applying it reduces to what the source calls directly.
+The case of a call through a concept rests on a lemma that dictionaries agree with resolution: the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so projecting the field and applying it reduces to what the source calls directly.
 
 \medskip
 \noindent Three consequences are what a programmer uses.
 The proofs show the target strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
 A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
-And a generic definition commutes with every homomorphism of the shape it names, by the theorem that its type alone gives~\cite{reynolds1983types,wadler1989theorems}; this is the cited abstraction theorem at the image, argued, not proved, to extend to the target's constants and iterator.
+And a generic definition commutes with every homomorphism of the concept it names, by the theorem that its type alone gives~\cite{reynolds1983types,wadler1989theorems}; this is the cited abstraction theorem at the image, argued, not proved, to extend to the target's constants and iterator.
 
 \subsection{What is assumed}
 \label{sec:meaning:assumed}

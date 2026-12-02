@@ -10,19 +10,19 @@ The typing and entailment rules, the translation in full, the evaluation rules a
 \[
 \begin{array}{lcl@{\hspace{0.6em}}l}
 P &::=& \overline{D}\; e & \text{program} \\[3pt]
-D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{A}\texttt{;} & \text{shape} \\
+D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{A}\texttt{;} & \text{concept} \\
   & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> constexpr } b\; f \texttt{ = } e\texttt{;} & \text{trait, its default} \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{entry of a trait} \\
+  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{specialisation of a trait} \\
   &   & \qquad \texttt{constexpr } b\; f\texttt{<}\overline{\tau}\texttt{>} \texttt{ = } e\texttt{;} & \\
   & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{case of a function} \\
   &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{\tau\; x}\texttt{) \{ return } e\texttt{; \}} & \\
   & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> struct } O \texttt{ \{ } \overline{\tau\; y\texttt{;}}\ \ M \texttt{ \};} & \text{named type} \\
   & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> struct } g \texttt{ \{\};} & \text{associated type, its default} \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{entry of an associated type} \\
+  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{specialisation of an associated type} \\
   &   & \qquad \texttt{struct } g\texttt{<}\overline{\tau}\texttt{> \{ using type = } \tau \texttt{; \};} & \\[3pt]
 M &::=& \varepsilon \;\mid\; \texttt{constexpr } \tau \texttt{ operator()(}\overline{\tau\; x}\texttt{) const} & \text{its call} \\
   &   & \qquad\quad \texttt{requires } \overline{Q} \texttt{ \{ return } e\texttt{; \}} & \\[3pt]
-A &::=& Q \;\mid\; e & \text{shape, law} \\
+A &::=& Q \;\mid\; e & \text{concept, law} \\
   & \mid & \texttt{requires (}\overline{\tau\; x}\texttt{) \{ } \overline{\texttt{\{ }e\texttt{ \} -> same\_as<}\tau\texttt{>;}} \texttt{ \}} & \text{required calls} \\[3pt]
 Q &::=& C\texttt{<}\overline{\tau}\texttt{>} \;\mid\; \texttt{!}C\texttt{<}\overline{\tau}\texttt{>} & \text{constraint} \\[3pt]
 \tau &::=& \alpha \;\mid\; b \;\mid\; T\texttt{<}\overline{\tau}\texttt{>} \;\mid\; g\texttt{<}\overline{\tau}\texttt{>::type} & \text{type} \\[3pt]
@@ -34,11 +34,11 @@ e &::=& x \;\mid\; c \;\mid\; f\texttt{<}\overline{\tau}\texttt{>} \;\mid\; f\te
 \]
 \caption{The grammar of FJlt, a subset of \Cpp{23}, with namespace qualifiers elided.
 Terminals are in monospace and an overbar is a sequence, possibly empty.
-The requirements $\overline{A}$ of a shape and the constraints $\overline{Q}$ of a clause are joined by \texttt{\&\&}, and a negated constraint is written in parentheses.
-$\alpha$ are type variables, $g$ names of associated types, \texttt{dom} and \texttt{cod} among them, the domain and codomain of an arrow, given to the kernel, $C$ names of shapes, the standard's \texttt{copyable}, \texttt{equality\_comparable} and \texttt{same\_as} among them, $f$ names of traits and functions, $O$ of declared types, $x$ of variables and $y$ of fields.
-$T$ is a declared type $O$, \texttt{std::pair}, \texttt{std::variant} of two types, a carrier, an arrow supplied with a carrier, as the standard's \texttt{std::plus} is, or one of the sum's arrows, \texttt{Inl}, \texttt{Inr} and \texttt{Copairing}.
+The requirements $\overline{A}$ of a concept and the constraints $\overline{Q}$ of a clause are joined by \texttt{\&\&}, and a negated constraint is written in parentheses.
+$\alpha$ are type variables, $g$ names of associated types, \texttt{dom} and \texttt{cod} among them, the domain and codomain of a function object, given to the kernel, $C$ names of concepts, the standard's \texttt{copyable}, \texttt{equality\_comparable} and \texttt{same\_as} among them, $f$ names of traits and functions, $O$ of declared types, $x$ of variables and $y$ of fields.
+$T$ is a declared type $O$, \texttt{std::pair}, \texttt{std::variant} of two types, a carrier, a function object supplied with a carrier, as the standard's \texttt{std::plus} is, or one of the sum's function objects, \texttt{Inl}, \texttt{Inr} and \texttt{Copairing}.
 $c$ is a constant of an atom, or a value of a carrier that its type provides.
-$\ominus$ and $\oplus$ are the operators of the atoms that are defined at every argument, and \texttt{==} at a carrier whose shape asks for it.}
+$\ominus$ and $\oplus$ are the operators of the atoms that are defined at every argument, and \texttt{==} at a carrier whose concept asks for it.}
 \label{fig:fjlt-syntax}
 \end{figure}
 
@@ -51,19 +51,19 @@ construct & written in \Cpp{} as \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{value layer}} \\
 atom & \texttt{bool}, \texttt{size\_t}: a truth value, a count modulo $2^{64}$ \\
-carrier & any type of values, known only by the calls a shape names \\
+carrier & any type of values, known only by the calls a concept names \\
 pair, record & \texttt{std::pair}, or a \texttt{struct} of fields \\
-arrow & a \texttt{struct} with a \texttt{constexpr}, \texttt{const} call operator, or one of the standard's function objects \\
+function object & a \texttt{struct} with a \texttt{constexpr}, \texttt{const} call operator, or one of the standard's \\
 choice & the conditional \texttt{?:} on a truth value \\
 iteration & the standard's fold over the counts below a bound \\
 abstraction & a template over types \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{resolution layer}} \\
 named type & a \texttt{struct}, or a \texttt{struct} template over types \\
-shape & a \texttt{concept}: other shapes, laws and required calls, joined by \texttt{\&\&}; its negation \\
-trait & a variable template with a default and entries \\
+concept & other concepts, laws and required calls, joined by \texttt{\&\&}; its negation \\
+trait & a variable template with a default and specialisations \\
 case & function templates of one name under \texttt{requires} clauses, the most specific chosen \\
-associated type & a \texttt{struct} template whose entries each name one type, read as \texttt{g<T>::type} \\
+associated type & a \texttt{struct} template whose specialisations each name one type, read as \texttt{g<T>::type} \\
 \bottomrule
 \end{tabularx}
 \caption{The kernel, FJlt.

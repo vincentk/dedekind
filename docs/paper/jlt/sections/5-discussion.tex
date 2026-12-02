@@ -18,7 +18,7 @@ Their design kept that dispatch; Jlt takes the other side, the linter refusing o
 \paragraph{Declaration order.}
 FJlt admits only programs in which the order of declarations makes no difference to what is selected, so a function is extended for a new type through a specialisation it names.
 
-\paragraph{A shape knows the laws someone declared.}
+\paragraph{A concept knows the laws someone declared.}
 The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
 A law is what modelling asks beyond satisfying, and the posture makes it a declared certificate, which the compiler finds but does not check against the operation.
 
@@ -38,7 +38,7 @@ The compiler and the standard library are trusted, as every \Cpp{} program trust
 
 \paragraph{Type classes.}
 Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}.
-A shape is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of concepts and type classes.
+A concept is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of the two.
 Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
 FJlt takes the strict side by construction.
 Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, is what recovering it by hand costs.

@@ -14,9 +14,8 @@
 \label{sec:posture}
 
 This section states the three rules on one listing, of a function every \Cpp{} programmer has written.
-A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}, and an \emph{arrow} a function object, a \cppinline{struct} with a call operator.
-A \emph{shape} is a \cppinline{concept}: the calls and the laws it asks of a type.
-A \emph{trait} is a value read at a type, a variable template, and an \emph{entry} is its specialisation at one type.
+A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
+A \emph{trait} is a value read at a type, a variable template.
 The \emph{image} of a definition is the term of System~F it translates to.
 Listing~\ref{lst:motivation} has its code on the left, the tests of that code on the right, and below them what the code becomes under the translation.
 
@@ -133,13 +132,13 @@ concat = ΛE. ΛT. ΛOp. λq : Monoid T. λn. λf.
   π₂ (iter n (λ(k, s). (k + 1, q.um.m.op s (f k))) (0, q.um.unit))
 guessed_concat : no image
 \end{sysf}
-\caption{What a signature prevents. Left: a monoid as a shape; the two functions. Right: two monoids, the second the smallest; tests. Below: the images.}
+\caption{What a signature prevents. Left: a monoid as a concept; the two functions. Right: two monoids, the second the smallest; tests. Below: the images.}
 \label{lst:motivation}
 \end{listing}
 
 A monoid is built up as algebra builds it: a \emph{magma}, \cppinline{IsMagma}, is a binary operation on a carrier, a \emph{unital magma} is a magma with an element that is a unit, and a \emph{monoid} is a unital magma whose operation is associative.
 A monoid is named by a type, \cppinline{Sum} or \cppinline{All}, whose call takes no arguments and gives the unit.
-Its operation is declared once, as the entry of \cppinline{op_of} for that name, its carrier is the operation's result type, and its laws are keyed on that name.
+Its operation is declared once, as the specialisation of \cppinline{op_of} for that name, its carrier is the operation's result type, and its laws are keyed on that name.
 That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite[Section~3.2.5]{gregor2006n2081}, \cite{dosreis2009axioms,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
 
 \cppinline{guessed_concat} is the loop one writes without a second thought: a sum that starts from a default value.
@@ -152,8 +151,8 @@ Asked whether \cppinline{guessed_concat} accepts a range of it, \Cpp{} answers y
 
 \cppinline{concat} names in its signature what it uses.
 So its caller says which monoid is meant, \cppinline{All} for conjunction, and it is defined at \cppinline{Bare}.
-Its image below the panels says the same in another language: a shape becomes a record with one field for each thing the shape asks, and the function takes that record as an argument.
-A range is there its length $n$ and the arrow $f$ from an index to an element, and the body reaches a value of $T$ only through $q$.
+Its image below the panels says the same in another language: a concept becomes a record with one field for each thing the concept asks, and the function takes that record as an argument.
+A range is there its length $n$ and the function $f$ from an index to an element, and the body reaches a value of $T$ only through $q$.
 \cppinline{guessed_concat} has no image: no record gives it a \cppinline{+}.
 \Cpp{} accepts both functions, and the linter refuses \cppinline{guessed_concat} (Section~\ref{sec:check}).
 
@@ -192,7 +191,7 @@ What it buys is that a value may be replaced by its equal anywhere.
 \phantomsection\label{def:rule2}
 Generic code varies with a type only through what its declaration names.
 \cppinline{guessed_concat} breaks it by using a \cppinline{+} that its signature never asked for.
-What a declaration may name is a shape, and a shape asks for calls and for laws.
+What a declaration may name is a concept, and a concept here asks for calls and for laws.
 A law is a trait: a value that the compiler looks up by type, \cppinline{false} unless someone has said otherwise.
 The rule also covers which overload a body selects: a generic function decides in its signature every choice of case that its body depends on.
 
