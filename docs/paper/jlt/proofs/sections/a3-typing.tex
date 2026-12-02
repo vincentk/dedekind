@@ -2,8 +2,8 @@
 \section{Featherweight Jlt typing}
 \label{app:fjlt:typing}
 
-Figures~\ref{fig:fjlt-entailment} to~\ref{fig:fjlt-declarations} say which FJlt programs are well formed, the domain of $\llbracket\cdot\rrbracket$ in Figure~\ref{fig:arrows} and Section~\ref{sec:translation}.
-They hold a program to \RuleTwo{}, through the definition check and resolution, and to \RuleThree{}, through its two forms of recursion (Section~\ref{sec:posture}); the value layer of the kernel keeps \RuleOne{} (Section~\ref{sec:kernel:fjlt}).
+Figures~\ref{fig:fjlt-entailment} to~\ref{fig:fjlt-declarations} say which FJlt programs are well formed, the domain of $\llbracket\cdot\rrbracket$ in Figure~\ref{paper:fig:arrows} of the paper and Section~\ref{paper:sec:translation} of the paper.
+They hold a program to \RuleTwo{}, through the definition check and resolution, and to \RuleThree{}, through its two forms of recursion (Section~\ref{paper:sec:posture} of the paper); the value layer of the kernel keeps \RuleOne{} (Section~\ref{paper:sec:kernel:fjlt} of the paper).
 
 There are four judgments:
 \begin{enumerate}
@@ -17,12 +17,12 @@ The reads it holds are those that its head, its constraints or the types of its 
 It also holds every other read at its type variables that a type in the typing derivation of its body names, as the result type of a call instantiated at the declaration's type variables, and each read that such a call supplies to its callee's associated types (Appendix~\ref{app:fjlt:translation}).
 The calls of a body are to declarations above it, so this closure is taken in declaration order and is finite.
 For each named type $O\texttt{<}\overline{\tau}\texttt{>}$ among the types above, $\Delta$ also holds the reads of $O$'s own context at $\overline{\tau}$ that are still at a type variable, so that the image of $O\texttt{<}\overline{\tau}\texttt{>}$ is defined (\emph{Constructions}, below); $O$ stands above its uses, so this closure is finite too.
-Substitution, $e[\overline{e}/\overline{a}]$ and $\tau[\overline{\sigma}/\overline{\alpha}]$, is simultaneous, and an overbar abbreviates a sequence, as in Figure~\ref{fig:fjlt-syntax}.
+Substitution, $e[\overline{e}/\overline{a}]$ and $\tau[\overline{\sigma}/\overline{\alpha}]$, is simultaneous, and an overbar abbreviates a sequence, as in Figure~\ref{paper:fig:fjlt-syntax} of the paper.
 
 \newcounter{wf}\renewcommand{\thewf}{W\arabic{wf}}
 \paragraph{Well-formed programs.}
 \label{app:fjlt:wf}
-A program $P = \overline{D}\; e$ (Figure~\ref{fig:fjlt-syntax}) is \emph{well formed} when $\vdash D$ for each of its declarations other than a shape, in order, $\varnothing; \varnothing \vdash e : \tau$ for some $\tau$, and it meets eight conditions that the rules do not state.
+A program $P = \overline{D}\; e$ (Figure~\ref{paper:fig:fjlt-syntax} of the paper) is \emph{well formed} when $\vdash D$ for each of its declarations other than a shape, in order, $\varnothing; \varnothing \vdash e : \tau$ for some $\tau$, and it meets eight conditions that the rules do not state.
 Each names the paragraph below that explains it and, in the letters of Table~\ref{tab:derived}, who holds it, with C for a breach that \Cpp{} itself refuses.
 \begin{description}
 \item[\refstepcounter{wf}\thewf\label{wf:shapes}] Shapes. In every shape, each law is a closed term of type \cppinline{bool} at concrete types, and each required call is typed, at concrete types, by \textsc{E-Op}'s premise (\emph{Entailment and laws}). A.
@@ -30,9 +30,9 @@ Each names the paragraph below that explains it and, in the letters of Table~\re
 \item[\refstepcounter{wf}\thewf\label{wf:construct}] Constructions. Every named type $O\texttt{<}\overline{\tau}\texttt{>}$ that a declaration's types name is well formed under the declaration's $\Delta$ (\emph{Constructions}). A.
 \item[\refstepcounter{wf}\thewf\label{wf:function}] Resolution. At concrete types every use resolves to one declaration: a call has a unique best candidate, and a trait or an associated type one entry at a head (Table~\ref{tab:resolution}). C for an ambiguous call, A for the rest.
 \item[\refstepcounter{wf}\thewf\label{wf:stable}] Stability. In a body, a call resolves only where its choice survives every instantiation of the body (\emph{Resolution at a type variable}). L, in part (Table~\ref{tab:lint}).
-\item[\refstepcounter{wf}\thewf\label{wf:order}] Order. What a shape names stands above the shape; an entry stands above the first read it matches and above the first use, at those types, of a shape that reads it; and every case of a function stands above the first call it could be chosen for (\emph{The order of declarations}). L, in part (Section~\ref{sec:limits}).
+\item[\refstepcounter{wf}\thewf\label{wf:order}] Order. What a shape names stands above the shape; an entry stands above the first read it matches and above the first use, at those types, of a shape that reads it; and every case of a function stands above the first call it could be chosen for (\emph{The order of declarations}). L, in part (Section~\ref{paper:sec:limits} of the paper).
 \item[\refstepcounter{wf}\thewf\label{wf:founded}] Well-foundedness. The relation \emph{depends on}, between declarations at their type arguments, is well founded (\emph{Well-founded declarations}). A.
-\item[\refstepcounter{wf}\thewf\label{wf:acyclic}] No self-call. No body calls itself, directly or through another (Table~\ref{tab:excluded}). L (Section~\ref{sec:check}).
+\item[\refstepcounter{wf}\thewf\label{wf:acyclic}] No self-call. No body calls itself, directly or through another (Table~\ref{tab:excluded}). L (Section~\ref{paper:sec:check} of the paper).
 \end{description}
 
 
@@ -69,7 +69,7 @@ A shape nested in an assumed one is not itself in $\Delta$, and \textsc{E-Shape}
 A negation or a \cppinline{same_as} nested in an assumed shape is not rebuilt at a type variable, since \textsc{E-Not} asks for concrete types and \textsc{E-Same} for an equality that only a \cppinline{same_as} of $\Delta$ itself gives; a call that asks for it there is refused though every instance would be accepted, which is incompleteness, not unsoundness.
 A negated constraint \cppinline{!C<T>} carries no evidence.
 \textsc{E-Not} holds at concrete types where $C$ does not, and the well-founded order of the declarations makes its negative premise decidable.
-The standard's shapes among the $C$ of Figure~\ref{fig:fjlt-syntax} are read as declared, one of them more strictly than the standard states it:
+The standard's shapes among the $C$ of Figure~\ref{paper:fig:fjlt-syntax} of the paper are read as declared, one of them more strictly than the standard states it:
 \begin{center}
 \small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}X@{}}
@@ -112,7 +112,7 @@ A declaration whose \cppinline{same_as} constraints have no solution, as \cppinl
 \caption{The rules for terms, $\Delta; \Gamma \vdash e : \tau$: constructions, calls, reads and iteration.
 $^{\S}$~The named type is well formed at $\overline{\tau}$ (\emph{Constructions}, below).
 A standard function object, or one supplied with a carrier, has no field and no read, and is constructed as $O\texttt{<}\overline{\tau}\texttt{>\{\}}$.
-$^{\ast}$~The standard's signature of the function object, at atoms, or the signature declared for an arrow supplied with a carrier (Section~\ref{sec:kernel:fjlt}).
+$^{\ast}$~The standard's signature of the function object, at atoms, or the signature declared for an arrow supplied with a carrier (Section~\ref{paper:sec:kernel:fjlt} of the paper).
 $^{\P}$~$s$ and $i$ fresh; the step's call is typed by \textsc{T-App}, \textsc{T-Op} or, at a type variable, \textsc{T-Req-Assumed}.
 \textsc{T-Iter-Run} and \textsc{T-Inj-Run} type what evaluation reaches and no program writes: an iteration from $c_k$, the constant of \texttt{size\_t} whose value is $k$ (Figure~\ref{fig:fjlt-eval}), and a value of a sum.
 Omitted as textbook~\cite[Chapters~8, 9 and~11]{pierce2002tapl}: \textsc{T-Var}, \textsc{T-Field}, and the rules for pairs, conditionals and the operators of the atoms.}
@@ -120,7 +120,7 @@ Omitted as textbook~\cite[Chapters~8, 9 and~11]{pierce2002tapl}: \textsc{T-Var},
 \end{figure}
 
 \paragraph{The one value of a function object.}
-A function object without fields has one value, and at a type variable the kernel writes it $\alpha\texttt{\{\}}$, as \cppinline{E{}} and \cppinline{op_t<E>{}} in Listing~\ref{lst:motivation}.
+A function object without fields has one value, and at a type variable the kernel writes it $\alpha\texttt{\{\}}$, as \cppinline{E{}} and \cppinline{op_t<E>{}} in Listing~\ref{paper:lst:motivation} of the paper.
 It stands only as the callee of a required call, in the requirement that declares the call and in a body inside a call that matches it, which \textsc{T-Req-Assumed} types as a whole; no rule types it alone, so a value of a type variable is never built on its own.
 At concrete types it is a construction of the declared type that stands for $\alpha$ (\textsc{T-Construct}), and its call is typed by \textsc{T-App} or \textsc{T-Op}.
 
@@ -140,7 +140,7 @@ This is stricter than \Cpp{}, which asks both only at the call, a member functio
 
 \paragraph{Parts.}
 \label{app:fjlt:parts}
-Section~\ref{sec:posture} states the recursion over a type on proper parts (Equation~\eqref{eq:cata}), and this is that relation on the kernel's types.
+Section~\ref{paper:sec:posture} of the paper states the recursion over a type on proper parts (Equation~\eqref{eq:cata}), and this is that relation on the kernel's types.
 A type is a term: $\tau' \trianglelefteq \tau$, read $\tau'$ is a \emph{part} of $\tau$, when $\tau'$ is $\tau$ or $\tau$ is $T\texttt{<}\overline{\theta}\texttt{>}$ and $\tau'$ is a part of a type among $\overline{\theta}$.
 A \emph{proper part} is a part other than the type itself, $\tau' \triangleleft \tau$.
 The relation is irreflexive and transitive.
@@ -161,7 +161,7 @@ use & \Cpp{}'s rule & in the kernel \\
 \midrule
 a call $f\texttt{<}\overline{\tau}\texttt{>(}\overline{e}\texttt{)}$ of a generic function & of the declarations whose head matches and whose context is entailed, the best viable~\cite[{\texttt{over.match}}, {\texttt{over.match.best}}]{cpp23standard}: ranked first by the arguments' conversions, then the template more specialised by head, and only between two with equivalent template parameter lists and function parameter types the more constrained~\cite[{\texttt{temp.func.order}}, {\texttt{temp.constr.order}}]{cpp23standard} & no argument converts, a conversion being sugar (Table~\ref{tab:derived}), so the first ranking decides nothing; a call with no unique best candidate is ambiguous \\
 a read $f\texttt{<}\overline{\tau}\texttt{>}$ of a trait, or $g\texttt{<}\overline{\tau}\texttt{>::type}$ & of the entries whose head matches and whose context is entailed~\cite[{\texttt{temp.spec.partial.match}}]{cpp23standard}, the most specialised~\cite[{\texttt{temp.spec.partial.order}}]{cpp23standard}, an entry at $\overline{\tau}$ itself first~\cite[{\texttt{temp.expl.spec}}]{cpp23standard}; the default where none matches & one entry at a head, where \Cpp{} keeps two with different contexts apart; two entries that match are ordered where they are declared (\textsc{D-Entry}), so no read is ambiguous; every entry of a trait has the default's atom $b$ \\
-an operator, $\ominus e$ or $e_1 \oplus e_2$ & the built-in operator beside the declared functions \texttt{operator}$\oplus$, and alone when no operand is of class or enumeration type; the candidate may be rewritten or reversed~\cite[{\texttt{over.match.oper}}]{cpp23standard} & a primitive of $\Sigma$, the operators of the atoms (Figure~\ref{fig:fjlt-syntax}), typed by its signature, its operands of one atom; otherwise the call \texttt{operator}$\oplus$\texttt{(}$e_1$\texttt{, }$e_2$\texttt{)}, typed by \textsc{T-Call} \\
+an operator, $\ominus e$ or $e_1 \oplus e_2$ & the built-in operator beside the declared functions \texttt{operator}$\oplus$, and alone when no operand is of class or enumeration type; the candidate may be rewritten or reversed~\cite[{\texttt{over.match.oper}}]{cpp23standard} & a primitive of $\Sigma$, the operators of the atoms (Figure~\ref{paper:fig:fjlt-syntax} of the paper), typed by its signature, its operands of one atom; otherwise the call \texttt{operator}$\oplus$\texttt{(}$e_1$\texttt{, }$e_2$\texttt{)}, typed by \textsc{T-Call} \\
 \bottomrule
 \end{tabularx}
 \caption{Resolution at concrete types: \Cpp{}'s rule for each use, and what the kernel adds to it.}
@@ -175,9 +175,9 @@ At a type that has a type variable a read is admitted in two places: an entry's 
 
 \paragraph{Associated types.}
 \label{app:fjlt:assoc}
-An associated type $g$ is read as $g\texttt{<}\overline{\tau}\texttt{>::type}$ (Table~\ref{tab:kernel}).
+An associated type $g$ is read as $g\texttt{<}\overline{\tau}\texttt{>::type}$ (Table~\ref{paper:tab:kernel} of the paper).
 The kernel is given two, \cppinline{cod} and \cppinline{dom}, the codomain and domain of an arrow: the result type of its call, by \textsc{Eq-Cod}, and the type of its one parameter, by \textsc{Eq-Dom}, an arrow's two objects in the definition of a category~\cite[Definition~1.1.1]{pierce1991basic}.
-Each reads the type of the call operator, which the grammar cannot write, and is a function because an arrow of the kernel has exactly one call, never a template (Figure~\ref{fig:fjlt-syntax}); like \Cpp{}, it names a type only where that call's constraints hold, since the address of a call whose constraints fail is ill formed~\cite[\texttt{expr.prim.id.general}]{cpp23standard}.
+Each reads the type of the call operator, which the grammar cannot write, and is a function because an arrow of the kernel has exactly one call, never a template (Figure~\ref{paper:fig:fjlt-syntax} of the paper); like \Cpp{}, it names a type only where that call's constraints hold, since the address of a call whose constraints fail is ill formed~\cite[\texttt{expr.prim.id.general}]{cpp23standard}.
 Below, a read resolved at concrete types by \textsc{Eq-Assoc} includes one resolved by \textsc{Eq-Cod} or \textsc{Eq-Dom}, and ``the type its entry names'' includes \textsc{Eq-Cod}'s $\rho$ and \textsc{Eq-Dom}'s $\sigma$; a read of a read, as \cppinline{cod<op_of<All>::type>::type}, resolves from the inside out, by congruence and then \textsc{Eq-Cod}.
 At concrete types a read resolves as a read of a trait does (Table~\ref{tab:resolution}), and \textsc{Eq-Assoc} makes it equal to the type its entry names; where no entry matches, the default names no type and the read is ill formed, which is how \cppinline{IsMagma} fails at a type that has no entry of \cppinline{op_of}, and at the standard's \cppinline{plus<>}, whose call is a template.
 At a type variable the read names a type that nothing resolves, and the kernel admits it only among the types of a declaration: in its head, its constraints, the types of its parameters, its fields and its result, and the requirements of the shapes it assumes (Table~\ref{tab:excluded}).
@@ -205,7 +205,7 @@ So a body may hold a value of \cppinline{op_t<E>} and call it as \cppinline{IsMa
 \caption{Associated types and the equality of types, $\Delta \vdash \tau \equiv \sigma$.
 $^{\diamond}$~The conditions of \textsc{D-Entry} (Figure~\ref{fig:fjlt-declarations}), with $\tau$ in place of the initialiser: $\tau$ reads associated types at type variables only at proper parts of $\overline{\sigma}$.
 $\overline{\beta}, \overline{Q} \vdash \tau$: $\tau$ is a type over the entry's own type variables.
-$^{\ddagger}$~The call of a declared type $O$, as \textsc{T-App} reads it, or the standard's or the supplied signature of a function object, as \textsc{T-Op} reads it: every arrow of Figure~\ref{fig:fjlt-syntax}.
+$^{\ddagger}$~The call of a declared type $O$, as \textsc{T-App} reads it, or the standard's or the supplied signature of a function object, as \textsc{T-Op} reads it: every arrow of Figure~\ref{paper:fig:fjlt-syntax} of the paper.
 Omitted as textbook: that $\equiv$ is reflexive, symmetric, transitive and a congruence.}
 \label{fig:fjlt-assoc}
 \end{figure}
@@ -242,7 +242,7 @@ From \texttt{tools/jlt-lint/fixtures/sum.cpp}, where the linter gives \cppinline
 An axiom has one spelling among a trait's declarations: an entry at one type whose value is the literal \cppinline{true}.
 A default, an entry at a form and an entry whose value is computed are not axioms, so a program's axioms of this form can be listed from its text.
 The aim is what Coq's \texttt{Print Assumptions} and Lean's \texttt{\#print axioms} give for a theorem, everything unproved that it rests on~\cite{Coq,demoura2021lean}; what exists today is less, a list for a whole program of two of three kinds of unproved claim.
-Table~\ref{tab:axioms} gives the axioms and the conditional laws of the four listings of Section~\ref{sec:examples}, as the linter lists them (Section~\ref{sec:check}).
+Table~\ref{tab:axioms} gives the axioms and the conditional laws of the four listings of Section~\ref{paper:sec:examples} of the paper, as the linter lists them (Section~\ref{paper:sec:check} of the paper).
 A conditional law, an entry at a form of a trait that states a law, is a rule of inference, and it is a claim as well: Jlt applies its conditional laws without proof, where a proof assistant proves them first.
 The third kind, the laws the compiler derives from the two at a use, is on no list yet.
 An entry at a form of a trait whose value is a count, the length of a composite say, is a definition by recursion over a type (Equation~\eqref{eq:cata}), and an entry of an associated type, as \cppinline{op_of<All>}, names a type: neither claims anything.
@@ -256,7 +256,7 @@ Read through the correspondence of Curry and Howard~\cite{curry1934functionality
 Listing & the claim, as written & says \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{axioms, entries at one type}} \\
-\ref{lst:motivation} & \texttt{associative} and \texttt{unital} at \texttt{All}, at \texttt{BareMonoid} and, declared beside the listing, at \texttt{Sum}, \texttt{Product}, \texttt{Concat} and \texttt{Any} & each operation is associative, with \texttt{true}, \texttt{Bare\{\}}, $0$, $1$, the empty string and \texttt{false} its unit \\
+\ref{paper:lst:motivation}, in the paper & \texttt{associative} and \texttt{unital} at \texttt{All}, at \texttt{BareMonoid} and, declared beside the listing, at \texttt{Sum}, \texttt{Product}, \texttt{Concat} and \texttt{Any} & each operation is associative, with \texttt{true}, \texttt{Bare\{\}}, $0$, $1$, the empty string and \texttt{false} its unit \\
 \ref{lst:power} & \texttt{associative} and \texttt{unital} at \texttt{Xor} and \texttt{Max}; \texttt{idempotent} at \texttt{All} and \texttt{Max} & exclusive or and the larger of two counts are associative, $0$ their unit; conjunction and the larger of two counts are idempotent \\
 \ref{lst:declare} & \texttt{associative<Sum2>}, \texttt{unital<Sum2>}, \texttt{idempotent<Sum2>} & addition, under another name, is associative, $0$ its unit; that it is idempotent is false, planted, and refuted by the assertion beside it \\
 \ref{lst:theorems} & \texttt{homomorphism<Size, Concat, Sum>} & the length of a concatenation is the sum of the lengths \\
@@ -267,7 +267,7 @@ Listing & the claim, as written & says \\
 \ref{lst:theorems} & \texttt{homomorphism<Via<A, F, B, G, C>, A, C>}, from \texttt{homomorphism<F, A, B>} and \texttt{homomorphism<G, B, C>} & a homomorphism after a homomorphism is a homomorphism \\
 \bottomrule
 \end{tabularx}
-\caption{The unproved claims behind Listings~\ref{lst:motivation} to~\ref{lst:theorems}: the axioms and the conditional laws.
+\caption{The unproved claims behind Listings~\ref{paper:lst:motivation} of the paper to~\ref{lst:theorems}: the axioms and the conditional laws.
 The compiler applies the conditional laws to the axioms and computes the rest.}
 \label{tab:axioms}
 \end{table}
@@ -310,7 +310,7 @@ $\Delta_D$ is the declaration's context: its type variables, the associated type
 $^{\dagger}$~A requirement of $C$, with parameters $\overline{a : \tau_a}$.
 $e^{t}$ is $e$ with a variable $t$ for each read of $f$ at a part of $\overline{\sigma}$, of the trait's atom $b$; $e$ makes no other read at a type with a type variable. $^{\diamond}$~Six conditions. The trait's default is declared before. The head $\overline{\sigma}$ is more specialised than the default's~\cite[{\texttt{temp.spec.partial}}]{cpp23standard}. The initialiser's type is the trait's atom $b$, which \Cpp{} does not ask of a specialisation and FJlt does. The initialiser reads $f$ only at proper parts of $\overline{\sigma}$, the $\triangleleft$ of Equation~\eqref{eq:cata} (\emph{Parts}, above). Of any two entries of $f$ whose heads unify, one is the more specialised at their unifier, so no read is ambiguous at any types. The entry stands above the first read it matches (\emph{The order of declarations}, below).
 $\overline{\alpha} \vdash \overline{\tau_y}$: a field's type names only the struct's own type variables.
-A named type without a call operator, the $M = \varepsilon$ of Figure~\ref{fig:fjlt-syntax}, is checked by the first premise of \textsc{D-Op} alone.}
+A named type without a call operator, the $M = \varepsilon$ of Figure~\ref{paper:fig:fjlt-syntax} of the paper, is checked by the first premise of \textsc{D-Op} alone.}
 \label{fig:fjlt-declarations}
 \end{figure}
 
@@ -326,13 +326,13 @@ Once instantiated, the candidates denote one operation, by Lemma~\ref{lem:resolv
 
 \paragraph{The order of declarations.}
 \label{app:fjlt:order}
-\Cpp{} finds a declaration from a place (Section~\ref{sec:limits}), and the kernel's resolution takes no account of place.
-So a program is well formed only where place makes no difference, which is the second of the two things the kernel asks that \Cpp{} does not check (Section~\ref{sec:translation}): that an entry stands above every use that could read it.
+\Cpp{} finds a declaration from a place (Section~\ref{paper:sec:limits} of the paper), and the kernel's resolution takes no account of place.
+So a program is well formed only where place makes no difference, which is the second of the two things the kernel asks that \Cpp{} does not check (Section~\ref{paper:sec:translation} of the paper): that an entry stands above every use that could read it.
 Spelled out for each kind of declaration that a use can find, it is the three conditions of \ref{wf:order}.
 \Cpp{} makes a breach of the second ill-formed, with no diagnostic required, for an entry at one type~\cite[{\texttt{temp.expl.spec}}]{cpp23standard} and for one at a form~\cite[{\texttt{temp.spec.partial}}]{cpp23standard}.
 Under the three, a use that is valid at one place is valid at any later place and means the same there: position is a condition of validity and never a source of meaning.
 \Cpp{} asks as much across translation units, by the one-definition rule~\cite[{\texttt{basic.def.odr}}]{cpp23standard}, and within one it accepts a breach of the first or the third in silence.
-The second is also a condition of \textsc{D-Entry} and of \textsc{D-Assoc-Entry}; the linter checks the three only in part (Section~\ref{sec:limits}).
+The second is also a condition of \textsc{D-Entry} and of \textsc{D-Assoc-Entry}; the linter checks the three only in part (Section~\ref{paper:sec:limits} of the paper).
 
 \paragraph{Well-founded declarations.}
 Typing is itself a computation: resolving a call may ask whether a constraint holds, which may ask for another resolution, and \RuleThree{} asks that this chain end too.

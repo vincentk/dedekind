@@ -4,10 +4,16 @@
 % the appendices of the long draft (main, 2026-12-01), kept beside the paper;
 % the paper states the theorems and the ideas of their proofs.
 % Build from this directory: lualatex -shell-escape -halt-on-error jlt-proofs.tex
-% TODO (experiment): references into the long draft's main text (its
-% sections, figures and listings) are unresolved here and print as "??".
+% References into the paper (prefix paper:) resolve against ../jlt.aux, so
+% build the paper first: make -C .. jlt, or lualatex jlt.tex in the folder above.
 \documentclass[english,submission]{../programming}
 \input{../preamble-jlt}
+\usepackage{xr}
+% The rules are defined in the paper; here they are named, not linked.
+\renewcommand{\RuleOne}{Rule~1 (Substitution)}
+\renewcommand{\RuleTwo}{Rule~2 (Abstraction)}
+\renewcommand{\RuleThree}{Rule~3 (Descent)}
+\externaldocument[paper:]{../jlt}
 \addbibresource{../../references.bib}
 \graphicspath{{../../figures/}}
 \paperdetails{
@@ -26,6 +32,7 @@
 \begin{abstract}
 The kernel of the Juliet Posture, Featherweight Jlt, in full: its sugar, its typing, its translation into System~F and its evaluation, with the proofs of the theorems the paper states.
 \end{abstract}
+\input{sections/a0-exhibits}
 \input{sections/a2-sugar}
 \input{sections/a3-typing}
 \input{sections/a4-translation}

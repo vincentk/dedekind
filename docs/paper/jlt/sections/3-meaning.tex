@@ -17,6 +17,7 @@ This section defines Jlt inside the posture, in two steps, the arrows $-$sugar a
 
 \subsection{The kernel}
 \label{sec:meaning:kernel}
+\label{sec:kernel:fjlt}
 
 FJlt has two layers.
 The \emph{value layer} is what a program computes with: the atoms \cppinline{bool} and \cppinline{size_t}, carriers, pairs and records, sums, function objects, the conditional, and one iteration, the standard's fold over the counts below a bound.
@@ -40,6 +41,7 @@ A form not shown to be sugar leaves a definition that uses it undecided.
 
 \subsection{The image}
 \label{sec:meaning:image}
+\label{sec:translation}
 
 The meaning of a kernel program is its image in System~F with truth values, counts and an iterator over a count, the \emph{target}.
 The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
