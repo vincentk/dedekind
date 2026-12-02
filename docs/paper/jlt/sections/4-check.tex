@@ -31,22 +31,16 @@ The template is instantiated at its archetypes and compiled.
 Each template then has one of three outcomes: refused, with a rule and a line as its witness; admitted, by the type check; or undecided, where neither stage settles it.
 The second stage approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, restricted to the fragment.
 
-\begin{conjecture}[Archetypes]
-\label{conj:archetypes}
-A definition admitted at its archetypes is well typed at every type that satisfies its concepts and keeps the rules itself, and resolves every choice its signature makes the same way.
-\end{conjecture}
-
-\noindent The conjecture is tested on the listings and on the library, and the accompanying document~\cite{Krautler_dedekind_2026} states its hypotheses and the counterexamples they exclude.
+That a template admitted at its archetypes is well typed at every type that satisfies its concepts and keeps the rules itself is conjectured, under hypotheses the accompanying document~\cite{Krautler_dedekind_2026} states, and tested on the listing tests and on the library.
 
 \paragraph{Levels.}
-A definition that no rule refuses is at the level FJlt when it is written in the kernel's forms alone, and at the level Jlt when it also uses sugar; one that uses a form not shown to be sugar is undecided.
-On the repository's listings the linter refuses exactly the definitions planted to break \RuleTwo{}, \cppinline{guessed_concat} among them, and a gate holds that in every build.
+A definition that no rule refuses is written at the level FJlt when it uses the kernel's forms alone, and at the level Jlt when it also uses sugar; one that uses a form not shown to be sugar is undecided.
+On the repository's listing tests the linter refuses exactly the definitions planted to break \RuleTwo{}, \cppinline{guessed_concat} among them, and a gate holds that in every build.
 
 \paragraph{At scale.}
-Table~\ref{tab:summary} counts the levels over four bodies of code: the listings, the library that motivated Jlt, and two not written under the rules, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
+Table~\ref{tab:summary} counts the levels over four bodies of code: the listing tests, the library that motivated Jlt, and two not written under the rules, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
 Every build checks the whole library and compares this table with the one it computes; the findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
 Of the \JltCatchHeadersDefinitions{} definitions in Catch2's headers, \JltCatchHeadersShown{} are written in Jlt's forms and not refused, and of the \JltCatchSourcesDefinitions{} in its sources, \JltCatchSourcesShown{}.
-A refusal says how far a definition is from the rules: of the \JltCatchSourcesRefused{} definitions refused in the sources, \JltCatchSourcesNotConstexpr{} are not declared \cppinline{constexpr}, and \JltCatchSourcesNotConstexprAlone{} are refused for that alone.
 The ranges library is the opposite case, constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
 The type check decides none of its templates, a gap in the tool: the check reads free function templates, where this library does its work in the member functions of class templates.
 Where a definition is undecided, that it means what its signature says rests on the deny-rules, the programmer and a reviewer.
@@ -57,7 +51,7 @@ Where a definition is undecided, that it means what its signature says rests on 
 \small
 \begin{tabular}{@{}l rrrrr c@{}}
 \toprule
- & definitions & FJlt & Jlt & refused & undecided & constrained templates \\
+ & definitions & FJlt forms & Jlt forms & refused & undecided & constrained templates \\
  & & \multicolumn{4}{c}{in per cent of the definitions} & admitted / not / undecided \\
 \midrule
 \lintinput generated/summary-table.tex

@@ -137,7 +137,7 @@ guessed_concat : no image
 \end{listing}
 
 A monoid is built up as algebra builds it: a \emph{magma}, \cppinline{IsMagma}, is a binary operation on a carrier, a \emph{unital magma} is a magma with an element that is a unit, and a \emph{monoid} is a unital magma whose operation is associative.
-A monoid is named by a type, \cppinline{Sum} or \cppinline{All}, whose call takes no arguments and gives the unit.
+A monoid is named by a type, \cppinline{All}, whose call takes no arguments and gives the unit.
 Its operation is declared once, as the specialisation of \cppinline{op_of} for that name, its carrier is the operation's result type, and its laws are keyed on that name.
 That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite[Section~3.2.5]{gregor2006n2081}, \cite{dosreis2009axioms,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
 
@@ -176,7 +176,7 @@ rule & keeps out & buys & costs & held by \\
 3 Descent & unbounded loops, general recursion & termination & a bound on every fold, stated before it starts & $\ast$~compile time\newline $\dagger$, $\ddagger$~loops \\
 \bottomrule
 \end{tabularx}
-\caption{The posture at a glance: what each rule keeps out, what it buys, what it costs and who holds it: $\ast$~the compiler, $\dagger$~the linter, $\ddagger$~review, by a person or an agent, which checks nothing.}
+\caption{The posture at a glance: what each rule keeps out, what it buys, what it costs and who holds it: $\ast$~the compiler, $\dagger$~the linter, $\ddagger$~review, by a person or an agent.}
 \label{tab:posture}
 \end{table}
 
@@ -193,7 +193,6 @@ Generic code varies with a type only through what its declaration names.
 \cppinline{guessed_concat} breaks it by using a \cppinline{+} that its signature never asked for.
 What a declaration may name is a concept, and a concept here asks for calls and for laws.
 A law is a trait: a value that the compiler looks up by type, \cppinline{false} unless someone has said otherwise.
-The rule also covers which overload a body selects: a generic function decides in its signature every choice of case that its body depends on.
 
 \paragraph{Rule 3, Descent.}
 \phantomsection\label{def:rule3}
@@ -201,7 +200,7 @@ Recursion is structural, and its number of steps is bounded before the first ste
 In \cppinline{concat} it is the standard's fold over a sized range, and the bound is the length of the range.
 The compiler's own search among traits and overloads descends on the structure of a type, from a composite to its proper parts, so it ends as well.
 The rule keeps out a loop with no stated end and a function that calls itself.
-It keeps a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
+It admits a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 
 \begin{definition}[The posture]
 \label{def:posture}

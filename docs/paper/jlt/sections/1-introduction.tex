@@ -52,12 +52,12 @@ Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}:
 \end{tikzcd}
 \caption{The factorisation of the paper: the upper path factors the compiler's path on Jlt.
 A full head is a map defined on all of its source, and a half head a partial one.
-A solid line is a map the paper defines, a dashed one is argued and tested, and a dotted one is assumed.}
+A solid line is a map the paper defines, a dashed one is argued and tested, and a dotted one is trusted or assumed.}
 \label{fig:arrows}
 \end{figure}
 
 \paragraph{Contributions.}
 Each step from \Cpp{23} to System~F is known.
-What is new is the kernel's theorem, that its translation keeps types and values, and with it an account, for \Cpp{} as shipped, of everything that theorem rests on, each step with its support (Figure~\ref{fig:arrows}).
+What is new is an account, for \Cpp{} as shipped, of everything the kernel's theorem rests on, each step with its support (Figure~\ref{fig:arrows}), and that theorem, that the translation keeps types and values.
 Section~\ref{sec:posture} states the rules, Section~\ref{sec:meaning} the kernel and its theorems, whose proofs accompany the paper in its repository~\cite{Krautler_dedekind_2026}, and Section~\ref{sec:check} the linter.
 The paper's listing compiles and runs under a stock compiler, at compile time and at run time, by a test in that repository.
