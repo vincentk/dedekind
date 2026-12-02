@@ -195,16 +195,6 @@ constexpr T unit(Op) {
   return unit_trait<T, Op>::value;
 }
 
-/**
- * @section morphism__Lifting_2
- * The identity element of the Identity Morphism under composition
- * is the Identity Morphism itself (id ∘ id = id).
- */
-template <typename T, typename Op>
-struct unit_trait<Identity<T>, Op> {
-  static constexpr Identity<T> value{};
-};
-
 template <typename T, std::semiregular Op>
 struct unit_trait<T, detail_involution::Reversed<Op>> : unit_trait<T, Op> {};
 
