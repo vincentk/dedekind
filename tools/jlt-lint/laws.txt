@@ -60,7 +60,7 @@ category/comprehension.cppm: template <typename P> ascends_by_position<Where<P>>
 category/comprehension.cppm: template <typename T> is_maybe_v<Maybe<T>> = true
 category/discrete.cppm: template <typename A, typename B, typename Op> is_associative_v<ConstantMorphism<A, B>, Op> = true
 category/discrete.cppm: template <typename A, typename B> is_constant_arrow_v<ConstantMorphism<A, B>> = true
-category/equivalence.cppm: template <typename T, typename Rel> is_symmetric<T, Rel> requires IsChainDecidedSymmetric<T, Rel> = std::bool_constant<symmetric_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
+category/equivalence.cppm: template <typename T, typename Rel> is_symmetric<T, Rel> requires IsChainDecidedSymmetric<T, Rel> = std::bool_constant<symmetric_on( Rel{}, chain_bottom<T>(), chain_top<T>())>
 category/equivalence.cppm: template <typename T> is_equality<T, std::equal_to<>> requires std::is_integral_v<T> = std::true_type
 category/equivalence.cppm: template <typename T> is_equality<T, std::equal_to<T>> requires std::is_integral_v<T> = std::true_type
 category/f_algebra.cppm: template <IsArrow F, IsArrow G> honours_signature<Compose<F, G>> = std::bool_constant<honours_signature<F>::value && honours_signature<G>::value>
@@ -176,10 +176,10 @@ category/posetal.cppm: template <typename F, typename G, typename Op> is_monoton
 category/posetal.cppm: template <typename L, typename Op> is_antimonotone_v<NegationArrow<L>, Op> = true
 category/posetal.cppm: template <typename L, typename Op> is_monotone_v<LiftLogic<L>, Op> = true
 category/posetal.cppm: template <typename T, typename Op> is_monotone_v<Identity<T>, Op> = true
-category/posetal.cppm: template <typename T, typename Rel> is_antisymmetric<T, Rel> requires IsChainDecidedAntisymmetric<T, Rel> = std::bool_constant<antisymmetric_on( Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
-category/posetal.cppm: template <typename T, typename Rel> is_connex<T, Rel> requires IsChainDecidedConnex<T, Rel> = std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
-category/posetal.cppm: template <typename T, typename Rel> is_reflexive<T, Rel> requires IsChainDecidedReflexive<T, Rel> = std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
-category/posetal.cppm: template <typename T, typename Rel> is_transitive<T, Rel> requires IsChainDecidedTransitive<T, Rel> = std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>
+category/posetal.cppm: template <typename T, typename Rel> is_antisymmetric<T, Rel> requires IsChainDecidedAntisymmetric<T, Rel> = std::bool_constant<antisymmetric_on(Rel{}, chain_bottom<T>(), chain_top<T>())>
+category/posetal.cppm: template <typename T, typename Rel> is_connex<T, Rel> requires IsChainDecidedConnex<T, Rel> = std::bool_constant<connex_on(Rel{}, chain_bottom<T>(), chain_top<T>())>
+category/posetal.cppm: template <typename T, typename Rel> is_reflexive<T, Rel> requires IsChainDecidedReflexive<T, Rel> = std::bool_constant<reflexive_on( Rel{}, chain_bottom<T>(), chain_top<T>())>
+category/posetal.cppm: template <typename T, typename Rel> is_transitive<T, Rel> requires IsChainDecidedTransitive<T, Rel> = std::bool_constant<transitive_on( Rel{}, chain_bottom<T>(), chain_top<T>())>
 category/posetal.cppm: template <typename X, typename Y> is_antisymmetric_v<std::variant<X, Y>, std::less_equal<>> = IsAntisymmetric<X, std::less_equal<>> && IsAntisymmetric<Y, std::less_equal<>>
 category/posetal.cppm: template <typename X, typename Y> is_antisymmetric_v<std::variant<X, Y>, std::less_equal<std::variant<X, Y>>> = IsAntisymmetric<X, std::less_equal<X>> && IsAntisymmetric<Y, std::less_equal<Y>>
 category/posetal.cppm: template <typename X, typename Y> is_connex_v<std::variant<X, Y>, std::less_equal<>> = IsConnex<X, std::less_equal<>> && IsConnex<Y, std::less_equal<>>
