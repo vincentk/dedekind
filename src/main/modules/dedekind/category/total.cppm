@@ -117,10 +117,12 @@ struct unit_registry<T, Op> {
 };
 
 // 2. Bitwise AND Identity is All-Ones (~0): the top of the bit lattice,
-// every bit set (@c true on @c bool).
+// every bit set.  Not on bool, whose ~ is no bitwise negation; its entry is
+// below, with bool's other units.
 template <typename T, typename Op>
-  requires std::integral<T> && (std::same_as<Op, std::bit_and<T>> ||
-                                std::same_as<Op, std::bit_and<void>>)
+  requires std::integral<T> && (!std::same_as<T, bool>) &&
+           (std::same_as<Op, std::bit_and<T>> ||
+            std::same_as<Op, std::bit_and<void>>)
 struct unit_registry<T, Op> {
   static constexpr T value = static_cast<T>(~T(0));
 };
@@ -157,7 +159,16 @@ struct unit_registry<bool, Op> {
   static constexpr bool value = true;
 };
 
-// 3. Boolean 'XOR' (Ring Addition) has identity FALSE
+// 3. Boolean bitwise AND (the field's multiplication) has identity TRUE
+// a & true = a
+template <typename Op>
+  requires std::same_as<Op, std::bit_and<bool>> ||
+           std::same_as<Op, std::bit_and<void>>
+struct unit_registry<bool, Op> {
+  static constexpr bool value = true;
+};
+
+// 4. Boolean 'XOR' (Ring Addition) has identity FALSE
 // a ⊕ false = a
 template <typename Op>
   requires std::same_as<Op, std::bit_xor<bool>> ||
