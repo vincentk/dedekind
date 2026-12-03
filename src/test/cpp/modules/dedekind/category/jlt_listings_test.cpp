@@ -2687,6 +2687,17 @@ constexpr bool free_theorem(H h, R r) {
 static_assert(free_theorem<Concat, Sum>(Size{}, std::array{"ab"s, ""s, "c"s}) &&
               free_theorem<Concat, All>(IsEmpty{}, std::array{"ab"s, ""s}) &&
               free_theorem<Concat, Any>(NonEmpty{}, std::array{""s, "ab"s}));
+
+// ---- Figure 1 by example: the smallest case of an arrow, for illustration.
+// The value layer: a function of the kernel, whose image is the term
+// \b:Bool. not b, and which the compiler evaluates while compiling.
+constexpr bool not_(bool b) { return !b; }
+static_assert(not_(true) == false && not_(false) == true);
+// Sugar: an alias, read as the type it names; the function that uses it is
+// the kernel function above under another name for its type.
+using Flag = bool;
+constexpr Flag flip(Flag b) { return not_(b); }
+static_assert(std::same_as<Flag, bool> && flip(true) == not_(true));
 }  // namespace paper_listings
 
 // The printed listings, called again outside constant evaluation (the
@@ -2695,6 +2706,10 @@ static_assert(free_theorem<Concat, Sum>(Size{}, std::array{"ab"s, ""s, "c"s}) &&
 TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   using namespace paper_listings;
   std::size_t two = 2, ten = 10, five = 5, three = 3, seven = 7;
+  // Figure 1 by example: the same value while compiling and while running.
+  bool yes = true;
+  CHECK(not_(yes) == false);
+  CHECK(flip(yes) == not_(yes));
   // Listing 1: one fold, three monoids.
   CHECK(concat<Sum>(std::array{1uz, two, three}) == 6);
   CHECK(concat<Concat>(std::array{"ab"s, "c"s}) == "abc"s);
