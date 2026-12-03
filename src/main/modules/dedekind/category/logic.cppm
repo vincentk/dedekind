@@ -1533,7 +1533,4 @@ static_assert(
     "𝔹 and Chain<int>: OR/AND op-types are mutually absorptive (K₃ in "
     ":posetal, where its order is decided)");
 
-// Bounds resolve through the declared op-types for the finite Kleene chain
-// (⊥ = ∨-identity, ⊤ = ∧-identity), via the merged #912/#933 Ternary bounds.
-
 }  // namespace dedekind::category

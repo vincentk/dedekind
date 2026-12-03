@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <compare>
+#include <cstddef>     // std::byte
 #include <functional>  // std::less_equal (default order relation for the
                        // IsMonotone family below)
 
@@ -238,6 +239,10 @@ TEST_CASE("Posetal: the laws on a chain, decided by the walk",
     // values: no certificate at all.
     STATIC_CHECK(IsReflexive<Dial<256>, std::less_equal<Dial<256>>>);
     STATIC_CHECK(!IsReflexive<Dial<257>, std::less_equal<Dial<257>>>);
+    // A type with a saturating step and no registration is walked too:
+    // std::byte, 256 values, reflexivity decided at the budget.
+    STATIC_CHECK(IsReflexive<std::byte, std::less_equal<std::byte>>);
+    STATIC_CHECK(!IsAntisymmetric<std::byte, std::less_equal<std::byte>>);
     // Far longer than the walk budget: nothing either.
     STATIC_CHECK(!IsReflexive<D5000, std::less_equal<D5000>>);
     // A relation that is no constant expression is not decided: uncertified,

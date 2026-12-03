@@ -209,22 +209,6 @@ constexpr T unit(Op) {
 template <typename T, std::semiregular Op>
 struct unit_trait<T, detail_involution::Reversed<Op>> : unit_trait<T, Op> {};
 
-/** @brief @c bool's ends, the identities of @c Sup and @c Inf, declared beside
- *  them: every partition that can ask (a chain walk on @c bool, as
- *  @c :equivalence does) then sees the one definition, before @c :logic's
- *  classifier-answer specialisation could give it a second. */
-template <>
-struct unit_trait<bool, Sup> {
-  using value_type = bool;
-  static constexpr bool value = false;
-};
-
-template <>
-struct unit_trait<bool, Inf> {
-  using value_type = bool;
-  static constexpr bool value = true;
-};
-
 /** @brief A classifier answer's ends are its species' ⊥ and ⊤: the identities
  *  of @c Sup (∨) and @c Inf (∧), derived once for every answer (𝔹, K₃,
  *  @c Percentage, …), the one spelling of a truth chain's bottom and top. */
@@ -762,8 +746,8 @@ concept IsTotalArrow =
  * @concept IsPointed
  * @brief A type @c T has a chosen identity element under operation @c Op.
  * @details Replaces the missing `HasIdentity` for Level 0.1.  The identity
- *          element is looked up via the @c unit_v trait registered in
- *          @c :species; @c IsPointed pins the existence claim at the concept
+ *          element is looked up via @c unit_trait (@c total__Units, above);
+ *          @c IsPointed pins the existence claim at the concept
  *          level.  Re-homed from @c :species to @c :total under #637 ---
  *          this is universal-algebra content (chosen-element witness for a
  *          (T, Op) pair), conceptually adjacent to @c IsMagma / @c

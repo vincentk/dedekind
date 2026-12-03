@@ -60,7 +60,7 @@ import :involution;  // IsInvolution: the law the engine reads, as the iso hook
                      // does
 import :morphism;    // IsArrow / IsBijectiveArrow / Identity (gates for
                      // IsMonotone / IsAntiMonotone / IsOrderIsomorphism)
-import :chain;       // the step and the bounds a law walks
+import :chain;       // chain_view: the chain a law walks
 import :thin;        // IsThinCategory — the faithful row-1 inclusion that
                      // IsPosetal explicitly imports per #698 Slice 1.
 
@@ -138,11 +138,6 @@ constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<3>(transitive_at<Rel, T>, rel, lo, hi);
 }
 
-/** @brief A chain's end in one direction: the fixpoint of @c Step (the
- *  carrier's @c Successor or @c Predecessor) reached from @c T{} within the
- *  walk budget.  A chain's ends are its step's fixpoints (its cover saturates
- *  at ⊤, its dual at ⊥), so they are read off the step, not registered.
- *  @tparam T the chain.  @tparam Step the step towards the end. */
 /** @brief What a walk towards an end asks of the chain @c T and the step:
  *  a value to start from, the step a function of the chain into itself, and
  *  an equality to see it stand still. */
@@ -152,6 +147,11 @@ concept IsChainStep =
     std::default_initializable<Step> &&
     std::regular_invocable<const Step&, const T&> &&
     std::same_as<std::invoke_result_t<const Step&, const T&>, T>;
+/** @brief A chain's end in one direction: the fixpoint of @c Step (the
+ *  carrier's @c Successor or @c Predecessor) reached from @c T{} within the
+ *  walk budget.  A chain's ends are its step's fixpoints (its cover saturates
+ *  at ⊤, its dual at ⊥), so they are read off the step, not registered.
+ *  @tparam T the chain.  @tparam Step the step towards the end. */
 template <typename T, typename Step>
   requires IsChainStep<T, Step>
 constexpr T chain_end() {
@@ -238,11 +238,15 @@ constexpr bool fits_budget(std::size_t n, std::size_t arity) {
  *  evaluated at compile time is simply not decided here, rather than an
  *  error).
  *  @note The step must be the chain's @b cover, so the walk visits every
- *  value: that is what makes the chain discrete, the carrier's obligation,
- *  not checked here.  @b Order: a carrier's step must be declared
- *  before anything asks about one of its relations (as for every trait
- *  registration: an answer, once instantiated, is fixed); and so must this
- *  partition.  A partition upstream of @c :posetal (@c :logic, @c :nno,
+ *  value, and the default value @c T{} must lie on the chain, so that its
+ *  fixpoints are the chain's ends: that is what makes the chain discrete
+ *  and bounded, the carrier's obligation, not checked here.  A type with a
+ *  saturating step and no registration is walked too (@c std::byte, 256
+ *  values: reflexivity is decided, laws of two variables are not).  @b Order: a
+ * carrier's step must be declared before anything asks about one of its
+ * relations (as for every trait registration: an answer, once instantiated, is
+ * fixed); and so must this partition.  A partition upstream of @c :posetal (@c
+ * :logic, @c :nno,
  *  @c :chain, @c :thin, @c :filtered) sees the primary @c false for a law
  *  the walk decides here, so a query there would be answered twice: ask
  *  about @c Ternary's order (and @c SupInfLattice<Ternary>) only here or

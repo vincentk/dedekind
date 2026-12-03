@@ -148,7 +148,7 @@ import :morphism;    // IsArrow, Compose, π_1 / π_2: the first concrete term
 import :logic;       // Ternary: the bounded chain, the non-example
 import :nno;  // In = [Z, S] and Prior, its inverse: the NNO's structure maps
               // functor
-import :species;  // unit: a monoid's unit, read by is_monoid
+import :species;  // the law traits
 import :total;    // IsMonoid: the monoid two arrows present
 
 namespace dedekind::category {
