@@ -143,7 +143,17 @@ constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
  *  walk budget.  A chain's ends are its step's fixpoints (its cover saturates
  *  at ⊤, its dual at ⊥), so they are read off the step, not registered.
  *  @tparam T the chain.  @tparam Step the step towards the end. */
+/** @brief What a walk towards an end asks of the chain @c T and the step:
+ *  a value to start from, the step a function of the chain into itself, and
+ *  an equality to see it stand still. */
 template <typename T, typename Step>
+concept IsChainStep =
+    std::semiregular<T> && std::equality_comparable<T> &&
+    std::default_initializable<Step> &&
+    std::regular_invocable<const Step&, const T&> &&
+    std::same_as<std::invoke_result_t<const Step&, const T&>, T>;
+template <typename T, typename Step>
+  requires IsChainStep<T, Step>
 constexpr T chain_end() {
   return iterate(Step{}, T{}, chain_walk_budget);
 }
@@ -151,17 +161,20 @@ constexpr T chain_end() {
  *  end of the budget (a chain too long) or a step that never stands still
  *  (a machine word wraps). */
 template <typename T, typename Step>
+  requires IsChainStep<T, Step>
 constexpr bool has_chain_end() {
   const T e = chain_end<T, Step>();
   return Step{}(e) == e;
 }
 /** @brief ⊥, the fixpoint of @c predecessor. */
 template <typename T>
+  requires HasNNOStep<T> && IsChainStep<T, Predecessor<T>>
 constexpr T chain_bottom() {
   return chain_end<T, Predecessor<T>>();
 }
 /** @brief ⊤, the fixpoint of @c successor. */
 template <typename T>
+  requires HasNNOStep<T> && IsChainStep<T, Successor<T>>
 constexpr T chain_top() {
   return chain_end<T, Successor<T>>();
 }
