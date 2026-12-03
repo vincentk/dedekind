@@ -20,7 +20,6 @@
  * allocation.
  *
  * @section species__Taxonomic_Traits
- * - unit<T>(Op{})  : The neutral element for a specific operation.
  * - is_associative_v   : Static proof of grouping independence.
  * - is_commutative_v   : Static proof of order independence.
  *
@@ -151,151 +150,6 @@ inline constexpr bool is_idempotent_v = is_idempotent<T, Op>::value;
 // ops (see @c mereology__Value_Lattice_Ops), gated on @c SupInfLattice<T>.  The
 // old @c std::ranges::min / @c max niebloid registrations were retired in #934.
 
-// --- THE STORAGE (Facts) ---
-template <typename T, typename Op>
-struct unit_registry {};  // Empty box
-
-/** @section species__Lattice Identities */
-
-// Signed/Floating: The Lattice (Max) identity is the absolute floor.
-template <typename T, typename Op>
-  requires(std::signed_integral<T> || std::floating_point<T>) &&
-          (std::same_as<Op, std::ranges::greater> ||
-           std::same_as<Op, std::ranges::greater_equal>)
-struct unit_registry<T, Op> {
-  static constexpr T value = std::numeric_limits<T>::lowest();
-};
-
-// Signed/Floating: The Lattice (Min) identity is the absolute floor.
-template <typename T, typename Op>
-  requires(std::signed_integral<T> || std::floating_point<T>) &&
-          (std::same_as<Op, std::ranges::less> ||
-           std::same_as<Op, std::ranges::less_equal>)
-struct unit_registry<T, Op> {
-  static constexpr T value = std::numeric_limits<T>::max();
-};
-
-/** @section species__Integral_Pointed_Species */
-
-// The Modulo Group identity is 0.
-template <typename T, typename Op>
-  requires std::integral<T> &&
-           (std::same_as<Op, std::plus<T>> || std::same_as<Op, std::plus<void>>)
-struct unit_registry<T, Op> {
-  static constexpr T value = T{0};
-};
-
-// The Modulo Group identity is 0.
-template <typename T, typename Op>
-  requires std::integral<T> && (std::same_as<Op, std::multiplies<T>> ||
-                                std::same_as<Op, std::multiplies<void>>)
-struct unit_registry<T, Op> {
-  static constexpr T value = T{1};
-};
-
-/** @section species__Bitwise_Pointed_Species */
-
-// 1. Bitwise OR/XOR Identity is 0
-template <typename T, typename Op>
-  requires std::integral<T> && (std::same_as<Op, std::bit_or<T>> ||
-                                std::same_as<Op, std::bit_or<void>>)
-struct unit_registry<T, Op> {
-  static constexpr T value = T(0);
-};
-
-template <typename T, typename Op>
-  requires std::integral<T> && (std::same_as<Op, std::bit_xor<T>> ||
-                                std::same_as<Op, std::bit_xor<void>>)
-struct unit_registry<T, Op> {
-  static constexpr T value = T(0);
-};
-
-// 2. Bitwise AND Identity is All-Ones (~0)
-template <typename T, typename Op>
-  requires std::integral<T> && (std::same_as<Op, std::bit_and<T>> ||
-                                std::same_as<Op, std::bit_and<void>>)
-struct unit_registry<T, Op> {
-  static constexpr T value = ~T(0);
-};
-
-// 3. Floats under Addition (Zero)
-template <typename T>
-  requires std::floating_point<T>
-struct unit_registry<T, std::plus<T>> {
-  static constexpr T value = T(0.0);
-};
-
-// 3. Floats under Multiplication (One)
-template <typename T>
-  requires std::floating_point<T>
-struct unit_registry<T, std::multiplies<T>> {
-  static constexpr T value = T(1.0);
-};
-
-// 1. Boolean 'Addition' (OR) has identity FALSE
-// a ∨ false = a
-template <typename Op>
-  requires std::same_as<Op, std::logical_or<bool>> ||
-           std::same_as<Op, std::logical_or<void>>
-struct unit_registry<bool, Op> {
-  static constexpr bool value = false;
-};
-
-// 2. Boolean 'Multiplication' (AND) has identity TRUE
-// a ∧ true = a
-template <typename Op>
-  requires std::same_as<Op, std::logical_and<bool>> ||
-           std::same_as<Op, std::logical_and<void>>
-struct unit_registry<bool, Op> {
-  static constexpr bool value = true;
-};
-
-// 3. Boolean 'XOR' (Ring Addition) has identity FALSE
-// a ⊕ false = a
-template <typename Op>
-  requires std::same_as<Op, std::bit_xor<bool>> ||
-           std::same_as<Op, std::bit_xor<void>>
-struct unit_registry<bool, Op> {
-  static constexpr bool value = false;
-};
-
-// --- THE LIBRARIAN (Discovery Logic) ---
-// Exported so that types defined in other modules (e.g. dedekind.numbers)
-// can provide explicit specializations to register their identity elements.
-export template <typename T, typename Op, typename = void>
-struct unit_trait : unit_registry<T, Op> {};
-
-// Special "Discovery" track for types that define their own identity internally
-template <typename T, typename Op>
-struct unit_trait<T, Op, std::void_t<decltype(T::template unit_v<Op>)>> {
-  static constexpr T value = T::template unit_v<Op>;
-};
-
-// --- THE SERVICE DESK (Public API) ---
-/**
- * @brief The unit of @c Op at the carrier @c T, read as @c unit<T>(Op{}).
- * @details A function of the operation's value: concepts read it at compile
- *          time, an ordinary call reads it at runtime.  Registration stays
- *          with @c unit_trait / @c unit_registry, since a class template
- *          admits partial specialisation (whole families of carriers, across
- *          modules) and a function template does not.
- * @tparam T  The carrier.
- * @tparam Op The operation (deduced).
- */
-export template <typename T, typename Op>
-  requires requires { unit_trait<T, Op>::value; }
-constexpr T unit(Op) {
-  return unit_trait<T, Op>::value;
-}
-
-// NOTE (#637 re-home): the @c IsPointed concept moved to @c :total, where
-// it sits with its consumers @c IsUnitalMagma / @c IsMonoid / @c IsLoop /
-// @c IsGroup.  @c IsPointed @em uses the @c unit_v / @c unit_trait
-// / @c unit_registry trait machinery defined above (which stays here in
-// @c :species as the trait-registry surface), but is conceptually
-// universal-algebra rather than species-level.  Consumers reach
-// @c IsPointed through @c :total or via @c import dedekind.category.
-
 /**
  * @brief The Characteristic of the Species.
  * @details For a finite ring (like char or int), this is the modulus n
@@ -409,8 +263,8 @@ inline constexpr bool distributes_v =
  * @brief The laws as functions of the operation: @c associative<T>(Op{}),
  *        @c commutative<T>(Op{}), @c idempotent<T>(Op{}) and
  *        @c distributive<T>(Mul{}, Add{}).
- * @details Same split as @c unit: the @c is_*_v variable templates store the
- *          facts (partial specialisation, across modules), these functions
+ * @details Same split as @c unit (@c :total): the @c is_*_v variable templates
+ * store the facts (partial specialisation, across modules), these functions
  *          read them, at compile time and at runtime alike.
  * @tparam T The carrier.
  */
@@ -472,12 +326,6 @@ inline constexpr bool is_associative_v<bool, std::bit_xor<bool>> = true;
 template <>
 inline constexpr bool is_invertible_v<bool, std::bit_xor<bool>> = true;
 
-template <>
-struct unit_trait<bool, std::bit_xor<bool>> {
-  using value_type = bool;
-  static constexpr bool value = false;
-};
-
 // --- Integers: The finite ring (Z, +, *) ---
 
 /**
@@ -501,24 +349,6 @@ template <std::integral T>
 inline constexpr bool is_commutative_v<T, std::plus<>> = true;
 template <std::integral T>
 inline constexpr bool is_commutative_v<T, std::plus<T>> = true;
-
-template <std::unsigned_integral T>
-struct unit_trait<T, std::plus<>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
-template <std::integral T>
-struct unit_trait<T, std::plus<T>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
-template <std::integral T>
-struct unit_trait<T, std::multiplies<>> {
-  using value_type = T;
-  static constexpr T value = 1;
-};
 
 /**
  * @concept HasTotalProduct
@@ -560,12 +390,6 @@ inline constexpr bool is_commutative_v<T, std::multiplies<T>> = true;
 template <std::signed_integral T>
 inline constexpr bool is_associative_v<T, std::multiplies<T>> = false;
 
-template <std::unsigned_integral T>
-struct unit_trait<T, std::multiplies<T>> {
-  using value_type = T;
-  static constexpr T value = 1;
-};
-
 /**
  * @brief Modulus is NOT associative nor commutative, and has no identity.
  * @details This is because (a mod n) mod n = a mod n, but (a mod n) mod m != a
@@ -586,14 +410,7 @@ inline constexpr bool is_associative_v<T, std::bit_xor<T>> = true;
 template <std::integral T>
 inline constexpr bool is_commutative_v<T, std::bit_xor<T>> = true;
 
-template <std::integral T>
-struct unit_trait<T, std::bit_xor<T>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
 // 2. Bitwise AND: Associative and Commutative.
-// Note: We intentionally omit unit_v for (int, &).
 template <std::integral T>
 inline constexpr bool is_associative_v<T, std::bit_and<T>> = true;
 
@@ -605,11 +422,6 @@ template <>
 inline constexpr bool is_associative_v<bool, std::bit_and<bool>> = true;
 template <>
 inline constexpr bool is_commutative_v<bool, std::bit_and<bool>> = true;
-template <>
-struct unit_trait<bool, std::bit_and<bool>> {
-  using value_type = bool;
-  static constexpr bool value = true;
-};
 
 /**
  * @brief On the multiplicative group @f$\mathbb{F}_2^\times =
@@ -640,12 +452,6 @@ inline constexpr bool is_commutative_v<T, std::bit_or<>> = true;
 template <std::integral T>
 inline constexpr bool is_associative_v<T, std::bit_or<>> = true;
 
-template <std::integral T>
-struct unit_trait<T, std::bit_or<>> {
-  using value_type = T;
-  static constexpr T value = 0;
-};
-
 // 2. Bitwise AND (&)
 template <std::integral T>
 inline constexpr bool is_idempotent_v<T, std::bit_and<>> = true;
@@ -655,14 +461,6 @@ inline constexpr bool is_associative_v<T, std::bit_and<>> = true;
 
 template <std::integral T>
 inline constexpr bool is_commutative_v<T, std::bit_and<>> = true;
-
-/** @brief The top of the bit lattice: every bit set, @c ~T{} (an unsigned
- *  word's @c & identity; @c true on @c bool). */
-template <std::unsigned_integral T>
-struct unit_trait<T, std::bit_and<>> {
-  using value_type = T;
-  static constexpr T value = static_cast<T>(~T{});
-};
 
 // 3. Multiplication (*)
 template <std::unsigned_integral T>
@@ -679,17 +477,6 @@ inline constexpr bool is_associative_v<T, std::multiplies<>> = false;
  * @section species__Taxonomic_Validation
  * @brief Self-verifying the structural integrity of the reified species.
  */
-static_assert(unit<bool>(std::logical_or<bool>{}) == false,
-              "Taxonomy Error: Boolean OR identity must be False (⊥).");
-
-static_assert(unit<bool>(std::logical_and<bool>{}) == true,
-              "Taxonomy Error: Boolean AND identity must be True (⊤).");
-
-static_assert(unit<int>(std::plus<int>{}) == 0,
-              "Taxonomy Error: Integer additive identity must be 0.");
-
-static_assert(unit<size_t>(std::multiplies<size_t>{}) == 1,
-              "Taxonomy Error: Unsigned multiplicative identity must be 1.");
 
 static_assert(
     !associative<int>(std::plus<int>{}),
@@ -908,12 +695,6 @@ static_assert(idempotent<unsigned int>(std::bit_and<unsigned int>{}),
 static_assert(commutative<int>(std::bit_or<int>{}),
               "Axiom Error: Bitwise 'OR' must be commutative.");
 
-static_assert(unit<bool>(std::logical_or<bool>{}) == false,
-              "Logic Error: Boolean Or-Monoid identity must be False.");
-
-static_assert(unit<bool>(std::logical_and<bool>{}) == true,
-              "Logic Error: Boolean And-Monoid identity must be True.");
-
 // 5. Verify Material Constants
 static_assert(characteristic_v<unsigned char> == 256,
               "Modulus Error: unsigned char must have characteristic 256.");
@@ -930,16 +711,11 @@ static_assert(
     !associative<int>(std::multiplies<>{}),
     "Honesty Check: Signed multiplication is NOT associative due to UB.");
 
-static_assert(unit<int>(std::multiplies<>{}) == 1,
-              "Axiom Error: Multiplicative identity must be 1.");
-
 // Bitwise OR
 static_assert(idempotent<int>(std::bit_or<>{}),
               "Axiom Error: Bitwise OR must be idempotent.");
 static_assert(commutative<int>(std::bit_or<>{}),
               "Axiom Error: Bitwise OR must be commutative.");
-static_assert(unit<int>(std::bit_or<>{}) == 0,
-              "Logic Error: Bitwise OR identity must be 0.");
 
 // Bitwise AND
 static_assert(idempotent<int>(std::bit_and<>{}),

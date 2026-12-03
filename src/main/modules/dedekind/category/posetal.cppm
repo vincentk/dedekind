@@ -60,7 +60,7 @@ import :involution;  // IsInvolution: the law the engine reads, as the iso hook
                      // does
 import :morphism;    // IsArrow / IsBijectiveArrow / Identity (gates for
                      // IsMonotone / IsAntiMonotone / IsOrderIsomorphism)
-import :chain;       // the step and the bounds a law walks
+import :chain;       // chain_view: the chain a law walks
 import :thin;        // IsThinCategory — the faithful row-1 inclusion that
                      // IsPosetal explicitly imports per #698 Slice 1.
 
@@ -138,6 +138,47 @@ constexpr bool transitive_on(const Rel& rel, const T& lo, const T& hi) {
   return holds_on<3>(transitive_at<Rel, T>, rel, lo, hi);
 }
 
+/** @brief What a walk towards an end asks of the chain @c T and the step:
+ *  a value to start from, the step a function of the chain into itself, and
+ *  an equality to see it stand still. */
+template <typename T, typename Step>
+concept IsChainStep =
+    std::semiregular<T> && std::equality_comparable<T> &&
+    std::default_initializable<Step> &&
+    std::regular_invocable<const Step&, const T&> &&
+    std::same_as<std::invoke_result_t<const Step&, const T&>, T>;
+/** @brief A chain's end in one direction: the fixpoint of @c Step (the
+ *  carrier's @c Successor or @c Predecessor) reached from @c T{} within the
+ *  walk budget.  A chain's ends are its step's fixpoints (its cover saturates
+ *  at ⊤, its dual at ⊥), so they are read off the step, not registered.
+ *  @tparam T the chain.  @tparam Step the step towards the end. */
+template <typename T, typename Step>
+  requires IsChainStep<T, Step>
+constexpr T chain_end() {
+  return iterate(Step{}, T{}, chain_walk_budget);
+}
+/** @brief Whether the walk towards an end stops there: a fixpoint, not the
+ *  end of the budget (a chain too long) or a step that never stands still
+ *  (a machine word wraps). */
+template <typename T, typename Step>
+  requires IsChainStep<T, Step>
+constexpr bool has_chain_end() {
+  const T e = chain_end<T, Step>();
+  return Step{}(e) == e;
+}
+/** @brief ⊥, the fixpoint of @c predecessor. */
+template <typename T>
+  requires HasNNOStep<T> && IsChainStep<T, Predecessor<T>>
+constexpr T chain_bottom() {
+  return chain_end<T, Predecessor<T>>();
+}
+/** @brief ⊤, the fixpoint of @c successor. */
+template <typename T>
+  requires HasNNOStep<T> && IsChainStep<T, Successor<T>>
+constexpr T chain_top() {
+  return chain_end<T, Successor<T>>();
+}
+
 /** @brief The evaluation budget of a law, a guard on compile time: a law of
  *  @c k variables on a chain of @c n values costs @c nᵏ evaluations, and is
  *  not attempted past this (reflexivity on a longer chain, transitivity only
@@ -189,18 +230,23 @@ constexpr bool fits_budget(std::size_t n, std::size_t arity) {
  *  @brief @c Rel is a stateless relation on a discrete bounded chain @c T on
  *  which a law of @c Arity variables can be decided: the covering step
  *  (@c HasNNOStep, by argument-dependent lookup) and the comparisons
- *  @c chain_view reads, a least and a greatest value (the identities of
- *  @c Sup and @c Inf), the view from the bottom ending at the top within
+ *  @c chain_view reads, a least and a greatest value (the fixpoints of the
+ *  step, @c chain_bottom and @c chain_top, reached from @c T{}), the view
+ *  from the bottom ending at the top within
  *  @c chain_walk_budget, and @c nᴬʳⁱᵗʸ within
  *  @c law_evaluation_budget, all as constant expressions (what cannot be
  *  evaluated at compile time is simply not decided here, rather than an
  *  error).
  *  @note The step must be the chain's @b cover, so the walk visits every
- *  value: that is what makes the chain discrete, the carrier's obligation,
- *  not checked here.  @b Order: a carrier's step and bounds must be declared
- *  before anything asks about one of its relations (as for every trait
- *  registration: an answer, once instantiated, is fixed); and so must this
- *  partition.  A partition upstream of @c :posetal (@c :logic, @c :nno,
+ *  value, and the default value @c T{} must lie on the chain, so that its
+ *  fixpoints are the chain's ends: that is what makes the chain discrete
+ *  and bounded, the carrier's obligation, not checked here.  A type with a
+ *  saturating step and no registration is walked too (@c std::byte, 256
+ *  values: reflexivity is decided, laws of two variables are not).  @b Order: a
+ * carrier's step must be declared before anything asks about one of its
+ * relations (as for every trait registration: an answer, once instantiated, is
+ * fixed); and so must this partition.  A partition upstream of @c :posetal (@c
+ * :logic, @c :nno,
  *  @c :chain, @c :thin, @c :filtered) sees the primary @c false for a law
  *  the walk decides here, so a query there would be answered twice: ask
  *  about @c Ternary's order (and @c SupInfLattice<Ternary>) only here or
@@ -208,15 +254,17 @@ constexpr bool fits_budget(std::size_t n, std::size_t arity) {
 export template <typename T, typename Rel, std::size_t Arity>
 concept IsWalkableChain =
     std::default_initializable<Rel> && std::is_empty_v<Rel> && HasNNOStep<T> &&
-    std::totally_ordered<T> && std::semiregular<T> && requires {
-      unit<T>(Sup{});
-      unit<T>(Inf{});
-    } && requires(const Rel& r, const T& x) {
+    std::totally_ordered<T> && std::semiregular<T> &&
+    requires {
+      typename std::bool_constant<has_chain_end<T, Predecessor<T>>() &&
+                                  has_chain_end<T, Successor<T>>()>;
+    } && has_chain_end<T, Predecessor<T>>() &&
+    has_chain_end<T, Successor<T>>() && requires(const Rel& r, const T& x) {
       { r(x, x) } -> std::convertible_to<bool>;
     } && requires {
       typename std::integral_constant<
-          std::size_t, chain_length(unit<T>(Sup{}), unit<T>(Inf{}))>;
-    } && fits_budget(chain_length(unit<T>(Sup{}), unit<T>(Inf{})), Arity);
+          std::size_t, chain_length(chain_bottom<T>(), chain_top<T>())>;
+    } && fits_budget(chain_length(chain_bottom<T>(), chain_top<T>()), Arity);
 
 /** @brief Each law, stated once for every relation on a walkable chain: the
  *  certificate the concept reads @b is the law over the whole chain, for
@@ -228,48 +276,49 @@ export template <typename T, typename Rel>
 concept IsChainDecidedReflexive = IsWalkableChain<T, Rel, 1> && !requires {
   T::template is_reflexive_v<Rel>;
 } && requires {
-  typename std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}),
-                                           unit<T>(Inf{}))>;
+  typename std::bool_constant<reflexive_on(Rel{}, chain_bottom<T>(),
+                                           chain_top<T>())>;
 };
 export template <typename T, typename Rel>
 concept IsChainDecidedAntisymmetric = IsWalkableChain<T, Rel, 2> && !requires {
   T::template is_antisymmetric_v<Rel>;
 } && requires {
-  typename std::bool_constant<antisymmetric_on(Rel{}, unit<T>(Sup{}),
-                                               unit<T>(Inf{}))>;
+  typename std::bool_constant<antisymmetric_on(Rel{}, chain_bottom<T>(),
+                                               chain_top<T>())>;
 };
 export template <typename T, typename Rel>
 concept IsChainDecidedConnex = IsWalkableChain<T, Rel, 2> && !requires {
   T::template is_connex_v<Rel>;
 } && requires {
-  typename std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))>;
+  typename std::bool_constant<connex_on(Rel{}, chain_bottom<T>(),
+                                        chain_top<T>())>;
 };
 export template <typename T, typename Rel>
 concept IsChainDecidedTransitive = IsWalkableChain<T, Rel, 3> && !requires {
   T::template is_transitive_v<Rel>;
 } && requires {
-  typename std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}),
-                                            unit<T>(Inf{}))>;
+  typename std::bool_constant<transitive_on(Rel{}, chain_bottom<T>(),
+                                            chain_top<T>())>;
 };
 
 template <typename T, typename Rel>
   requires IsChainDecidedReflexive<T, Rel>
-struct is_reflexive<T, Rel>
-    : std::bool_constant<reflexive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
-};
+struct is_reflexive<T, Rel> : std::bool_constant<reflexive_on(
+                                  Rel{}, chain_bottom<T>(), chain_top<T>())> {};
 template <typename T, typename Rel>
   requires IsChainDecidedAntisymmetric<T, Rel>
-struct is_antisymmetric<T, Rel> : std::bool_constant<antisymmetric_on(
-                                      Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
-};
+struct is_antisymmetric<T, Rel>
+    : std::bool_constant<antisymmetric_on(Rel{}, chain_bottom<T>(),
+                                          chain_top<T>())> {};
 template <typename T, typename Rel>
   requires IsChainDecidedConnex<T, Rel>
 struct is_connex<T, Rel>
-    : std::bool_constant<connex_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {};
+    : std::bool_constant<connex_on(Rel{}, chain_bottom<T>(), chain_top<T>())> {
+};
 template <typename T, typename Rel>
   requires IsChainDecidedTransitive<T, Rel>
-struct is_transitive<T, Rel>
-    : std::bool_constant<transitive_on(Rel{}, unit<T>(Sup{}), unit<T>(Inf{}))> {
+struct is_transitive<T, Rel> : std::bool_constant<transitive_on(
+                                   Rel{}, chain_bottom<T>(), chain_top<T>())> {
 };
 
 // The walk's own witnesses on a class carrier (Dial<N>) are tests:
@@ -279,9 +328,9 @@ struct is_transitive<T, Rel>
  *  @c False @c < @c Unknown @c < @c True; a scoped enum, so no blanket over
  *  types covers it (an arbitrary enum's @c <=> may fail the laws; #946
  *  review).  Nothing registered here: */
-// K₃ is a discrete bounded chain (its step in :logic, its bounds the
-// identities of Sup / Inf), so each order law is decided by its law for
-// every relation on K₃ (the laws on a chain, above).
+// K₃ is a discrete bounded chain (its step in :logic, saturating at False
+// and at True, its ends), so each order law is decided by its law for every
+// relation on K₃ (the laws on a chain, above).
 
 static_assert(is_reflexive_v<Ternary, std::less_equal<>> &&
                   is_transitive_v<Ternary, std::less_equal<>> &&

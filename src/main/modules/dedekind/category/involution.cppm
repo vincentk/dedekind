@@ -39,15 +39,17 @@
  * @b is its inverse (a @b unitary / dagger-iso) --- makes "the converse is the
  * inverse" (bijective relation) and "the transpose is the inverse" (orthogonal
  * matrix) @b one theorem.  That surface is now @b built here: @c IsInvolution
- * (the atom), @c IsDagger, the computed @c is_isometry / @c is_coisometry /
- * @c is_unitary predicates, and the @c IsIsometry / @c IsUnitary concepts ---
- * with the linear-algebra consumer (@c TransposeF over @c Mat(S)) as the first
- * witness.  Still a @b follow-up (#787): the @b default @c inverse from the
- * dagger (so an orthogonal matrix / bijective relation gets @c inverse for
- * free) and the migration of @c Involutive_Endofunctor, which need the
+ * (the atom) and @c IsDagger; the computed @c is_isometry /
+ * @c is_coisometry / @c is_unitary predicates and the @c IsIsometry /
+ * @c IsUnitary concepts read the unit of composition, so they sit with the
+ * units in @c :total (#1110) --- with the linear-algebra consumer (@c
+ * TransposeF over @c Mat(S)) as the first witness.  Still a @b follow-up
+ * (#787): the @b default @c inverse from the dagger (so an orthogonal matrix /
+ * bijective relation gets @c inverse for free) and the migration of @c
+ * Involutive_Endofunctor, which need the
  * @c :morphism arrow surface.
  *
- * @build_order imports @c :species (@c unit_v); upstream of @c :lattice /
+ * @build_order imports @c :species (the law traits); upstream of @c :lattice /
  *              @c :category.
  *
  * @see <a href="https://github.com/vincentk/dedekind/issues/275">#275
@@ -72,8 +74,7 @@ export module dedekind.category:involution;
 
 import :morphism;  // IsArrow / Dom / Cod / Morphism: the arrow language;
                    // Identity
-import :species;   // unit_v: the Op-identity the (co)isometry law is
-                   // measured against
+import :species;   // the law traits the reversed operation forwards
 
 namespace dedekind::category {
 
@@ -341,8 +342,6 @@ struct is_commutative<T, detail_involution::Reversed<Op>>
 template <typename T, std::semiregular Op>
 struct is_idempotent<T, detail_involution::Reversed<Op>>
     : std::bool_constant<is_idempotent_v<T, Op>> {};
-template <typename T, std::semiregular Op>
-struct unit_trait<T, detail_involution::Reversed<Op>> : unit_trait<T, Op> {};
 
 /** @brief Over a commutative operation on the codomain, a homomorphism into
  *  it is one into its opposite: @f$b \cdot a = a \cdot b@f$ there.
@@ -490,67 +489,14 @@ concept IsDagger = IsInvolution<Dagger, T> && IsAntiHomomorphism<Dagger, T, Op>;
  * Table @c tab:inverse-image-laws carries the full picture.
  */
 
-/** @brief The isometry law, @b computed on an arrow @c f:
- *  @f$f^\dagger \circ f = \mathrm{id}@f$ --- the dagger is a @b left inverse.
- *  General over the dagger @c Dagger and composition @c Op (@c id is the
- *  @c Op-identity @c unit_v); @b no linearity.  @c f is an @b endo-arrow
- *  (@c Op a monoid on the single object @c T); a general @f$f:A\to B@f$
- * isometry is the multi-object case, left to the arrow surface. */
-export template <typename Dagger, typename Op, typename T>
-  requires std::equality_comparable<T> && requires(const T& g) {
-    Op{}(Dagger{}(g), g);
-    unit<T>(Op{});
-  }
-constexpr bool is_isometry(const T& f) {
-  return Op{}(Dagger{}(f), f) == unit<T>(Op{});
-}
-
-/** @brief The coisometry law: @f$f \circ f^\dagger = \mathrm{id}@f$ --- the
- *  dagger is a @b right inverse. */
-export template <typename Dagger, typename Op, typename T>
-  requires std::equality_comparable<T> && requires(const T& g) {
-    Op{}(g, Dagger{}(g));
-    unit<T>(Op{});
-  }
-constexpr bool is_coisometry(const T& f) {
-  return Op{}(f, Dagger{}(f)) == unit<T>(Op{});
-}
-
-/** @brief The unitary law: isometry @b and coisometry, hence
- *  @f$f^\dagger = f^{-1}@f$ (a dagger-iso).  Generalises the permutation's
- *  P° ; P = Δ check: the @b one predicate reads as "the converse is the
- * inverse" (bijection, @c Mat(𝔹)), "the transpose is the inverse" (orthogonal,
- *  @c Mat(ℝ)) and "the adjoint is the inverse" (unitary, @c Mat(ℂ)) --- the
- *  real / complex face of the same law. */
-export template <typename Dagger, typename Op, typename T>
-constexpr bool is_unitary(const T& f) {
-  return is_isometry<Dagger, Op>(f) && is_coisometry<Dagger, Op>(f);
-}
-
-/** @concept IsIsometry
- *  @brief A @b singleton morphism-carrier @c F (its default value @b is the
- *  arrow) whose dagger is a left inverse: the @b named non-linear intermediate
- *  (Heunen &amp; Vicary).  For a value-level carrier, use the @c is_isometry
- *  predicate instead. */
-export template <typename F, typename Dagger, typename Op>
-concept IsIsometry = IsDagger<Dagger, F, Op> && std::default_initializable<F> &&
-                     requires { requires is_isometry<Dagger, Op>(F{}); };
-
-/** @concept IsUnitary
- *  @brief A singleton morphism-carrier whose dagger @b is its inverse (isometry
- *  @b and coisometry) --- a dagger-iso, @f$f^\dagger = f^{-1}@f$.  Hence an
- *  @c IsIsomorphism once lifted into the arrow surface (follow-up). */
-export template <typename F, typename Dagger, typename Op>
-concept IsUnitary = IsIsometry<F, Dagger, Op> &&
-                    requires { requires is_coisometry<Dagger, Op>(F{}); };
-
 /** @section involution__Concept_Verification
  *  @brief The concepts are @b instantiated here, so an ill-formed constraint is
  *  a @b compile error rather than latent.  @c std::bit_not is an
  *  @b involution on @c int but no dagger of @c +: @c ~(a+b) @c ≠ @c ~a+~b, so
  *  no homomorphism into the opposite is declared, and @c IsDagger, which asks
- *  for one, refuses it.  The (co)isometry law computes @b false as well:
- *  @c ~0 @c + @c 0 @c = @c -1 @c ≠ @c 0, the @c +-identity.  A @b positive
+ *  for one, refuses it.  The (co)isometry law, in @c :total, computes @b false
+ *  as well: @c ~0 @c + @c 0 @c = @c -1 @c ≠ @c 0, the @c +-identity.  A
+ *  @b positive
  *  concept witness needs a @b singleton morphism-carrier whose default value
  *  @b is a unitary arrow (follow-up #787); the value-level @c is_unitary
  *  predicate is witnessed over @c Mat(𝔹) (a permutation) in
@@ -560,9 +506,5 @@ concept IsUnitary = IsIsometry<F, Dagger, Op> &&
 static_assert(IsInvolution<std::bit_not<int>, int> &&
                   !IsDagger<std::bit_not<int>, int, std::plus<int>>,
               "bit_not is an involution on int, no dagger of +.");
-static_assert(!IsIsometry<int, std::bit_not<int>, std::plus<int>>,
-              "int is not an isometry under (bit_not, +).");
-static_assert(!IsUnitary<int, std::bit_not<int>, std::plus<int>>,
-              "int is not unitary under (bit_not, +): ~0 + 0 = -1 ≠ 0.");
 
 }  // namespace dedekind::category

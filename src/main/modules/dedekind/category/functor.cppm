@@ -93,7 +93,7 @@ import :action;
 import :cartesian;
 import :involution;  // IsDagger, Opposite: a dagger and the opposite category
 import :limit;       // One: the delooping's one object
-import :species;     // unit: the identity of an element's monoid
+import :species;     // the law traits
 import :total;       // IsMonoid: what a delooping is made of
 import :morphism;
 import :small;

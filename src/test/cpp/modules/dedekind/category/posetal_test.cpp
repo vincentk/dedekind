@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <compare>
+#include <cstddef>     // std::byte
 #include <functional>  // std::less_equal (default order relation for the
                        // IsMonotone family below)
 
@@ -175,7 +176,7 @@ TEST_CASE("Posetal: negation is the canonical antitone witness (#908)",
 namespace dedekind::category {
 namespace posetal_witness {
 /** @brief A discrete bounded chain of @c N values: the covering step both
- *  ways and two bounds. */
+ *  ways, saturating at 0 and at N - 1, its ends (nothing registered). */
 template <int N>
 struct Dial {
   int v;
@@ -194,14 +195,6 @@ struct RuntimeLe {
   }
 };
 }  // namespace posetal_witness
-template <int N>
-struct unit_trait<posetal_witness::Dial<N>, Sup> {
-  static constexpr posetal_witness::Dial<N> value{0};
-};
-template <int N>
-struct unit_trait<posetal_witness::Dial<N>, Inf> {
-  static constexpr posetal_witness::Dial<N> value{N - 1};
-};
 // A chain whose == is also certified equality: the chain law and the
 // equality rule would both answer; the equality rule yields (:equivalence),
 // so there is one answer and no ambiguity.
@@ -246,6 +239,10 @@ TEST_CASE("Posetal: the laws on a chain, decided by the walk",
     // values: no certificate at all.
     STATIC_CHECK(IsReflexive<Dial<256>, std::less_equal<Dial<256>>>);
     STATIC_CHECK(!IsReflexive<Dial<257>, std::less_equal<Dial<257>>>);
+    // A type with a saturating step and no registration is walked too:
+    // std::byte, 256 values, reflexivity decided at the budget.
+    STATIC_CHECK(IsReflexive<std::byte, std::less_equal<std::byte>>);
+    STATIC_CHECK(!IsAntisymmetric<std::byte, std::less_equal<std::byte>>);
     // Far longer than the walk budget: nothing either.
     STATIC_CHECK(!IsReflexive<D5000, std::less_equal<D5000>>);
     // A relation that is no constant expression is not decided: uncertified,
