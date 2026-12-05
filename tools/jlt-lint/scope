@@ -53,6 +53,17 @@ rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
 rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  27
 undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  82
 admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  41
+# Involutions and the successor (involution.cpp): the candidate for the
+# paper's listing (#1110).  Reported, not held, until the listing is settled;
+# its levels, definition by definition, are in involution.levels.
+rule2-definition             tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+rule2-constrained-templates  tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+rule2-by-type                tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+undecided-by-type            tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+admitted                     tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+rule3-no-loops               tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+rule3-bounded-fold           tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
+rule1-local-state            tools/jlt-lint/fixtures/involution.cpp  jlt_listing  report
 
 # The paper's listings: gated.
 rule3-no-loops               src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp  jlt_listing  0

@@ -1,0 +1,16 @@
+# The level of every definition of involution.cpp, in order (levels.py --expect).
+guessed_flip refused
+undoes FJlt
+IsInverse FJlt
+IsInvolution FJlt
+Succ FJlt
+Pred FJlt
+Flip Jlt
+Not Jlt
+Step FJlt
+times FJlt
+times_in_place Jlt
+forth_and_back FJlt
+top FJlt
+odd FJlt
+nonzero FJlt
