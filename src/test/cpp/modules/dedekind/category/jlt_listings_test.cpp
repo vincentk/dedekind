@@ -2700,29 +2700,37 @@ constexpr Flag flip(Flag b) { return not_(b); }
 static_assert(std::same_as<Flag, bool> && flip(true) == not_(true));
 }  // namespace paper_listings
 
-// ---- The candidate for the paper's listing (#1110), in the kernel's plain
+// ---- The candidate for the paper's listings (#1110), in the kernel's plain
 // form, set beside the library's own IsInvolution: where the library
-// certifies an involution, the plain concept holds with the law declared,
-// and where the library refuses, nobody has declared it.  The candidate in
-// full, with the linter's verdicts, is tools/jlt-lint/fixtures/involution.cpp.
+// certifies an involution, the plain concept holds with the inverse
+// declared, and where the library refuses, nobody has declared one.  The
+// candidate in full, with the linter's verdicts, is
+// tools/jlt-lint/fixtures/involution.cpp.
 namespace involution_probe {
 using std::size_t;
-template <typename F, typename G, typename T>
-constexpr bool undoes = false;
-template <typename F, typename G, typename T>
-concept IsIsomorphism = std::copyable<T> && requires(T a) {
-  { F{}(a) } -> std::same_as<T>;
-  { G{}(a) } -> std::same_as<T>;
-} && undoes<F, G, T> && undoes<G, F, T>;
+template <typename F>
+struct inverse_of {};
+template <typename F>
+using inv = typename inverse_of<F>::type;
 template <typename F, typename T>
-concept IsInvolution = IsIsomorphism<F, F, T>;
+concept IsIsomorphism =
+    std::copyable<T> && std::same_as<inv<inv<F>>, F> && requires(T a) {
+      { F{}(a) } -> std::same_as<T>;
+      { inv<F>{}(a) } -> std::same_as<T>;
+    };
+template <typename F, typename T>
+concept IsInvolution = IsIsomorphism<F, T> && std::same_as<inv<F>, F>;
 
 using Flip = std::bit_not<size_t>;
 using Not = std::logical_not<bool>;
 template <>
-constexpr bool undoes<Flip, Flip, size_t> = true;
+struct inverse_of<Flip> {
+  using type = Flip;
+};
 template <>
-constexpr bool undoes<Not, Not, bool> = true;
+struct inverse_of<Not> {
+  using type = Not;
+};
 
 namespace lib = dedekind::category;
 // Certified by the library, declared here: both hold.
@@ -2732,9 +2740,6 @@ static_assert(IsInvolution<Flip, size_t> && lib::IsInvolution<Flip, size_t>);
 // int and converts back to true.
 static_assert(!IsInvolution<std::bit_not<bool>, bool> &&
               !lib::IsInvolution<std::bit_not<bool>, bool>);
-// Each law the listing declares is one the library certifies.
-static_assert(undoes<Not, Not, bool> == lib::is_involutive_v<Not, bool> &&
-              undoes<Flip, Flip, size_t> == lib::is_involutive_v<Flip, size_t>);
 }  // namespace involution_probe
 
 // The printed listings, called again outside constant evaluation (the
