@@ -77,6 +77,7 @@ It is needed for what a generic definition means before anyone uses it: a templa
 A program is \emph{well formed} when the kernel's rules type it and it meets conditions that the grammar cannot state, among them that of two specialisations or cases that apply one is the more specific, that a specialisation stands above every use that could read it, and that no function calls itself.
 The proofs that accompany the paper~\cite{Krautler_dedekind_2026} give the typing rules, the conditions and three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
 They prove the two theorems below on paper, without mechanisation and with the textbook cases omitted; each is followed here by the idea of its proof.
+Appendix~\ref{app:sketches} sketches each proof and says where it stops; one step under Theorem~\ref{thm:simulation} is argued (\ref{app:sketches:simulation}).
 Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness, that every use resolves to one declaration, and is argued there.
 
 \begin{theorem}[Type preservation]
