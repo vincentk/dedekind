@@ -37,6 +37,12 @@ That a template admitted at its archetypes is well typed at every type that sati
 A definition that no rule refuses is written at the level FJlt when it uses the kernel's forms alone, and at the level Jlt when it also uses sugar; one that uses a form not shown to be sugar is undecided.
 On the repository's listing tests the linter refuses exactly the definitions planted to break \RuleTwo{}, \cppinline{guessed_concat} among them, and a gate holds that in every build.
 
+\paragraph{Setup.}
+\label{sec:check:setup}
+The code of the paper is built and tested in the repository's continuous integration, with Clang~23 at \texttt{-O2}, on Linux and on macOS; the repository holds the configuration in full.
+The compiler and its flags are the programmer's choice, and what a compiler emits varies with them: for the function of Figure~\ref{fig:example} the same compiler emits one instruction at \texttt{-O2} and a call at \texttt{-O0}.
+The paper's claims are about values, which the tests check and which do not vary so; an instruction is shown once, for illustration, and nothing rests on it.
+
 \paragraph{At scale.}
 Table~\ref{tab:summary} counts the levels over four bodies of code: the listing tests, dedekind, written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
 Every build checks the whole library and compares this table with the one it computes; the findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
