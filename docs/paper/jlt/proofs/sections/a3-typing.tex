@@ -71,6 +71,8 @@ A negated constraint \cppinline{!C<T>} carries no evidence.
 \textsc{E-Not} holds at concrete types where $C$ does not, and the well-founded order of the declarations makes its negative premise decidable.
 Its negative premise is in the empty context: whether concrete types satisfy a concept is decided against the program alone, whatever the surrounding declaration assumes, as \Cpp{} decides it, by substituting the types into the concept's expression~\cite[{\texttt{temp.constr.atomic}}]{cpp23standard}.
 So a derivation by \textsc{E-Not} does not depend on $\Delta$, which Lemma~\ref{lem:entail-subst} uses.
+The logic of constraints is therefore a semilattice under conjunction, the \texttt{\&\&} of a context, and not a Boolean algebra: a negation is an observation at concrete types, where satisfaction is decidable, and not a connective.
+At a type variable nothing derives a negation and there is no case split on a concept; a kernel with one is left to further work.
 The standard's shapes among the $C$ of Figure~\ref{paper:fig:fjlt-syntax} of the paper are read as declared, one of them more strictly than the standard states it:
 \begin{center}
 \small
