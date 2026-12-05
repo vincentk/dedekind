@@ -72,7 +72,8 @@ W8 & no body calls itself, directly or through another & the linter \\
 \label{app:sketches:sugar}
 
 \paragraph{Statement.}
-For a \cppinline{constexpr} function whose statements are forms shown to be sugar, each under the condition of its form, \Cpp{} and the reading in the kernel compute the same value at every argument.
+Take a \cppinline{constexpr} function whose statements are forms shown to be sugar, each under the condition of its form.
+\Cpp{} and its reading in the kernel compute the same value at every argument.
 \paragraph{Idea.}
 A function with mutable locals is read by state passing.
 The state is a record with one field for each local in scope, a statement is a function from states to states, and a counted loop is the fold of its body's transition over the indices.
