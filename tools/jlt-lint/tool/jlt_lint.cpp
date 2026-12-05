@@ -4331,20 +4331,16 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
         why = "an arrow at a parameter that is not a plain carrier";
         return {};
       }
-      // An arrow of the rule for plain carriers and constructed parameters
-      // is a type of its own: two parameters F and G, each T -> T, are then
-      // two types, and a law of (F, G) is not one of (G, F).
-      std::string tag;
-      if (f.arrowFromPlain.count(p) || f.arrowToPlain.count(p) ||
-          f.arrowConstructed.count(p)) {
-        const std::string t = "ArrowTag" + std::to_string(arch.size());
-        types += "struct " + t + ";\n";
-        tag = ", " + t;
-      }
+      // Each parameter that is an arrow is a type of its own, one unknown
+      // of its hom-set: two parameters F and G with the same ends are two
+      // types, so that the check assumes no equality the signature does not
+      // state, and a law of (F, G) is not found at (G, F).
+      const std::string tag = "ArrowTag" + std::to_string(arch.size());
+      types += "struct " + tag + ";\n";
       a = "::jlt::archetype::arrow<" + d + ", " +
           (f.arrowConverts.count(p) ? "::jlt::archetype::converts_to<" + r + ">"
                                     : r) +
-          tag + ">";
+          ", " + tag + ">";
     } else if (f.plain.count(p)) {
       // A parameter in a class of same_as equations takes the class's
       // carrier, so that T and U equal through F::Domain are one type.

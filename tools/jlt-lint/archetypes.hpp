@@ -154,8 +154,8 @@ struct binary {
 
 /// A function object A -> B: a homomorphism, or any required call of one
 /// argument.
-/// Two parameters that are each an arrow between the same two plain carriers
-/// are two types: Tag tells them apart, so that a law declared of one is not
+/// Two parameters that are each an arrow between the same two carriers are
+/// two types: Tag tells them apart, so that a law declared of one is not
 /// found at the other.
 template <typename A, typename B, typename Tag = void>
 struct arrow {
