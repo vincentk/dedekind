@@ -55,7 +55,7 @@ A use at types $\overline{\sigma}$ entails the declaration's constraints there (
 The use supplies $\varphi$'s images: $\llbracket \sigma_j \rrbracket$ for each type variable $\alpha_j$ that $\theta$ keeps and, for each $\chi$, the image of its read at $\overline{\sigma}$, at concrete types the type its entry names (\textsc{Eq-Assoc}), and under a type variable the $\chi$ that the caller's context holds for it.
 
 \begin{figure}[htbp]
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{@{}l@{\quad}l@{}}
 \multicolumn{2}{l}{\textit{types}} \\
 \llbracket \alpha \rrbracket = \alpha \qquad \llbracket b \rrbracket = b \qquad \llbracket T \rrbracket = T \text{ for a carrier } T & \\
@@ -78,7 +78,7 @@ The use supplies $\varphi$'s images: $\llbracket \sigma_j \rrbracket$ for each t
 \llbracket \Delta \Vdash \texttt{!}C\texttt{<}\overline{\tau}\texttt{>} \rrbracket = () & \note{\textsc{E-Not}} \\
 \llbracket \Delta \Vdash \texttt{\{ }e_r\texttt{ \} -> same\_as<}\tau\texttt{>} \rrbracket = \lambda\overline{a}.\,\llbracket e_r \rrbracket & \note{\textsc{E-Op}, over the requirement's parameters} \\
 \end{array}
-\]
+$}\end{center}
 \caption{The translation of types, of constraints and of entailment derivations.
 A named type without a call operator is its fields alone, and $\llbracket O\texttt{<}\overline{\tau}\texttt{>} \rrbracket$ is defined where $\Delta \vdash O\texttt{<}\overline{\tau}\texttt{>}$ (Appendix~\ref{app:fjlt:construct}).
 A constraint becomes a record type, one field per requirement, and a derivation becomes a record, its dictionary.
@@ -99,7 +99,7 @@ A dictionary projects along the path of nested fields, $q_Q.m.r$ for a requireme
 A required call is checked at its declared type (\textsc{E-Op}), so the field holds the call itself and no conversion.
 
 \begin{figure}[htbp]
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{@{}l@{\quad}l@{}}
 \multicolumn{2}{l}{\textit{declarations}} \\
 \texttt{template <}\overline{\alpha}\texttt{> constexpr } b\; f \texttt{ = } e\texttt{;} & \note{a trait's default} \\
@@ -128,7 +128,7 @@ O \text{ standard, or supplied with a carrier} \;\mapsto\; O_{\mathrm{call}} = \
 \llbracket e\texttt{.}y_i \rrbracket = \pi_i\,(\pi_1\,\llbracket e \rrbracket) & \note{a field: $\pi_1$ takes the fields out of the object's pair (construction, above), $\pi_i$ the field} \\
 \llbracket e_0 \texttt{ ? } e_1 \texttt{ : } e_2 \rrbracket = \mathit{if}\,\llbracket e_0 \rrbracket\,\llbracket e_1 \rrbracket\,\llbracket e_2 \rrbracket & \note{the conditional of the target's \textit{Bool}} \\
 \end{array}
-\]
+$}\end{center}
 \caption{The translation of declarations and terms; pairs, sums and the iteration are the target's own (Table~\ref{paper:tab:kernel} of the paper), \texttt{pair\{a, b\}} the pair $(a, b)$ and \texttt{.first}, \texttt{.second} its projections $\pi_1$, $\pi_2$.
 A declaration becomes a definition of the target, written $D \mapsto f = t$; a term translates to a term, $\llbracket e \rrbracket = t$.
 $\alpha\texttt{\{\}}$ at a type variable has no line: it stands only inside a required call, whose image is the field of the requirement.}
@@ -178,8 +178,8 @@ the literal \cppinline{1} written \cppinline{1uz} in the kernel form (\emph{Oper
 In the context of \cppinline{power} the unifier puts \cppinline{T} for \cppinline{carrier_t<E>}, and \cppinline{op_t<E>} remains, as $\mathit{Op}$, so the image takes $E$, $T$ and $\mathit{Op}$, one record $q : \mathit{Monoid}\;T$, and none for the \cppinline{same_as}.
 The derivation's steps, each with its image:
 \begin{center}
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
 \toprule
 term & typed by & image \\
 \midrule

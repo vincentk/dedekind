@@ -6,19 +6,19 @@ FJlt's evaluation is \Cpp{}'s constant evaluation restricted to the grammar, the
 Figure~\ref{fig:fjlt-eval} gives the rules; $e \Downarrow v$ abbreviates $e \longrightarrow^{*} v$.
 
 Evaluation is small-step and call-by-value on closed terms, $e \longrightarrow e'$, with values and evaluation contexts,
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{rcl}
 v &::=& c \mid O\texttt{<}\overline{\tau}\texttt{>\{}\overline{v}\texttt{\}} \mid \texttt{std::pair\{}v\texttt{, }v\texttt{\}} \mid \mathit{inl}\,v \mid \mathit{inr}\,v \mid \texttt{views::iota(}c\texttt{, }c\texttt{)} \\
 E &::=& [\,] \mid f\texttt{<}\overline{\sigma}\texttt{>(}\overline{v}\texttt{, }E\texttt{, }\overline{e}\texttt{)} \mid E\texttt{(}\overline{e}\texttt{)} \mid v\texttt{(}\overline{v}\texttt{, }E\texttt{, }\overline{e}\texttt{)} \mid \ominus E \mid E \oplus e \mid v \oplus E \mid E \texttt{ ? } e \texttt{ : } e \\
   &\mid& \tau\texttt{\{}\overline{v}\texttt{, }E\texttt{, }\overline{e}\texttt{\}} \mid E\texttt{.}y \mid \texttt{fold\_left(iota(}c\texttt{, }E\texttt{), }e\texttt{, }e\texttt{)} \mid \texttt{fold\_left(}v\texttt{, }E\texttt{, }e\texttt{)} \mid \texttt{fold\_left(}v\texttt{, }v\texttt{, }E\texttt{)}
 \end{array}
-\]
+$}\end{center}
 with the pair's two positions among the constructions $\tau\texttt{\{}\ldots\texttt{\}}$, each evaluated left to right.
 A value of a function object, as \cppinline{std::plus<size_t>{}} or \cppinline{Squaring<Sum>{n}}, is a construction of its type; a closed term holds no type variable, so $\alpha\texttt{\{\}}$ is such a construction once the types are substituted.
 The context grammar picks one redex per non-value term, so the relation is deterministic; \Cpp{} leaves the order of arguments unspecified, and \RuleOne{} makes every order give the same value.
 
 \begin{figure}[htbp]
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{ll}
 \textsc{(S-Call)} & f\texttt{<}\overline{\sigma}\texttt{>(}\overline{v}\texttt{)} \longrightarrow e[\overline{\sigma}/\overline{\alpha}][\overline{v}/\overline{x}] \\
  & \qquad \text{where } f\texttt{<}\overline{\sigma}\texttt{>} \text{ resolves to parameters } \overline{x} \text{ and body } e \\[5pt]
@@ -41,7 +41,7 @@ The context grammar picks one redex per non-value term, so the relation is deter
  & \texttt{fold\_left(iota(}c_k\texttt{, }c_n\texttt{), }v_a\texttt{, }v_f\texttt{)} \longrightarrow v_a \quad \text{if } k = n \\[5pt]
 \textsc{(S-Ctx)} & E[e] \longrightarrow E[e'] \quad \text{if } e \longrightarrow e' \\
 \end{array}
-\]
+$}\end{center}
 \caption{The rules of evaluation, $e \longrightarrow e'$, on closed terms: calls and reads; the values the standard or a declaration assigns; data, sums and iteration; and the rule that steps inside a context.
 $c_k$ is the constant of \texttt{size\_t} whose value is $k$.}
 \label{fig:fjlt-eval-calls}

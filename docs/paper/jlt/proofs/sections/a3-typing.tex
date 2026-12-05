@@ -92,7 +92,7 @@ An assumed \cppinline{same_as} carries no evidence: the translation solves it (A
 A declaration whose \cppinline{same_as} constraints have no solution, as \cppinline{same_as<size_t, bool>}, has no instance, and FJlt counts it ill formed (\ref{wf:unifier}; the unifier is defined in Appendix~\ref{app:fjlt:translation}).
 
 \begin{figure}[htbp]
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{@{}l@{\quad}l@{}}
 \textsc{(T-Construct)} & \dfrac{\begin{array}{c} \texttt{template <typename }\overline{\alpha}\texttt{> struct } O \texttt{ \{ } \overline{\tau_y\; y}\texttt{;}\ M \texttt{ \};} \\ \Delta \vdash O\texttt{<}\overline{\tau}\texttt{>}^{\S} \quad \Delta; \Gamma \vdash \overline{e_y : \tau_y[\overline{\tau}/\overline{\alpha}]} \end{array}}{\Delta; \Gamma \vdash O\texttt{<}\overline{\tau}\texttt{>\{}\overline{e_y}\texttt{\}} : O\texttt{<}\overline{\tau}\texttt{>}}
 \\[18pt]
@@ -110,7 +110,7 @@ A declaration whose \cppinline{same_as} constraints have no solution, as \cppinl
 \\[12pt]
 \textsc{(T-Inj-Run)} & \dfrac{\Delta; \Gamma \vdash v : \tau}{\Delta; \Gamma \vdash \mathit{inl}_{\tau, \sigma}\,v : \texttt{variant<}\tau\texttt{, }\sigma\texttt{>}} \qquad \text{and } \mathit{inr}_{\tau, \sigma}\,v \text{ alike}
 \end{array}
-\]
+$}\end{center}
 \caption{The rules for terms, $\Delta; \Gamma \vdash e : \tau$: constructions, calls, reads and iteration.
 $^{\S}$~The named type is well formed at $\overline{\tau}$ (\emph{Constructions}, below).
 A standard function object, or one supplied with a carrier, has no field and no read, and is constructed as $O\texttt{<}\overline{\tau}\texttt{>\{\}}$.
@@ -187,7 +187,7 @@ $\Delta$ holds each such read, and there it is equal to itself and to what an as
 So a body may hold a value of \cppinline{op_t<E>} and call it as \cppinline{IsMagma} requires, and it cannot choose a case by it, since no rule resolves it there.
 
 \begin{figure}[htbp]
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{@{}l@{\quad}l@{}}
 \textsc{(D-Assoc)} & \dfrac{}{\vdash \texttt{template <typename }\overline{\alpha}\texttt{> struct } g \texttt{ \{\};}}
 \\[14pt]
@@ -203,7 +203,7 @@ So a body may hold a value of \cppinline{op_t<E>} and call it as \cppinline{IsMa
 \\[12pt]
 \textsc{(T-Eq)} & \dfrac{\Delta; \Gamma \vdash e : \tau \quad \Delta \vdash \tau \equiv \sigma}{\Delta; \Gamma \vdash e : \sigma}
 \end{array}
-\]
+$}\end{center}
 \caption{Associated types and the equality of types, $\Delta \vdash \tau \equiv \sigma$.
 $^{\diamond}$~The conditions of \textsc{D-Entry} (Figure~\ref{fig:fjlt-declarations}), with $\tau$ in place of the initialiser: $\tau$ reads associated types at type variables only at proper parts of $\overline{\sigma}$.
 $\overline{\beta}, \overline{Q} \vdash \tau$: $\tau$ is a type over the entry's own type variables.
@@ -214,12 +214,14 @@ Omitted as textbook: that $\equiv$ is reflexive, symmetric, transitive and a con
 
 \paragraph{Sums.}
 \label{app:fjlt:sums}
+\begin{sloppypar}
 The sum's three arrows are named types given to the kernel with their calls, as an arrow supplied with a carrier is: \cppinline{Inl<A, B>} and \cppinline{Inr<A, B>}, with no fields, and the calls $A \to \texttt{variant<A, B>}$ and $B \to \texttt{variant<A, B>}$, and \cppinline{Copairing<F, G>}, with the fields \cppinline{f} and \cppinline{g} and the call $\texttt{variant<dom<F>::type, dom<G>::type>} \to \texttt{cod<F>::type}$ under \cppinline{same_as<cod<F>::type, cod<G>::type>} and two shapes, each with one required call, that \cppinline{F} has a call from its \texttt{dom} to its \texttt{cod}, and \cppinline{G} likewise.
 They are typed by \textsc{T-Construct} and \textsc{T-App} as any named type is, so a copairing of copairings, or $[\iota_2, \iota_1]$, is a term; at a type variable, \texttt{dom} and \texttt{cod} are reads the context holds.
 Their bodies are not the kernel's: the images of their calls are the target's injections and case, given directly (Appendix~\ref{app:fjlt:translation}).
 The bodies that \Cpp{} runs are the library's, and the linter's verdict on them, Jlt, is a check of consistency, not their meaning: that they compute what their images do is assumed, as for an arrow supplied with a carrier.
 \cppinline{==} at a sum is not in the kernel, since \Cpp{23} does not constrain it by the alternatives.
 Listing~\ref{lst:subtraction} uses a sum for subtraction on the naturals, which says how far short it falls where \cppinline{size_t}'s own subtraction wraps.
+\end{sloppypar}
 
 \begin{listing}[ht]
 \begin{cpp}
@@ -369,12 +371,12 @@ The declarations' own recursion is closed by \ref{wf:acyclic}.
 \label{app:fjlt:jlt-rules}
 The rules above are the kernel's.
 Two more type Jlt programs before their sugar is rewritten, and the linter's table of archetypes names them (Table~\ref{tab:archetype-rules}); no result of Appendix~\ref{app:fjlt:theorems} uses them.
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{@{}l@{\quad}l@{}}
 \textsc{(E-Range)} & \dfrac{R \text{ a range of Table~\ref{tab:derived}} \quad \texttt{ranges::size(r)} \text{ valid for } \texttt{r} \text{ of type } R \quad \texttt{sized\_range<}R\texttt{>} \notin \Delta}{\Delta \Vdash \texttt{sized\_range<}R\texttt{>}}
 \\[14pt]
 \textsc{(T-Conv)} & \dfrac{\Delta; \Gamma \vdash e : \tau' \quad \texttt{\{ }e\texttt{ \} -> convertible\_to<}\tau\texttt{>} \text{ required} \quad e \text{ used at } \tau \text{ only}}{\Delta; \Gamma \vdash e : \tau}
 \end{array}
-\]
+$}\end{center}
 \textsc{E-Range} admits a range where Table~\ref{tab:derived} reads it as its length and the function that reads it; its premise is the standard's own~\cite[{\texttt{range.sized}}]{cpp23standard}, so a range that is finite but has no size, as a filtered view, is not entailed \cppinline{sized_range}.
 \textsc{T-Conv} admits a result required only to convert where Table~\ref{tab:derived}'s row for \cppinline{convertible_to} rewrites it; a body that used the unconverted result at its own type would use an operation the constraint did not name.

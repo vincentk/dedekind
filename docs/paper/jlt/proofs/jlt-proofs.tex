@@ -11,7 +11,7 @@
 % build the paper first: make -C .. jlt, or lualatex jlt.tex in the folder above.
 \documentclass[11pt,a4paper]{article}
 \usepackage[english]{babel}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.75in]{geometry}
 \usepackage{fontspec}
 % A monospace face with the Greek letters and arrows of the System F listings.
 \usepackage[scaled=0.85,lining]{FiraMono}
@@ -19,6 +19,8 @@
 \usepackage{graphicx,xcolor,booktabs,tabularx,multirow,caption}
 \usepackage{hyperref}
 \input{../preamble-jlt}
+% A display of rules, shrunk to the line where it is wider than the line.
+\newcommand{\fitwidth}[1]{\sbox0{#1}\ifdim\wd0>\linewidth\resizebox{\linewidth}{!}{\usebox0}\else\usebox0\fi}
 \usepackage{xr}
 % The rules are defined in the paper; here they are named, not linked.
 \renewcommand{\RuleOne}{Rule~1 (Substitution)}
