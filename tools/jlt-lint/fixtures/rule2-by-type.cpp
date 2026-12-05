@@ -1221,4 +1221,110 @@ constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain
   return f(d);  // undecided
 }
 
+
+// ---- An arrow between plain carriers: a required call at a value of a
+// parameter that is a carrier itself (copyable and no more), by a
+// constructed parameter, F{}(a), or by a variable, f(a).  The kernel's own
+// form of a required call.
+template <typename F, typename T>
+concept Endo = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires Endo<F, T>
+constexpr T endo_twice(T x) {
+  return F{}(F{}(x));  // admitted
+}
+// The body compares two values of T, which Endo does not name.
+template <typename F, typename T>
+  requires Endo<F, T>
+constexpr bool endo_fixes(T x) {
+  return F{}(x) == x;  // not admitted
+}
+template <typename F, typename T>
+concept EndoVar = std::copyable<T> && requires(F f, T a) {
+  { f(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoVar<F, T>
+constexpr T endo_var(F f, T x) {
+  return f(f(x));  // admitted
+}
+// Two arrows on one carrier are two types: a law of (F, G) is not a law of
+// (G, F), so the second function, which needs it, is not admitted.
+template <typename F, typename G, typename T>
+constexpr bool undoes_first = false;
+template <typename F, typename G, typename T>
+concept Undo = Endo<F, T> && Endo<G, T> && undoes_first<F, G, T>;
+template <typename F, typename G, typename T>
+  requires Undo<F, G, T>
+constexpr T undo_once(T x) {
+  return G{}(F{}(x));  // admitted
+}
+template <typename F, typename G, typename T>
+  requires Undo<F, G, T>
+constexpr T undo_swapped(T x) {
+  return undo_once<G, F, T>(x);  // not admitted: Undo<G, F, T> is not given
+}
+// Near-misses, each undecided.  No result type: the arrow has no codomain.
+template <typename F, typename T>
+concept EndoBare = std::copyable<T> && requires(T a) { F{}(a); };
+template <typename F, typename T>
+  requires EndoBare<F, T>
+constexpr T endo_bare(T x) {
+  F{}(x);
+  return x;
+}
+// Two arguments: an operation, which this rule does not read.
+template <typename F, typename T>
+concept Binary = std::copyable<T> && requires(T a, T b) {
+  { F{}(a, b) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires Binary<F, T>
+constexpr T binary_once(T x) {
+  return F{}(x, x);
+}
+// Nothing says T is a carrier.
+template <typename F, typename T>
+concept EndoLoose = requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoLoose<F, T>
+constexpr T endo_loose(T x) {
+  return F{}(x);
+}
+// T is a count, not a plain carrier.
+template <typename F, typename T>
+concept EndoCount = std::unsigned_integral<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoCount<F, T>
+constexpr T endo_count(T x) {
+  return F{}(x);
+}
+// One constructed parameter called at two types.
+template <typename F, typename T, typename U>
+concept EndoTwice = std::copyable<T> && std::copyable<U> && requires(T a, U b) {
+  { F{}(a) } -> std::same_as<T>;
+  { F{}(b) } -> std::same_as<U>;
+};
+template <typename F, typename T, typename U>
+  requires EndoTwice<F, T, U>
+constexpr T endo_two_types(T x, U) {
+  return F{}(x);
+}
+// One constructed parameter read as a unit and as an arrow.
+template <typename F, typename T>
+concept UnitAndArrow = std::copyable<T> && requires(T a) {
+  { F{}() } -> std::same_as<T>;
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires UnitAndArrow<F, T>
+constexpr T unit_and_arrow(T x) {
+  return F{}(x);
+}
 }  // namespace jlt_listing

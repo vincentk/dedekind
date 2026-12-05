@@ -50,9 +50,9 @@ rule1-const-member-functions  tools/jlt-lint/fixtures/members.cpp  jlt_listing  
 rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  3
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
-rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  27
-undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  82
-admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  41
+rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  29
+undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  88
+admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  44
 # Involutions and the successor (involution.cpp): the candidate for the
 # paper's listing (#1110).  Reported, not held, until the listing is settled;
 # its levels, definition by definition, are in involution.levels.
