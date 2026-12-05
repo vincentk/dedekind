@@ -54,8 +54,15 @@ Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core ca
 \paragraph{A sublanguage held by a tool.}
 SPARK is a long-standing instance: a subset of Ada with a tool that verifies the programs written in it~\cite{hoang2015spark}.
 ADsafety is the nearest in how its evidence is layered: for a sublanguage of JavaScript that a linter defines, Politz et al.\ prove a type system sound, and of the step from the linter to the type system they state a claim and ``validate this claim by testing''~\cite{politz2011adsafety}.
-Python's type hints are the arrangement of adoption at its largest: the language checks nothing, a separate checker is run voluntarily~\cite{pep484}, and a code base adopts it a module at a time.
 The safety profiles aimed at \Cpp{29}~\cite{sutter2025profiles,sutter2026london} are named sets of rules the compiler would enforce, and the criticism of them is that a profile should come with the invariant it upholds~\cite{muller2025principled}: the posture reads as a functional profile whose invariant is the translation.
+
+\paragraph{Functional programming in \Cpp{}.}
+In practice it is taught as idiom: lambdas, algorithms in place of loops, and values kept immutable by convention~\cite{cukic2018functional,parent2013seasoning}.
+Carmack, writing for practitioners, finds that ``the lack of any language support in \Cpp{} for maintaining purity is not ideal'' and sees ``a sound case for a pure keyword in future C/\Cpp{} standards''~\cite{carmack2012functional}.
+Libraries have brought the idioms of functional languages to \Cpp{}, FC++ early among them~\cite{mcnamara2004fcpp}, and Stepanov and McJones state the laws of regular types and of concepts in prose~\cite{stepanov2009elements}; none of these says which programs are inside.
+The nearest ancestor of \RuleOne{} is \cppinline{constexpr} as first designed: its functions ``define a functional sub-language'', without loops or assignment, which the compiler enforced~\cite{dosreis2010constexpr}.
+\Cpp{14} admitted loops and local state~\cite{smith2013relaxing}; the posture keeps that wider syntax and reads it back into such a sub-language, as sugar.
+Siek and Taha gave templates and their specialisation a formal semantics before concepts existed~\cite{siek2006templates}, and \RuleThree{} is the totality that Turner argues for~\cite{turner2004total}.
 
 \paragraph{The nearest tool.}
 Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
