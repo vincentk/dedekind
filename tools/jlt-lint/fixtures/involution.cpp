@@ -7,9 +7,9 @@
 //   - a signature that lies: guessed_flip, whose ~ undoes itself on size_t
 //     and does not even negate on bool, where ~ promotes to int and the
 //     result converts back to true;
-//   - one concept with one law, "G undoes F on T", and three instances:
-//     ++ and -- on size_t, ~ on size_t, ! on bool, an involution being the
-//     case G = F;
+//   - one concept with one law, an isomorphism, "F and G undo each other on
+//     T", and three instances: ++ and -- on size_t, ~ on size_t, ! on bool,
+//     an involution being the isomorphism that is its own inverse;
 //   - a bounded recursion, F applied n times, as the kernel's fold over the
 //     counts below n and as the counted loop that is sugar for it;
 //   - a homomorphism: "is odd" carries ++ and ~ on counts to ! on truth
@@ -34,17 +34,18 @@ constexpr T guessed_flip(T x) {
 static_assert(guessed_flip(guessed_flip(5uz)) == 5uz);
 static_assert(guessed_flip(true) == true && guessed_flip(false) == true);
 
-// ---- The concept: G undoes F on T.  The law is declared, false by default.
+// ---- The concept: F and G undo each other on T.  The law, that G undoes F,
+// is declared, false by default, and asked both ways.
 template <typename F, typename G, typename T>
 constexpr bool undoes = false;
 template <typename F, typename G, typename T>
-concept IsInverse = std::copyable<T> && requires(T a) {
+concept IsIsomorphism = std::copyable<T> && requires(T a) {
   { F{}(a) } -> std::same_as<T>;
   { G{}(a) } -> std::same_as<T>;
-} && undoes<F, G, T>;
-// An involution undoes itself.
+} && undoes<F, G, T> && undoes<G, F, T>;
+// An involution is its own inverse.
 template <typename F, typename T>
-concept IsInvolution = IsInverse<F, F, T>;
+concept IsInvolution = IsIsomorphism<F, F, T>;
 
 // ---- The instances.  ++ and -- on a count, which wraps and so has no
 // exception; ~ on a count; ! on a truth value.
@@ -65,7 +66,7 @@ constexpr bool undoes<Flip, Flip, size_t> = true;
 template <>
 constexpr bool undoes<Not, Not, bool> = true;
 
-static_assert(IsInverse<Succ, Pred, size_t> && IsInvolution<Flip, size_t> &&
+static_assert(IsIsomorphism<Succ, Pred, size_t> && IsInvolution<Flip, size_t> &&
               IsInvolution<Not, bool>);
 // The shape alone does not make an instance: ++ does not undo itself, and
 // nobody declared that ~ undoes itself on bool, where it does not.
@@ -74,25 +75,25 @@ static_assert(!IsInvolution<Succ, size_t> &&
 
 // ---- F applied n times: the kernel's fold over the counts below n.
 template <typename F, typename G, typename T>
-  requires IsInverse<F, G, T>
+  requires IsIsomorphism<F, G, T>
 struct Step {
   constexpr T operator()(T s, size_t) const { return F{}(s); }
 };
 template <typename F, typename G, typename T>
-  requires IsInverse<F, G, T>
+  requires IsIsomorphism<F, G, T>
 constexpr T times(T x, size_t n) {
   return std::ranges::fold_left(std::views::iota(0uz, n), x, Step<F, G, T>{});
 }
 // The same in place: the counted loop and the local it writes are sugar.
 template <typename F, typename G, typename T>
-  requires IsInverse<F, G, T>
+  requires IsIsomorphism<F, G, T>
 constexpr T times_in_place(T x, size_t n) {
   for (size_t i = 0; i < n; ++i) x = F{}(x);
   return x;
 }
 // n steps forth and n steps back: where the law is tested at a point.
 template <typename F, typename G, typename T>
-  requires IsInverse<F, G, T> && IsInverse<G, F, T>
+  requires IsIsomorphism<F, G, T>
 constexpr T forth_and_back(T x, size_t n) {
   return times<G, F, T>(times<F, G, T>(x, n), n);
 }
@@ -122,4 +123,18 @@ static_assert(odd(times<Flip, Flip, size_t>(4uz, 3uz)) ==
 // why guessed_flip fails at bool.
 constexpr bool nonzero(size_t x) { return x != 0uz; }
 static_assert(nonzero(Flip{}(5uz)) != Not{}(nonzero(5uz)));
+
+// ---- Kept in the test, not printed: what the instances compose to, and the
+// two functions between the atoms.
+// ++ after ~ is unary minus, the two's complement; ~ turns ++ into --.
+static_assert(Succ{}(Flip{}(5uz)) == -5uz && Succ{}(Flip{}(0uz)) == -0uz &&
+              Succ{}(Flip{}(top)) == -top);
+static_assert(Flip{}(Succ{}(Flip{}(5uz))) == Pred{}(5uz) &&
+              Flip{}(Succ{}(Flip{}(0uz))) == Pred{}(0uz));
+// "Is odd" forgets all but the lowest bit (onto, not one to one); the
+// inclusion of a truth value among the counts is one to one, not onto.
+// "Is odd" after the inclusion is the identity; the other order is not.
+constexpr size_t include(bool b) { return b ? 1uz : 0uz; }
+static_assert(odd(include(true)) == true && odd(include(false)) == false &&
+              include(odd(6uz)) != 6uz);
 }  // namespace jlt_listing

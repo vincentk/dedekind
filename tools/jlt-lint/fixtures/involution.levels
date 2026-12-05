@@ -1,16 +1,25 @@
 # The level of every definition of involution.cpp, in order (levels.py --expect).
+# The three function templates are undecided by type until the type check has
+# a rule for a required call of a constructed type parameter (#1110).
 guessed_flip refused
 undoes FJlt
-IsInverse FJlt
+IsIsomorphism FJlt
 IsInvolution FJlt
 Succ FJlt
 Pred FJlt
 Flip Jlt
 Not Jlt
+undoes<jlt_listing::Succ, jlt_listing::Pred, unsigned long> FJlt
+undoes<jlt_listing::Pred, jlt_listing::Succ, unsigned long> FJlt
+undoes<std::bit_not<unsigned long>, std::bit_not<unsigned long>, unsigned long> FJlt
+undoes<std::logical_not<bool>, std::logical_not<bool>, bool> FJlt
+undoes<jlt_listing::Succ, jlt_listing::Succ, unsigned long> FJlt
+undoes<std::bit_not<bool>, std::bit_not<bool>, bool> FJlt
 Step FJlt
-times FJlt
-times_in_place Jlt
-forth_and_back FJlt
-top FJlt
+times undecided
+times_in_place undecided
+forth_and_back undecided
+top Jlt
 odd FJlt
 nonzero FJlt
+include FJlt
