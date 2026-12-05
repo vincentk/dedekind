@@ -78,7 +78,7 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 \caption{Figure~\ref{fig:arrows} at one program, a negation under an alias, with \texttt{constexpr} elided.
 The alias is sugar, read as the type it names, and $\mathit{not}$ is the image of \texttt{not\_}, $\lambda b{:}\mathit{Bool}.\ \neg b$.
 On the left, $\mathit{flip}\ \mathit{true} \longrightarrow \mathit{not}\ \mathit{true} \longrightarrow \neg\mathit{true} \longrightarrow \mathit{false}$, worked by hand.
-On the right, the instruction is what \texttt{clang++} emits for the function, and the value is observed by a \texttt{static\_assert} and by a check at run time, in the test of the listings.
+On the right, the instruction is what the compiler emits for the function at the paper's setup (Section~\ref{sec:intro}, \emph{Setup}), and the value is observed by a \texttt{static\_assert} and by a check at run time, in the test of the listings.
 \texttt{guessed\_concat} of Listing~\ref{lst:motivation} is a program at which ${+}\,\text{rules}$ is undefined.
 The figure illustrates each arrow at one point and is evidence for none.}
 \label{fig:example}
@@ -90,3 +90,9 @@ What is new is an account, for \Cpp{} as shipped, of what such a fragment rests 
 The kernel's theorems, stated here and proved in the repository, are its warrant.
 Section~\ref{sec:posture} states the rules, Section~\ref{sec:meaning} the kernel and its theorems~\cite{Krautler_dedekind_2026}, and Section~\ref{sec:check} the linter.
 The paper's listing compiles and runs under a stock compiler, at compile time and at run time, by a test in that repository.
+
+\paragraph{Setup.}
+\label{sec:intro:setup}
+The code of the paper is built and tested in the repository's continuous integration, with Clang~23 at \texttt{-O2}, on Linux and on macOS; the repository holds the configuration in full.
+The compiler and its flags are the programmer's choice, and what a compiler emits varies with them: for the function of Figure~\ref{fig:example} the same compiler emits one instruction at \texttt{-O2} and a call at \texttt{-O0}.
+The paper's claims are about values, which the tests check and which do not vary so; an instruction is shown once, for illustration, and nothing rests on it.
