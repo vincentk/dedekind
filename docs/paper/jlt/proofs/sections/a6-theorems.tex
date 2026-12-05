@@ -293,6 +293,25 @@ every other rule & its subterms & structural${}^{\textsc{ih}}$ \\
 \case{\textsc{E-Op}}the field is $\lambda\overline{a}.\,\llbracket e_r \rrbracket$, and $e_r$ is typed under $\Delta$, so (ii) reduces it to the field \textsc{E-Op} builds at $\overline{\sigma}$.
 \end{proof}
 
+\begin{lemma}[Entailment is closed under substitution]
+\label{lem:entail-subst}
+Let $\Delta$ have the type variables $\overline{\alpha}$ and the constraints $\overline{Q}$, and let $\overline{\sigma}$ be concrete types with $\varnothing \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
+If $\Delta \Vdash Q$, then $\varnothing \Vdash Q[\overline{\sigma}/\overline{\alpha}]$.
+\end{lemma}
+
+\begin{proof}
+By induction on the derivation, one case for each rule of Figure~\ref{fig:fjlt-entailment}, together with fact~(b) in the proof of Lemma~\ref{lem:subject}: \textsc{E-Op}'s premise is a typing, and the premises of \textsc{T-Call}, \textsc{T-App} and \textsc{T-Trait} are entailments, each a smaller derivation.
+Jones asks this closure of the entailment of every system of predicates~\cite{jones1992theory,jones1994qualified}; the rules for a negation and for a law are not among his, and are the cases with work.
+\case{\textsc{E-Assume}}$Q$ is one of $\overline{Q}$, and the hypothesis on $\overline{\sigma}$ is the claim.
+\case{\textsc{E-Shape}}each requirement is entailed at the substituted types by the induction hypothesis, and the empty context holds no shape, so \textsc{E-Shape} applies.
+\case{\textsc{E-Op}}by (b) on its premise.
+\case{\textsc{E-Law}}the law is a closed term and the premise does not mention $\Delta$, so the same derivation serves.
+\case{\textsc{E-Law-Assumed}}the shape $C\texttt{<}\overline{\tau}\texttt{>}$ is in $\Delta$, so $\varnothing \Vdash C\texttt{<}\overline{\tau}[\overline{\sigma}/\overline{\alpha}]\texttt{>}$ by the hypothesis on $\overline{\sigma}$.
+In the empty context that derivation ends in \textsc{E-Shape}, there being nothing to assume, and its premises entail every requirement of $C$ at those types, the law among them; a law of a nested shape is reached by the same inversion, once for each level.
+\case{\textsc{E-Not}}the types are concrete, so the substitution leaves the constraint as it is; the negative premise is in the empty context and does not mention $\Delta$, and the empty context assumes no negation, so the same rule applies.
+\case{\textsc{E-Same}}the equality of the two types holds at the substituted types, as in the \textsc{T-Eq} cases of (b).
+\end{proof}
+
 \begin{lemma}[Subject reduction]
 \label{lem:subject}
 If $\varnothing; \varnothing \vdash e : \tau$ and $e \longrightarrow e'$ in FJlt, then $\varnothing; \varnothing \vdash e' : \tau$.
@@ -306,7 +325,7 @@ Its cases with work are three.
 \textsc{T-Req-Assumed}: at concrete types the site is the requirement's expression with its arguments, which \textsc{E-Op}'s premise types at the instantiated constraint, the arguments substituted by (a); so it is typed at the declared type by whichever rule types that expression, \textsc{T-Call}, \textsc{T-Trait}, \textsc{T-App}, \textsc{T-Op} or an operator's, an $\alpha\texttt{\{\}}$ in it being a construction at the concrete type, typed by \textsc{T-Construct}.
 \textsc{T-Eq} by \textsc{Eq-Same}: at concrete types the constraint holds by \textsc{E-Same}, so the two types are one once resolved, and the use is \textsc{T-Eq} by reflexivity.
 \textsc{T-Eq} by \textsc{Eq-Assoc}, \textsc{Eq-Cod} or \textsc{Eq-Dom}, and any associated type in a type: at concrete types it resolves, and the type is the one its entry names.
-\textsc{T-Call}: the call resolves at $\overline{\sigma}$ to the declaration it resolved to under $\Delta_D$, by \ref{wf:stable}, and its premises are instances of the premises there: entailment is closed under substitution, one of the properties Jones asks of the entailment of every system of predicates, type classes with instances among them~\cite{jones1992theory,jones1994qualified}, whose rules ours are but for two: \textsc{E-Not} stands at concrete types, which the substitution leaves as they are and where discharging $\Delta_D$ entails no more, and a law resolved to an entry resolves to the same one (\ref{wf:stable}); for these two the closure is argued here, not proved.
+\textsc{T-Call}: the call resolves at $\overline{\sigma}$ to the declaration it resolved to under $\Delta_D$, by \ref{wf:stable}, and its premises are instances of the premises there, the entailments by Lemma~\ref{lem:entail-subst}.
 Every other case is structural.
 The steps, one row per rule of evaluation; ${}^{\textsc{ih}}$ marks the induction hypothesis on the context, and the rows with work follow the table.
 \begingroup

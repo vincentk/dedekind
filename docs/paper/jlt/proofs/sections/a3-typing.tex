@@ -49,7 +49,7 @@ Each names the paragraph below that explains it and, in the letters of Table~\re
 \\[12pt]
 \textsc{(E-Op)} & \dfrac{\Delta; \overline{x : \tau_x} \vdash e_j : \tau_j \text{ for each } j}{\Delta \Vdash \texttt{requires (}\overline{\tau_x\; x}\texttt{) \{ }\overline{\texttt{\{ }e_j\texttt{ \} -> same\_as<}\tau_j\texttt{>;}}\texttt{ \}}}
 \\[12pt]
-\textsc{(E-Not)} & \dfrac{\overline{\tau} \text{ concrete} \quad \texttt{!}C\texttt{<}\overline{\tau}\texttt{>} \notin \Delta \quad \Delta \not\Vdash C\texttt{<}\overline{\tau}\texttt{>}}{\Delta \Vdash \texttt{!}C\texttt{<}\overline{\tau}\texttt{>}}
+\textsc{(E-Not)} & \dfrac{\overline{\tau} \text{ concrete} \quad \texttt{!}C\texttt{<}\overline{\tau}\texttt{>} \notin \Delta \quad \varnothing \not\Vdash C\texttt{<}\overline{\tau}\texttt{>}}{\Delta \Vdash \texttt{!}C\texttt{<}\overline{\tau}\texttt{>}}
 \\[12pt]
 \textsc{(E-Same)} & \dfrac{\texttt{same\_as<}\tau\texttt{, }\sigma\texttt{>} \notin \Delta \quad \Delta \vdash \tau \equiv \sigma}{\Delta \Vdash \texttt{same\_as<}\tau\texttt{, }\sigma\texttt{>}}
 \end{array}
@@ -69,6 +69,8 @@ A shape nested in an assumed one is not itself in $\Delta$, and \textsc{E-Shape}
 A negation or a \cppinline{same_as} nested in an assumed shape is not rebuilt at a type variable, since \textsc{E-Not} asks for concrete types and \textsc{E-Same} for an equality that only a \cppinline{same_as} of $\Delta$ itself gives; a call that asks for it there is refused though every instance would be accepted, which is incompleteness, not unsoundness.
 A negated constraint \cppinline{!C<T>} carries no evidence.
 \textsc{E-Not} holds at concrete types where $C$ does not, and the well-founded order of the declarations makes its negative premise decidable.
+Its negative premise is in the empty context: whether concrete types satisfy a concept is decided against the program alone, whatever the surrounding declaration assumes, as \Cpp{} decides it, by substituting the types into the concept's expression~\cite[{\texttt{temp.constr.atomic}}]{cpp23standard}.
+So a derivation by \textsc{E-Not} does not depend on $\Delta$, which Lemma~\ref{lem:entail-subst} uses.
 The standard's shapes among the $C$ of Figure~\ref{paper:fig:fjlt-syntax} of the paper are read as declared, one of them more strictly than the standard states it:
 \begin{center}
 \small

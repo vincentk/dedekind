@@ -28,7 +28,7 @@ result & support & rests on \\
 sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested & a condition for each form; the hypothesis, widened to statements \\
 coherence (\ref{app:sketches:coherence}) & argued & W4 to W7 of Table~\ref{tab:wf} \\
 type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8; type substitution in System~F, cited \\
-simulation (\ref{app:sketches:simulation}) & proved on paper, one step argued & two assumptions, on the standard's functions and on counting; closure of entailment under substitution, argued in two cases \\
+simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
 the target ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
 termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
 parametricity (Section~\ref{sec:meaning:assumed}) & argued, tested at one point & the abstraction theorem, cited; its extension to the target, argued \\
@@ -143,9 +143,9 @@ The iterator takes one step at a time for this reason; a Church numeral, which u
 \paragraph{Literature.}
 Subject reduction and progress, which the simulation uses along a sequence of steps, are the textbook's~\cite{pierce2002tapl}.
 Subject reduction needs entailment to be closed under substitution, a property Jones asks of every system of predicates~\cite{jones1992theory,jones1994qualified}.
+Two rules here are not among his, a negated constraint and a law, and a lemma proves the closure for them: a negation is decided at concrete types against the program alone, as \Cpp{} decides it, so the context does not enter, and a law assumed through a concept is recovered from the concept's record at the instance.
 \paragraph{Where it stops.}
-For two rules of entailment that Jones's theory does not have, a negated constraint at concrete types and a law resolved to a specialisation, that closure is argued and not proved.
-This is the one argued step under a theorem the paper calls proved on paper, and termination and type soundness rest on it too.
+Nothing in it is argued.
 Two assumptions are used: that the standard's functions compute on constants what the standard says, and that the image of an iteration counts as the source does (\emph{Coherence, preservation and simulation}).
 
 \subsection{The target, termination and type soundness}
