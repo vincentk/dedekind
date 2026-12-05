@@ -21,7 +21,8 @@ FJlt admits only programs in which the order of declarations makes no difference
 \paragraph{A concept knows the laws someone declared.}
 The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
 A law is what modelling asks beyond satisfying, and the posture makes it a declared certificate, which the compiler finds but does not check against the operation.
-What a declared law permits, a specialisation chosen by it among them, is outside this paper.
+For the purposes of this paper a law does what a concept does and no more: laws are joined by conjunction, and a specialisation may be chosen by one.
+What more a declared law permits is outside the paper.
 
 \paragraph{Undefined behaviour.}
 Constant evaluation refuses core-language undefined behaviour and run time does not, one way a program's value at compile time and at run time can disagree in \Cpp{} where it cannot in the image.
