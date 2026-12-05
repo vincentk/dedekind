@@ -12,6 +12,7 @@
 This appendix is a map of the proofs that accompany the paper~\cite{Krautler_dedekind_2026}, a document of some fifty pages, and it proves nothing itself.
 For each result of Section~\ref{sec:meaning} it gives the statement, the one case that is not in a textbook, the literature the other cases follow, and the section of the proofs that carries the result out.
 It also says where each proof stops: what it assumes, and what in it is argued.
+A lemma is cited by the name it has in the proofs, whose section on the theorems opens with a table of what each result uses.
 The proofs are on paper, and a reader who wants one checked by a machine will find here what a mechanisation has to state.
 
 All of it concerns the kernel and its image.
@@ -101,7 +102,7 @@ At concrete types a use resolves to one declaration (W4), a call in a body resol
 \paragraph{The case that is not textbook.}
 A \cppinline{same_as} constraint is not passed as a record.
 It is solved before the translation, by unification on the source types, with a read of an associated type treated as an uninterpreted function of its arguments.
-A \emph{factoring lemma} shows that every substitution that satisfies the constraints factors through that unifier, so no instance is lost and the parameters of the image are determined by the declaration.
+A lemma, \emph{Factoring}, shows that every substitution that satisfies the constraints factors through that unifier, so no instance is lost and the parameters of the image are determined by the declaration.
 It is the correctness of unification by transformation~\cite{martelli1982efficient,baader1998term}, with two equations added for the reads.
 \paragraph{Where it stops.}
 Haskell obtains coherence from a global condition on instances; here it is W4 to W6, which \Cpp{} does not enforce and the linter checks in part.
@@ -114,8 +115,8 @@ The paper therefore says of coherence that it is argued (\emph{Translation into 
 Theorem~\ref{thm:preservation}: if a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in the target.
 \paragraph{Idea.}
 An induction on the typing derivation, one case for each rule, the declarations first.
-It is mutual with a lemma that the record built for a constraint has the record type of its concept: a field of a record is a translated expression, which the theorem types, and a call passes records, which the lemma types.
-A second lemma, that the translation commutes with substitution of types, carries a generic function's type to the type of each use.
+It is mutual with a lemma, \emph{Dictionaries are well typed}, that the record built for a constraint has the record type of its concept: a field of a record is a translated expression, which the theorem types, and a call passes records, which the lemma types.
+A second lemma, \emph{Translation commutes with substitution}, carries a generic function's type to the type of each use.
 \paragraph{The case that is not textbook.}
 The measure of the mutual induction.
 The order of declarations does not serve, because a specialisation may be declared after a concept whose record reaches it.
@@ -133,18 +134,18 @@ What a mechanisation has to make precise is the bookkeeping of type parameters: 
 Theorem~\ref{thm:simulation}: a step of a closed well-typed term in FJlt is one or more steps of its image, and at an atom a term evaluates to $v$ exactly when its image has the normal form $\llbracket v\rrbracket$.
 \paragraph{Idea.}
 FJlt's evaluation is small-step and call-by-value, with eleven rules, and deterministic; reduction in the target is unrestricted.
-The proof is a forward simulation by cases on the rule that steps.
+The proof is a forward simulation, the lemma \emph{Forward simulation}, by cases on the rule that steps.
 The converse at an atom follows from type soundness and from the confluence of the target (\ref{app:sketches:target}), the translation being injective on constants.
 \paragraph{The cases that are not textbook.}
 There are two.
-A call through a concept: a lemma shows that the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so a projection and $\beta$-steps reach what the source calls directly.
+A call through a concept: a lemma, \emph{Dictionaries agree with resolution}, shows that the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so a projection and $\beta$-steps reach what the source calls directly.
 An iteration: one step of the source's fold is one step of the target's iterator and a fixed number of other steps.
 The target may reduce the count of an iteration before the source does, so the simulation is stated for a relation a little wider than the translation, which lets the count be reduced already.
 The iterator takes one step at a time for this reason; a Church numeral, which unfolds at once, would not give an exact simulation.
 \paragraph{Literature.}
 Subject reduction and progress, which the simulation uses along a sequence of steps, are the textbook's~\cite{pierce2002tapl}.
 Subject reduction needs entailment to be closed under substitution, a property Jones asks of every system of predicates~\cite{jones1992theory,jones1994qualified}.
-Two rules here are not among his, a negated constraint and a law, and a lemma proves the closure for them: a negation is decided at concrete types against the program alone, as \Cpp{} decides it, so the context does not enter, and a law assumed through a concept is recovered from the concept's record at the instance.
+Two rules here are not among his, a negated constraint and a law, and a lemma, \emph{Entailment is closed under substitution}, proves the closure for them: a negation is decided at concrete types against the program alone, as \Cpp{} decides it, so the context does not enter, and a law assumed through a concept is recovered from the concept's record at the instance.
 \paragraph{Where it stops.}
 Nothing in it is argued.
 Two assumptions are used: that the standard's functions compute on constants what the standard says, and that the image of an iteration counts as the source does (\emph{Coherence, preservation and simulation}).

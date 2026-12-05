@@ -10,6 +10,39 @@ Throughout, $\Sigma$ is the signature of the operators of the atoms, total as Fi
 A context translates pointwise, after the unifier $\theta$ of $\Delta$'s \texttt{same\_as} constraints, computed on the source types, has been applied to it (Appendix~\ref{app:fjlt:translation}): $\llbracket \Delta \rrbracket$ has a type variable for each $\alpha \in \Delta$ that $\theta$ keeps and one $\chi$ for each distinct associated type that $\Delta$ then reads at them, a record variable $q_Q : \llbracket Q \rrbracket$ for each assumed constraint $Q \in \Delta$ other than \texttt{same\_as}, and $\llbracket \Gamma \rrbracket = \overline{x : \llbracket \tau \rrbracket}$.
 It is defined where $\theta$ exists, which \ref{wf:unifier} asks; a well-formed program is one that meets \ref{wf:shapes} to~\ref{wf:acyclic} of Appendix~\ref{app:fjlt:typing}, and each result below names the conditions it uses.
 
+Table~\ref{tab:dependencies} lists each result with what it uses, so that one result can be read, or checked, with only the rules of Appendix~\ref{app:fjlt:typing} to~\ref{app:fjlt:evaluation} and the rows above it.
+The conditions are those of a well-formed program (Appendix~\ref{app:fjlt:typing}); a result stated for a well-formed program assumes all eight, and the column names those its proof calls on.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}@{}}
+\toprule
+result & uses & conditions & assumptions \\
+\midrule
+Lemma~\ref{lem:factor}, factoring & unification by transformation, cited & \ref{wf:unifier} & --- \\
+Proposition~\ref{prop:target}, the target ends and is confluent & Theorem~\ref{cit:sn}, cited & \ref{wf:order}, \ref{wf:acyclic} & \ref{ass:instance} \\
+Theorem~\ref{thm:coherence}, coherence & Lemma~\ref{lem:factor} & \ref{wf:function} to \ref{wf:founded} & --- \\
+Lemma~\ref{lem:subst}, translation commutes with substitution & Lemma~\ref{lem:factor} & \ref{wf:unifier} & --- \\
+Lemma~\ref{lem:dict}, dictionaries are well typed & Theorem~\ref{thm:preservation}, mutually & \ref{wf:founded} & --- \\
+Theorem~\ref{thm:preservation}, type preservation & Lemmas~\ref{lem:dict} and~\ref{lem:subst}; Theorem~\ref{cit:subst}, cited & \ref{wf:unifier}, \ref{wf:founded}, \ref{wf:acyclic} & --- \\
+Lemma~\ref{lem:resolve}, dictionaries agree with resolution & Lemma~\ref{lem:subst} & --- & --- \\
+Lemma~\ref{lem:subst-dict}, dictionaries commute with substitution & Lemmas~\ref{lem:factor}, \ref{lem:subst} and~\ref{lem:resolve} & \ref{wf:stable} & --- \\
+Lemma~\ref{lem:entail-subst}, entailment is closed under substitution & Lemma~\ref{lem:subject}, its fact (b), mutually & --- & --- \\
+Lemma~\ref{lem:subject}, subject reduction & Lemma~\ref{lem:entail-subst} & \ref{wf:stable} & \ref{def:standard} \\
+Lemma~\ref{lem:progress}, progress & canonical forms & \ref{wf:function} & \ref{ass:instance} \\
+Lemma~\ref{lem:forward}, forward simulation & Lemmas~\ref{lem:subst}, \ref{lem:resolve} and~\ref{lem:subst-dict} & --- & \ref{def:standard}, \ref{ass:ranges} \\
+Corollary~\ref{cor:termination}, termination & Lemmas~\ref{lem:subject} and~\ref{lem:forward}; Proposition~\ref{prop:target} & --- & --- \\
+Corollary~\ref{cor:soundness}, type soundness & Lemmas~\ref{lem:subject} and~\ref{lem:progress}; Corollary~\ref{cor:termination} & --- & --- \\
+Theorem~\ref{thm:simulation}, simulation & Lemmas~\ref{lem:forward} and~\ref{lem:subject}; Corollary~\ref{cor:soundness}; Proposition~\ref{prop:target} & --- & --- \\
+Corollary~\ref{cor:parametricity}, parametricity, argued & Theorems~\ref{thm:preservation} and~\ref{thm:simulation}; Lemma~\ref{lem:subst-dict}; the abstraction theorem, cited & --- & --- \\
+\bottomrule
+\end{tabularx}
+\caption{What each result uses: earlier results, the conditions of a well-formed program that its proof calls on, and the assumptions.
+The assumptions are numbered as Assumptions~\ref{def:standard}, \ref{ass:instance} and~\ref{ass:ranges}.}
+\label{tab:dependencies}
+\end{table}
+
 \subsection{Definitions and assumptions}
 
 \begin{definition}[The target; System~F of Girard~\cite{girard1972interpretation} and Reynolds~\cite{reynolds1974towards}, extended]
