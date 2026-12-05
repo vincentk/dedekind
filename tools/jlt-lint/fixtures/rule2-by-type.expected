@@ -164,3 +164,12 @@ endo_loose undecided | not a plain carrier
 endo_count undecided | not a plain carrier
 endo_two_types undecided | called at two types
 unit_and_arrow undecided | a unit and as an arrow
+forth_and_back admitted
+back_and_forth admitted
+self_twice admitted
+self_by_other admitted
+assumes_self not admitted
+other_bare undecided | without a result type
+other_unread undecided | no requirement gives an archetype
+other_ends undecided | arrows of different ends
+other_count undecided | joins with a count

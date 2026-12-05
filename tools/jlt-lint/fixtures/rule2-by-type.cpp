@@ -1327,4 +1327,95 @@ template <typename F, typename T>
 constexpr T unit_and_arrow(T x) {
   return F{}(x);
 }
+
+// ---- An associated type read as an unknown type of its own: called as an
+// arrow, other_of<F>::type{}(a), and a side of an equation with a parameter
+// or with another associated type.  The translation gives it a type
+// parameter, and its equations to the unifier.
+template <typename F>
+struct other_of {};
+template <typename F>
+using other = typename other_of<F>::type;
+// F and its other are arrows on T, and the other of the other is F.
+template <typename F, typename T>
+concept Mated = std::copyable<T> && std::same_as<other<other<F>>, F> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+  { other<F>{}(a) } -> std::same_as<T>;
+};
+// The other is F itself.
+template <typename F, typename T>
+concept SelfMated = Mated<F, T> && std::same_as<other<F>, F>;
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T forth_and_back(T x) {
+  return other<F>{}(F{}(x));  // admitted
+}
+// The other of a mated arrow is mated: its other is F.
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T back_and_forth(T x) {
+  return forth_and_back<other<F>, T>(x);  // admitted
+}
+template <typename F, typename T>
+  requires SelfMated<F, T>
+constexpr T self_twice(T x) {
+  return F{}(F{}(x));  // admitted
+}
+// Under SelfMated the other is F, so it may stand where F is asked.
+template <typename F, typename T>
+  requires SelfMated<F, T>
+constexpr T self_by_other(T x) {
+  return self_twice<other<F>, T>(x);  // admitted
+}
+// Mated does not say that the other is F: SelfMated is not given.
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T assumes_self(T x) {
+  return self_twice<F, T>(x);  // not admitted
+}
+// Near-misses, each undecided.  The other is called, with no result type.
+template <typename F, typename T>
+concept OtherBare = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+  other<F>{}(a);
+};
+template <typename F, typename T>
+  requires OtherBare<F, T>
+constexpr T other_bare(T x) {
+  other<F>{}(x);
+  return x;
+}
+// The other of the other is named, and nothing says what the other is.
+template <typename F, typename T>
+concept OtherUnread = std::copyable<T> && std::same_as<other<other<F>>, F> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires OtherUnread<F, T>
+constexpr T other_unread(T x) {
+  return F{}(x);
+}
+// An equation between two arrows of different ends.
+template <typename F, typename T, typename U>
+concept OtherEnds = std::copyable<T> && std::copyable<U> && std::same_as<other<F>, F> &&
+                    requires(T a, U b) {
+                      { F{}(a) } -> std::same_as<T>;
+                      { other<F>{}(b) } -> std::same_as<U>;
+                    };
+template <typename F, typename T, typename U>
+  requires OtherEnds<F, T, U>
+constexpr T other_ends(T x, U) {
+  return F{}(x);
+}
+// An equation joining the other with a count.
+template <typename F, typename T, typename U>
+concept OtherCount = std::unsigned_integral<T> && std::copyable<U> &&
+                     std::same_as<other<F>, T> && requires(U a) {
+                       { F{}(a) } -> std::same_as<U>;
+                     };
+template <typename F, typename T, typename U>
+  requires OtherCount<F, T, U>
+constexpr T other_count(T x, U) {
+  return x;
+}
 }  // namespace jlt_listing

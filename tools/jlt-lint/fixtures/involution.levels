@@ -1,7 +1,7 @@
 # The level of every definition of involution.cpp, in order (levels.py --expect).
-# The two function templates are undecided by type until the type check reads
-# an equation between an associated type and a parameter, same_as<inv<F>, F>,
-# and a call of an associated type's value, inv<F>{}(a) (#1110).
+# The two function templates are admitted by the type check, by its rule for
+# an associated type read as an unknown: the loop at Jlt, the fold it is read
+# as at FJlt.
 twiddle refused
 inverse_of FJlt
 inv Jlt
@@ -15,10 +15,10 @@ inverse_of<jlt_listing::Succ> FJlt
 inverse_of<jlt_listing::Pred> FJlt
 inverse_of<std::bit_not<unsigned long>> FJlt
 inverse_of<std::logical_not<bool>> FJlt
-times undecided
+times Jlt
 odd FJlt
 Step FJlt
-times_as_read undecided
+times_as_read FJlt
 top Jlt
 nonzero FJlt
 include FJlt
