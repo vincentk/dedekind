@@ -2,7 +2,7 @@
 \section{The linter on the library}
 \label{app:lint}
 
-Table~\ref{tab:lint} counts what the linter of Section~\ref{sec:check} finds on the library behind the listings.
+Table~\ref{tab:lint} counts what the linter of Section~\ref{paper:sec:check} of the paper finds on the library behind the listings.
 A check is a \emph{gate} on a file when the build fails unless the file has exactly the number of findings the repository states for it, most often none, and it is \emph{reported} on a file that is not yet clean: its findings are counted and printed, and the build does not fail.
 Each check has a fixture that proves it fires, so a zero is not vacuous.
 The library's module units~\cite[{\texttt{module.unit}}]{cpp23standard} are all in scope but the few interfaces that only re-export the others.
@@ -16,7 +16,7 @@ What each check matches, and how the tool runs, is the linter's reference, gener
 \toprule
 check & grade & gated & reported & with findings & findings \\
 \midrule
-\lintinput generated/lint-table.tex 
+\lintinput ../generated/lint-table.tex 
 \bottomrule
 \end{tabular}
 \caption{The checks of \texttt{jlt-lint} on the library's module units in scope: the files on which each is a gate, an exact count, zero or not, that no change can move unseen; the files on which it is only reported; how many of all those have findings; and how many findings there are.
@@ -32,7 +32,7 @@ Three checks carry most of what the deny-rules find: \texttt{rule2-constrained-t
 \subsection{Admission by type}
 \label{app:lint:admit}
 
-The second stage of Section~\ref{sec:check} gives every type parameter of a constrained template an archetype, by reading the shapes that constrain it, with one rule for each kind of requirement a shape may have (Table~\ref{tab:archetype-rules}).
+The second stage of Section~\ref{paper:sec:check} of the paper gives every type parameter of a constrained template an archetype, by reading the shapes that constrain it, with one rule for each kind of requirement a shape may have (Table~\ref{tab:archetype-rules}).
 A shape with a requirement of any other kind leaves the templates written against it undecided, with that requirement named.
 In the terms of Appendix~\ref{app:fjlt:typing}, a generic body reaches its shapes only as assumptions, a law by \textsc{E-Law-Assumed} and a required call by \textsc{T-Req-Assumed}; at the archetypes the same shapes are entailed instead, by \textsc{E-Shape}, \textsc{E-Law} and \textsc{E-Op}, from the entries the linter writes.
 An archetype is the concrete counterpart of an assumed shape's record variable, the dictionary of Appendix~\ref{app:fjlt:translation}.
@@ -47,7 +47,7 @@ A result type brings nothing, since \Cpp{} checks its constraints where the temp
 \toprule
 requirement & rules & archetype \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{Kernel: the requirements $A$ of a shape (Figure~\ref{fig:fjlt-syntax})}} \\
+\multicolumn{3}{@{}l}{\emph{Kernel: the requirements $A$ of a shape (Figure~\ref{paper:fig:fjlt-syntax} of the paper)}} \\
 $Q$: \texttt{copyable<T>}, \texttt{equality\_comparable<T>} & \textsc{E-Assume}; \texttt{==} by \textsc{T-Req-Assumed} / --- & \texttt{carrier}, \texttt{comparable\_carrier} \\
 $Q$: \texttt{same\_as<T, U>} & solved / \textsc{E-Same} & unnamed \\
 $e$: \texttt{unital<E>} & \textsc{E-Law-Assumed} / \textsc{E-Law} & unnamed \\
@@ -74,14 +74,14 @@ An archetype is named as in the linter's header, \texttt{tools/jlt-lint/archetyp
 
 \paragraph{The levels, at scale.}
 \label{app:lint:summary}
-Table~\ref{tab:summary} counts definitions, as Table~\ref{tab:levels} does for the listings, and by the same rule.
+Table~\ref{paper:tab:summary} of the paper counts definitions, as Table~\ref{tab:levels} does for the listings, and by the same rule.
 A definition is a declaration directly in the namespace judged, and the linter's list classes every kind of syntax it uses as kernel, sugar, scaffolding (modules, namespaces, assertions), refused, or still open.
 It is refused when a deny-rule finds something in its lines, when it uses a kind of syntax the linter's list refuses, or when the type check does not admit it; undecided when it uses a kind still open or the type check leaves it undecided; in Jlt when every kind is kernel, scaffolding or sugar, and some kind is sugar; and in FJlt otherwise.
 A kind is coarser than the grammar, so a level counts what a definition writes, not everything it means: the deny-rules and the type check supply the rest.
 The table's last column counts definitions as well, each once, by the first outcome the type check gives within its lines.
 On the library the type check refuses none, every definition it once refused having been fixed by stating the missing constraint, and what it leaves undecided is its generator's coverage, not findings: parameters of templates over values, requirements of forms it does not read, disjunctions and, by design, every body with an \cppinline{if constexpr}, of whose branches the archetypes check only one.
 Every count is pinned per file and held by a ratchet, under which no body's count of definitions shown can fall without a reason written in the change.
-The listings are the namespace of Listings~\ref{lst:motivation} to~\ref{lst:theorems}; the library is its module units in scope; Catch2 is its sources and its headers, each header judged as a file of its own, and the table reports the two apart.
+The listings are the namespace of Listings~\ref{paper:lst:motivation} of the paper to~\ref{lst:theorems}; the library is its module units in scope; Catch2 is its sources and its headers, each header judged as a file of its own, and the table reports the two apart.
 
 \paragraph{The conjecture and its hypotheses.}
 \label{app:lint:conjecture}
@@ -94,7 +94,7 @@ Eight hypotheses exclude the counterexamples known to us.
 \item A choice the signature leaves to the caller, as \cppinline{named_power} leaves the case of \cppinline{power}, may resolve differently.
 \item The body observes no type except through a shape: a trait of the program read at a type variable outside a shape would be answered by the archetypes for themselves, and the standard's observations, \cppinline{sizeof}, \cppinline{alignof}, \cppinline{typeid}, its type traits and its concepts used as values, a deny-rule refuses.
 \item An object is one value type: one presented by many types, as a family of expressions presents a set, need not convert to its codomain, which the archetypes do.
-\item An entry stands above every use that reads it, which the linter checks only in part (Section~\ref{sec:limits}).
+\item An entry stands above every use that reads it, which the linter checks only in part (Section~\ref{paper:sec:limits} of the paper).
 \item No limit of the implementation is reached.
 \end{enumerate}
 The linter excludes two more itself, a negation and a late conversion: at an archetype every law it does not declare is false, so a body whose callee asks \cppinline{!C<E>} is left undecided, and a result only convertible to its type is admitted only where it initialises a declared one.

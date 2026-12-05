@@ -5,7 +5,7 @@
 \subsection{The sugar}
 \label{app:derived}
 
-Table~\ref{tab:derived} lists the forms shown so far to be sugar (Definition~\ref{def:sugar}): each with the kernel program it is read as, and the condition under which that reading keeps every value.
+Table~\ref{tab:derived} lists the forms shown so far to be sugar (Definition~\ref{paper:def:sugar} of the paper): each with the kernel program it is read as, and the condition under which that reading keeps every value.
 The linter holds every form shown so far to be sugar, in its classification of syntax kinds (Appendix~\ref{app:lint}): the table's, and those added since, which its reference lists; a definition of Jlt is in FJlt exactly when it uses none of them, and a form the linter does not hold leaves a definition that uses it undecided.
 How the linter checks a form, what it leaves undecided there and the fixture that pins it are written at the check itself, in the linter's source, and collected from there into its reference, which is the authoritative list~\cite{Krautler_dedekind_2026}.\footnote{\url{https://vincentk.github.io/dedekind/jlt-lint/sugar.html}}
 
@@ -28,7 +28,7 @@ sugar & read as & condition & held by \\
 \caption{The sugar, each form with the kernel program it is read as and the condition for that reading to keep every value.
 The last column says who holds the condition: L, the linter checks it, between integer types only for a conversion; U, the linter leaves a definition that uses the form undecided; T, it is trusted, and listed; A, the author keeps it, and a reviewer reads it.
 An implicit conversion that does not narrow is a coercion inserted by elaboration~\cite{reynolds1980conversions,breazutannen1991inheritance}, and \Cpp{} fixes where the coercions go, by the usual arithmetic conversions~\cite[\texttt{expr.arith.conv}]{cpp23standard}.
-A floating type is a carrier, its operations total, and no law of them is declared, not even commutativity; the linter's list of axioms refuses one (Section~\ref{sec:check}).}
+A floating type is a carrier, its operations total, and no law of them is declared, not even commutativity; the linter's list of axioms refuses one (Section~\ref{paper:sec:check} of the paper).}
 \label{tab:derived}
 \endlastfoot
 \multicolumn{4}{@{}l}{\emph{written another way, no condition}} \\
@@ -83,7 +83,7 @@ The rows for local state build a kernel program from a function written in place
 The state is a named type with one field for each mutable local in scope, an array of $N$ elements being $N$ fields, and a statement is a function from states to states.
 An element's update or read is a choice on the index among the $N$ fields, the index shown to lie in range.
 A declaration with its initialiser extends the state by a field, the end of its scope drops the field, and \cppinline{return e;} is \cppinline{e} read from the last state.
-Each of these is a term of Figure~\ref{fig:fjlt-syntax}, so the program built has an image under $\llbracket\cdot\rrbracket$.
+Each of these is a term of Figure~\ref{paper:fig:fjlt-syntax} of the paper, so the program built has an image under $\llbracket\cdot\rrbracket$.
 
 \begin{listing}[htbp]
 \begin{minipage}[t]{0.48\linewidth}
@@ -125,5 +125,5 @@ For a \cppinline{constexpr} function whose mutable locals keep the condition abo
 The argument is an induction on the statements, and its invariant is that the locals in scope hold exactly the components of the state.
 A statement reads the state and then writes one component of it: its operands write nothing, so every read sees the state before, and no two names share storage, so the write changes that component alone.
 A statement is therefore a function from the state before to the state after, a counted loop is the run of its body's transition over the indices, the fold of its row, and at the \cppinline{return} the locals end, so dropping the state is sound.
-The semantics and the reading of arrays are standard~\cite{reynolds1998theories,cytron1991ssa,appel1998ssa}; that \Cpp{} evaluates the fragment so is the hypothesis of adequacy of Section~\ref{sec:translation}, widened from the kernel's terms to these statements.
+The semantics and the reading of arrays are standard~\cite{reynolds1998theories,cytron1991ssa,appel1998ssa}; that \Cpp{} evaluates the fragment so is the hypothesis of adequacy of Section~\ref{paper:sec:translation} of the paper, widened from the kernel's terms to these statements.
 The reading fixes the order of the steps: reordering them, or running them in parallel, needs dependence analysis~\cite{allen2001optimizing,knobe1998array}.

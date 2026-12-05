@@ -153,3 +153,14 @@ c_cast admitted
 at_value_domain admitted
 at_joined_value admitted
 value_or_int undecided
+endo_twice admitted
+endo_fixes not admitted
+endo_var admitted
+undo_once admitted
+undo_swapped not admitted
+endo_bare undecided | without a result type
+binary_once undecided | a call of a constructed value of another form
+endo_loose undecided | not a plain carrier
+endo_count undecided | not a plain carrier
+endo_two_types undecided | called at two types
+unit_and_arrow undecided | a unit and as an arrow

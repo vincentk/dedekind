@@ -2527,6 +2527,17 @@ struct Facts {
   std::set<Param> unit;                                 // E{}()
   std::map<Param, const clang::ClassTemplateDecl*> op;  // a binary op_of<E>
   std::map<Param, std::pair<Param, Param>> arrow;       // F : C_A -> C_B
+  // An end of an arrow that is a parameter itself, a plain carrier T, not
+  // the carrier C_E of a name E: F : T -> T asked by f(a) or F{}(a) at a
+  // value a of T.  The end is then T's own archetype.
+  std::set<Param> arrowFromPlain, arrowToPlain;
+  // The arrow a requirement registered at a plain parameter, or by a call of
+  // a constructed parameter: only its result's constraint gives it a
+  // codomain, as for a member call (lastMemberCall).
+  std::optional<Param> lastArrow;
+  // A constructed parameter is one type: called at one domain, and not a
+  // unit as well.  A second reading leaves the check undecided.
+  std::set<Param> arrowConstructed;
   std::map<Param, Param> carrierOf;                     // T same as C_E
   std::map<Param, std::optional<Param>> range;          // R, its elements
   std::set<Param> sized;                                // R is a sized_range
@@ -2759,6 +2770,26 @@ void readRequiredCall(const clang::Expr* e,
         return;
       }
     }
+    // F{}(a): an arrow built where it is called, on a value of a carrier or
+    // of a plain parameter: the kernel's own form of a required call, F a
+    // function object with a default value.
+    if (c.kind == Term::Parameter && c.strip == 0 && call->getNumArgs() == 1) {
+      const Term x = localTerm(call->getArg(0));
+      const bool plain = x.kind == Term::Parameter && x.strip == 0;
+      if (plain || (x.kind == Term::CarrierOf && x.strip == 0)) {
+        if (auto it = f.arrow.find(c.p);
+            it != f.arrow.end() &&
+            (it->second.first != x.p || f.arrowFromPlain.count(c.p) != plain)) {
+          f.undecided = "a constructed parameter called at two types" + f.where();
+          return;
+        }
+        if (!f.arrow.count(c.p)) f.arrow[c.p] = {x.p, Param{~0u, ~0u}};
+        if (plain) f.arrowFromPlain.insert(c.p);
+        f.arrowConstructed.insert(c.p);
+        f.lastArrow = c.p;
+        return;
+      }
+    }
     f.undecided = "a call of a constructed value of another form" + f.where();
     return;
   }
@@ -2781,6 +2812,19 @@ void readRequiredCall(const clang::Expr* e,
       // The codomain comes only from a result constraint; without one it
       // stays unknown, and no archetype is built.
       f.arrow[fn.p] = {x.p, Param{~0u, ~0u}};
+      return;
+    }
+    // f(a) at a value of a plain parameter T, a carrier itself.
+    if (x.kind == Term::Parameter && x.strip == 0 && fn.strip == 0) {
+      if (auto it = f.arrow.find(fn.p);
+          it != f.arrow.end() &&
+          (it->second.first != x.p || !f.arrowFromPlain.count(fn.p))) {
+        f.undecided = "an arrow called at two types" + f.where();
+        return;
+      }
+      if (!f.arrow.count(fn.p)) f.arrow[fn.p] = {x.p, Param{~0u, ~0u}};
+      f.arrowFromPlain.insert(fn.p);
+      f.lastArrow = fn.p;
       return;
     }
   }
@@ -2818,6 +2862,7 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
       }
       f.lastOp.reset();
       f.lastMemberCall.reset();
+      f.lastArrow.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
       // A call no rule reads is the requirement's reason: its result's
       // constraint is not read after it, nor its reason replaced.
@@ -2901,6 +2946,23 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         const Term to = classify(args.back().getArgument().getAsType(), s);
         const auto* call = llvm::dyn_cast<clang::CallExpr>(
             er->getExpr()->IgnoreParenImpCasts());
+        // -> same_as<T> or same_as<carrier_t<B>> on the arrow this
+        // requirement registered: its codomain, a plain parameter or a
+        // carrier.  A second result for one arrow must agree with the first.
+        if (f.lastArrow && to.strip == 0 &&
+            (to.kind == Term::CarrierOf || to.kind == Term::Parameter)) {
+          auto& ab = f.arrow[*f.lastArrow];
+          const bool plain = to.kind == Term::Parameter;
+          if (ab.second != Param{~0u, ~0u} &&
+              (ab.second != to.p || f.arrowToPlain.count(*f.lastArrow) != plain)) {
+            f.undecided = "an arrow with two result types" + f.where();
+            return;
+          }
+          ab.second = to.p;
+          if (plain) f.arrowToPlain.insert(*f.lastArrow);
+          if (converts) f.arrowConverts.insert(*f.lastArrow);
+          continue;
+        }
         if (call && to.kind == Term::CarrierOf && to.strip == 0)
           for (auto& [fp, ab] : f.arrow)
             if (call->getNumArgs() == 1) {
@@ -4134,6 +4196,13 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       left.erase(next);
     }
   }
+  // A constructed parameter read two ways, F{}() and F{}(a), has no one
+  // archetype: the unit's would not take the argument.
+  for (const Param& q : f.arrowConstructed)
+    if (f.unit.count(q)) {
+      why = "a constructed parameter read as a unit and as an arrow";
+      return {};
+    }
   for (const clang::TemplateTypeParmDecl* tp : order) {
     const Param p{tp->getDepth(), tp->getIndex()};
     const std::string pk =
@@ -4242,11 +4311,40 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
         why = "a required call without a result type";
         return {};
       }
-      const std::string r = carrierName(it->second.second);
-      a = "::jlt::archetype::arrow<" + carrierName(it->second.first) + ", " +
+      // An end that is a parameter itself is that parameter's archetype,
+      // which it has only as a plain carrier: neither a count, nor a name
+      // with a unit, an operation or members of its own.
+      const auto end = [&](Param q, bool plain) -> std::string {
+        if (!plain) return carrierName(q);
+        if (!f.plain.count(q) || f.atoms.count(q) || f.unit.count(q) ||
+            f.op.count(q) || f.carrierOf.count(q) || f.range.count(q) ||
+            f.members.count(q) || f.arrow.count(q))
+          return {};
+        const std::string k =
+            "p" + std::to_string(q.first) + ":" + std::to_string(q.second) + ":";
+        const std::string t = parent.count(k) ? slotType(k) : carrierName(q);
+        return t.empty() || t[0] == '@' ? std::string() : t;
+      };
+      const std::string d = end(it->second.first, f.arrowFromPlain.count(p));
+      const std::string r = end(it->second.second, f.arrowToPlain.count(p));
+      if (d.empty() || r.empty()) {
+        why = "an arrow at a parameter that is not a plain carrier";
+        return {};
+      }
+      // An arrow of the rule for plain carriers and constructed parameters
+      // is a type of its own: two parameters F and G, each T -> T, are then
+      // two types, and a law of (F, G) is not one of (G, F).
+      std::string tag;
+      if (f.arrowFromPlain.count(p) || f.arrowToPlain.count(p) ||
+          f.arrowConstructed.count(p)) {
+        const std::string t = "ArrowTag" + std::to_string(arch.size());
+        types += "struct " + t + ";\n";
+        tag = ", " + t;
+      }
+      a = "::jlt::archetype::arrow<" + d + ", " +
           (f.arrowConverts.count(p) ? "::jlt::archetype::converts_to<" + r + ">"
                                     : r) +
-          ">";
+          tag + ">";
     } else if (f.plain.count(p)) {
       // A parameter in a class of same_as equations takes the class's
       // carrier, so that T and U equal through F::Domain are one type.

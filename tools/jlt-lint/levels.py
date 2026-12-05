@@ -161,7 +161,9 @@ def main():
     for name, line, level, why, by_type, *_ in rows:
         print(f"{line:5d}  {level:10s} {by_type or '':13s} {name}" + (f"  ({why})" if why else ""))
     if a.expect:
-        want = [tuple(l.split()) for l in a.expect.read_text().splitlines()
+        # The level is the last word: a name may hold spaces, as a
+        # specialisation's does, undoes<Succ, Pred, unsigned long>.
+        want = [tuple(l.rsplit(None, 1)) for l in a.expect.read_text().splitlines()
                 if l.strip() and not l.startswith("#")]
         got = [(name, level) for name, _, level, *_ in rows]
         if want != got:

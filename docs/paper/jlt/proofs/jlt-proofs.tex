@@ -1,0 +1,50 @@
+% !TEX TS-program = lualatex
+% The proofs behind "The Juliet Posture": the kernel in full, its typing and
+% translation, and the proofs of the theorems the paper states.  These are
+% the appendices of the long draft (main, 2026-12-01), kept beside the paper;
+% the paper states the theorems and the ideas of their proofs.
+% Plain article class: this document is not submitted, so it does not wear
+% the journal's style.  The packages below are those the journal's class
+% loads and the shared preamble relies on.
+% Build from this directory: lualatex -shell-escape -halt-on-error jlt-proofs.tex
+% References into the paper (prefix paper:) resolve against ../jlt.aux, so
+% build the paper first: make -C .. jlt, or lualatex jlt.tex in the folder above.
+\documentclass[11pt,a4paper]{article}
+\usepackage[english]{babel}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{fontspec}
+% A monospace face with the Greek letters and arrows of the System F listings.
+\usepackage[scaled=0.85,lining]{FiraMono}
+\usepackage[fleqn]{amsmath}
+\usepackage{graphicx,xcolor,booktabs,tabularx,multirow,caption}
+\usepackage{hyperref}
+\input{../preamble-jlt}
+\usepackage{xr}
+% The rules are defined in the paper; here they are named, not linked.
+\renewcommand{\RuleOne}{Rule~1 (Substitution)}
+\renewcommand{\RuleTwo}{Rule~2 (Abstraction)}
+\renewcommand{\RuleThree}{Rule~3 (Descent)}
+\externaldocument[paper:]{../jlt}
+\addbibresource{../../references.bib}
+\graphicspath{{../../figures/}}
+\title{The Juliet Posture: Proofs}
+\author{Vincent Kräutler}
+\date{}
+\input{../generated/summary-facts}
+\begin{document}
+\maketitle
+\begin{abstract}
+The kernel of the Juliet Posture, Featherweight Jlt, in full: its sugar, its typing, its translation into System~F and its evaluation, with the proofs of the theorems the paper states.
+\end{abstract}
+\tableofcontents
+\appendix
+\input{sections/a0-exhibits}
+\input{sections/a2-sugar}
+\input{sections/a3-typing}
+\input{sections/a4-translation}
+\input{sections/a5-evaluation}
+\input{sections/a6-theorems}
+\input{sections/a7-compiler-language}
+\input{sections/a9-lint}
+\printbibliography
+\end{document}

@@ -132,6 +132,12 @@ add_custom_target(lint
             ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_listing
             tools/jlt-lint/fixtures/sum.cpp
             --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sum.levels
+    # The candidate for the paper's listing (#1110): involutions and the
+    # successor, definition by definition.
+    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/levels.py
+            ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_listing
+            tools/jlt-lint/fixtures/involution.cpp
+            --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/involution.levels
     # The fixture's outcome for every template, not only their count.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/outcomes.py
             ${_jlt_tool} ${CMAKE_SOURCE_DIR}/tools/jlt-lint/fixtures/rule2-by-type.cpp

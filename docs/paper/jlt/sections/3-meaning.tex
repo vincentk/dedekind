@@ -1,0 +1,155 @@
+% CLAIM (T): the kernel has a meaning in System F by dictionary passing.
+% STATED HERE, with the idea of each proof in a paragraph: coherence (the
+% translation is a function of a well-formed program), dictionaries agree
+% with resolution, type preservation, simulation; from the target, which is
+% strongly normalising and confluent, termination and type soundness; by the
+% cited abstraction theorem, argued, parametricity.
+% PROVED in proofs/jlt-proofs.tex beside the paper (the appendices of the
+% long draft on main), not here.
+% ASSUMED, named once: C++ resolves and evaluates a kernel program as the
+% calculus does, tested against constant evaluation.  TESTED: sugar.
+% BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
+% statements of a6-theorems.tex.
+\section{The Meaning}
+\label{sec:meaning}
+
+This section defines Jlt inside the posture, in two steps, the arrows $-$sugar and $\llbracket\cdot\rrbracket$ of Figure~\ref{fig:arrows}.
+
+\subsection{The kernel}
+\label{sec:meaning:kernel}
+\label{sec:kernel:fjlt}
+
+FJlt has two layers.
+The \emph{value layer} is what a program computes with: the atoms \cppinline{bool} and \cppinline{size_t}, carriers, pairs and records, sums, function objects, the conditional, and one iteration, the standard's fold over the counts below a bound.
+The \emph{resolution layer} is what the compiler chooses before the program runs: named types, concepts, traits with their specialisations, the cases of a function, and associated types.
+Appendix~\ref{app:kernel} gives the grammar (Figure~\ref{fig:fjlt-syntax}) and says of each construct how \Cpp{} writes it (Table~\ref{tab:kernel}).
+
+\begin{definition}[Sugar, Jlt]
+\label{def:sugar}
+A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
+A form is \emph{sugar} when
+(a) it is recognised on the tree, by its shape and a condition decidable there;
+(b) it has a \emph{reading}, a program in the kernel's forms or in sugar already admitted.
+The reading has the form's value wherever the condition holds, as \Cpp{23} defines the value of a closed term at an atom, while compiling and while running; and
+(c) no other reading applies to it.
+\emph{Jlt} is the set of programs of the posture written in the kernel's forms and in sugar.
+\end{definition}
+
+\noindent Three examples of sugar in this sense: an alias is the type it names (Figure~\ref{fig:example}); a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
+That a form meets (b) is argued and tested for that form, and not proved, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: a test sets the form beside its reading and lets constant evaluation compare the two.
+A form not shown to be sugar leaves a definition that uses it undecided.
+
+\subsection{The image}
+\label{sec:meaning:image}
+\label{sec:translation}
+
+The meaning of a kernel program is its image in System~F with truth values, counts and an iterator over a count, the \emph{target}.
+The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
+
+\begin{table}[tb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+in the kernel & in the image \\
+\midrule
+the value layer & itself \\
+a template over a type & an abstraction over a type, $\Lambda T$ \\
+a concept & a type of records, with a field for each law, each required call and each concept it names \\
+a \texttt{requires} clause & one more parameter, a record of the concept's type \\
+a law & a field of type $\mathit{Bool}$, which holds $\mathit{true}$ and proves nothing \\
+a trait & a definition for its default and one for each specialisation \\
+a function with several cases & a definition for each case \\
+a use of a concept, a trait or a function & the record, the specialisation or the case that the compiler selected, applied \\
+an associated type read at a type variable & one more type parameter, supplied at each use by the specialisation at the concrete types \\
+\bottomrule
+\end{tabularx}
+\caption{The translation of the kernel into System~F.}
+\label{tab:image}
+\end{table}
+
+A program is instantiated in full before it runs, and after instantiation nothing in it is polymorphic, so System~F is not needed to say what a kernel program computes.
+It is needed for what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
+
+\subsection{What is proved}
+\label{sec:meaning:proved}
+
+A program is \emph{well formed} when the kernel's rules type it and it meets conditions that the grammar cannot state, among them that of two specialisations or cases that apply one is the more specific, that a specialisation stands above every use that could read it, and that no function calls itself.
+The proofs that accompany the paper~\cite{Krautler_dedekind_2026} give the typing rules, the conditions and three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
+They prove the two theorems below on paper, without mechanisation and with the textbook cases omitted; each is followed here by the idea of its proof.
+Appendix~\ref{app:sketches} sketches each proof and says where it stops.
+Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness, that every use resolves to one declaration, and is argued there.
+
+\begin{theorem}[Type preservation]
+\label{thm:preservation}
+If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in the target.
+\end{theorem}
+\noindent\emph{Idea.}\
+By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its concept.
+
+\begin{theorem}[Simulation]
+\label{thm:simulation}
+If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the target in one or more steps, up to the count of an iteration, which the proofs make precise.
+For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if and only if $\llbracket e\rrbracket$ has the normal form $\llbracket v\rrbracket$.
+\end{theorem}
+\noindent\emph{Idea.}\
+A forward simulation, one case per evaluation rule.
+The case of a call through a concept rests on a lemma that dictionaries agree with resolution: the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so projecting the field and applying it reduces to what the source calls directly.
+
+\medskip
+\noindent Two consequences are what the rules buy.
+The proofs show the target strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
+A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
+A third, that a generic definition commutes with every homomorphism of the concept it names, is argued and not proved, and Section~\ref{sec:meaning:assumed} takes it up.
+
+\subsection{What is not proved}
+\label{sec:meaning:assumed}
+
+The theorems are about the kernel and its image.
+That a closed program has the same value in \Cpp{} and in its image is the paper's hypothesis, the bottom arrow of Figure~\ref{fig:arrows}.
+
+\begin{hypothesis}[Adequacy]
+\label{hyp:adequacy}
+Let $p$ be a closed program of Jlt of an atom, and $p'$ its reading in the kernel (Definition~\ref{def:sugar}).
+Wherever the compiler's path gives a value,
+\begin{equation}
+\label{eq:adequacy}
+\mathit{run}\,(\texttt{clang++}\;p) \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
+\end{equation}
+\end{hypothesis}
+
+\noindent Equation~\eqref{eq:adequacy} is a chain of four, each link with its own support:
+\begin{equation}
+\label{eq:adequacy-chain}
+\mathit{run}\,(\texttt{clang++}\;p)
+\;\underset{\text{trusted}}{\doteq}\; \mathit{std}\,p
+\;\underset{\text{argued, tested}}{\approx}\; \mathit{std}\,p'
+\;\underset{\text{assumed}}{\doteq}\; v \text{ with } p' \Downarrow v
+\;\underset{\text{proved}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket ,
+\end{equation}
+where $\mathit{std}$ is the value the standard gives a program, and $\Downarrow$ FJlt's own evaluation.
+
+\paragraph{Where the proofs do not reach.}
+Two supports of the kernel's meaning are arguments and tests with no proof behind them, the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
+At these two the paper is craft and not mathematics, and a reader who weighs it should start with them.
+
+The weakest is parametricity, which Table~\ref{tab:posture} lists as what \RuleTwo{} buys.
+For \cppinline{concat} of Listing~\ref{lst:motivation} it says that, for two monoids $M$ and $N$ and a function $h$ from the carrier of $M$ to that of $N$ that keeps the unit and the operation,
+\begin{equation}
+\label{eq:free}
+h\,(\mathit{concat}_M\,[x_1, \ldots, x_n]) \;=\; \mathit{concat}_N\,[h\,x_1, \ldots, h\,x_n] .
+\end{equation}
+The argument has three steps.
+By Theorem~\ref{thm:preservation} the image of \cppinline{concat} is a closed term whose type is polymorphic in the carrier and takes the monoid as a record.
+For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $M$ and $N$ are related exactly when $h$ keeps the unit and the operation, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
+The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
+This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Hypothesis~\ref{hyp:adequacy}.
+The test of the listings checks Equation~\eqref{eq:free} at one point, where the monoids are strings under concatenation and counts under addition, $h$ is the length, and the range holds three strings.
+If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
+
+The other is the hypothesis itself, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
+That a form of sugar has the value of its reading is argued form by form, and tested by a \cppinline{static_assert} that sets the two side by side.
+That \Cpp{} resolves and evaluates a kernel program as FJlt's rules do is assumed.
+The standard is prose, the author knows of no formal semantics of \Cpp{23} that covers concepts, specialisation and constant evaluation together, and the rules follow the standard's clauses, which the proofs cite where a rule rests on one.
+What tests the assumption is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the value its author expects by the rules, at a point someone wrote down.
+No theorem here repairs \Cpp{}: outside constant evaluation a program can meet undefined behaviour that no rule of the paper sees (Section~\ref{sec:limits}).

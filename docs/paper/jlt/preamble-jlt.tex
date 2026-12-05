@@ -27,6 +27,8 @@
 \newtheorem{hypothesis}{Hypothesis}
 % A result of the main text, restated before its proof: its number and name, then the statement.
 % One case of a case analysis in a proof: the rule(s) it treats, on a line of its own.
+% A display of rules, shrunk to the line where it is wider than the line.
+\newcommand{\fitwidth}[1]{\sbox0{#1}\ifdim\wd0>\linewidth\resizebox{\linewidth}{!}{\usebox0}\else\usebox0\fi}
 \newcommand{\case}[1]{\par\noindent\textit{Case} #1:\ }
 \newenvironment{restated}[1]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
 
