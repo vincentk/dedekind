@@ -96,12 +96,12 @@ A forward simulation, one case per evaluation rule.
 The case of a call through a concept rests on a lemma that dictionaries agree with resolution: the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so projecting the field and applying it reduces to what the source calls directly.
 
 \medskip
-\noindent Three consequences are what the rules buy.
+\noindent Two consequences are what the rules buy.
 The proofs show the target strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
 A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
-And a generic definition commutes with every homomorphism of the concept it names, by the theorem that its type alone gives~\cite{reynolds1983types,wadler1989theorems}; this is the cited abstraction theorem at the image, argued, not proved, to extend to the target's constants and iterator.
+A third, that a generic definition commutes with every homomorphism of the concept it names, is argued and not proved, and Section~\ref{sec:meaning:assumed} takes it up.
 
-\subsection{What is assumed}
+\subsection{What is not proved}
 \label{sec:meaning:assumed}
 
 The theorems are about the kernel and its image.
@@ -127,3 +127,28 @@ Wherever the compiler's path gives a value,
 \;\underset{\text{proved}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket ,
 \end{equation}
 where $\mathit{std}$ is the value the standard gives a program, and $\Downarrow$ FJlt's own evaluation.
+
+\paragraph{Where the proofs do not reach.}
+Two of the paper's supports are arguments and tests with no proof behind them, the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
+At these two the paper is craft and not mathematics, and a reader who weighs it should start with them.
+
+The weakest is parametricity, which Table~\ref{tab:posture} lists as what \RuleTwo{} buys.
+For \cppinline{concat} of Listing~\ref{lst:motivation} it says that, for two monoids $M$ and $N$ and a function $h$ from the carrier of $M$ to that of $N$ that keeps the unit and the operation,
+\begin{equation}
+\label{eq:free}
+h\,(\mathit{concat}_M\,[x_1, \ldots, x_n]) \;=\; \mathit{concat}_N\,[h\,x_1, \ldots, h\,x_n] .
+\end{equation}
+The argument has three steps.
+By Theorem~\ref{thm:preservation} the image of \cppinline{concat} is a closed term whose type is polymorphic in the carrier and takes the monoid as a record.
+For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $M$ and $N$ are related exactly when $h$ keeps the unit and the operation, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
+The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
+This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Hypothesis~\ref{hyp:adequacy}.
+The test of the listings checks Equation~\eqref{eq:free} at one point, where the monoids are strings under concatenation and counts under addition, $h$ is the length, and the range holds three strings.
+If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
+
+The other is the hypothesis itself, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
+That a form of sugar has the value of its reading is argued form by form, and tested by a \cppinline{static_assert} that sets the two side by side.
+That \Cpp{} resolves and evaluates a kernel program as FJlt's rules do is assumed.
+The standard is prose, the author knows of no formal semantics of \Cpp{23} that covers concepts, specialisation and constant evaluation together, and the rules follow the standard's clauses, which the proofs cite where a rule rests on one.
+What tests the assumption is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the value its author expects by the rules, at a point someone wrote down.
+No theorem here repairs \Cpp{}: outside constant evaluation a program can meet undefined behaviour that no rule of the paper sees (Section~\ref{sec:limits}).
