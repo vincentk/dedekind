@@ -48,18 +48,22 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 % sketches) no longer than the body.  A
 % paragraph that supports none of R, T, L goes.  Nothing comes in unless
 % something of its size goes out.  The draft on main is the quarry.
-\Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code; System~F offers those guarantees, and type classes are the established way for overloading to reach it.
-In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes, with the dictionaries of their translation into System~F optimised away.
-This paper makes the remark precise for a kernel whose syntax is a subset of \Cpp{23} as shipped.
+\Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code.
+System~F offers such guarantees, and type classes, translated into it by dictionary passing, are the established way to add overloading.
+In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes, with the translation's dictionaries optimised away.
+This paper makes the remark precise for a language fragment whose syntax is a subset of \Cpp{23} as shipped.
+The fragment is delimited by three rules:
+i) values are copyable data and functions are pure;
+ii) generic code varies with a type only through that type's concepts and traits;
+iii) recursion is bounded before its first step.
+A stock compiler compiles and runs it, with no extension and no other tool.
+The fragment has two parts: a kernel that translates into System~F by dictionary passing, and syntactic sugar that translates into the kernel.
+The first translation is proved on paper, without mechanisation, to keep types and values, in a document that accompanies the paper; the second is argued and tested.
+That \Cpp{23} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
 
-Three rules delimit the fragment: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
-The fragment is ordinary \Cpp{23} and needs no extension and no tool to compile.
-Its kernel translates into System~F by dictionary passing, the established translation of type classes.
-The translation is proved on paper, without mechanisation, to keep types and values; the proofs accompany the paper, which states the theorems and the ideas of their proofs.
-That \Cpp{} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
-
-A linter outside the compiler classifies each definition of a code base as not refused, refused, or undecided, with its reason; it judges one definition at a time and makes no statement about a code base as a whole.
-It runs in continuous integration on dedekind, the algebra library that motivated the work, and is measured on the standard's ranges library and on Catch2.
+A linter outside the compiler classifies the definitions of a code base one at a time, as refused, not refused, or undecided, each with its reason; it does not prove that a definition is in the fragment.
+In continuous integration it measures how much of a code base is written in the fragment.
+Here it is run on dedekind, the algebra library that motivated this work, on the standard's ranges library and on Catch2.
 \end{abstract}
 
 \input{sections/1-introduction}
