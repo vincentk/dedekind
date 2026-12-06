@@ -59,26 +59,23 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 
 \begin{figure}[tb]
 \centering
-\newcommand{\codecell}[1]{\begin{tabular}{@{}l@{}}#1\end{tabular}}
-\footnotesize
-\begin{tikzcd}[column sep=2.1em, row sep=3.4em]
-\codecell{\texttt{bool toggle(bool b) \{ return}\\\texttt{\ \ logical\_not<bool>\{\}(b); \}}} \arrow[d, "\llbracket\cdot\rrbracket"']
-  & \codecell{\texttt{using Not = logical\_not<bool>;}\\\texttt{bool toggle(bool b)}\\\texttt{\{ return Not\{\}(b); \}}} \arrow[l, dashed, "{-}\,\text{sugar}"']
-  & \text{\emph{the same}} \arrow[l, harpoon', dashed, "{+}\,\text{forms}"']
-  & \text{\emph{the same}} \arrow[l, harpoon', "{+}\,\text{rules}"'] \arrow[d, harpoon, dotted, "\texttt{clang++}"] \\
-\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b \arrow[d, "\text{eval, at } \mathit{true}"']
-  &
-  &
-  & \texttt{xor i1 \%b, true} \arrow[d, harpoon, dotted, "\text{run, at \texttt{true}}"] \\
-\mathit{false} \arrow[rrr, dotted, "\text{hypothesis}"']
-  &
-  &
-  & \texttt{false}
-\end{tikzcd}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+in Figure~\ref{fig:arrows} & the program there & reached by \\
+\midrule
+\Cpp{23}, posture, Jlt & \texttt{using Not = logical\_not<bool>;}\newline \texttt{bool toggle(bool b) \{ return Not\{\}(b); \}} & as written \\
+FJlt & \texttt{bool toggle(bool b)}\newline \texttt{\{ return logical\_not<bool>\{\}(b); \}} & ${-}\,$sugar: the alias read as the type it names \\
+System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\cdot\rrbracket$ \\
+value & $\mathit{false}$ & eval, at $\mathit{true}$, by hand \\
+\midrule
+LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the first row \\
+value & \texttt{false} & run, at \texttt{true} \\
+\bottomrule
+\end{tabularx}
 \caption{Figure~\ref{fig:arrows} at one program, one step of the loop of Listing~\ref{lst:loop} at \texttt{Not}, with \texttt{constexpr} elided.
-The alias is sugar, read as the type it names, and the image of the standard's \texttt{logical\_not<bool>} is negation.
-On the left, $\mathit{toggle}\ \mathit{true} \longrightarrow \neg\mathit{true} \longrightarrow \mathit{false}$, worked by hand.
-On the right, the instruction is what \texttt{clang++} emits for the function at \texttt{-O2}, and the value is observed by a \texttt{static\_assert} and by a check at run time, in the test of the listings.
+The image of the standard's \texttt{logical\_not<bool>} is negation.
+The last value is observed by a \texttt{static\_assert} and by a check at run time, in the test of the listings, and that it is the fourth row's is the hypothesis at this program.
 \texttt{twiddle} of Listing~\ref{lst:guess} is a program at which ${+}\,\text{rules}$ is undefined.
 The figure illustrates each arrow at one point and is evidence for none.}
 \label{fig:example}

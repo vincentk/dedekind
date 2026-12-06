@@ -85,10 +85,10 @@ struct inverse_of<Not> {
   using type = Not;
 };
 
-static_assert(IsIsomorphism<Succ, size_t> && IsInvolution<Not, bool>);
 // ++ is not its own inverse, and nobody declared an inverse of ~ on bool,
 // where it has none.
-static_assert(!IsInvolution<Succ, size_t> &&
+static_assert(IsIsomorphism<Succ, size_t> && IsInvolution<Not, bool> &&
+              !IsInvolution<Succ, size_t> &&
               !IsInvolution<std::bit_not<bool>, bool>);
 // Not printed.
 static_assert(IsIsomorphism<Pred, size_t> && IsInvolution<Flip, size_t>);

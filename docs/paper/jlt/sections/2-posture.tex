@@ -21,17 +21,20 @@ The \emph{image} of a definition is the term of System~F it translates to.
 \label{sec:posture:signature}
 
 \begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename T>
 constexpr T twiddle(T x) { return ~x; }
 static_assert(twiddle(twiddle(5uz)) == 5uz);
 static_assert(twiddle(true) == true);
 \end{cpp}
-\vspace{-20pt}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
 twiddle : no image
 \end{sysf}
-\caption{A guess. The signature asks nothing of \texttt{T}, and the body uses its \texttt{\textasciitilde}: undone by itself at a count, and no negation at a truth value.}
+\end{minipage}
+\caption{A guess. The signature asks nothing of \texttt{T}, and the body uses its \texttt{\textasciitilde}: undone by itself at a count, and no negation at a truth value. Right: its image.}
 \label{lst:guess}
 \end{listing}
 
@@ -42,6 +45,7 @@ At \cppinline{bool} it is not: the compiler widens the truth value to an integer
 \Cpp{} reads the signature and accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
 
 \begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename F> struct inverse_of {};
 template <typename F>
@@ -55,12 +59,14 @@ template <typename F, typename T>
 concept IsInvolution =
   IsIsomorphism<F, T> && same_as<inv<F>, F>;
 \end{cpp}
-\vspace{-20pt}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-Iso T        = { f : T → T, g : T → T }
+Iso T = { f : T → T, g : T → T }
 Involution T = { iso : Iso T }
 \end{sysf}
-\caption{What was meant. A trait gives an arrow its inverse, and an involution is an isomorphism that is its own inverse. Below: the images of the two concepts.}
+\end{minipage}
+\caption{What was meant. A trait gives an arrow its inverse, and an involution is an isomorphism that is its own inverse. Right: the images of the two concepts.}
 \label{lst:concept}
 \end{listing}
 
@@ -72,6 +78,7 @@ Each concept asks for calls, which the compiler checks, and for an equation betw
 In the image a concept is a record of the calls it asks; an equation between types leaves no field, being decided before the program runs.
 
 \begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 struct Succ { constexpr size_t
   operator()(size_t x) const { return x + 1; } };
@@ -79,18 +86,25 @@ struct Pred { constexpr size_t
   operator()(size_t x) const { return x - 1; } };
 using Flip = bit_not<size_t>;
 using Not = logical_not<bool>;
-template <> struct inverse_of<Succ> { using type = Pred; };
-// likewise Pred to Succ, Flip to Flip, Not to Not
-static_assert(IsIsomorphism<Succ, size_t> && IsInvolution<Not, bool>);
-static_assert(!IsInvolution<Succ, size_t> &&
-              !IsInvolution<bit_not<bool>, bool>);
+template <> struct inverse_of<Succ> {
+  using type = Pred; };
+// Pred to Succ; Flip and Not to themselves
+static_assert(
+  IsIsomorphism<Succ, size_t> &&
+  IsInvolution<Not, bool> &&
+  !IsInvolution<Succ, size_t> &&
+  !IsInvolution<bit_not<bool>, bool>);
 \end{cpp}
-\vspace{-20pt}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-at Succ : { f = λx. x + 1, g = λx. x − 1 }
-at Not  : { iso = { f = λb. ¬b, g = λb. ¬b } }
+at Succ :
+  { f = λx. x + 1, g = λx. x − 1 }
+at Not :
+  { iso = { f = λb. ¬b, g = λb. ¬b } }
 \end{sysf}
-\caption{Four arrows with their declared inverses, and what the compiler then decides. Below: the records at \texttt{Succ} and at \texttt{Not}.}
+\end{minipage}
+\caption{Four arrows with their declared inverses, and what the compiler then decides. Right: the records at \texttt{Succ} and at \texttt{Not}.}
 \label{lst:instances}
 \end{listing}
 
@@ -98,33 +112,43 @@ Listing~\ref{lst:instances} declares four arrows.
 The successor and the predecessor undo each other at every count, since a count wraps where a signed integer would overflow.
 \cppinline{~} at \cppinline{size_t} and \cppinline{!} at \cppinline{bool} are the standard's function objects under a name, each declared its own inverse.
 The compiler finds a declaration by the arrow's name and does no more with it: had \cppinline{Succ} been declared its own inverse, it would have agreed.
-What it decides is the last two lines: \cppinline{Succ} is no involution, because its declared inverse is another type, and \cppinline{~} at \cppinline{bool} is none, because nobody has declared it an inverse, and it has none.
-The records below hold two functions each, at an involution the same one twice.
+What it decides is the last four lines: \cppinline{Succ} is no involution, because its declared inverse is another type, and \cppinline{~} at \cppinline{bool} is none, because nobody has declared it an inverse, and it has none.
+The records on the right hold two functions each, at an involution the same one twice.
 
 \begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename F, typename T>
   requires IsInvolution<F, T>
 constexpr T times(T x, size_t n) {
-  for (size_t i = 0; i < n; ++i) x = F{}(x);
+  for (size_t i = 0; i < n; ++i)
+    x = F{}(x);
   return x; }
-constexpr bool odd(size_t n) { return (n & 1) == 1; }
-static_assert(times<Not, bool>(false, 7uz) == odd(7uz));
+constexpr bool odd(size_t n) {
+  return (n & 1) == 1; }
+static_assert(
+  times<Not, bool>(false, 7uz) == odd(7uz));
 \end{cpp}
-\vspace{-20pt}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-times = ΛF. ΛT. λq : Involution T. λx. λn.
-  π₂ (iter n (λ(k, s). (k + 1, q.iso.f s)) (0, x))
-at Not, from false : (0, false) ⟶ (1, true) ⟶ (2, false) ⟶ (3, true)
+times = ΛF. ΛT. λq : Involution T.
+  λx. λn. π₂ (iter n
+    (λ(k, s). (k + 1, q.iso.f s))
+    (0, x))
+at Not, from false :
+  (0, false) ⟶ (1, true)
+  ⟶ (2, false) ⟶ (3, true)
 \end{sysf}
-\caption{An involution applied $n$ times, written as a loop. Below: its image, which has no loop, and the steps of the image at \texttt{Not}.}
+\end{minipage}
+\caption{An involution applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{Not}.}
 \label{lst:loop}
 \end{listing}
 
 \cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
 It is in Jlt as it stands: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$ (Section~\ref{sec:meaning:kernel}).
 So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
-The last line of the image follows that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd, which the test states at seven.
+The last lines of the image follow that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd, which the test states at seven.
 ``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values in this way; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
 \Cpp{} accepts all four listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.
 
