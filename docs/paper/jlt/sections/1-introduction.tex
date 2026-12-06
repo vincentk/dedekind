@@ -9,23 +9,30 @@
 \section{Introduction}
 \label{sec:intro}
 A \Cpp{} template is not closed: its body may use names that its signature does not bind.
-So it cannot be typed as it stands, and Odersky and Wadler described the consequence in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
-The concepts of \Cpp{20} check a template's uses and not its definition~\cite{stroustrup2020thriving}, so that remains true of a constrained template.
-Two lines of work have each gone part of the way.
+They are bound only where the template is instantiated, so the body cannot be typed where it is defined.
+Odersky and Wadler described this gap between definition and instantiation in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
+The concepts of \Cpp{20} check a template's uses and not its definition~\cite{stroustrup2020thriving}, so the gap remains for a constrained template.
+Two lines of work have each gone part of the way to bridging it.
+
 The first gives generic code a meaning.
 In 2005 Siek and Lumsdaine read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing, for a language extension they proposed~\cite{siek2005essential}.
 A year later Dos Reis and Stroustrup remarked of \Cpp{} as it stood that a type class and its instances ``correspond closely to \Cpp{}'s notion of template partial or full specialization'', which ``morally is what happens when the dictionaries, in the dictionary passing style translation [\ldots], are optimized away''~\cite[Section~6.2]{dosreis2006specifying}.
 The extension, concepts as proposed for \Cpp{0x}, checked a template's definition against its constraints~\cite{gregor2006concepts} and let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}; it was withdrawn in 2009~\cite{stroustrup2009remove}.
 So the meaning was worked out for a language that does not exist, and remarked of the one that does.
+
 The second line restricts the language as it is, with a tool.
 In 2005 Stroustrup argued that a general-purpose language augmented by a library can be subset by a tool that then gives guarantees the full language cannot, the programs remaining standard \Cpp{}~\cite{stroustrup2005sell}.
-In 2013 Ironclad \Cpp{} put the pieces together for memory safety: a subset of unmodified \Cpp{}, a validator outside the compiler, a core calculus and a theorem, with templates and overloading outside its model~\cite{delozier2013ironclad}.
+In 2013 Ironclad \Cpp{} put the pieces together for another aspect of the language, memory safety: a subset of unmodified \Cpp{}, a validator outside the compiler, a core calculus and a theorem, with templates and overloading outside its model~\cite{delozier2013ironclad}.
 The method exists, and it has not been applied to what generic code means.
-This paper joins the two.
-For \Cpp{23} as shipped, it delimits a fragment by three stated rules, gives the translation into System~F for the fragment's kernel, and classifies each definition with a linter outside the compiler, so that a code base can enter one definition at a time.
+
+This paper joins the two for the case of generic programming with \Cpp{23} templates as shipped.
+It delimits a language fragment by three stated rules, gives the translation into System~F for the fragment's kernel, and classifies each definition with a linter outside the compiler, so that a code base can enter the fragment one definition at a time.
+A definition inside is written only in forms that have a reading in System~F, proved for the kernel and argued and tested for sugar; arbitrary \Cpp{} has none.
 
 The fragment is the \emph{Juliet Posture}, and the language inside it is Jlt.
-The name refers to structural typing, in the classification of Cardelli and of Pierce~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type may stand where a constraint asks is decided by its structure, not by its name or lineage.\footnote{``A rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.}
+The name refers to structural typing, in the classification of Cardelli and of Pierce~\cite{cardelli1996typesystems,pierce2002tapl}: what a constraint asks of a type's values is decided by the type's structure, and no type declares its lineage.
+A name enters in one place, a trait, where a programmer declares what the compiler cannot check (Section~\ref{sec:posture}).
+In Juliet's words, ``that which we call a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
 
 Figure~\ref{fig:arrows} draws the languages of the paper and the maps between them.
 The compiler's path on the right is partial: a program may not compile, and may not end or may meet undefined behaviour when run.
