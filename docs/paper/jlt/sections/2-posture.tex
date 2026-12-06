@@ -12,8 +12,9 @@
 
 This section states the three rules on four short listings, of operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
 A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
-A \emph{concept} is a predicate on types: applied to its arguments it is a truth value~\cite[{\texttt{temp.names}}]{cpp23standard}, which the compiler decides by the structure of the types, by what can be called on their values.
-A \emph{trait} is a function on types~\cite{myers1995traits}: at a type it gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, which the compiler finds by the type's name, among the specialisations a programmer has declared.
+A \emph{concept} is a predicate on types~\cite[Section~6.3]{stroustrup2020thriving}: applied to its arguments it is a truth value~\cite[{\texttt{temp.names}}]{cpp23standard}, which the compiler decides by structure, by what can be called on the types' values~\cite[Section~4.2]{garcia2007extended}.
+A \emph{trait} is a partial function on types, ``an idiom used in \Cpp{} to map types to other types or functions''~\cite[Section~4.1]{garcia2007extended}, after Myers~\cite{myers1995traits}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, with a specialisation ``for each type in the domain of the map''.
+So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
 The \emph{image} of a definition is the term of System~F it translates to.
 
 \subsection{What a signature prevents}
