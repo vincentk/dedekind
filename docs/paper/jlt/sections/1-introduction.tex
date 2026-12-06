@@ -8,9 +8,9 @@
 % only if it carries a claim.
 \section{Introduction}
 \label{sec:intro}
-A programmer who knows that negating a truth value twice gives it back has no way to tell a \Cpp{} compiler so.
-Odersky and Wadler described the cause in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
-The concepts of \Cpp{20} check a template's uses and not its definition~\cite{stroustrup2020thriving}, so a body may use operations its constraints do not name, and such a fact has nowhere to be written but the documentation.
+A \Cpp{} template is not closed: its body may use names that its signature does not bind.
+So it cannot be typed as it stands, and Odersky and Wadler described the consequence in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
+The concepts of \Cpp{20} check a template's uses and not its definition~\cite{stroustrup2020thriving}, so that remains true of a constrained template.
 Two lines of work have each gone part of the way.
 The first gives generic code a meaning.
 In 2005 Siek and Lumsdaine read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing, for a language extension they proposed~\cite{siek2005essential}.
