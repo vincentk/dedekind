@@ -11,12 +11,14 @@ Succ FJlt
 Pred FJlt
 Flip Jlt
 Not Jlt
-inverse_of<jlt_listing::Succ> FJlt
-inverse_of<jlt_listing::Pred> FJlt
+inverse_of<jlt_paper::Succ> FJlt
+inverse_of<jlt_paper::Pred> FJlt
 inverse_of<std::bit_not<unsigned long>> FJlt
 inverse_of<std::logical_not<bool>> FJlt
 times Jlt
 odd FJlt
+toggle FJlt
+toggle_as_read FJlt
 Step FJlt
 times_as_read FJlt
 top Jlt

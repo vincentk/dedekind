@@ -166,7 +166,7 @@ The index is a \cppinline{size_t} and never wraps, since it stays below the coun
 \subsection{A worked translation: power}
 \label{app:fjlt:power}
 
-This subsection takes the general case of \cppinline{power} in Listing~\ref{lst:power} through the rules, with the record types and their fields named as in the image below Listing~\ref{paper:lst:motivation} of the paper: $\mathit{Monoid}\;T$ is $\llbracket \texttt{IsMonoid<E>} \rrbracket$ under a context whose carrier is $T$, with the unit at $q.\mathit{um}.\mathit{unit}$ and the operation at $q.\mathit{um}.\mathit{m}.\mathit{op}$.
+This subsection takes the general case of \cppinline{power} in Listing~\ref{lst:power} through the rules, with the record types and their fields named as in the image below Listing~\ref{lst:motivation}: $\mathit{Monoid}\;T$ is $\llbracket \texttt{IsMonoid<E>} \rrbracket$ under a context whose carrier is $T$, with the unit at $q.\mathit{um}.\mathit{unit}$ and the operation at $q.\mathit{um}.\mathit{m}.\mathit{op}$.
 The context of \cppinline{Squaring} has no \cppinline{same_as}, so the image's type parameters are $E$, $T$ for \cppinline{carrier_t<E>} and $\mathit{Op}$ for \cppinline{op_t<E>}, and by \textsc{D-Op} and Figure~\ref{fig:fjlt-translation},
 \[
 \begin{array}{@{}l@{}}

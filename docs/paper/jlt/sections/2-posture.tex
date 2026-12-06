@@ -1,168 +1,138 @@
 % CLAIM (R): three rules delimit the fragment, each stated with what the
 % compiler checks of it and what it leaves to the author.
-% EVIDENCE: one short listing per rule, the first shared with Section 3
-% (a monoid in N2887's form: Monoid<Op, T> with identity_element(op), here
-% IsMonoid<T, Op> and unit<T>(op)); one listing breaks Rule 2 and the linter
-% refuses it (Section 4).
-% BUDGET: 3.5 pages.  QUARRY: main's 2-three-examples.tex (concat, power,
-% the homomorphism), at most three listings.
-% TODO: the listing is the long draft's Listing 1, in the unit form
-% (IsMonoid<E>, the operation by op_of<E>), since that is the code CI tests
-% (jlt_listings_test.cpp).  Decided on #1110: it moves to N2887's form,
-% IsMonoid<T, Op> with the unit a function of the operation; the test first.
+% EVIDENCE: four short listings, shared with Section 3 (involutions and the
+% successor on bool and size_t; decided on #1110): a guess that breaks
+% Rule 2 and that the linter refuses (Section 4), the concept that was meant,
+% its instances, and a counted loop.  The code is
+% tools/jlt-lint/fixtures/involution.cpp, which CI lints and tests.
+% BUDGET: 3.5 pages; a listing has at most twelve lines and makes two points.
 \section{The Posture}
 \label{sec:posture}
 \label{sec:examples}
 
-This section states the three rules on one listing, of a function every \Cpp{} programmer has written.
+This section states the three rules on four short listings, of operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
 A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
-A \emph{trait} is a value read at a type, a variable template.
+A \emph{concept} is a predicate on types: applied to its arguments it is a truth value~\cite[{\texttt{temp.names}}]{cpp23standard}, which the compiler decides by the structure of the types, by what can be called on their values.
+A \emph{trait} is a function on types~\cite{myers1995traits}: at a type it gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, which the compiler finds by the type's name, among the specialisations a programmer has declared.
 The \emph{image} of a definition is the term of System~F it translates to.
-Listing~\ref{lst:motivation} has its code on the left, the tests of that code on the right, and below them what the code becomes under the translation.
 
 \subsection{What a signature prevents}
 \label{sec:posture:signature}
 
-\begin{listing}[tp]
-\begin{minipage}[t]{0.48\linewidth}
+\begin{listing}[htb]
 \begin{cpp}
-template <typename E>
-constexpr bool associative = false;
-template <typename E>
-constexpr bool unital = false;
-template <typename E> struct op_of {};
-template <typename E>
-using op_t = typename op_of<E>::type;
-template <typename E>
-using carrier_t = cod_t<op_t<E>>;
-template <typename E>
-concept IsMagma =
-  copyable<carrier_t<E>> &&
-  requires(carrier_t<E> a, carrier_t<E> b) {
-    { op_t<E>{}(a, b) }
-      -> same_as<carrier_t<E>>; };
-template <typename E>
-concept IsUnitalMagma = IsMagma<E> &&
-  requires { { E{}() }
-    -> same_as<carrier_t<E>>; } &&
-  unital<E>;
-template <typename E>
-concept IsMonoid =
-  IsUnitalMagma<E> && associative<E>;
+template <typename T>
+constexpr T twiddle(T x) { return ~x; }
+static_assert(twiddle(twiddle(5uz)) == 5uz);
+static_assert(twiddle(true) == true);
 \end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-struct All { constexpr bool
-  operator()() const { return true; } };
-template <> struct op_of<All> {
-  using type = logical_and<bool>; };
-template <> constexpr bool
-associative<All> = true;
-template <> constexpr bool
-unital<All> = true;
-static_assert(op_t<All>{}(
-    All{}(), All{}()) == All{}());
-struct Bare { constexpr bool
-  operator==(const Bare&) const = default; };
-struct BareOp { constexpr Bare
-  operator()(Bare, Bare) const { return {}; } };
-struct BareMonoid { constexpr Bare
-  operator()() const { return {}; } };
-template <> struct op_of<BareMonoid> {
-  using type = BareOp; };
-template <> constexpr bool
-associative<BareMonoid> = true;
-template <> constexpr bool
-unital<BareMonoid> = true;
-\end{cpp}
-\end{minipage}
-
-\vspace{-7pt}
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-template <ranges::range R>
-constexpr ranges::range_value_t<R>
-guessed_concat(R r) {
-  ranges::range_value_t<R> s{};
-  for (auto x : r) s = s + x;
-  return s; }
-\end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-template <typename R>
-concept Accepts =
-    requires(R r) { guessed_concat(r); };
-static_assert(
-guessed_concat(array{1uz, 2uz, 3uz}) == 6 &&
-guessed_concat(array{"ab"s, "c"s}) == "abc"s &&
-guessed_concat(array{true, false}) == true &&
-Accepts<array<Bare, 2>>);
-\end{cpp}
-\end{minipage}
-
-\vspace{-7pt}
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-template <typename E,
-          ranges::sized_range R>
-  requires IsMonoid<E> && same_as<
-      ranges::range_value_t<R>,
-      carrier_t<E>>
-constexpr carrier_t<E> concat(R r) {
-  return ranges::fold_left(
-      r, E{}(), op_t<E>{}); }
-\end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-static_assert(
-concat<All>(array{true, false})
-    == false &&
-concat<BareMonoid>(
-    array{Bare{}, Bare{}}) == Bare{});
-\end{cpp}
-\end{minipage}
-\vspace{-7pt}
+\vspace{-20pt}
 \begin{sysf}
-Magma T        = { op : T → T → T }
-UnitalMagma T  = { m : Magma T, unit : T, unital : Bool }
-Monoid T       = { um : UnitalMagma T, assoc : Bool }
-concat = ΛE. ΛT. ΛOp. λq : Monoid T. λn. λf.
-  π₂ (iter n (λ(k, s). (k + 1, q.um.m.op s (f k))) (0, q.um.unit))
-guessed_concat : no image
+twiddle : no image
 \end{sysf}
-\caption{What a signature prevents. Left: a monoid as a concept; the two functions. Right: two monoids, the second the smallest; tests. Below: the images.}
-\label{lst:motivation}
+\caption{A guess. The signature asks nothing of \texttt{T}, and the body uses its \texttt{\textasciitilde}: undone by itself at a count, and no negation at a truth value.}
+\label{lst:guess}
 \end{listing}
 
-A monoid is built up as algebra builds it: a \emph{magma}, \cppinline{IsMagma}, is a binary operation on a carrier, a \emph{unital magma} is a magma with an element that is a unit, and a \emph{monoid} is a unital magma whose operation is associative.
-A monoid is named by a type, \cppinline{All}, whose call takes no arguments and gives the unit.
-Its operation is declared once, as the specialisation of \cppinline{op_of} for that name, its carrier is the operation's result type, and its laws are keyed on that name.
-That the operation is associative, and that the unit is its unit, are axioms, as the concepts proposed for \Cpp{0x} could state them~\cite[Section~3.2.5]{gregor2006n2081}, \cite{dosreis2009axioms,bagge2009axioms}: the programmer states them, as the top right panel does for the truth values under conjunction, and the compiler takes them at their word.
+\cppinline{twiddle} of Listing~\ref{lst:guess} is written without a second thought: flip every bit.
+Its signature asks nothing of \cppinline{T}, and its body needs more: an operator \cppinline{~} on \cppinline{T}, and its caller expects that applying it twice gives back the argument.
+At \cppinline{size_t} that is so.
+At \cppinline{bool} it is not: the compiler widens the truth value to an integer, flips the bits of that, and converts the result back, and every integer but zero converts to \cppinline{true}, so \cppinline{twiddle} returns \cppinline{true} whatever it is given.
+\Cpp{} reads the signature and accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
 
-\cppinline{guessed_concat} is the loop one writes without a second thought: a sum that starts from a default value.
-Its signature asks only for a range.
-Its body needs more: an operation \cppinline{+} on the elements, and a default value that is that operation's unit.
-At \cppinline{size_t} and at strings that is the monoid a caller has in mind.
-At the truth values it is disjunction from \cppinline{false}, since the compiler adds two truth values as integers, so \cppinline{guessed_concat} returns \cppinline{true} for a range of \cppinline{true} and \cppinline{false}: right for a caller who meant ``some'', wrong for one who meant ``all'', and nothing in the signature says which.
-\cppinline{BareMonoid} is the smallest monoid there is: a carrier, \cppinline{Bare}, with one operation and one unit, and an equality only so that the test can state a result.
-Asked whether \cppinline{guessed_concat} accepts a range of it, \Cpp{} answers yes, as the last line of the test shows, because it reads the signature and not the body; the call itself does not compile.
+\begin{listing}[htb]
+\begin{cpp}
+template <typename F> struct inverse_of {};
+template <typename F>
+using inv = typename inverse_of<F>::type;
+template <typename F, typename T>
+concept IsIsomorphism = copyable<T> &&
+  same_as<inv<inv<F>>, F> && requires(T a) {
+    { F{}(a) } -> same_as<T>;
+    { inv<F>{}(a) } -> same_as<T>; };
+template <typename F, typename T>
+concept IsInvolution =
+  IsIsomorphism<F, T> && same_as<inv<F>, F>;
+\end{cpp}
+\vspace{-20pt}
+\begin{sysf}
+Iso T        = { f : T → T, g : T → T }
+Involution T = { iso : Iso T }
+\end{sysf}
+\caption{What was meant. A trait gives an arrow its inverse, and an involution is an isomorphism that is its own inverse. Below: the images of the two concepts.}
+\label{lst:concept}
+\end{listing}
 
-\cppinline{concat} names in its signature what it uses.
-So its caller says which monoid is meant, \cppinline{All} for conjunction, and it is defined at \cppinline{BareMonoid}.
-Its image below the panels says the same in another language: a concept becomes a record with one field for each thing the concept asks, and the function takes that record as an argument.
-A range is there its length $n$ and the function $f$ from an index to an element, and the body reaches a value of $T$ only through $q$.
-\cppinline{guessed_concat} has no image: no record gives it a \cppinline{+}.
-\Cpp{} accepts both functions, and the linter refuses \cppinline{guessed_concat} (Section~\ref{sec:check}).
+Listing~\ref{lst:concept} says what was meant.
+\cppinline{inverse_of} is a trait: a function from an arrow, named by its type, to its inverse, with no result until someone declares one.
+An \emph{isomorphism} on a carrier \cppinline{T} is an arrow from \cppinline{T} to \cppinline{T} whose declared inverse is another such, with the arrow as its own declared inverse.
+An \emph{involution} is an isomorphism that is its own inverse.
+Each concept asks for calls, which the compiler checks, and for an equation between the results of the trait, of which the compiler checks that the declarations agree and takes on trust that an inverse inverts.
+In the image a concept is a record of the calls it asks; an equation between types leaves no field, being decided before the program runs.
+
+\begin{listing}[htb]
+\begin{cpp}
+struct Succ { constexpr size_t
+  operator()(size_t x) const { return x + 1; } };
+struct Pred { constexpr size_t
+  operator()(size_t x) const { return x - 1; } };
+using Flip = bit_not<size_t>;
+using Not = logical_not<bool>;
+template <> struct inverse_of<Succ> { using type = Pred; };
+// likewise Pred to Succ, Flip to Flip, Not to Not
+static_assert(IsIsomorphism<Succ, size_t> && IsInvolution<Not, bool>);
+static_assert(!IsInvolution<Succ, size_t> &&
+              !IsInvolution<bit_not<bool>, bool>);
+\end{cpp}
+\vspace{-20pt}
+\begin{sysf}
+at Succ : { f = λx. x + 1, g = λx. x − 1 }
+at Not  : { iso = { f = λb. ¬b, g = λb. ¬b } }
+\end{sysf}
+\caption{Four arrows with their declared inverses, and what the compiler then decides. Below: the records at \texttt{Succ} and at \texttt{Not}.}
+\label{lst:instances}
+\end{listing}
+
+Listing~\ref{lst:instances} declares four arrows.
+The successor and the predecessor undo each other at every count, since a count wraps where a signed integer would overflow.
+\cppinline{~} at \cppinline{size_t} and \cppinline{!} at \cppinline{bool} are the standard's function objects under a name, each declared its own inverse.
+The compiler finds a declaration by the arrow's name and does no more with it: had \cppinline{Succ} been declared its own inverse, it would have agreed.
+What it decides is the last two lines: \cppinline{Succ} is no involution, because its declared inverse is another type, and \cppinline{~} at \cppinline{bool} is none, because nobody has declared it an inverse, and it has none.
+The records below hold two functions each, at an involution the same one twice.
+
+\begin{listing}[htb]
+\begin{cpp}
+template <typename F, typename T>
+  requires IsInvolution<F, T>
+constexpr T times(T x, size_t n) {
+  for (size_t i = 0; i < n; ++i) x = F{}(x);
+  return x; }
+constexpr bool odd(size_t n) { return (n & 1) == 1; }
+static_assert(times<Not, bool>(false, 7uz) == odd(7uz));
+\end{cpp}
+\vspace{-20pt}
+\begin{sysf}
+times = ΛF. ΛT. λq : Involution T. λx. λn.
+  π₂ (iter n (λ(k, s). (k + 1, q.iso.f s)) (0, x))
+at Not, from false : (0, false) ⟶ (1, true) ⟶ (2, false) ⟶ (3, true)
+\end{sysf}
+\caption{An involution applied $n$ times, written as a loop. Below: its image, which has no loop, and the steps of the image at \texttt{Not}.}
+\label{lst:loop}
+\end{listing}
+
+\cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
+It is in Jlt as it stands: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$ (Section~\ref{sec:meaning:kernel}).
+So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
+The last line of the image follows that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd, which the test states at seven.
+``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values in this way; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
+\Cpp{} accepts all four listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.
 
 \subsection{The three rules}
 \label{sec:posture:rules}
 
-The listing needs nothing but standard \Cpp{}.
-What it needs is that a signature can be trusted, and nothing in \Cpp{} ensures that.
-What \cppinline{concat} has and \cppinline{guessed_concat} lacks can be said in three rules, which together are the \emph{Juliet Posture}.
+The listings need nothing but standard \Cpp{}.
+What they need is that a signature can be trusted, and nothing in \Cpp{} ensures that.
+What \cppinline{times} has and \cppinline{twiddle} lacks can be said in three rules, which together are the \emph{Juliet Posture}.
 Table~\ref{tab:posture} sets them side by side.
 
 \begin{table}[tb]
@@ -184,23 +154,22 @@ rule & keeps out & buys & costs & held by \\
 \paragraph{Rule 1, Substitution.}
 \phantomsection\label{def:rule1}
 A value is data that can be copied, and a function depends on its arguments alone and can be evaluated while compiling.
-Every function in the listing is \cppinline{constexpr}, which is why each can be tested by a \cppinline{static_assert}.
+Every function in the listings is \cppinline{constexpr}, which is why each can be tested by a \cppinline{static_assert}.
 The rule keeps out state that outlives a call, pointers, exceptions and input and output.
 What it buys is that a value may be replaced by its equal anywhere.
 
 \paragraph{Rule 2, Abstraction.}
 \phantomsection\label{def:rule2}
 Generic code varies with a type only through what its declaration names.
-\cppinline{guessed_concat} breaks it by using a \cppinline{+} that its signature never asked for.
-What a declaration may name is a concept, and a concept here asks for calls and for laws.
-A law is a trait: a value that the compiler looks up by type, \cppinline{false} unless someone has said otherwise.
+\cppinline{twiddle} breaks it by using a \cppinline{~} that its signature never asked for.
+What a declaration may name is a concept, and a concept here asks for calls and for the results of traits.
+A trait whose result is a truth value, \cppinline{false} unless someone has declared otherwise, is a \emph{law}.
 
 \paragraph{Rule 3, Descent.}
 \phantomsection\label{def:rule3}
 Recursion is structural, and its number of steps is bounded before the first step.
-In \cppinline{concat} it is the standard's fold over a sized range, and the bound is the length of the range.
+In \cppinline{times} it is a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 The rule keeps out a loop with no stated end and a function that calls itself.
-It admits a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 
 \begin{definition}[The posture]
 \label{def:posture}

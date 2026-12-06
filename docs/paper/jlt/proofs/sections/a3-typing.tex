@@ -124,7 +124,7 @@ Omitted as textbook~\cite[Chapters~8, 9 and~11]{pierce2002tapl}: \textsc{T-Var},
 \end{figure}
 
 \paragraph{The one value of a function object.}
-A function object without fields has one value, and at a type variable the kernel writes it $\alpha\texttt{\{\}}$, as \cppinline{E{}} and \cppinline{op_t<E>{}} in Listing~\ref{paper:lst:motivation} of the paper.
+A function object without fields has one value, and at a type variable the kernel writes it $\alpha\texttt{\{\}}$, as \cppinline{E{}} and \cppinline{op_t<E>{}} in Listing~\ref{lst:motivation}.
 It stands only as the callee of a required call, in the requirement that declares the call and in a body inside a call that matches it, which \textsc{T-Req-Assumed} types as a whole; no rule types it alone, so a value of a type variable is never built on its own.
 At concrete types it is a construction of the declared type that stands for $\alpha$ (\textsc{T-Construct}), and its call is typed by \textsc{T-App} or \textsc{T-Op}.
 
@@ -248,7 +248,7 @@ From \texttt{tools/jlt-lint/fixtures/sum.cpp}, where the linter gives \cppinline
 An axiom has one spelling among a trait's declarations: an entry at one type whose value is the literal \cppinline{true}.
 A default, an entry at a form and an entry whose value is computed are not axioms, so a program's axioms of this form can be listed from its text.
 The aim is what Coq's \texttt{Print Assumptions} and Lean's \texttt{\#print axioms} give for a theorem, everything unproved that it rests on~\cite{Coq,demoura2021lean}; what exists today is less, a list for a whole program of two of three kinds of unproved claim.
-Table~\ref{tab:axioms} gives the axioms and the conditional laws of the four listings of Section~\ref{paper:sec:examples} of the paper, as the linter lists them (Section~\ref{paper:sec:check} of the paper).
+Table~\ref{tab:axioms} gives the axioms and the conditional laws of the four listings of Appendix~\ref{app:exhibits}, as the linter lists them (Section~\ref{paper:sec:check} of the paper).
 A conditional law, an entry at a form of a trait that states a law, is a rule of inference, and it is a claim as well: Jlt applies its conditional laws without proof, where a proof assistant proves them first.
 The third kind, the laws the compiler derives from the two at a use, is on no list yet.
 An entry at a form of a trait whose value is a count, the length of a composite say, is a definition by recursion over a type (Equation~\eqref{eq:cata}), and an entry of an associated type, as \cppinline{op_of<All>}, names a type: neither claims anything.
@@ -262,7 +262,7 @@ Read through the correspondence of Curry and Howard~\cite{curry1934functionality
 Listing & the claim, as written & says \\
 \midrule
 \multicolumn{3}{@{}l}{\textit{axioms, entries at one type}} \\
-\ref{paper:lst:motivation}, in the paper & \texttt{associative} and \texttt{unital} at \texttt{All}, at \texttt{BareMonoid} and, declared beside the listing, at \texttt{Sum}, \texttt{Product}, \texttt{Concat} and \texttt{Any} & each operation is associative, with \texttt{true}, \texttt{Bare\{\}}, $0$, $1$, the empty string and \texttt{false} its unit \\
+\ref{lst:motivation} & \texttt{associative} and \texttt{unital} at \texttt{All}, at \texttt{BareMonoid} and, declared beside the listing, at \texttt{Sum}, \texttt{Product}, \texttt{Concat} and \texttt{Any} & each operation is associative, with \texttt{true}, \texttt{Bare\{\}}, $0$, $1$, the empty string and \texttt{false} its unit \\
 \ref{lst:power} & \texttt{associative} and \texttt{unital} at \texttt{Xor} and \texttt{Max}; \texttt{idempotent} at \texttt{All} and \texttt{Max} & exclusive or and the larger of two counts are associative, $0$ their unit; conjunction and the larger of two counts are idempotent \\
 \ref{lst:declare} & \texttt{associative<Sum2>}, \texttt{unital<Sum2>}, \texttt{idempotent<Sum2>} & addition, under another name, is associative, $0$ its unit; that it is idempotent is false, planted, and refuted by the assertion beside it \\
 \ref{lst:theorems} & \texttt{homomorphism<Size, Concat, Sum>} & the length of a concatenation is the sum of the lengths \\
@@ -273,7 +273,7 @@ Listing & the claim, as written & says \\
 \ref{lst:theorems} & \texttt{homomorphism<Via<A, F, B, G, C>, A, C>}, from \texttt{homomorphism<F, A, B>} and \texttt{homomorphism<G, B, C>} & a homomorphism after a homomorphism is a homomorphism \\
 \bottomrule
 \end{tabularx}
-\caption{The unproved claims behind Listings~\ref{paper:lst:motivation} of the paper to~\ref{lst:theorems}: the axioms and the conditional laws.
+\caption{The unproved claims behind Listings~\ref{lst:motivation} to~\ref{lst:theorems}: the axioms and the conditional laws.
 The compiler applies the conditional laws to the axioms and computes the rest.}
 \label{tab:axioms}
 \end{table}

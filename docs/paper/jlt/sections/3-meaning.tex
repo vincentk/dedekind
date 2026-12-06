@@ -134,17 +134,17 @@ Two supports of the kernel's meaning are arguments and tests with no proof behin
 At these two the paper is craft and not mathematics, and a reader who weighs it should start with them.
 
 The weakest is parametricity, which Table~\ref{tab:posture} lists as what \RuleTwo{} buys.
-For \cppinline{concat} of Listing~\ref{lst:motivation} it says that, for two monoids $M$ and $N$ and a function $h$ from the carrier of $M$ to that of $N$ that keeps the unit and the operation,
+For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an involution $f$ on a carrier $A$, an involution $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
 \begin{equation}
 \label{eq:free}
-h\,(\mathit{concat}_M\,[x_1, \ldots, x_n]) \;=\; \mathit{concat}_N\,[h\,x_1, \ldots, h\,x_n] .
+h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
 \end{equation}
 The argument has three steps.
-By Theorem~\ref{thm:preservation} the image of \cppinline{concat} is a closed term whose type is polymorphic in the carrier and takes the monoid as a record.
-For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $M$ and $N$ are related exactly when $h$ keeps the unit and the operation, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
+By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed term whose type is polymorphic in the carrier and takes the involution as a record.
+For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $f$ and $g$ are related exactly when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
 The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
 This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Hypothesis~\ref{hyp:adequacy}.
-The test of the listings checks Equation~\eqref{eq:free} at one point, where the monoids are strings under concatenation and counts under addition, $h$ is the length, and the range holds three strings.
+The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ is \cppinline{~} on counts, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
 If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
 
 The other is the hypothesis itself, at the two middle links of Equation~\eqref{eq:adequacy-chain}.

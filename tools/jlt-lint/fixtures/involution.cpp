@@ -1,6 +1,9 @@
-// Involutions and the successor, on the kernel's two atoms: the example the
-// Jlt paper's four small listings are built on (#1110).  Every printed line
-// is here; what a listing omits is marked "not printed".
+// Involutions and the successor, on the kernel's two atoms: the four small
+// listings of the Jlt paper's Section 2 and the program of its Figure 2
+// (#1110).  Every printed line is here, with the std:: qualifiers the paper
+// drops; what a listing omits is marked "not printed".  The paper's table
+// of levels is generated from this file, and jlt_listings_test.cpp includes
+// it, sets it beside the library and calls it at run time.
 //
 // What it shows:
 //   - a signature that lies: twiddle, whose ~ undoes itself on size_t and
@@ -25,7 +28,7 @@
 #include <limits>
 #include <ranges>
 
-namespace jlt_listing {
+namespace jlt_paper {
 using std::size_t;
 
 // ---- Listing 1, the guess: nothing in the signature names the ~ of the body.
@@ -102,6 +105,12 @@ constexpr bool odd(size_t n) { return (n & 1) == 1; }
 // A flag toggled n times is set exactly when n is odd.
 static_assert(times<Not, bool>(false, 7uz) == odd(7uz));
 
+// ---- Figure 2, one step of that loop at Not: the function with the alias,
+// which is sugar, and its reading in the kernel.
+constexpr bool toggle(bool b) { return Not{}(b); }
+constexpr bool toggle_as_read(bool b) { return std::logical_not<bool>{}(b); }
+static_assert(toggle(true) == false && toggle_as_read(true) == toggle(true));
+
 // Not printed: the loop's reading in the kernel, a fold over the counts
 // below n whose step drops the index; the two agree.
 template <typename F, typename T>
@@ -127,10 +136,15 @@ static_assert(Pred{}(Succ{}(top)) == top && Succ{}(Pred{}(0uz)) == 0uz);
 // "Is odd" carries ++ and ~ on counts to ! on truth values.
 static_assert(odd(Succ{}(6uz)) == Not{}(odd(6uz)) &&
               odd(Flip{}(6uz)) == Not{}(odd(6uz)));
+// So it carries ~ applied three times to ! applied three times: the free
+// theorem of times (the paper's Section 3.4), at one point.
+static_assert(odd(times<Flip, size_t>(6uz, 3uz)) ==
+              times<Not, bool>(odd(6uz), 3uz));
 // The conversion to bool, "is nonzero", does not, which is why twiddle
 // fails at bool.
 constexpr bool nonzero(size_t x) { return x != 0; }
-static_assert(nonzero(Flip{}(5uz)) != Not{}(nonzero(5uz)));
+static_assert(nonzero(Flip{}(5uz)) != Not{}(nonzero(5uz)) &&
+              nonzero(Succ{}(5uz)) != Not{}(nonzero(5uz)));
 // ++ after ~ is unary minus, the two's complement; ~ turns ++ into --.
 static_assert(Succ{}(Flip{}(5uz)) == -5uz && Succ{}(Flip{}(top)) == -top);
 static_assert(Flip{}(Succ{}(Flip{}(5uz))) == Pred{}(5uz));
@@ -140,4 +154,4 @@ static_assert(Flip{}(Succ{}(Flip{}(5uz))) == Pred{}(5uz));
 constexpr size_t include(bool b) { return b ? 1uz : 0uz; }
 static_assert(odd(include(true)) == true && odd(include(false)) == false &&
               include(odd(6uz)) != 6uz);
-}  // namespace jlt_listing
+}  // namespace jlt_paper

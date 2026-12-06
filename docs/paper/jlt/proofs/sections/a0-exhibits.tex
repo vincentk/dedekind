@@ -1,13 +1,127 @@
 % !TEX root = ../jlt-proofs.tex
-% The exhibits the proofs discuss and the paper does not show: three listings
+% The exhibits the proofs discuss and the paper does not show: four listings
 % of the repository's listing tests, the two equations of Rule 3, what the
 % kernel leaves out, the listings at their levels, and the conjecture of the
 % linter's type check.  From the long draft (main, 2026-12-01).
 \section{Exhibits}
 \label{app:exhibits}
 
-The paper shows one listing, \cppinline{concat} against \cppinline{guessed_concat}.
-The rules and proofs below also refer to three more, each tested with it in the repository: the power of a monoid (Listing~\ref{lst:power}), a caller that names too little and one that declares its dependency (Listing~\ref{lst:declare}), and a law derived from laws with a theorem that comes for free (Listing~\ref{lst:theorems}).
+The paper's listings are of involutions, and are short.
+The rules and proofs below refer to four larger ones, of monoids, each tested in the repository: a fold that names its monoid against one that guesses it (Listing~\ref{lst:motivation}), the power of a monoid (Listing~\ref{lst:power}), a caller that names too little and one that declares its dependency (Listing~\ref{lst:declare}), and a law derived from laws with a theorem that comes for free (Listing~\ref{lst:theorems}).
+
+\begin{listing}[tp]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E>
+constexpr bool associative = false;
+template <typename E>
+constexpr bool unital = false;
+template <typename E> struct op_of {};
+template <typename E>
+using op_t = typename op_of<E>::type;
+template <typename E>
+using carrier_t = cod_t<op_t<E>>;
+template <typename E>
+concept IsMagma =
+  copyable<carrier_t<E>> &&
+  requires(carrier_t<E> a, carrier_t<E> b) {
+    { op_t<E>{}(a, b) }
+      -> same_as<carrier_t<E>>; };
+template <typename E>
+concept IsUnitalMagma = IsMagma<E> &&
+  requires { { E{}() }
+    -> same_as<carrier_t<E>>; } &&
+  unital<E>;
+template <typename E>
+concept IsMonoid =
+  IsUnitalMagma<E> && associative<E>;
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct All { constexpr bool
+  operator()() const { return true; } };
+template <> struct op_of<All> {
+  using type = logical_and<bool>; };
+template <> constexpr bool
+associative<All> = true;
+template <> constexpr bool
+unital<All> = true;
+static_assert(op_t<All>{}(
+    All{}(), All{}()) == All{}());
+struct Bare { constexpr bool
+  operator==(const Bare&) const = default; };
+struct BareOp { constexpr Bare
+  operator()(Bare, Bare) const { return {}; } };
+struct BareMonoid { constexpr Bare
+  operator()() const { return {}; } };
+template <> struct op_of<BareMonoid> {
+  using type = BareOp; };
+template <> constexpr bool
+associative<BareMonoid> = true;
+template <> constexpr bool
+unital<BareMonoid> = true;
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <ranges::range R>
+constexpr ranges::range_value_t<R>
+guessed_concat(R r) {
+  ranges::range_value_t<R> s{};
+  for (auto x : r) s = s + x;
+  return s; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename R>
+concept Accepts =
+    requires(R r) { guessed_concat(r); };
+static_assert(
+guessed_concat(array{1uz, 2uz, 3uz}) == 6 &&
+guessed_concat(array{"ab"s, "c"s}) == "abc"s &&
+guessed_concat(array{true, false}) == true &&
+Accepts<array<Bare, 2>>);
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E,
+          ranges::sized_range R>
+  requires IsMonoid<E> && same_as<
+      ranges::range_value_t<R>,
+      carrier_t<E>>
+constexpr carrier_t<E> concat(R r) {
+  return ranges::fold_left(
+      r, E{}(), op_t<E>{}); }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+static_assert(
+concat<All>(array{true, false})
+    == false &&
+concat<BareMonoid>(
+    array{Bare{}, Bare{}}) == Bare{});
+\end{cpp}
+\end{minipage}
+\vspace{-7pt}
+\begin{sysf}
+Magma T        = { op : T → T → T }
+UnitalMagma T  = { m : Magma T, unit : T, unital : Bool }
+Monoid T       = { um : UnitalMagma T, assoc : Bool }
+concat = ΛE. ΛT. ΛOp. λq : Monoid T. λn. λf.
+  π₂ (iter n (λ(k, s). (k + 1, q.um.m.op s (f k))) (0, q.um.unit))
+guessed_concat : no image
+\end{sysf}
+\caption{What a signature prevents. Left: a monoid as a concept; the two functions. Right: two monoids, the second the smallest; tests. Below: the images.}
+\label{lst:motivation}
+\end{listing}
 
 \begin{listing}[tp]
 \begin{minipage}[t]{0.48\linewidth}
@@ -323,7 +437,7 @@ definition & by type & level \\
 \lintinput ../generated/levels-table.tex 
 \bottomrule
 \end{tabularx}
-\caption{The definitions of Listings~\ref{paper:lst:motivation} of the paper to~\ref{lst:theorems} and their levels, as the linter gives them.
+\caption{The definitions of Listings~\ref{lst:motivation} to~\ref{lst:theorems} and their levels, as the linter gives them.
 The two rows for \texttt{power} are its general and its idempotent case.}
 \label{tab:levels}
 \end{table}

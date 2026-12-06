@@ -16,7 +16,7 @@ The rest, which follow calls or compile a definition again, are checks written i
 For \RuleOne{} it checks that functions are \cppinline{constexpr}, that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
 For \RuleTwo{} it checks that a template is constrained, that a generic body calls on its type parameters only what its constraints name, and that the body observes no type except through a concept.
 For \RuleThree{} it refuses a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
-It also prints a list: every specialisation of a trait at one type whose value is \cppinline{true} is an axiom, and the build compares the list with one kept under version control, so a law cannot be added without the change being seen.
+It also prints a list: every specialisation of a trait at one type whose value is \cppinline{true} is an axiom, and the build compares the list with one kept under version control, so a law cannot be added without the change being seen; a declared type, as in Listing~\ref{lst:instances}, is not listed.
 
 \paragraph{A check, not a proof.}
 A finding is a breach, or a gap in the linter's reading, and its silence proves nothing.
@@ -25,7 +25,7 @@ Each rule has a fixture of cases it must refuse and cases it must pass, and on t
 \paragraph{Refused by name, admitted by type.}
 Every rule above is a deny-rule: it refuses a construct outside Jlt, and a definition it does not refuse is not thereby inside.
 To admit a template, the linter has a second stage, a type check.
-For every constrained template it builds an \emph{archetype} of each concept in the template's signature, a type with the calls and laws the concept promises~\cite{siek2000concept}, as \cppinline{BareMonoid} in Listing~\ref{lst:motivation}, written by hand, nearly is.
+For every constrained template it builds an \emph{archetype} of each concept in the template's signature, a type with the calls and laws the concept promises~\cite{siek2000concept}.
 The archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have, so their number grows with the grammar of concepts and not with their number.
 The template is instantiated at its archetypes and compiled.
 Each template then has one of three outcomes: refused, with a rule and a line as its witness; admitted, by the type check; or undecided, where neither stage settles it.
@@ -36,7 +36,7 @@ It is a third support that is tested and not proved, after the two of Section~\r
 
 \paragraph{Levels.}
 A definition that no rule refuses is written at the level FJlt when it uses the kernel's forms alone, and at the level Jlt when it also uses sugar; one that uses a form not shown to be sugar is undecided.
-On the repository's listing tests the linter refuses exactly the definitions planted to break \RuleTwo{}, \cppinline{guessed_concat} among them, and a gate holds that in every build.
+On the repository's listing tests the linter refuses exactly the definitions planted to break \RuleTwo{}, \cppinline{twiddle} among them, and a gate holds that in every build.
 
 \paragraph{Setup.}
 \label{sec:check:setup}
@@ -45,7 +45,7 @@ The compiler and its flags are the programmer's choice, and what a compiler emit
 The paper's claims are about values, which the tests check and which do not vary so; an instruction is shown once, for illustration, and nothing rests on it.
 
 \paragraph{At scale.}
-Table~\ref{tab:summary} counts the levels over four bodies of code: the listing tests, dedekind, written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
+Table~\ref{tab:summary} counts the levels over four bodies of code: the listings of the paper and of its proofs, dedekind, written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
 Every build checks the whole library and compares this table with the one it computes; the findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
 Of the \JltCatchHeadersDefinitions{} definitions in Catch2's headers, \JltCatchHeadersShown{} are written in Jlt's forms and not refused, and of the \JltCatchSourcesDefinitions{} in its sources, \JltCatchSourcesShown{}.
 The ranges library is the opposite case, constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.

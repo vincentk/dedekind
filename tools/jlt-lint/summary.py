@@ -40,7 +40,9 @@ import pathlib
 import sys
 
 BODIES = [
-    ("listings", lambda key: key == "src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp paper_listings"),
+    # The paper's listings and the listings of the proofs beside it.
+    ("listings", lambda key: key in ("tools/jlt-lint/fixtures/involution.cpp jlt_paper",
+                                     "src/test/cpp/modules/dedekind/category/jlt_listings_test.cpp paper_listings")),
     ("library", lambda key: key.startswith("src/main/modules/dedekind/")),
     ("standard ranges", lambda key: key.startswith("build/_deps/stdlib-ranges/")),
     ("Catch2, headers", lambda key: key.startswith("build/_deps/catch2-src/") and key.split()[0].endswith(".hpp")),
