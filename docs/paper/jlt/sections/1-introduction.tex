@@ -66,19 +66,19 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 
 \begin{table}[tb]
 \centering
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.45\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
 \toprule
 in Figure~\ref{fig:arrows} & the program there & reached by \\
 \midrule
-\Cpp{23}, posture, Jlt & \texttt{using Not = logical\_not<bool>;}\newline \texttt{bool toggle(bool b) \{ return Not\{\}(b); \}} & as written \\
-FJlt & \texttt{bool toggle(bool b)}\newline \texttt{\{ return logical\_not<bool>\{\}(b); \}} & ${-}\,$sugar: the alias read as the type it names \\
+\Cpp{23}, posture, Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & as written \\
+FJlt & \cppinline{bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & ${-}\,$sugar: the alias read as the type it names \\
 System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\cdot\rrbracket$ \\
 value & $\mathit{false}$ & eval, at $\mathit{true}$, by hand \\
 \midrule
 LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the first row \\
-value & \texttt{false} & run, at \texttt{true} \\
+value & \cppinline{false} & run, at \cppinline{true} \\
 \bottomrule
-\end{tabularx}
+\end{tabular}
 \caption{Figure~\ref{fig:arrows} at one program, one step of the loop of Listing~\ref{lst:loop} at \texttt{Not}, with \texttt{constexpr} elided.
 The image of the standard's \texttt{logical\_not<bool>} is negation.
 The last value is observed by a \texttt{static\_assert} and by a check at run time, in the test of the listings, and that it is the fourth row's is the hypothesis at this program.
