@@ -71,7 +71,8 @@ Generic code varies with a type only through what its declaration names: a templ
 This is Strachey's parametric polymorphism, as against ad hoc~\cite[Section~3.6.4]{strachey2000fundamental}: a function that ``behaves the same way for all types''~\cite[Section~7]{reynolds1983types}, here for all types that satisfy its constraints.
 The rule keeps out the ad hoc use of a type, a body that reaches for an operator or a member its signature never asked for.
 What it buys is \emph{parametricity}: ``From the type of a polymorphic function we can derive a theorem that it satisfies''~\cite{wadler1989theorems}; that this holds of a constrained template is argued in Section~\ref{sec:meaning:assumed} and tested.
-To check the rule is to find each use of such a value in the constraints, ``the checking that a template doesn't use facilities not specified for its arguments'', which the designers of concepts called definition checking and postponed~\cite[Section~6.3.1]{stroustrup2020thriving}; the linter does it for the names, and the rest is for review.
+Constraints can be stated with a \cppinline{concept}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
+The compiler checks a concept where a template is used and not in the template's body; that check, definition checking, was postponed~\cite[Section~6.3.1]{stroustrup2020thriving}, and here the linter makes it.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -98,11 +99,9 @@ At \cppinline{bool} it is not: the compiler widens the truth value to an integer
 \Cpp{} reads the signature and accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
 The \cppinline{~} in its body is a free name, and \cppinline{twiddle} breaks \RuleTwo{}.
 
-A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
-A \emph{concept} is a predicate on types~\cite[Section~6.3]{stroustrup2020thriving}: applied to its arguments it is a truth value~\cite[{\texttt{temp.names}}]{cpp23standard}, which the compiler decides by structure, by what can be called on the types' values~\cite[Section~4.2]{garcia2007extended}.
-A \emph{trait} is a partial function on types, ``an idiom used in \Cpp{} to map types to other types or functions''~\cite[Section~4.1]{garcia2007extended}, after Myers~\cite{myers1995traits}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, with a specialisation ``for each type in the domain of the map''.
+A \emph{trait} is a partial function on types, an idiom of \Cpp{} after Myers~\cite{myers1995traits}\cite[Section~4.1]{garcia2007extended}: a template that at a type gives a value or another type, where someone has declared one.
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
-What a declaration may name, under \RuleTwo{}, is a concept, and a concept here asks for calls and for the results of traits.
+A concept here asks for calls and for the results of traits.
 A trait whose result is a truth value, \cppinline{false} unless someone has declared otherwise, is a \emph{law}.
 
 \begin{listing}[htb]
@@ -133,7 +132,7 @@ Involution T = { iso : Iso T }
 
 Listing~\ref{lst:concept} says what was meant.
 \cppinline{inverse_of} is a trait: a function from an arrow, named by its type, to its inverse, with no result until someone declares one.
-An \emph{isomorphism} on a carrier \cppinline{T} is an arrow from \cppinline{T} to \cppinline{T} whose declared inverse is another such, with the arrow as its own declared inverse.
+An \emph{isomorphism} on a type \cppinline{T} is an arrow from \cppinline{T} to \cppinline{T} whose declared inverse is another such, with the arrow as its own declared inverse.
 An \emph{involution} is an isomorphism that is its own inverse.
 Each concept asks for calls, which the compiler checks, and for an equation between the results of the trait, of which the compiler checks that the declarations agree and takes on trust that an inverse inverts.
 In the image a concept is a record of the calls it asks; an equation between types leaves no field, being decided before the program runs.
