@@ -36,10 +36,9 @@ The reading has the form's value wherever the condition holds, as \Cpp{23} defin
 \emph{Jlt} is the set of programs of the posture written in the kernel's forms and in sugar.
 \end{definition}
 
-\noindent Three examples of sugar in this sense: an alias is the type it names (Table~\ref{tab:example}); a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
-\cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
+\noindent Examples of sugar in this sense: a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
+The first \cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
 So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
-The last line of the image follows that pair at \cppinline{bit_not<size_t>} from 5: the count goes up as the state flips, and after two steps the state is 5 again.
 That a form meets (b) is argued and tested for that form, and not proved, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: a test sets the form beside its reading and lets constant evaluation compare the two.
 A form not shown to be sugar leaves a definition that uses it undecided.
 
@@ -138,7 +137,7 @@ Two supports of the kernel's meaning are arguments and tests with no proof behin
 At these two the paper is craft and not mathematics, and a reader who weighs it should start with them.
 
 The weakest is parametricity, the free theorem that \RuleTwo{} buys.
-For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
+For the first \cppinline{times} of Listing~\ref{lst:loop}, the loop, it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
 \begin{equation}
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
@@ -148,7 +147,8 @@ By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed ter
 For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $f$ and $g$ are related exactly when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
 The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
 This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Hypothesis~\ref{hyp:adequacy}.
-The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ is \cppinline{~} on counts, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
+The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
+The second \cppinline{times} agrees with the first only where the declared inverse inverts, so the equation reaches it only under that declaration.
 If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
 
 The other is the hypothesis itself, at the two middle links of Equation~\eqref{eq:adequacy-chain}.

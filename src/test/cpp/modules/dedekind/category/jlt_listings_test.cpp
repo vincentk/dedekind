@@ -2742,9 +2742,10 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   using namespace jlt_paper;
   std::size_t five = 5, seven = 7, three = 3;
   bool yes = true, no = false;
-  // Figure 2: the same value while compiling and while running.
-  CHECK(toggle(yes) == false);
-  CHECK(toggle_as_read(yes) == toggle(yes));
+  // Table 1: the same value while compiling and while running, as written
+  // and as read.
+  CHECK(flip(std::as_const(five)) == ~five);
+  CHECK(flip_as_read(five) == flip(std::as_const(five)));
   // Listing 1: flipping twice gives the count back, by value and in place.
   // A variable reaches the function that writes to it, a value the one that
   // returns.
@@ -2757,16 +2758,16 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   CHECK(flip<std::size_t>(flip<std::size_t>(five)) == five);
   CHECK(flip(yes) == true);
   // And the template that names its arrow flips the bits at a count.
-  CHECK(flip<std::bit_not<std::size_t>, std::size_t>(five) == ~five);
+  CHECK(endo(std::bit_not<std::size_t>{}, five) == ~five);
   // Not printed: ++ and --, and ! twice.
   CHECK(Pred{}(Succ{}(five)) == five);
   CHECK(Not{}(Not{}(yes)) == yes);
-  // Listing 4: flipped twice, a count is itself; a flag toggled n times is
-  // set exactly when n is odd.
-  CHECK(times<std::bit_not<std::size_t>, std::size_t>(five, 2) == five);
-  CHECK(times<Not, bool>(no, seven) == odd(seven));
-  CHECK(times<Flip, std::size_t>(five, three) ==
-        times_as_read<Flip, std::size_t>(five, three));
+  // Listing 4: at an involution only the parity of n counts; at any other
+  // arrow the loop runs, and agrees with the fold it is read as.
+  CHECK(times(std::bit_not<std::size_t>{}, five, 2) == five);
+  CHECK(times(Not{}, no, seven) == odd(seven));
+  CHECK(times(Succ{}, five, three) == 8);
+  CHECK(times(Succ{}, five, three) == times_as_read(Succ{}, five, three));
 }
 
 // The proofs' listings, called again outside constant evaluation: the same

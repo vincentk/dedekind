@@ -64,24 +64,24 @@ Node & Program & Arrow\\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{jlt}$, the filter} \\
 \addlinespace
-\Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{constexpr bool toggle(bool b) { return Not{}(b); }} & as written \newline rules \newline forms\\
+\Cpp{23}\newline Posture\newline Jlt & \cppinline{constexpr size_t flip(const size_t& x)}\newline \cppinline{{ return ~x; }} & as written \newline rules \newline forms\\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{meaning}$, the paper's path} \\
 \addlinespace
-FJlt & \cppinline{constexpr bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & desugar: unaliasing \\
+FJlt & \cppinline{constexpr size_t flip(size_t x)}\newline \cppinline{{ return ~x; }} & desugar:\newline by value \\
 \addlinespace
-System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\cdot\rrbracket$ \\
+System~F & $\mathit{flip} = \lambda x{:}\texttt{size\_t}.\ {\sim}x$ & $\llbracket\cdot\rrbracket$ \\
 \addlinespace
-value & $\mathit{false}$ & eval, by hand \\
+value & $2^{64} - 6$ & eval, by hand \\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{machine}$, the compiler's path} \\
 \addlinespace
-LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2} \\
+LLVM IR & \texttt{\%2 = load i64, ptr \%0}\newline \texttt{\%3 = xor i64 \%2, -1} & \texttt{clang++} at \texttt{-O2} \\
 \addlinespace
-value & \cppinline{false} & run \\
+value & \cppinline{18446744073709551610} & run \\
 \bottomrule
 \end{tabular}
-\caption{A worked example of Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths}: negation at \texttt{true}.
+\caption{A worked example of Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths}: \texttt{flip} at 5.
 Top: a program of Jlt.
 Middle: desugared, translated, evaluated.
 Bottom: compiled and run.}

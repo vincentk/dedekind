@@ -56,13 +56,13 @@ admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_list
 # The four listings as printed in the Jlt paper (Section 2) and the program
 # of its Table 1 (involution.cpp): every rule gated.  Exactly one finding,
 # the guessed flip's '~' unnamed (Rule 2, definition 1) in a template with no
-# constraint (constrained-templates 1); both constrained templates
+# constraint (constrained-templates 1); the four constrained templates
 # admitted by type; the counted loop of times is sugar, so Rule 3 finds
 # nothing.  The levels, definition by definition, are in involution.levels.
 axioms                               tools/jlt-lint/fixtures/involution.cpp  jlt_paper  report
 rule2-by-type                        tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 undecided-by-type                    tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
-admitted                             tools/jlt-lint/fixtures/involution.cpp  jlt_paper  3
+admitted                             tools/jlt-lint/fixtures/involution.cpp  jlt_paper  4
 rule1-boxed-identity                 tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-boxed-mutable-pointee          tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-const-call-operator            tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
