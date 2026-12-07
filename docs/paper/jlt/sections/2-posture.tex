@@ -53,7 +53,7 @@ static_assert(flip(flip(5uz)) == 5uz);
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-flip = λx. ~x
+flip = λx : size_t. ~x
 \end{sysf}
 \end{minipage}
 \caption{Two functions of one name. Given a place to write to, a call has no value to be replaced by; given a value, it has one. Right: their images.}
@@ -71,7 +71,7 @@ Generic code varies with a type only through what its declaration names: a templ
 This is Strachey's parametric polymorphism, as against ad hoc~\cite[Section~3.6.4]{strachey2000fundamental}: a function that ``behaves the same way for all types''~\cite[Section~7]{reynolds1983types}, here for all types that satisfy its constraints.
 The rule keeps out the ad hoc use of a type, a body that reaches for an operator or a member its signature never asked for.
 What it buys is \emph{parametricity}: ``From the type of a polymorphic function we can derive a theorem that it satisfies''~\cite{wadler1989theorems}; that this holds of a constrained template is argued in Section~\ref{sec:meaning:assumed} and tested.
-Constraints can be stated with a \cppinline{concept}~\cite[{\texttt{temp.concept}}]{cpp23standard}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
+Constraints can be stated with a \mbox{\cppinline{concept}}~\cite[{\texttt{temp.concept}}]{cpp23standard}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
 The compiler checks a concept where a template is used and not in the template's body; that check, definition checking, was postponed~\cite[Section~6.3.1]{stroustrup2020thriving}, and here the linter makes it.
 
 \begin{listing}[htb]
@@ -159,9 +159,11 @@ static_assert(
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
 at Succ :
-  { f = λx. x + 1, g = λx. x − 1 }
+  { f = λx : size_t. x + 1,
+    g = λx : size_t. x − 1 }
 at Not :
-  { iso = { f = λb. ¬b, g = λb. ¬b } }
+  { iso = { f = λb : Bool. ¬b,
+            g = λb : Bool. ¬b } }
 \end{sysf}
 \end{minipage}
 \caption{Four arrows with their declared inverses, and what the compiler then decides. Right: the records at \texttt{Succ} and at \texttt{Not}.}
@@ -200,7 +202,7 @@ static_assert(
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
 times = ΛF. ΛT. λq : Involution T.
-  λx. λn. π₂ (iter n
+  λx : T. λn : size_t. π₂ (iter n
     (λ(k, s). (k + 1, q.iso.f s))
     (0, x))
 at Not, from false :
@@ -208,7 +210,7 @@ at Not, from false :
   ⟶ (2, false) ⟶ (3, true)
 \end{sysf}
 \end{minipage}
-\caption{An involution applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{Not}.}
+\caption{An involution applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{Not}. The image is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
 \label{lst:loop}
 \end{listing}
 
