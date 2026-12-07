@@ -10,48 +10,32 @@
 \label{sec:posture}
 \label{sec:examples}
 
-This section states the three rules on four short listings, of operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
+Two rules close a definition, at values and at types, and the third makes every evaluation end.
+Each is a discipline that can be read off the code, and each buys a property that cannot.
+Each is held in part by the compiler, in part by the linter of Section~\ref{sec:check}, and for the rest by review, by a person or an agent.
 
-The listings of this section need nothing but standard \Cpp{}.
-What they need is that a signature can be trusted, and nothing in \Cpp{} ensures that.
-What \cppinline{times} of Listing~\ref{lst:loop} has and \cppinline{twiddle} of Listing~\ref{lst:guess} lacks can be said in three rules, which together are the \emph{Juliet Posture}.
-Table~\ref{tab:posture} sets them side by side.
-
-\begin{table}[!b]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-rule & keeps out & buys & costs & held by \\
-\midrule
-1 Substitution & state, pointers, exceptions & a value replaced by its equal; tests by \texttt{static\_assert} & no state beyond a call's own locals, no I/O & $\ast$~in part\newline $\dagger$~syntax \\
-2 Abstraction & a body using what its constraints do not name & parametricity (argued) & no ad hoc use of a type & $\dagger$~names\newline $\ddagger$~the rest \\
-3 Descent & unbounded loops, general recursion & termination & a bound on every fold, stated before it starts & $\ast$~compile time\newline $\dagger$, $\ddagger$~loops \\
-\bottomrule
-\end{tabularx}
-\caption{The posture at a glance: what each rule keeps out, what it buys, what it costs and who holds it: $\ast$~the compiler, $\dagger$~the linter, $\ddagger$~review, by a person or an agent.}
-\label{tab:posture}
-\end{table}
-
-\paragraph{Rule 1, Substitution.}
+\paragraph{Rule 1, no free state.}
 \phantomsection\label{def:rule1}
-A value is data that can be copied, and a function depends on its arguments alone and can be evaluated while compiling.
-Every function in the listings is \cppinline{constexpr}, which is why each can be tested by a \cppinline{static_assert}.
-The rule keeps out state that outlives a call, pointers, exceptions and input and output.
-What it buys is that a value may be replaced by its equal anywhere.
+A function has no input but its arguments and no effect but its result, and a value is data that can be copied.
+The rule keeps out state that outlives a call, pointers, exceptions and input and output; what remains of state is a call's own locals.
+What it buys is \emph{substitution}: a call may be replaced by its value, and a value by its equal, anywhere.
+\Cpp{} helps to keep it: a function declared \cppinline{constexpr} can be evaluated while compiling, where the compiler computes a call from its arguments alone, and a \cppinline{static_assert} makes it do so.
+Every function in the paper's listings is \cppinline{constexpr}, and each is tested by a \cppinline{static_assert}.
+The linter checks the rule's syntax.
 
-\paragraph{Rule 2, Abstraction.}
+\paragraph{Rule 2, no free names.}
 \phantomsection\label{def:rule2}
-Generic code varies with a type only through what its declaration names.
-\cppinline{twiddle} breaks it by using a \cppinline{~} that its signature never asked for.
-What a declaration may name is a concept, and a concept here asks for calls and for the results of traits.
-A trait whose result is a truth value, \cppinline{false} unless someone has declared otherwise, is a \emph{law}.
+Generic code varies with a type only through what its declaration names: a template's body uses a value of a parameter's type only in the ways its constraints name.
+The rule keeps out the ad hoc use of a type, a body that reaches for an operator or a member its signature never asked for.
+What it buys is a \emph{free theorem}: the signature alone gives an equation that the template satisfies at every type~\cite{wadler1989theorems}, which is argued in Section~\ref{sec:meaning:assumed} and tested.
+To check the rule by eye, find each use of such a value in the constraints; the linter does that for the names, and the rest is for review.
 
-\paragraph{Rule 3, Descent.}
+\paragraph{Rule 3, no unbounded recursion.}
 \phantomsection\label{def:rule3}
 Recursion is structural, and its number of steps is bounded before the first step.
-In \cppinline{times} it is a loop whose count is fixed before its first step: that is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
-The rule keeps out a loop with no stated end and a function that calls itself.
+The rule keeps out a loop with no stated end and a function that calls itself, and it costs a bound on every loop, stated before the loop starts.
+What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
+The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
 
 \begin{definition}[The posture]
 \label{def:posture}
@@ -61,7 +45,8 @@ The \emph{posture} is the set of \Cpp{23} programs that keep the three rules.
 \noindent The rules are what a programmer keeps in mind, and they screen: a program seen to break one is outside the posture.
 The rest of the paper supplies what can be tested: a small language inside the posture in which a signature means what it says (Section~\ref{sec:meaning}), and a check that a program is written in it (Section~\ref{sec:check}).
 
-The \emph{image} of a definition is the term of System~F it translates to.
+Four short listings show the rules at work, on operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
+Beside each is its \emph{image}, the term of System~F it translates to.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -86,11 +71,14 @@ Its signature asks nothing of \cppinline{T}, and its body needs more: an operato
 At \cppinline{size_t} that is so.
 At \cppinline{bool} it is not: the compiler widens the truth value to an integer, flips the bits of that, and converts the result back, and every integer but zero converts to \cppinline{true}, so \cppinline{twiddle} returns \cppinline{true} whatever it is given.
 \Cpp{} reads the signature and accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
+The \cppinline{~} in its body is a free name, and \cppinline{twiddle} breaks \RuleTwo{}.
 
 A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
 A \emph{concept} is a predicate on types~\cite[Section~6.3]{stroustrup2020thriving}: applied to its arguments it is a truth value~\cite[{\texttt{temp.names}}]{cpp23standard}, which the compiler decides by structure, by what can be called on the types' values~\cite[Section~4.2]{garcia2007extended}.
 A \emph{trait} is a partial function on types, ``an idiom used in \Cpp{} to map types to other types or functions''~\cite[Section~4.1]{garcia2007extended}, after Myers~\cite{myers1995traits}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, with a specialisation ``for each type in the domain of the map''.
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
+What a declaration may name, under \RuleTwo{}, is a concept, and a concept here asks for calls and for the results of traits.
+A trait whose result is a truth value, \cppinline{false} unless someone has declared otherwise, is a \emph{law}.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -195,6 +183,7 @@ at Not, from false :
 
 \cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
 It is in Jlt as it stands: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$ (Section~\ref{sec:meaning:kernel}).
+That count is the bound \RuleThree{} asks for.
 So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
 The last lines of the image follow that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd, which the test states at seven.
 ``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values in this way; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
