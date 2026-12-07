@@ -18,6 +18,7 @@ The \emph{posture} (Figure~\ref{fig:arrows}) is the fragment of \Cpp{23} delimit
 \noindent Each rule names a discipline found in the literature.
 Keeping it buys a property that equational reasoning needs.
 Whether code keeps it can be checked by reading the code, with mechanical support from the compiler and from the linter of Section~\ref{sec:check}.
+A program seen to break one is outside the posture.
 
 \paragraph{Rule 1, pure functions: no free state.}
 \phantomsection\label{def:rule1}
@@ -42,9 +43,6 @@ Recursion is structural, the discipline of Turner's total functional programming
 The rule keeps out a loop with no stated end and a function that calls itself, and it costs a bound on every loop, stated before the loop starts.
 What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
-
-The rules are what a programmer keeps in mind, and they screen: a program seen to break one is outside the posture.
-The rest of the paper supplies what can be tested: a small language inside the posture in which a signature means what it says (Section~\ref{sec:meaning}), and a check that a program is written in it (Section~\ref{sec:check}).
 
 Four short listings show the rules at work, on operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
 Beside each is its \emph{image}, the term of System~F it translates to.
