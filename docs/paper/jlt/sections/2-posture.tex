@@ -28,7 +28,7 @@ Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{c
 They cannot be mutated by the function.
 Mutable state inside the function does not outlive the function call.
 This rule buys \emph{substitution} or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
-Such functions can often be declared \cppinline{constexpr} and be evaluated in part or in full while compiling.
+Such functions can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard} and be evaluated in part or in full while compiling.
 If the arguments are known at compile time, an evaluation can be forced by a \cppinline{static_assert}.
 
 \begin{listing}[htb]
@@ -71,7 +71,7 @@ Generic code varies with a type only through what its declaration names: a templ
 This is Strachey's parametric polymorphism, as against ad hoc~\cite[Section~3.6.4]{strachey2000fundamental}: a function that ``behaves the same way for all types''~\cite[Section~7]{reynolds1983types}, here for all types that satisfy its constraints.
 The rule keeps out the ad hoc use of a type, a body that reaches for an operator or a member its signature never asked for.
 What it buys is \emph{parametricity}: ``From the type of a polymorphic function we can derive a theorem that it satisfies''~\cite{wadler1989theorems}; that this holds of a constrained template is argued in Section~\ref{sec:meaning:assumed} and tested.
-Constraints can be stated with a \cppinline{concept}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
+Constraints can be stated with a \cppinline{concept}~\cite[{\texttt{temp.concept}}]{cpp23standard}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
 The compiler checks a concept where a template is used and not in the template's body; that check, definition checking, was postponed~\cite[Section~6.3.1]{stroustrup2020thriving}, and here the linter makes it.
 
 \begin{listing}[htb]
@@ -99,7 +99,7 @@ At \cppinline{bool} it is not: the compiler widens the truth value to an integer
 \Cpp{} reads the signature and accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
 The \cppinline{~} in its body is a free name, and \cppinline{twiddle} breaks \RuleTwo{}.
 
-A \emph{trait} is a partial function on types, an idiom of \Cpp{} after Myers~\cite{myers1995traits}\cite[Section~4.1]{garcia2007extended}: a template that at a type gives a value or another type, where someone has declared one.
+A \emph{trait} is a partial function on types, an idiom of \Cpp{} after Myers~\cite{myers1995traits}\cite[Section~4.1]{garcia2007extended}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, where someone has declared one.
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
 A concept here asks for calls and for the results of traits.
 A trait whose result is a truth value, \cppinline{false} unless someone has declared otherwise, is a \emph{law}.
