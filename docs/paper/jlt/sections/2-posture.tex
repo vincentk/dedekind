@@ -67,12 +67,14 @@ Which of the two a call reaches depends on whether its argument is a variable or
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
-Generic code varies with a type only through what its declaration names: a template's body uses a value of a parameter's type only in the ways its constraints name.
-This is Strachey's parametric polymorphism, as against ad hoc~\cite[Section~3.6.4]{strachey2000fundamental}: a function that ``behaves the same way for all types''~\cite[Section~7]{reynolds1983types}, here for all types that satisfy its constraints.
-The rule keeps out the ad hoc use of a type, a body that reaches for an operator or a member its signature never asked for.
-What it buys is \emph{parametricity}: ``From the type of a polymorphic function we can derive a theorem that it satisfies''~\cite{wadler1989theorems}; that this holds of a constrained template is argued in Section~\ref{sec:meaning:assumed} and tested.
+Generic code varies with a type only through what its declaration names.
+A template's body uses a value of a parameter's type only in the ways its constraints name.
+This is parametric as opposed to ad hoc polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}: the template behaves the same way at every type that satisfies its constraints~\cite[Section~7]{reynolds1983types}.
+This rule buys \emph{parametricity}: from the signature alone follows an equation that the template satisfies~\cite{wadler1989theorems}.
+For a constrained template this is argued in Section~\ref{sec:meaning:assumed} and tested.
 Constraints can be stated with a \mbox{\cppinline{concept}}~\cite[{\texttt{temp.concept}}]{cpp23standard}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
-The compiler checks a concept where a template is used and not in the template's body; that check, definition checking, was postponed~\cite[Section~6.3.1]{stroustrup2020thriving}, and here the linter makes it.
+The compiler checks a concept where a template is used but not in the template's body~\cite[Section~6.3.1]{stroustrup2020thriving}.
+Here the linter makes that check.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
