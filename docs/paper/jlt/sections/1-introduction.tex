@@ -34,25 +34,6 @@ The name refers to structural typing, in the classification of Cardelli and of P
 A name enters in one place, a trait, where a programmer declares what the compiler cannot check (Section~\ref{sec:posture}).
 In Juliet's words, ``that which we call a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
 
-Figure~\ref{fig:arrows} draws the languages of the paper and the maps between them.
-The compiler's path on the right is partial: a program may not compile, and may not end or may meet undefined behaviour when run.
-The upper path factors it on a part of the language and ends in an evaluation that is total.
-The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
-The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
-Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
-Three composites of its arrows have names:
-\begin{align*}
-\mathit{jlt} &= {+}\,\text{forms} \circ {+}\,\text{rules} && \text{the filter, undefined outside Jlt,} \\
-\mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar} && \text{the paper's path,} \\
-\mathit{machine} &= \mathit{run} \circ \texttt{clang++} && \text{the compiler's path.}
-\end{align*}
-The paper's hypothesis is that wherever the left side gives a value, the right side gives the same:
-\begin{equation}
-\label{eq:paths}
-\mathit{machine} \circ \mathit{jlt} \;\sqsubseteq\; \mathit{meaning} \circ \mathit{jlt} .
-\end{equation}
-Table~\ref{tab:example} follows one small program along both paths.
-
 \begin{figure}[tb]
 \centering
 \begin{tikzcd}[column sep=3.6em, row sep=2.4em]
@@ -75,15 +56,34 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 \label{fig:arrows}
 \end{figure}
 
+Figure~\ref{fig:arrows} draws the languages of the paper and the maps between them.
+The compiler's path on the right is partial: a program may not compile, and may not end or may meet undefined behaviour when run.
+The upper path factors it on a part of the language and ends in an evaluation that is total.
+The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
+The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
+Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
+Three composites of its arrows have names:
+\begin{align*}
+\mathit{jlt} &= {+}\,\text{forms} \circ {+}\,\text{rules} && \text{the filter, undefined outside Jlt,} \\
+\mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar} && \text{the paper's path,} \\
+\mathit{machine} &= \mathit{run} \circ \texttt{clang++} && \text{the compiler's path.}
+\end{align*}
+The paper's hypothesis is that wherever the left side gives a value, the right side gives the same:
+\begin{equation}
+\label{eq:paths}
+\mathit{machine} \circ \mathit{jlt} \;\sqsubseteq\; \mathit{meaning} \circ \mathit{jlt} .
+\end{equation}
+Table~\ref{tab:example} follows one small program along both paths.
+
 \begin{table}[tb]
 \centering
 \begin{tabular}{@{}p{0.13\linewidth}p{0.53\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
 \toprule
 Node & Program & Arrow\\
 \midrule
-\Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & as written \\
+\Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & $\mathit{jlt}$, the filter: as written \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{The paper's path:} $\mathit{meaning} = \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar}$} \\
+\multicolumn{3}{@{}l}{$\mathit{meaning}$, the paper's path} \\
 \addlinespace
 FJlt & \cppinline{bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & ${-}\,$sugar: the alias read as the type it names \\
 \addlinespace
@@ -91,7 +91,7 @@ System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\
 \addlinespace
 value & $\mathit{false}$ & eval, at $\mathit{true}$, by hand \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{The compiler's path:} $\mathit{machine} = \mathit{run} \circ \texttt{clang++}$} \\
+\multicolumn{3}{@{}l}{$\mathit{machine}$, the compiler's path} \\
 \addlinespace
 LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the first row \\
 \addlinespace
