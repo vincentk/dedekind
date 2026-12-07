@@ -6,8 +6,9 @@
 // it, sets it beside the library and calls it at run time.
 //
 // What it shows:
-//   - one operation, two signatures: flip through a pointer has no value to
-//     be replaced by and no image; flip by value has both;
+//   - one operation, two signatures: flip given a reference it may write to
+//     has no value to be replaced by and no image; flip given a value (a
+//     const reference, which is sugar for one) has both;
 //   - a signature that lies: twiddle, whose ~ undoes itself on size_t and
 //     does not even negate on bool, where ~ promotes to int and the result
 //     converts back to true;
@@ -34,9 +35,10 @@ namespace jlt_paper {
 using std::size_t;
 
 // ---- Listing 1, Rule 1: two functions of one name.  Both are constexpr; only
-// the second has a value.
-constexpr void flip(size_t* p) { *p = ~*p; }
-constexpr size_t flip(size_t x) { return ~x; }
+// the second has a value.  A call with a variable reaches the first and a call
+// with a value the second, so a variable cannot be replaced by its value.
+constexpr void flip(size_t& x) { x = ~x; }
+constexpr size_t flip(const size_t& x) { return ~x; }
 static_assert(flip(flip(5uz)) == 5uz);
 
 // ---- Listing 2, the guess: flip with its type opened to every T.  Nothing in

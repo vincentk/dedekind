@@ -3,7 +3,7 @@
 # an associated type read as an unknown: the loop at Jlt, the fold it is read
 # as at FJlt.
 flip refused
-flip FJlt
+flip Jlt
 twiddle refused
 inverse_of FJlt
 inv Jlt

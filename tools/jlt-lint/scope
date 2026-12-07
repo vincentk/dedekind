@@ -70,7 +70,7 @@ rule1-const-member-functions         tools/jlt-lint/fixtures/involution.cpp  jlt
 rule1-constexpr                      tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-forwarding-reference-params    tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-qualified-template-args        tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
-rule1-lvalue-reference-params        tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
+rule1-lvalue-reference-params        tools/jlt-lint/fixtures/involution.cpp  jlt_paper  1
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-no-inheritance                 tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-no-mutable-globals             tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0

@@ -23,7 +23,7 @@ A program seen to break one is outside the posture.
 \paragraph{Rule 1, pure functions: no free state.}
 \phantomsection\label{def:rule1}
 Functions are ``pure mappings from arguments to results''~\cite{sabry1998purely}: a function has no input but its arguments and no effect but its result, and a value is data that can be copied.
-The rule keeps out state that outlives a call, pointers, exceptions and input and output; what remains of state is a call's own locals.
+The rule keeps out state that outlives a call, pointers and references to mutable data, exceptions and input and output; what remains of state is a call's own locals.
 What it buys is \emph{substitution}, which Strachey, after Quine, called referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
 \Cpp{} helps to keep it: a function declared \cppinline{constexpr} can be evaluated while compiling, where the compiler computes a call from its arguments alone, and a \cppinline{static_assert} makes it do so.
 The linter checks the rule's syntax.
@@ -31,9 +31,9 @@ The linter checks the rule's syntax.
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
-constexpr void flip(size_t* p)
-  { *p = ~*p; }
-constexpr size_t flip(size_t x)
+constexpr void flip(size_t& x)
+  { x = ~x; }
+constexpr size_t flip(const size_t& x)
   { return ~x; }
 static_assert(flip(flip(5uz)) == 5uz);
 \end{cpp}
@@ -45,14 +45,14 @@ flip : no image
 flip = λx. ~x
 \end{sysf}
 \end{minipage}
-\caption{Two functions of one name. Through a pointer, a call has no value to be replaced by; by value it has one. Both are \texttt{constexpr}. Right: their images.}
+\caption{Two functions of one name. Given a place to write to, a call has no value to be replaced by; given a value, it has one. Right: their images.}
 \label{lst:flip}
 \end{listing}
 
 Listing~\ref{lst:flip} flips the bits of a count in two ways.
-The first \cppinline{flip} writes through a pointer and returns nothing: a call of it has no value to be replaced by, and it has no \emph{image}, no term of System~F that it translates to.
-The second takes its argument by value and has both.
-Each is \cppinline{constexpr}: the keyword helps to keep the rule and is not the rule.
+The first \cppinline{flip} is given a reference it may write to and returns nothing: a call of it has no value to be replaced by, and it has no \emph{image}, no term of System~F that it translates to.
+The second only reads its argument and has both.
+Which of the two a call reaches depends on whether its argument is a variable or a value, so a variable cannot be replaced by its equal.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}

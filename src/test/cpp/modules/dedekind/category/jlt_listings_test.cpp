@@ -2746,10 +2746,12 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   CHECK(toggle(yes) == false);
   CHECK(toggle_as_read(yes) == toggle(yes));
   // Listing 1: flipping twice gives the count back, by value and in place.
-  CHECK(flip(flip(five)) == five);
+  // A variable reaches the function that writes to it, a value the one that
+  // returns.
+  CHECK(flip(flip(std::as_const(five))) == five);
   std::size_t cell = five;
-  flip(&cell);
-  flip(&cell);
+  flip(cell);
+  flip(cell);
   CHECK(cell == five);
   // Listing 2: the guess undoes itself at a count and does nothing at true.
   CHECK(twiddle(twiddle(five)) == five);
