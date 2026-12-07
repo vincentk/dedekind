@@ -35,6 +35,16 @@ The linter checks the rule's syntax.
 \begin{cpp}
 constexpr void flip(size_t& x)
   { x = ~x; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+flip : no image
+\end{sysf}
+\end{minipage}
+
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
 constexpr size_t flip(const size_t& x)
   { return ~x; }
 static_assert(flip(flip(5uz)) == 5uz);
@@ -42,8 +52,6 @@ static_assert(flip(flip(5uz)) == 5uz);
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-flip : no image
-
 flip = λx. ~x
 \end{sysf}
 \end{minipage}
