@@ -54,7 +54,7 @@ rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_list
 undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  92
 admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  48
 # The four listings as printed in the Jlt paper (Section 2) and the program
-# of its Figure 2 (involution.cpp): every rule gated.  Exactly one finding,
+# of its Table 1 (involution.cpp): every rule gated.  Exactly one finding,
 # the guessed flip's '~' unnamed (Rule 2, definition 1) in a template with no
 # constraint (constrained-templates 1); both constrained templates
 # admitted by type; the counted loop of times is sugar, so Rule 3 finds

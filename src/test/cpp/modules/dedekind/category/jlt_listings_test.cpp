@@ -2758,10 +2758,12 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   CHECK(flip(yes) == true);
   // And the template that names its arrow flips the bits at a count.
   CHECK(flip<std::bit_not<std::size_t>, std::size_t>(five) == ~five);
-  // Listing 4: the instances, each undone by its declared inverse.
+  // Not printed: ++ and --, and ! twice.
   CHECK(Pred{}(Succ{}(five)) == five);
   CHECK(Not{}(Not{}(yes)) == yes);
-  // Listing 5: a flag toggled n times is set exactly when n is odd.
+  // Listing 4: flipped twice, a count is itself; a flag toggled n times is
+  // set exactly when n is odd.
+  CHECK(times<std::bit_not<std::size_t>, std::size_t>(five, 2) == five);
   CHECK(times<Not, bool>(no, seven) == odd(seven));
   CHECK(times<Flip, std::size_t>(five, three) ==
         times_as_read<Flip, std::size_t>(five, three));

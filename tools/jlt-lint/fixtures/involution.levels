@@ -1,5 +1,5 @@
 # The level of every definition of involution.cpp, in order (levels.py --expect).
-# The two function templates are admitted by the type check, by its rule for
+# The three function templates are admitted by the type check, by its rule for
 # an associated type read as an unknown: the loop at Jlt, the fold it is read
 # as at FJlt.
 flip refused
@@ -9,16 +9,13 @@ IsEndomorphism FJlt
 flip FJlt
 inverse_of FJlt
 inv Jlt
-IsIsomorphism Jlt
 IsInvolution Jlt
-Succ FJlt
-Pred FJlt
+inverse_of<std::bit_not<unsigned long>> FJlt
 Flip Jlt
 Not Jlt
-inverse_of<jlt_paper::Succ> FJlt
-inverse_of<jlt_paper::Pred> FJlt
-inverse_of<std::bit_not<unsigned long>> FJlt
 inverse_of<std::logical_not<bool>> FJlt
+Succ FJlt
+Pred FJlt
 times Jlt
 odd FJlt
 toggle FJlt

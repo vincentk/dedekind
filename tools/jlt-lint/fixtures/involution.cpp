@@ -1,4 +1,4 @@
-// Involutions and the successor, on the kernel's two atoms: the five small
+// One operation, ~ on a count, followed through the four small
 // listings of the Jlt paper's Section 2 and the program of its Table 1
 // (#1110).  Every printed line is here, with the std:: qualifiers the paper
 // drops; what a listing omits is marked "not printed".  The paper's table
@@ -13,12 +13,10 @@
 //     on size_t and does not even negate on bool, where ~ promotes to int and
 //     the result converts back to true; and beside it flip with the operation
 //     named in its signature, as an arrow F on T;
-//   - one concept, an isomorphism: an arrow F on T with a declared inverse,
-//     inverse_of<F>, whose inverse is F again; an involution is the
-//     isomorphism that is its own inverse.  The declaration is a type, not a
-//     truth value: the compiler checks that the two declarations agree, and
-//     takes on trust that the inverse inverts;
-//   - the instances: ++ and -- on size_t, ~ on size_t, ! on bool;
+//   - a trait: the declared inverse of an arrow, inverse_of<F>, a type and
+//     not a truth value; an involution is an arrow declared its own inverse.
+//     The compiler finds the declaration by the arrow's name and takes on
+//     trust that the inverse inverts;
 //   - a bounded recursion: an involution applied n times, as the counted
 //     loop one writes and as the kernel's fold it is read as;
 //   - a homomorphism: "is odd" carries ++ and ~ on counts to ! on truth
@@ -70,59 +68,45 @@ static_assert(flip<std::bit_not<size_t>, size_t>(5uz) == ~5uz);
 static_assert(IsEndomorphism<std::bit_not<bool>, bool> &&
               flip<std::bit_not<bool>, bool>(true) == true);
 
-// ---- Listing 3, the concept.  The inverse of an arrow is declared, as a
-// type; an isomorphism's inverse has the arrow as its own inverse.
+// ---- Listing 3, a trait: a function on types, found by name.  What structure
+// cannot say, that an arrow undoes itself, is declared: the inverse of an
+// arrow, as a type.  The compiler finds the declaration and does not check it.
 template <typename F>
 struct inverse_of {};
 template <typename F>
 using inv = typename inverse_of<F>::type;
 
 template <typename F, typename T>
-concept IsIsomorphism =
-    std::copyable<T> && std::same_as<inv<inv<F>>, F> && requires(T a) {
-      { F{}(a) } -> std::same_as<T>;
-      { inv<F>{}(a) } -> std::same_as<T>;
-    };
-template <typename F, typename T>
-concept IsInvolution = IsIsomorphism<F, T> && std::same_as<inv<F>, F>;
+concept IsInvolution = IsEndomorphism<F, T> && std::same_as<inv<F>, F>;
 
-// ---- Listing 4, the instances.  ++ and -- on a count, which wraps and so
-// has no exception; ~ on a count; ! on a truth value.
+template <>
+struct inverse_of<std::bit_not<size_t>> {
+  using type = std::bit_not<size_t>;
+};
+// Nobody declared an inverse of ~ on bool, where it has none.
+static_assert(IsInvolution<std::bit_not<size_t>, size_t> &&
+              !IsInvolution<std::bit_not<bool>, bool>);
+
+// Not printed: names for the two arrows the tests use, the declaration for
+// ! on a truth value, and ++ and -- on a count, which wraps and so has no
+// exception.
+using Flip = std::bit_not<size_t>;
+using Not = std::logical_not<bool>;
+template <>
+struct inverse_of<Not> {
+  using type = Not;
+};
 struct Succ {
   constexpr size_t operator()(size_t x) const { return x + 1; }
 };
 struct Pred {
   constexpr size_t operator()(size_t x) const { return x - 1; }
 };
-using Flip = std::bit_not<size_t>;
-using Not = std::logical_not<bool>;
+// ++ is an arrow on a count and nobody declared it an inverse.
+static_assert(IsInvolution<Not, bool> && IsEndomorphism<Succ, size_t> &&
+              !IsInvolution<Succ, size_t>);
 
-template <>
-struct inverse_of<Succ> {
-  using type = Pred;
-};
-template <>
-struct inverse_of<Pred> {
-  using type = Succ;
-};
-template <>
-struct inverse_of<Flip> {
-  using type = Flip;
-};
-template <>
-struct inverse_of<Not> {
-  using type = Not;
-};
-
-// ++ is not its own inverse, and nobody declared an inverse of ~ on bool,
-// where it has none.
-static_assert(IsIsomorphism<Succ, size_t> && IsInvolution<Not, bool> &&
-              !IsInvolution<Succ, size_t> &&
-              !IsInvolution<std::bit_not<bool>, bool>);
-// Not printed.
-static_assert(IsIsomorphism<Pred, size_t> && IsInvolution<Flip, size_t>);
-
-// ---- Listing 5, the loop: an involution applied n times.  The counted loop
+// ---- Listing 4, Rule 3, the loop: an involution applied n times.  The counted loop
 // and the local it writes are sugar.
 template <typename F, typename T>
   requires IsInvolution<F, T>
@@ -130,11 +114,12 @@ constexpr T times(T x, size_t n) {
   for (size_t i = 0; i < n; ++i) x = F{}(x);
   return x;
 }
+static_assert(times<std::bit_not<size_t>, size_t>(5uz, 2uz) == 5uz);
+// Not printed.  A flag toggled n times is set exactly when n is odd.
 constexpr bool odd(size_t n) { return (n & 1) == 1; }
-// A flag toggled n times is set exactly when n is odd.
 static_assert(times<Not, bool>(false, 7uz) == odd(7uz));
 
-// ---- Figure 2, one step of that loop at Not: the function with the alias,
+// ---- Table 1, one step of that loop at Not: the function with the alias,
 // which is sugar, and its reading in the kernel.
 constexpr bool toggle(bool b) { return Not{}(b); }
 constexpr bool toggle_as_read(bool b) { return std::logical_not<bool>{}(b); }

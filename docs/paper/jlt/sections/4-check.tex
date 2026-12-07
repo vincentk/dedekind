@@ -16,7 +16,7 @@ The rest, which follow calls or compile a definition again, are checks written i
 For \RuleOne{} it checks that functions are \cppinline{constexpr}, that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
 For \RuleTwo{} it checks that a template is constrained, that a generic body calls on its type parameters only what its constraints name, and that the body observes no type except through a concept.
 For \RuleThree{} it refuses a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
-It also prints a list: every specialisation of a trait at one type whose value is \cppinline{true} is an axiom, and the build compares the list with one kept under version control, so a law cannot be added without the change being seen; a declared type, as in Listing~\ref{lst:instances}, is not listed.
+It also prints a list: every specialisation of a trait at one type whose value is \cppinline{true} is an axiom, and the build compares the list with one kept under version control, so a law cannot be added without the change being seen; a declared type, as in Listing~\ref{lst:concept}, is not listed.
 
 \paragraph{A check, not a proof.}
 A finding is a breach, or a gap in the linter's reading, and its silence proves nothing.

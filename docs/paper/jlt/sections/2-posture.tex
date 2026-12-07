@@ -1,6 +1,6 @@
 % CLAIM (R): three rules delimit the fragment, each stated with what the
 % compiler checks of it and what it leaves to the author.
-% EVIDENCE: five short listings, shared with Section 3 (involutions and the
+% EVIDENCE: four short listings, shared with Section 3 (involutions and the
 % successor on bool and size_t; decided on #1110): a guess that breaks
 % Rule 2 and that the linter refuses (Section 4), the concept that was meant,
 % its instances, and a counted loop.  The code is
@@ -135,71 +135,33 @@ template <typename F> struct inverse_of {};
 template <typename F>
 using inv = typename inverse_of<F>::type;
 template <typename F, typename T>
-concept IsIsomorphism = copyable<T> &&
-  same_as<inv<inv<F>>, F> && requires(T a) {
-    { F{}(a) } -> same_as<T>;
-    { inv<F>{}(a) } -> same_as<T>; };
-template <typename F, typename T>
 concept IsInvolution =
-  IsIsomorphism<F, T> && same_as<inv<F>, F>;
-\end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{sysf}
-Iso T = { f : T → T, g : T → T }
-Involution T = { iso : Iso T }
-\end{sysf}
-\end{minipage}
-\caption{What was meant. A trait gives an arrow its inverse, and an involution is an isomorphism that is its own inverse. Right: the images of the two concepts.}
-\label{lst:concept}
-\end{listing}
-
-Listing~\ref{lst:concept} says what was meant.
-\cppinline{inverse_of} is a trait: a function from an arrow, named by its type, to its inverse, with no result until someone declares one.
-An \emph{isomorphism} on a type \cppinline{T} is an arrow from \cppinline{T} to \cppinline{T} whose declared inverse is another such, with the arrow as its own declared inverse.
-An \emph{involution} is an isomorphism that is its own inverse.
-Each concept asks for calls, which the compiler checks, and for an equation between the results of the trait, of which the compiler checks that the declarations agree and takes on trust that an inverse inverts.
-In the image a concept is a record of the calls it asks; an equation between types leaves no field, being decided before the program runs.
-
-\begin{listing}[htb]
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-struct Succ { constexpr size_t
-  operator()(size_t x) const { return x + 1; } };
-struct Pred { constexpr size_t
-  operator()(size_t x) const { return x - 1; } };
-using Flip = bit_not<size_t>;
-using Not = logical_not<bool>;
-template <> struct inverse_of<Succ> {
-  using type = Pred; };
-// Pred to Succ; Flip and Not to themselves
+  IsEndomorphism<F, T> &&
+  same_as<inv<F>, F>;
+template <>
+struct inverse_of<bit_not<size_t>> {
+  using type = bit_not<size_t>; };
 static_assert(
-  IsIsomorphism<Succ, size_t> &&
-  IsInvolution<Not, bool> &&
-  !IsInvolution<Succ, size_t> &&
+  IsInvolution<bit_not<size_t>, size_t> &&
   !IsInvolution<bit_not<bool>, bool>);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-at Succ :
-  { f = λx : size_t. x + 1,
-    g = λx : size_t. x − 1 }
-at Not :
-  { iso = { f = λb : Bool. ¬b,
-            g = λb : Bool. ¬b } }
+Involution T = { endo : Endomorphism T }
+at bit_not<size_t> :
+  { endo = { f = λx : size_t. ~x } }
 \end{sysf}
 \end{minipage}
-\caption{Four arrows with their declared inverses, and what the compiler then decides. Right: the records at \texttt{Succ} and at \texttt{Not}.}
-\label{lst:instances}
+\caption{A trait. The inverse of an arrow is declared as a type, found by the arrow's name and not checked, and an involution is an arrow declared its own inverse. Right: the image of the concept, and its record at \texttt{bit\_not<size\_t>}.}
+\label{lst:concept}
 \end{listing}
 
-Listing~\ref{lst:instances} declares four arrows.
-The successor and the predecessor undo each other at every count, since a count wraps where a signed integer would overflow.
-\cppinline{~} at \cppinline{size_t} and \cppinline{!} at \cppinline{bool} are the standard's function objects under a name, each declared its own inverse.
-The compiler finds a declaration by the arrow's name and does no more with it: had \cppinline{Succ} been declared its own inverse, it would have agreed.
-What it decides is the last four lines: \cppinline{Succ} is no involution, because its declared inverse is another type, and \cppinline{~} at \cppinline{bool} is none, because nobody has declared it an inverse, and it has none.
-The records on the right hold two functions each, at an involution the same one twice.
+\cppinline{inverse_of} in Listing~\ref{lst:concept} is a trait: a function from an arrow, named by its type, to its inverse, with no result until someone declares one.
+An \emph{involution} is an arrow declared its own inverse.
+The concept asks for the calls of an endomorphism, which the compiler checks, and for an equation between types, of which it checks only that a declaration says so: that the inverse inverts is taken on trust.
+Nobody has declared \cppinline{~} at \cppinline{bool} an inverse, and it has none, so it is no involution, though it is an arrow on \cppinline{bool}.
+In the image a concept is a record of the calls it asks; an equation between types leaves no field, being decided before the program runs.
 
 \paragraph{Rule 3, structural recursion: no unbounded recursion.}
 \phantomsection\label{def:rule3}
@@ -217,29 +179,25 @@ constexpr T times(T x, size_t n) {
   for (size_t i = 0; i < n; ++i)
     x = F{}(x);
   return x; }
-constexpr bool odd(size_t n) {
-  return (n & 1) == 1; }
-static_assert(
-  times<Not, bool>(false, 7uz) == odd(7uz));
+static_assert(times<bit_not<size_t>, size_t>
+  (5uz, 2uz) == 5uz);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
 times = ΛF. ΛT. λq : Involution T.
   λx : T. λn : size_t. π₂ (iter n
-    (λ(k, s). (k + 1, q.iso.f s))
+    (λ(k, s). (k + 1, q.endo.f s))
     (0, x))
-at Not, from false :
-  (0, false) ⟶ (1, true)
-  ⟶ (2, false) ⟶ (3, true)
+at bit_not<size_t>, from 5 :
+  (0, 5) ⟶ (1, ~5) ⟶ (2, 5)
 \end{sysf}
 \end{minipage}
-\caption{An involution applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{Not}. The image is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
+\caption{An involution applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{bit\_not<size\_t>}. The image is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
 \label{lst:loop}
 \end{listing}
 
 \cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
 Its loop has a count fixed before its first step, the bound \RuleThree{} asks for; Section~\ref{sec:meaning:kernel} reads the loop as sugar and explains the image beside it.
-Its last lines test it at \cppinline{Not}: a truth value negated seven times is \cppinline{true}, as seven is odd.
-``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values; the conversion that the first \cppinline{flip} of Listing~\ref{lst:guess} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
-\Cpp{} accepts all five listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).
+Its last line tests it at \cppinline{bit_not<size_t>}: flipped twice, a count is itself.
+\Cpp{} accepts all four listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).
