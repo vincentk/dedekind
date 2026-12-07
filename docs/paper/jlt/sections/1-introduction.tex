@@ -38,9 +38,9 @@ In Juliet's words, ``that which we call a rose by any other name would smell as 
 \centering
 \begin{tikzcd}[column sep=3.6em, row sep=2.4em]
 \text{FJlt} \arrow[d, "\llbracket\cdot\rrbracket"']
-  & \text{Jlt} \arrow[l, dashed, "{-}\,\text{sugar}"']
-  & \text{Posture} \arrow[l, harpoon', dashed, "{+}\,\text{forms}"']
-  & \text{\Cpp{23}} \arrow[l, harpoon', "{+}\,\text{rules}"'] \arrow[d, harpoon, dotted, "\texttt{clang++}"] \\
+  & \text{Jlt} \arrow[l, dashed, "\text{desugar}"']
+  & \text{Posture} \arrow[l, harpoon', dashed, "\text{forms}"']
+  & \text{\Cpp{23}} \arrow[l, harpoon', "\text{rules}"'] \arrow[d, harpoon, dotted, "\texttt{clang++}"] \\
 \text{System~F} \arrow[d, "\text{eval}"']
   &
   &
@@ -64,8 +64,8 @@ The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (F
 Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
 Three composites of its arrows have names:
 \begin{align*}
-\mathit{jlt} &= {+}\,\text{forms} \circ {+}\,\text{rules} && \text{the filter, undefined outside Jlt,} \\
-\mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar} && \text{the paper's path,} \\
+\mathit{jlt} &= \mathit{forms} \circ \mathit{rules} && \text{the filter, undefined outside Jlt,} \\
+\mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} && \text{the paper's path,} \\
 \mathit{machine} &= \mathit{run} \circ \texttt{clang++} && \text{the compiler's path.}
 \end{align*}
 The paper's hypothesis is that wherever the left side gives a value, the right side gives the same:
@@ -77,29 +77,30 @@ Table~\ref{tab:example} follows one small program along both paths.
 
 \begin{table}[tb]
 \centering
-\begin{tabular}{@{}p{0.13\linewidth}p{0.53\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\begin{tabular}{@{}p{0.13\linewidth}p{0.6\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
 \toprule
 Node & Program & Arrow\\
 \midrule
-\Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & $\mathit{jlt}$, the filter: as written \\
+\multicolumn{3}{@{}l}{$\mathit{jlt}$, the filter} \\
+\addlinespace
+\Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{constexpr bool toggle(bool b) { return Not{}(b); }} & as written \newline rules \newline forms\\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{meaning}$, the paper's path} \\
 \addlinespace
-FJlt & \cppinline{bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & ${-}\,$sugar: the alias read as the type it names \\
+FJlt & \cppinline{constexpr bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & desugar: unaliasing \\
 \addlinespace
 System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\cdot\rrbracket$ \\
 \addlinespace
-value & $\mathit{false}$ & eval, at $\mathit{true}$, by hand \\
+value & $\mathit{false}$ & eval, by hand \\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{machine}$, the compiler's path} \\
 \addlinespace
-LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the first row \\
+LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2} \\
 \addlinespace
-value & \cppinline{false} & run, at \cppinline{true} \\
+value & \cppinline{false} & run \\
 \bottomrule
 \end{tabular}
-\caption{Figure~\ref{fig:arrows} by example: negation of a truth value.
-\texttt{constexpr} is elided.
+\caption{Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths} by example: logical negation at \texttt{true}.
 The table illustrates each arrow at one point and is evidence for none.}
 \label{tab:example}
 \end{table}
