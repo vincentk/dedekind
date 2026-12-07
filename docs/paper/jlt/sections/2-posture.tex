@@ -17,9 +17,6 @@ A \emph{trait} is a partial function on types, ``an idiom used in \Cpp{} to map 
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
 The \emph{image} of a definition is the term of System~F it translates to.
 
-\subsection{What a signature prevents}
-\label{sec:posture:signature}
-
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
@@ -151,9 +148,6 @@ So its image has no loop and no assignment: it steps a pair, of the count so far
 The last lines of the image follow that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd, which the test states at seven.
 ``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values in this way; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
 \Cpp{} accepts all four listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.
-
-\subsection{The three rules}
-\label{sec:posture:rules}
 
 The listings need nothing but standard \Cpp{}.
 What they need is that a signature can be trusted, and nothing in \Cpp{} ensures that.
