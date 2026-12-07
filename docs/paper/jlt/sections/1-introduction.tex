@@ -83,10 +83,11 @@ LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the
 value & \cppinline{false} & run, at \cppinline{true} \\
 \bottomrule
 \end{tabular}
-\caption{Figure~\ref{fig:arrows} at one program, one step of the loop of Listing~\ref{lst:loop} at \texttt{Not}, with \texttt{constexpr} elided.
-The image of the standard's \texttt{logical\_not<bool>} is negation.
-The last value is observed by a \texttt{static\_assert} and by a check at run time, in the test of the listings, and that it is the fourth row's is the hypothesis at this program.
-\texttt{twiddle} of Listing~\ref{lst:guess} is a program at which ${+}\,\text{rules}$ is undefined.
+\caption{Figure~\ref{fig:arrows} by example: negation of a truth value.
+Left: a node of the figure.
+Centre: the program there.
+Right: the arrow that leads to it.
+\texttt{constexpr} is elided.
 The table illustrates each arrow at one point and is evidence for none.}
 \label{tab:example}
 \end{table}
