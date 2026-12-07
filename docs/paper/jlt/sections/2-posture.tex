@@ -197,8 +197,8 @@ at bit_not<size_t>, from 5 :
 \label{lst:loop}
 \end{listing}
 
-\cppinline{times} of Listing~\ref{lst:loop} applies an arrow $n$ times, and names in its signature what it uses and no more.
-Its loop is pure.
+\cppinline{times} of Listing~\ref{lst:loop} is a pure function containing a conventional \cppinline{for} loop.
+It applies an arrow $n$ times, and names in its signature what it uses and no more.
 The locals it assigns to do not outlive the call, so the call has no effect but its result, as \RuleOne{} asks: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
 Section~\ref{sec:meaning:kernel} reads the loop as sugar and explains the image beside it.
