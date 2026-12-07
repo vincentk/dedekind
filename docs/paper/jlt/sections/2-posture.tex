@@ -23,12 +23,13 @@ A program seen to break one is outside the posture.
 \paragraph{Rule 1, pure functions: no free state.}
 \phantomsection\label{def:rule1}
 A function has no input but its arguments and no effect but its result.
-The \Cpp{} Core Guidelines ask for it, ``Prefer pure functions'', and say of enforcing it, ``Not possible''~\cite[F.8]{cppcoreguidelines}.
-An argument is passed by value or by reference to \cppinline{const}: ``Both let the caller know that a function will not modify the argument, and both allow initialization by rvalues''~\cite[F.16]{cppcoreguidelines}.
-What a pointer or a mutable reference leads to is not among the arguments, and neither is state that outlives a call.
-What it buys is \emph{substitution}, which Strachey, after Quine, called referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
-\Cpp{} helps to keep it: a function declared \cppinline{constexpr} can be evaluated while compiling, where the compiler computes a call from its arguments alone, and a \cppinline{static_assert} makes it do so.
-The linter checks the rule's syntax.
+The \Cpp{} Core Guidelines recommend this approach but also note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
+Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{cppcoreguidelines}.
+They cannot be mutated by the function.
+Mutable state inside the function does not outlive the function call.
+This rule buys \emph{substitution} or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
+Such functions can often be declared \cppinline{constexpr} and be evaluated in part or in full while compiling.
+If the arguments are known at compile time, an evaluation can be forced by a \cppinline{static_assert}.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
