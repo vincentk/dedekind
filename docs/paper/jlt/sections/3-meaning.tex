@@ -36,6 +36,9 @@ The reading has the form's value wherever the condition holds, as \Cpp{23} defin
 \end{definition}
 
 \noindent Three examples of sugar in this sense: an alias is the type it names (Table~\ref{tab:example}); a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
+\cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
+So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
+The last lines of the image follow that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd.
 That a form meets (b) is argued and tested for that form, and not proved, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: a test sets the form beside its reading and lets constant evaluation compare the two.
 A form not shown to be sugar leaves a definition that uses it undecided.
 

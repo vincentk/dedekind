@@ -11,7 +11,7 @@
 A \Cpp{} template is not closed: its body may use names that its signature does not bind.
 They are bound only where the template is instantiated, so the body cannot be typed where it is defined.
 Odersky and Wadler described this gap between definition and instantiation in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
-The concepts of \Cpp{20} check a template's uses and not its definition~\cite{stroustrup2020thriving}, so the gap remains for a constrained template.
+The concepts of \Cpp{20} check a template's uses and not its definition~\cite[Section~6.3.1]{stroustrup2020thriving}, so the gap remains for a constrained template.
 Two lines of work have each gone part of the way to bridging it.
 
 The first gives generic code a meaning.

@@ -183,9 +183,7 @@ at Not, from false :
 \end{listing}
 
 \cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
-It is in Jlt as it stands: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$ (Section~\ref{sec:meaning:kernel}).
-That count is the bound \RuleThree{} asks for.
-So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
-The last lines of the image follow that pair at \cppinline{Not} from \cppinline{false}: the successor and the negation run in step, and the state is \cppinline{true} exactly when the count is odd, which the test states at seven.
-``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values in this way; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
+Its loop has a count fixed before its first step, the bound \RuleThree{} asks for; Section~\ref{sec:meaning:kernel} reads the loop as sugar and explains the image beside it.
+Its last lines test it at \cppinline{Not}: a truth value negated seven times is \cppinline{true}, as seven is odd.
+``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
 \Cpp{} accepts all four listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.
