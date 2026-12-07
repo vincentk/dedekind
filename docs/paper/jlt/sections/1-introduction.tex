@@ -66,11 +66,13 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 
 \begin{table}[tb]
 \centering
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.45\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+\begin{tabular}{@{}p{0.13\linewidth}p{0.53\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
 \toprule
-in Figure~\ref{fig:arrows} & the program there & reached by \\
+Node & Program & Arrow\\
 \midrule
-\Cpp{23}, posture, Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & as written \\
+\Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & as written \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{The paper's path, through System~F}} \\
 \addlinespace
 FJlt & \cppinline{bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & ${-}\,$sugar: the alias read as the type it names \\
 \addlinespace
@@ -78,6 +80,8 @@ System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\
 \addlinespace
 value & $\mathit{false}$ & eval, at $\mathit{true}$, by hand \\
 \midrule
+\multicolumn{3}{@{}l}{\emph{The compiler's path}} \\
+\addlinespace
 LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the first row \\
 \addlinespace
 value & \cppinline{false} & run, at \cppinline{true} \\
