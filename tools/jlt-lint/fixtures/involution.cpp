@@ -26,6 +26,7 @@
 //
 // Standalone, no imports, so it is checked without the build.
 #include <algorithm>
+#include <bit>
 #include <concepts>
 #include <cstddef>
 #include <functional>
@@ -136,7 +137,11 @@ static_assert(times(Not{}, false, 7uz) == odd(7uz));
 // the kernel, by value.  Not printed under this name.
 constexpr size_t top = std::numeric_limits<size_t>::max();
 constexpr size_t flip_as_read(size_t x) { return ~x; }
-static_assert(flip(5uz) == top - 5uz && flip_as_read(5uz) == flip(5uz));
+// At 0 every bit of the result is set, whatever the width of a count.
+static_assert(std::popcount(flip(0uz)) == std::numeric_limits<size_t>::digits);
+// Not printed.
+static_assert(flip(0uz) == top && flip_as_read(0uz) == flip(0uz) &&
+              flip(5uz) == top - 5uz);
 
 // Not printed: the loop's reading in the kernel, a fold over the counts
 // below n whose step drops the index; the two agree, at an arrow that is no

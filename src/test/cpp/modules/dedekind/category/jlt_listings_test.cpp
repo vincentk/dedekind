@@ -2744,8 +2744,10 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   bool yes = true, no = false;
   // Table 1: the same value while compiling and while running, as written
   // and as read.
-  CHECK(flip(std::as_const(five)) == ~five);
-  CHECK(flip_as_read(five) == flip(std::as_const(five)));
+  std::size_t zero = 0;
+  CHECK(std::popcount(flip(std::as_const(zero))) ==
+        std::numeric_limits<std::size_t>::digits);
+  CHECK(flip_as_read(zero) == flip(std::as_const(zero)));
   // Listing 1: flipping twice gives the count back, by value and in place.
   // A variable reaches the function that writes to it, a value the one that
   // returns.
