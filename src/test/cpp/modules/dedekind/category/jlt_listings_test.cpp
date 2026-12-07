@@ -2745,13 +2745,19 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   // Figure 2: the same value while compiling and while running.
   CHECK(toggle(yes) == false);
   CHECK(toggle_as_read(yes) == toggle(yes));
-  // Listing 1: the guess undoes itself at a count and does nothing at true.
+  // Listing 1: flipping twice gives the count back, by value and in place.
+  CHECK(flip(flip(five)) == five);
+  std::size_t cell = five;
+  flip(&cell);
+  flip(&cell);
+  CHECK(cell == five);
+  // Listing 2: the guess undoes itself at a count and does nothing at true.
   CHECK(twiddle(twiddle(five)) == five);
   CHECK(twiddle(yes) == true);
-  // Listing 3: the instances, each undone by its declared inverse.
+  // Listing 4: the instances, each undone by its declared inverse.
   CHECK(Pred{}(Succ{}(five)) == five);
   CHECK(Not{}(Not{}(yes)) == yes);
-  // Listing 4: a flag toggled n times is set exactly when n is odd.
+  // Listing 5: a flag toggled n times is set exactly when n is odd.
   CHECK(times<Not, bool>(no, seven) == odd(seven));
   CHECK(times<Flip, std::size_t>(five, three) ==
         times_as_read<Flip, std::size_t>(five, three));

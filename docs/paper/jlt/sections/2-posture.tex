@@ -1,6 +1,6 @@
 % CLAIM (R): three rules delimit the fragment, each stated with what the
 % compiler checks of it and what it leaves to the author.
-% EVIDENCE: four short listings, shared with Section 3 (involutions and the
+% EVIDENCE: five short listings, shared with Section 3 (involutions and the
 % successor on bool and size_t; decided on #1110): a guess that breaks
 % Rule 2 and that the linter refuses (Section 4), the concept that was meant,
 % its instances, and a counted loop.  The code is
@@ -26,8 +26,33 @@ Functions are ``pure mappings from arguments to results''~\cite{sabry1998purely}
 The rule keeps out state that outlives a call, pointers, exceptions and input and output; what remains of state is a call's own locals.
 What it buys is \emph{substitution}, which Strachey, after Quine, called referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
 \Cpp{} helps to keep it: a function declared \cppinline{constexpr} can be evaluated while compiling, where the compiler computes a call from its arguments alone, and a \cppinline{static_assert} makes it do so.
-Every function in the paper's listings is \cppinline{constexpr}, and each is tested by a \cppinline{static_assert}.
 The linter checks the rule's syntax.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr void flip(size_t* p)
+  { *p = ~*p; }
+constexpr size_t flip(size_t x)
+  { return ~x; }
+static_assert(flip(flip(5uz)) == 5uz);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+flip : no image
+
+flip = λx. ~x
+\end{sysf}
+\end{minipage}
+\caption{Two functions of one name. Through a pointer, a call has no value to be replaced by; by value it has one. Both are \texttt{constexpr}. Right: their images.}
+\label{lst:flip}
+\end{listing}
+
+Listing~\ref{lst:flip} flips the bits of a count in two ways.
+The first \cppinline{flip} writes through a pointer and returns nothing: a call of it has no value to be replaced by, and it has no \emph{image}, no term of System~F that it translates to.
+The second takes its argument by value and has both.
+Each is \cppinline{constexpr}: the keyword helps to keep the rule and is not the rule.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
@@ -36,16 +61,6 @@ This is Strachey's parametric polymorphism, as against ad hoc~\cite[Section~3.6.
 The rule keeps out the ad hoc use of a type, a body that reaches for an operator or a member its signature never asked for.
 What it buys is \emph{parametricity}: ``From the type of a polymorphic function we can derive a theorem that it satisfies''~\cite{wadler1989theorems}; that this holds of a constrained template is argued in Section~\ref{sec:meaning:assumed} and tested.
 To check the rule is to find each use of such a value in the constraints, ``the checking that a template doesn't use facilities not specified for its arguments'', which the designers of concepts called definition checking and postponed~\cite[Section~6.3.1]{stroustrup2020thriving}; the linter does it for the names, and the rest is for review.
-
-\paragraph{Rule 3, structural recursion: no unbounded recursion.}
-\phantomsection\label{def:rule3}
-Recursion is structural, the discipline of Turner's total functional programming~\cite[Section~3.1]{turner2004total}, and its number of steps is bounded before the first step.
-The rule keeps out a loop with no stated end and a function that calls itself, and it costs a bound on every loop, stated before the loop starts.
-What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
-The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
-
-Four short listings show the rules at work, on operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
-Beside each is its \emph{image}, the term of System~F it translates to.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -65,7 +80,7 @@ twiddle : no image
 \label{lst:guess}
 \end{listing}
 
-\cppinline{twiddle} of Listing~\ref{lst:guess} is written without a second thought: flip every bit.
+\cppinline{twiddle} of Listing~\ref{lst:guess} is \cppinline{flip} written for every type, without a second thought.
 Its signature asks nothing of \cppinline{T}, and its body needs more: an operator \cppinline{~} on \cppinline{T}, and its caller expects that applying it twice gives back the argument.
 At \cppinline{size_t} that is so.
 At \cppinline{bool} it is not: the compiler widens the truth value to an integer, flips the bits of that, and converts the result back, and every integer but zero converts to \cppinline{true}, so \cppinline{twiddle} returns \cppinline{true} whatever it is given.
@@ -150,6 +165,13 @@ The compiler finds a declaration by the arrow's name and does no more with it: h
 What it decides is the last four lines: \cppinline{Succ} is no involution, because its declared inverse is another type, and \cppinline{~} at \cppinline{bool} is none, because nobody has declared it an inverse, and it has none.
 The records on the right hold two functions each, at an involution the same one twice.
 
+\paragraph{Rule 3, structural recursion: no unbounded recursion.}
+\phantomsection\label{def:rule3}
+Recursion is structural, the discipline of Turner's total functional programming~\cite[Section~3.1]{turner2004total}, and its number of steps is bounded before the first step.
+The rule keeps out a loop with no stated end and a function that calls itself, and it costs a bound on every loop, stated before the loop starts.
+What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
+The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
+
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
@@ -184,4 +206,4 @@ at Not, from false :
 Its loop has a count fixed before its first step, the bound \RuleThree{} asks for; Section~\ref{sec:meaning:kernel} reads the loop as sugar and explains the image beside it.
 Its last lines test it at \cppinline{Not}: a truth value negated seven times is \cppinline{true}, as seven is odd.
 ``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
-\Cpp{} accepts all four listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.
+\Cpp{} accepts all five listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.

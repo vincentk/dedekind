@@ -2,6 +2,8 @@
 # The two function templates are admitted by the type check, by its rule for
 # an associated type read as an unknown: the loop at Jlt, the fold it is read
 # as at FJlt.
+flip refused
+flip FJlt
 twiddle refused
 inverse_of FJlt
 inv Jlt

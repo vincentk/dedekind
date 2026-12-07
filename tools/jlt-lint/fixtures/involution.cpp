@@ -1,11 +1,13 @@
-// Involutions and the successor, on the kernel's two atoms: the four small
-// listings of the Jlt paper's Section 2 and the program of its Figure 2
+// Involutions and the successor, on the kernel's two atoms: the five small
+// listings of the Jlt paper's Section 2 and the program of its Table 1
 // (#1110).  Every printed line is here, with the std:: qualifiers the paper
 // drops; what a listing omits is marked "not printed".  The paper's table
 // of levels is generated from this file, and jlt_listings_test.cpp includes
 // it, sets it beside the library and calls it at run time.
 //
 // What it shows:
+//   - one operation, two signatures: flip through a pointer has no value to
+//     be replaced by and no image; flip by value has both;
 //   - a signature that lies: twiddle, whose ~ undoes itself on size_t and
 //     does not even negate on bool, where ~ promotes to int and the result
 //     converts back to true;
@@ -31,7 +33,14 @@
 namespace jlt_paper {
 using std::size_t;
 
-// ---- Listing 1, the guess: nothing in the signature names the ~ of the body.
+// ---- Listing 1, Rule 1: two functions of one name.  Both are constexpr; only
+// the second has a value.
+constexpr void flip(size_t* p) { *p = ~*p; }
+constexpr size_t flip(size_t x) { return ~x; }
+static_assert(flip(flip(5uz)) == 5uz);
+
+// ---- Listing 2, the guess: flip with its type opened to every T.  Nothing in
+// the signature names the ~ of the body.
 template <typename T>
 constexpr T twiddle(T x) {
   return ~x;
@@ -41,7 +50,7 @@ static_assert(twiddle(true) == true);
 // Not printed.
 static_assert(twiddle(false) == true);
 
-// ---- Listing 2, the concept.  The inverse of an arrow is declared, as a
+// ---- Listing 3, the concept.  The inverse of an arrow is declared, as a
 // type; an isomorphism's inverse has the arrow as its own inverse.
 template <typename F>
 struct inverse_of {};
@@ -57,7 +66,7 @@ concept IsIsomorphism =
 template <typename F, typename T>
 concept IsInvolution = IsIsomorphism<F, T> && std::same_as<inv<F>, F>;
 
-// ---- Listing 3, the instances.  ++ and -- on a count, which wraps and so
+// ---- Listing 4, the instances.  ++ and -- on a count, which wraps and so
 // has no exception; ~ on a count; ! on a truth value.
 struct Succ {
   constexpr size_t operator()(size_t x) const { return x + 1; }
@@ -93,7 +102,7 @@ static_assert(IsIsomorphism<Succ, size_t> && IsInvolution<Not, bool> &&
 // Not printed.
 static_assert(IsIsomorphism<Pred, size_t> && IsInvolution<Flip, size_t>);
 
-// ---- Listing 4, the loop: an involution applied n times.  The counted loop
+// ---- Listing 5, the loop: an involution applied n times.  The counted loop
 // and the local it writes are sugar.
 template <typename F, typename T>
   requires IsInvolution<F, T>
