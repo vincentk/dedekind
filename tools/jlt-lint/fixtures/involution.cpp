@@ -106,15 +106,18 @@ struct Pred {
 static_assert(IsInvolution<Not, bool> && IsEndomorphism<Succ, size_t> &&
               !IsInvolution<Succ, size_t>);
 
-// ---- Listing 4, Rule 3, the loop: an involution applied n times.  The counted loop
+// ---- Listing 4, Rule 3, the loop: an arrow applied n times.  It asks for
+// an endomorphism and no more, which is all its body uses.  The counted loop
 // and the local it writes are sugar.
 template <typename F, typename T>
-  requires IsInvolution<F, T>
+  requires IsEndomorphism<F, T>
 constexpr T times(T x, size_t n) {
   for (size_t i = 0; i < n; ++i) x = F{}(x);
   return x;
 }
 static_assert(times<std::bit_not<size_t>, size_t>(5uz, 2uz) == 5uz);
+// Not printed.  Any arrow on a count will do.
+static_assert(times<Succ, size_t>(5uz, 3uz) == 8uz);
 // Not printed.  A flag toggled n times is set exactly when n is odd.
 constexpr bool odd(size_t n) { return (n & 1) == 1; }
 static_assert(times<Not, bool>(false, 7uz) == odd(7uz));
@@ -128,12 +131,12 @@ static_assert(toggle(true) == false && toggle_as_read(true) == toggle(true));
 // Not printed: the loop's reading in the kernel, a fold over the counts
 // below n whose step drops the index; the two agree.
 template <typename F, typename T>
-  requires IsInvolution<F, T>
+  requires IsEndomorphism<F, T>
 struct Step {
   constexpr T operator()(T s, size_t) const { return F{}(s); }
 };
 template <typename F, typename T>
-  requires IsInvolution<F, T>
+  requires IsEndomorphism<F, T>
 constexpr T times_as_read(T x, size_t n) {
   return std::ranges::fold_left(std::views::iota(0uz, n), x, Step<F, T>{});
 }

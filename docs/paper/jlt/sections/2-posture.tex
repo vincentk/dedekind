@@ -174,7 +174,7 @@ The compiler holds the rule where it evaluates while compiling, and the linter a
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename F, typename T>
-  requires IsInvolution<F, T>
+  requires IsEndomorphism<F, T>
 constexpr T times(T x, size_t n) {
   for (size_t i = 0; i < n; ++i)
     x = F{}(x);
@@ -185,19 +185,21 @@ static_assert(times<bit_not<size_t>, size_t>
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-times = ΛF. ΛT. λq : Involution T.
+times = ΛF. ΛT. λq : Endomorphism T.
   λx : T. λn : size_t. π₂ (iter n
-    (λ(k, s). (k + 1, q.endo.f s))
+    (λ(k, s). (k + 1, q.f s))
     (0, x))
 at bit_not<size_t>, from 5 :
   (0, 5) ⟶ (1, ~5) ⟶ (2, 5)
 \end{sysf}
 \end{minipage}
-\caption{An involution applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{bit\_not<size\_t>}. The image is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
+\caption{An arrow applied $n$ times, written as a loop. Right: its image, which has no loop, and the steps of the image at \texttt{bit\_not<size\_t>}. The image is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
 \label{lst:loop}
 \end{listing}
 
-\cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
+\cppinline{times} of Listing~\ref{lst:loop} applies an arrow $n$ times, and names in its signature what it uses and no more.
 Its loop has a count fixed before its first step, the bound \RuleThree{} asks for; Section~\ref{sec:meaning:kernel} reads the loop as sugar and explains the image beside it.
 Its last line tests it at \cppinline{bit_not<size_t>}: flipped twice, a count is itself.
+For an involution only the parity of $n$ matters, and overload resolution would choose a case that says so, on the declared fact of Listing~\ref{lst:concept}.
+What a declared fact permits is left aside here, as by Dos Reis et al., for whom ``helping the optimizer'' is not among the primary motivations for stating one~\cite{dosreis2009axioms}.
 \Cpp{} accepts all four listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).
