@@ -40,7 +40,12 @@ The upper path factors it on a part of the language and ends in an evaluation th
 The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
 The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
 Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
-Write $\mathit{jlt} = {+}\,\text{forms} \circ {+}\,\text{rules}$ for the filter that returns a program of Jlt and is undefined on any other, $\mathit{meaning} = \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar}$ for the paper's path and $\mathit{machine} = \mathit{run} \circ \texttt{clang++}$ for the compiler's.
+Three composites of its arrows have names:
+\begin{align*}
+\mathit{jlt} &= {+}\,\text{forms} \circ {+}\,\text{rules} && \text{the filter, undefined outside Jlt,} \\
+\mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar} && \text{the paper's path,} \\
+\mathit{machine} &= \mathit{run} \circ \texttt{clang++} && \text{the compiler's path.}
+\end{align*}
 The paper's hypothesis is that wherever the left side gives a value, the right side gives the same:
 \begin{equation}
 \label{eq:paths}
