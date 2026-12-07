@@ -2754,8 +2754,10 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   flip(cell);
   CHECK(cell == five);
   // Listing 2: the guess undoes itself at a count and does nothing at true.
-  CHECK(twiddle(twiddle(five)) == five);
-  CHECK(twiddle(yes) == true);
+  CHECK(flip<std::size_t>(flip<std::size_t>(five)) == five);
+  CHECK(flip(yes) == true);
+  // And the template that names its arrow flips the bits at a count.
+  CHECK(flip<std::bit_not<std::size_t>, std::size_t>(five) == ~five);
   // Listing 4: the instances, each undone by its declared inverse.
   CHECK(Pred{}(Succ{}(five)) == five);
   CHECK(Not{}(Not{}(yes)) == yes);

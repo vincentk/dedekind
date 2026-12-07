@@ -9,9 +9,10 @@
 //   - one operation, two signatures: flip given a reference it may write to
 //     has no value to be replaced by and no image; flip given a value (a
 //     const reference, which is sugar for one) has both;
-//   - a signature that lies: twiddle, whose ~ undoes itself on size_t and
-//     does not even negate on bool, where ~ promotes to int and the result
-//     converts back to true;
+//   - a signature that lies: flip opened to every T, whose ~ undoes itself
+//     on size_t and does not even negate on bool, where ~ promotes to int and
+//     the result converts back to true; and beside it flip with the operation
+//     named in its signature, as an arrow F on T;
 //   - one concept, an isomorphism: an arrow F on T with a declared inverse,
 //     inverse_of<F>, whose inverse is F again; an involution is the
 //     isomorphism that is its own inverse.  The declaration is a type, not a
@@ -41,16 +42,33 @@ constexpr void flip(size_t& x) { x = ~x; }
 constexpr size_t flip(const size_t& x) { return ~x; }
 static_assert(flip(flip(5uz)) == 5uz);
 
-// ---- Listing 2, the guess: flip with its type opened to every T.  Nothing in
-// the signature names the ~ of the body.
+// ---- Listing 2, Rule 2: two templates of the same name.  The first is the
+// guess, flip with its type opened to every T: nothing in its signature names
+// the ~ of its body.
 template <typename T>
-constexpr T twiddle(T x) {
+constexpr T flip(T x) {
   return ~x;
 }
-static_assert(twiddle(twiddle(5uz)) == 5uz);
-static_assert(twiddle(true) == true);
+static_assert(flip(true) == true);
 // Not printed.
-static_assert(twiddle(false) == true);
+static_assert(flip<size_t>(flip<size_t>(5uz)) == 5uz);
+static_assert(flip(false) == true);
+
+// The second names what its body uses: an arrow F on T.
+template <typename F, typename T>
+concept IsEndomorphism = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires IsEndomorphism<F, T>
+constexpr T flip(T x) {
+  return F{}(x);
+}
+static_assert(flip<std::bit_not<size_t>, size_t>(5uz) == ~5uz);
+// Not printed.  Structure does not say that an arrow undoes itself: ~ at bool
+// is an arrow on bool all the same.
+static_assert(IsEndomorphism<std::bit_not<bool>, bool> &&
+              flip<std::bit_not<bool>, bool>(true) == true);
 
 // ---- Listing 3, the concept.  The inverse of an arrow is declared, as a
 // type; an isomorphism's inverse has the arrow as its own inverse.
@@ -151,8 +169,8 @@ static_assert(odd(Succ{}(6uz)) == Not{}(odd(6uz)) &&
 // theorem of times (the paper's Section 3.4), at one point.
 static_assert(odd(times<Flip, size_t>(6uz, 3uz)) ==
               times<Not, bool>(odd(6uz), 3uz));
-// The conversion to bool, "is nonzero", does not, which is why twiddle
-// fails at bool.
+// The conversion to bool, "is nonzero", does not, which is why the guessed
+// flip fails at bool.
 constexpr bool nonzero(size_t x) { return x != 0; }
 static_assert(nonzero(Flip{}(5uz)) != Not{}(nonzero(5uz)) &&
               nonzero(Succ{}(5uz)) != Not{}(nonzero(5uz)));

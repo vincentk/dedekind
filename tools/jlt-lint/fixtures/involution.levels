@@ -4,7 +4,9 @@
 # as at FJlt.
 flip refused
 flip Jlt
-twiddle refused
+flip refused
+IsEndomorphism FJlt
+flip FJlt
 inverse_of FJlt
 inv Jlt
 IsIsomorphism Jlt

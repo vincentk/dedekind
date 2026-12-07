@@ -78,26 +78,50 @@ The compiler checks a concept where a template is used and not in the template's
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename T>
-constexpr T twiddle(T x) { return ~x; }
-static_assert(twiddle(twiddle(5uz)) == 5uz);
-static_assert(twiddle(true) == true);
+constexpr T flip(T x) { return ~x; }
+static_assert(flip(true) == true);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-twiddle : no image
+flip : no image
 \end{sysf}
 \end{minipage}
-\caption{A guess. The signature asks nothing of \texttt{T}, and the body uses its \texttt{\textasciitilde}: undone by itself at a count, and no negation at a truth value. Right: its image.}
+
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename F, typename T>
+concept IsEndomorphism = copyable<T> &&
+  requires(T a) { { F{}(a) } -> same_as<T>; };
+template <typename F, typename T>
+  requires IsEndomorphism<F, T>
+constexpr T flip(T x) { return F{}(x); }
+static_assert(
+  flip<bit_not<size_t>, size_t>(5uz) == ~5uz);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+Endomorphism T = { f : T → T }
+
+
+flip = ΛF. ΛT. λq : Endomorphism T.
+  λx : T. q.f x
+\end{sysf}
+\end{minipage}
+\caption{Two templates of the same name. The first asks nothing of \texttt{T} and uses its \texttt{\textasciitilde}; the second names the arrow it applies. Right: their images.}
 \label{lst:guess}
 \end{listing}
 
-\cppinline{twiddle} of Listing~\ref{lst:guess} is \cppinline{flip} written for every type, without a second thought.
-Its signature asks nothing of \cppinline{T}, and its body needs more: an operator \cppinline{~} on \cppinline{T}, and its caller expects that applying it twice gives back the argument.
-At \cppinline{size_t} that is so.
-At \cppinline{bool} it is not: the compiler widens the truth value to an integer, flips the bits of that, and converts the result back, and every integer but zero converts to \cppinline{true}, so \cppinline{twiddle} returns \cppinline{true} whatever it is given.
+Listing~\ref{lst:guess} opens \cppinline{flip} to every type, in two ways.
+The first is written without a second thought.
+Its signature asks nothing of \cppinline{T}, and its body needs an operator \cppinline{~} on \cppinline{T}: a free name, which breaks \RuleTwo{}.
+At \cppinline{bool} the compiler widens the truth value to an integer, flips the bits of that and converts the result back, and every integer but zero converts to \cppinline{true}.
 \Cpp{} reads the signature and accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
-The \cppinline{~} in its body is a free name, and \cppinline{twiddle} breaks \RuleTwo{}.
+The second names what it uses: an arrow \cppinline{F} on \cppinline{T}, which the concept asks to be callable on a \cppinline{T} and to give a \cppinline{T}.
+In its image the concept is a type of records, the \cppinline{requires} clause one more parameter, and the call a field of that record.
+Its body has no \cppinline{~} left, and it flips the bits of a count when \cppinline{F} is the standard's \cppinline{bit_not<size_t>}.
+It is no better at \cppinline{bool} for that: structure says that an arrow can be called, and not that it undoes itself.
 
 A \emph{trait} is a partial function on types, an idiom of \Cpp{} after Myers~\cite{myers1995traits}\cite[Section~4.1]{garcia2007extended}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, where someone has declared one.
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
@@ -217,5 +241,5 @@ at Not, from false :
 \cppinline{times} of Listing~\ref{lst:loop} applies an involution $n$ times, and names in its signature what it uses.
 Its loop has a count fixed before its first step, the bound \RuleThree{} asks for; Section~\ref{sec:meaning:kernel} reads the loop as sugar and explains the image beside it.
 Its last lines test it at \cppinline{Not}: a truth value negated seven times is \cppinline{true}, as seven is odd.
-``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values; the conversion that \cppinline{twiddle} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
-\Cpp{} accepts all five listings; the linter refuses \cppinline{twiddle} (Section~\ref{sec:check}), which has no image, no record giving it a \cppinline{~}.
+``Is odd'' carries \cppinline{~} and \cppinline{++} on counts to \cppinline{!} on truth values; the conversion that the first \cppinline{flip} of Listing~\ref{lst:guess} met at \cppinline{bool}, ``is not zero'', carries neither, and there the guess went wrong.
+\Cpp{} accepts all five listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).
