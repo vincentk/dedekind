@@ -40,10 +40,11 @@ The upper path factors it on a part of the language and ends in an evaluation th
 The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
 The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
 Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
-The paper's hypothesis is that the two paths agree: for a program $p$ of Jlt, wherever the compiler's path gives a value,
+Write $\mathit{jlt} = {+}\,\text{forms} \circ {+}\,\text{rules}$ for the filter that returns a program of Jlt and is undefined on any other, $\mathit{meaning} = \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar}$ for the paper's path and $\mathit{machine} = \mathit{run} \circ \texttt{clang++}$ for the compiler's.
+The paper's hypothesis is that wherever the left side gives a value, the right side gives the same:
 \begin{equation}
 \label{eq:paths}
-(\mathit{run} \circ \texttt{clang++})\;p \;=\; (\mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar})\;p .
+\mathit{machine} \circ \mathit{jlt} \;\sqsubseteq\; \mathit{meaning} \circ \mathit{jlt} .
 \end{equation}
 Table~\ref{tab:example} follows one small program along both paths.
 
@@ -77,7 +78,7 @@ Node & Program & Arrow\\
 \midrule
 \Cpp{23}\newline Posture\newline Jlt & \cppinline{using Not = logical_not<bool>;}\newline \cppinline{bool toggle(bool b) { return Not{}(b); }} & as written \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{The paper's path:} $\mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar}$} \\
+\multicolumn{3}{@{}l}{\emph{The paper's path:} $\mathit{meaning} = \mathit{eval} \circ \llbracket\cdot\rrbracket \circ {-}\,\text{sugar}$} \\
 \addlinespace
 FJlt & \cppinline{bool toggle(bool b)}\newline \cppinline{{ return logical_not<bool>{}(b); }} & ${-}\,$sugar: the alias read as the type it names \\
 \addlinespace
@@ -85,7 +86,7 @@ System~F & $\mathit{toggle} = \lambda b{:}\mathit{Bool}.\ \neg b$ & $\llbracket\
 \addlinespace
 value & $\mathit{false}$ & eval, at $\mathit{true}$, by hand \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{The compiler's path:} $\mathit{run} \circ \texttt{clang++}$} \\
+\multicolumn{3}{@{}l}{\emph{The compiler's path:} $\mathit{machine} = \mathit{run} \circ \texttt{clang++}$} \\
 \addlinespace
 LLVM IR & \texttt{xor i1 \%b, true} & \texttt{clang++} at \texttt{-O2}, from the first row \\
 \addlinespace
@@ -93,9 +94,6 @@ value & \cppinline{false} & run, at \cppinline{true} \\
 \bottomrule
 \end{tabular}
 \caption{Figure~\ref{fig:arrows} by example: negation of a truth value.
-Left: a node of the figure.
-Centre: the program there.
-Right: the arrow that leads to it.
 \texttt{constexpr} is elided.
 The table illustrates each arrow at one point and is evidence for none.}
 \label{tab:example}

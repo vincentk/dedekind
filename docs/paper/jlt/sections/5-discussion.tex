@@ -16,7 +16,7 @@ Järvi et al.\ name the hazard that remains: a generic body that was checked aga
 Their design kept that dispatch; Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change where it is used.
 
 \paragraph{Declaration order.}
-FJlt admits only programs in which the order of declarations makes no difference to what is selected, so a function is extended for a new type through a specialisation it names.
+FJlt admits only programs in which the order of declarations does not change what is selected, so a function is extended to a new type by a specialisation it names.
 
 \paragraph{A trait is taken at its word.}
 The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
