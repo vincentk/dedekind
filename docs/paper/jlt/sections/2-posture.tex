@@ -10,8 +10,12 @@
 \label{sec:posture}
 \label{sec:examples}
 
-The posture (Figure~\ref{fig:arrows}) is the fragment of \Cpp{23} delimited by three rules: two close a definition, at values and at types, and the third makes every evaluation end.
-Each is a discipline with a name in the literature, which can be read off the code, and each buys a property that cannot.
+\begin{definition}[The posture]
+\label{def:posture}
+The \emph{posture} (Figure~\ref{fig:arrows}) is the fragment of \Cpp{23} delimited by three rules: two close a definition, at values and at types, and the third makes every evaluation end.
+\end{definition}
+
+\noindent Each is a discipline with a name in the literature, which can be read off the code, and each buys a property that cannot.
 Each is held in part by the compiler, in part by the linter of Section~\ref{sec:check}, and for the rest by review, by a person or an agent.
 
 \paragraph{Rule 1, pure functions: no free state.}
@@ -38,12 +42,7 @@ The rule keeps out a loop with no stated end and a function that calls itself, a
 What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
 
-\begin{definition}[The posture]
-\label{def:posture}
-The \emph{posture} is the set of \Cpp{23} programs that keep the three rules.
-\end{definition}
-
-\noindent The rules are what a programmer keeps in mind, and they screen: a program seen to break one is outside the posture.
+The rules are what a programmer keeps in mind, and they screen: a program seen to break one is outside the posture.
 The rest of the paper supplies what can be tested: a small language inside the posture in which a signature means what it says (Section~\ref{sec:meaning}), and a check that a program is written in it (Section~\ref{sec:check}).
 
 Four short listings show the rules at work, on operators every \Cpp{} programmer has read: \cppinline{!}, \cppinline{~}, \cppinline{++} and \cppinline{--}, on truth values and on counts.
