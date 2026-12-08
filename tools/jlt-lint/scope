@@ -50,9 +50,9 @@ rule1-const-member-functions  tools/jlt-lint/fixtures/members.cpp  jlt_listing  
 rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  3
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
-rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  30
-undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  92
-admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  48
+rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  46
+undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  100
+admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  74
 # The four listings as printed in the Jlt paper (Section 2) and the program
 # of its Table 1 (involution.cpp): every rule gated.  Exactly one finding,
 # the guessed flip's '~' unnamed (Rule 2, definition 1) in a template with no
@@ -1235,7 +1235,7 @@ rule2-by-type                src/main/modules/dedekind/topology/[!t]*.cppm  topo
 undecided-by-type            src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 admitted                     src/main/modules/dedekind/topology/[!t]*.cppm  topology  0
 rule2-by-type                src/main/modules/dedekind/sequences/convergence.cppm  sequences  0
-admitted                     src/main/modules/dedekind/sequences/convergence.cppm  sequences  9
+admitted                     src/main/modules/dedekind/sequences/convergence.cppm  sequences  10
 rule2-by-type                src/main/modules/dedekind/sequences/curve.cppm  sequences  0
 undecided-by-type            src/main/modules/dedekind/sequences/curve.cppm  sequences  0
 admitted                     src/main/modules/dedekind/sequences/curve.cppm  sequences  0
@@ -1278,6 +1278,8 @@ admitted                     src/main/modules/dedekind/geometry/[!g]*.cppm  geom
 rule2-by-type                src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 undecided-by-type            src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 admitted                     src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
+admitted                     src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  1
+admitted                     src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  1
 rule2-by-type                src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 undecided-by-type            src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 admitted                     src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
@@ -1337,7 +1339,7 @@ admitted                     src/main/modules/dedekind/category/species.cppm  ca
 admitted                     src/main/modules/dedekind/category/total.cppm  category  1
 admitted                     src/main/modules/dedekind/morphologies/uint.cppm  morphologies  0
 admitted                     src/main/modules/dedekind/order/halfspace.cppm  order  1
-admitted                     src/main/modules/dedekind/sets/cardinality.cppm  sets  2
+admitted                     src/main/modules/dedekind/sets/cardinality.cppm  sets  3
 admitted                     src/main/modules/dedekind/sets/recursion.cppm  sets  1
 admitted                     src/main/modules/dedekind/sets/terms.cppm  sets  4
 rule2-no-type-observation    src/main/modules/dedekind/algebra/polynomial.cppm  algebra  3
@@ -1394,8 +1396,8 @@ undecided-by-type            src/main/modules/dedekind/ieee/approx.cppm  ieee  1
 undecided-by-type            src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
 rule2-by-type                src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
 undecided-by-type            src/main/modules/dedekind/linear_algebra/diagonal.cppm  linear_algebra  2
-undecided-by-type            src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  4
-undecided-by-type            src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  2
+undecided-by-type            src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  3
+undecided-by-type            src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  1
 undecided-by-type            src/main/modules/dedekind/linear_algebra/matnxn.cppm  linear_algebra  1
 undecided-by-type            src/main/modules/dedekind/linear_algebra/transfer.cppm  linear_algebra  9
 undecided-by-type            src/main/modules/dedekind/morphologies/floating_point.cppm  morphologies  0
@@ -1422,7 +1424,7 @@ rule2-by-type                src/main/modules/dedekind/relational/dyadic.cppm  r
 undecided-by-type            src/main/modules/dedekind/relational/graph.cppm  relational  10
 undecided-by-type            src/main/modules/dedekind/relational/rows.cppm  relational  2
 undecided-by-type            src/main/modules/dedekind/relational/tables.cppm  relational  6
-undecided-by-type            src/main/modules/dedekind/sequences/convergence.cppm  sequences  2
+undecided-by-type            src/main/modules/dedekind/sequences/convergence.cppm  sequences  1
 undecided-by-type            src/main/modules/dedekind/sequences/limits.cppm  sequences  1
 undecided-by-type            src/main/modules/dedekind/sequences/path.cppm  sequences  15
 undecided-by-type            src/main/modules/dedekind/sequences/pst.cppm  sequences  2
@@ -1430,7 +1432,7 @@ undecided-by-type            src/main/modules/dedekind/sequences/ranges.cppm  se
 undecided-by-type            src/main/modules/dedekind/sequences/relprod.cppm  sequences  1
 undecided-by-type            src/main/modules/dedekind/sequences/tail_equivalence.cppm  sequences  1
 undecided-by-type            src/main/modules/dedekind/sets/boundaries.cppm  sets  9
-undecided-by-type            src/main/modules/dedekind/sets/cardinality.cppm  sets  1
+undecided-by-type            src/main/modules/dedekind/sets/cardinality.cppm  sets  0
 undecided-by-type            src/main/modules/dedekind/sets/expr.cppm  sets  13
 undecided-by-type            src/main/modules/dedekind/sets/expressions.cppm  sets  21
 undecided-by-type            src/main/modules/dedekind/sets/extensional.cppm  sets  10

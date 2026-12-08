@@ -55,10 +55,14 @@ call: \texttt{E\{\}()} & \textsc{T-Req-Assumed} / \textsc{E-Op} & \texttt{nullar
 call: \texttt{op\_t<E>\{\}(a, b)} & \textsc{T-Req-Assumed} / \textsc{E-Op} & \texttt{binary<C>} \\
 call: \texttt{f(x)} & \textsc{T-Req-Assumed} / \textsc{E-Op} & \texttt{arrow<A, B>} \\
 call: \texttt{f<T>(x)} & \textsc{T-Req-Assumed} / \textsc{E-Op}, \textsc{T-Call} & none \\
+call: \texttt{\textasciitilde a}, \texttt{a + b}, \texttt{a < b} & \textsc{T-Req-Assumed} / \textsc{E-Op} & unnamed: the operator, declared at the carrier \\
+$e$: \texttt{assoc<T, plus<>>} & \textsc{E-Law-Assumed} / \textsc{E-Law} & unnamed: the law at that operation \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Jlt: sugar (Table~\ref{tab:derived}) and the standard's concepts}} \\
 \texttt{sized\_range<R>} & range; \textsc{E-Range} & \texttt{sized\_range\_of<C>} \\
 \texttt{-> convertible\_to<T>} & \texttt{convertible\_to}; \textsc{T-Conv} & \texttt{converts\_to<T>} \\
+\texttt{plus<>\{\}(a, b)} & the operator it calls & as \texttt{a + b} \\
+\texttt{three\_way\_comparable<T,} \texttt{strong\_ordering>} & its comparisons, each a call & unnamed: \texttt{<=>} and \texttt{==} \\
 \texttt{movable<T>}, \texttt{destructible<T>} & Rule~1: copyable data & \texttt{carrier} \\
 \texttt{semiregular<T>}, \texttt{regular<T>} & local state; N3351 & \texttt{semiregular\_carrier}, \texttt{regular\_carrier} \\
 \texttt{integral<N>}, \texttt{floating\_point<N>} & atoms $b$ & \texttt{every\_arithmetic} \\
@@ -79,14 +83,14 @@ A definition is a declaration directly in the namespace judged, and the linter's
 It is refused when a deny-rule finds something in its lines, when it uses a kind of syntax the linter's list refuses, or when the type check does not admit it; undecided when it uses a kind still open or the type check leaves it undecided; in Jlt when every kind is kernel, scaffolding or sugar, and some kind is sugar; and in FJlt otherwise.
 A kind is coarser than the grammar, so a level counts what a definition writes, not everything it means: the deny-rules and the type check supply the rest.
 The table's last column counts definitions as well, each once, by the first outcome the type check gives within its lines.
-On the library the type check refuses none, every definition it once refused having been fixed by stating the missing constraint, and what it leaves undecided is its generator's coverage, not findings: parameters of templates over values, requirements of forms it does not read, disjunctions and, by design, every body with an \cppinline{if constexpr}, of whose branches the archetypes check only one.
+On the library the type check refuses none, every definition it once refused having been fixed by stating the missing constraint or the conversion a shape leaves to the body, and what it leaves undecided is its generator's coverage, not findings: parameters of templates over values, requirements of forms it does not read, disjunctions and, by design, every body with an \cppinline{if constexpr}, of whose branches the archetypes check only one.
 Every count is pinned per file and held by a ratchet, under which no body's count of definitions shown can fall without a reason written in the change.
 The listings are the paper's own and the namespace of Listings~\ref{lst:motivation} to~\ref{lst:theorems}; the library is its module units in scope; Catch2 is its sources and its headers, each header judged as a file of its own, and the table reports the two apart.
 
 \paragraph{The conjecture and its hypotheses.}
 \label{app:lint:conjecture}
 Conjecture~\ref{conj:archetypes} says that a definition admitted at its archetypes is well typed at every type that satisfies its shapes and resolves every choice the same way.
-Eight hypotheses exclude the counterexamples known to us.
+Ten hypotheses exclude the counterexamples known to us.
 \begin{enumerate}
 \item A value is copyable data and a type's operations take their arguments by value or by constant reference, as Rule~1 asks, so that no argument the archetype accepts is refused by the type, and a shape that asks only \cppinline{movable} or \cppinline{destructible} is met by a copyable carrier.
 \item A call by name inside a shape is qualified, so that no lookup by the argument's namespace, which \Cpp{20} extends to calls with template arguments, finds another function at the type.
@@ -96,7 +100,9 @@ Eight hypotheses exclude the counterexamples known to us.
 \item An object is one value type: one presented by many types, as a family of expressions presents a set, need not convert to its codomain, which the archetypes do.
 \item An entry stands above every use that reads it, which the linter checks only in part (Section~\ref{paper:sec:limits} of the paper).
 \item No limit of the implementation is reached.
+\item A type's operators are built in, members, or found by the namespaces of their arguments, and a body writes an operator as an operator: one declared elsewhere is found by \cppinline{a + b} and not by \cppinline{std::plus<>{}(a, b)}, a call by name, \cppinline{operator+(a, b)}, fails at a type whose operator is built in; and the body relies on no operator template of the program, which the archetype's own operator would hide.
+\item A comparison that a concept of the standard asks gives \cppinline{bool}, where the standard asks only a result that tests as one.
 \end{enumerate}
-The linter excludes two more itself, a negation and a late conversion: at an archetype every law it does not declare is false, so a body whose callee asks \cppinline{!C<E>} is left undecided, and a result only convertible to its type is admitted only where it initialises a declared one.
+The linter excludes three more itself, a negation, a late conversion and a rewritten comparison: at an archetype every law it does not declare is false, so a body whose callee asks \cppinline{!C<E>} is left undecided; a result only convertible to its type is admitted only where it initialises a declared one; and a comparison that \Cpp{20} rewrites from a required one, \cppinline{a != b} from \cppinline{a == b}, is deleted at the archetype unless a shape names it, since a type may declare it otherwise.
 In $F^G$, where a name is looked up where the template is defined, the corresponding statement is a theorem~\cite{siek2005essential}; Järvi et al.\ show what that binding costs the dispatch \Cpp{} programmers rely on~\cite{jarvi2006specialization}.
 In \Cpp{} it is a conjecture, tested on the definitions of the listings and on the library.
