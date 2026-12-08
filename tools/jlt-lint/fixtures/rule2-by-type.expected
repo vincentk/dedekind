@@ -192,3 +192,7 @@ added_by_object admitted
 subtracted_instead not admitted | invalid operands
 negated_by_object admitted
 added_at_type undecided | a call of a constructed value of another form
+sum_of_three admitted
+sum_of_four admitted
+product_of_three admitted
+product_under_plus not admitted

@@ -2578,9 +2578,13 @@ struct Facts {
   // same_as<archetype_t<D>, D> (IsValueObject): their representative is the
   // domain, the one model that is a real case.
   std::set<std::pair<Param, std::string>> valueObject;
+  // A law is declared at a signature: a carrier and its operation.  The
+  // carrier is a parameter; the operation is a parameter too, or a type that
+  // names none (std::less_equal<>), spelled in full in `fixed` at its place.
   struct Law {
     const clang::VarTemplateDecl* decl;
     std::vector<Param> args;
+    std::vector<std::string> fixed;  // beside args: "" for a parameter
   };
   std::vector<Law> laws;
   // An operation is recorded only once its result is constrained to the
@@ -3190,9 +3194,21 @@ bool readLaw(const clang::Expr* e, const TermSubst& s, Facts& f) {
     if (a.getArgument().getKind() != clang::TemplateArgument::Type)
       return false;
     const Term t = classify(a.getArgument().getAsType(), s);
-    if (t.kind != Term::Parameter) return false;
-    law.args.push_back(t.p);
+    if (t.kind == Term::Parameter) {
+      law.args.push_back(t.p);
+      law.fixed.emplace_back();
+    } else if (t.kind == Term::Other && t.strip == 0 && !t.concrete.isNull()) {
+      law.args.push_back(Param{~5u, 0});
+      law.fixed.push_back(spelledInFull(t.concrete, vt->getASTContext()));
+    } else {
+      return false;
+    }
   }
+  // At least a carrier: a law at types that name no parameter is a fact
+  // of the program, not of the archetypes.
+  if (std::all_of(law.fixed.begin(), law.fixed.end(),
+                  [](const std::string& x) { return !x.empty(); }))
+    return false;
   f.laws.push_back(law);
   return true;
 }
@@ -4598,7 +4614,12 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   std::set<std::string> seen;
   for (const Facts::Law& law : f.laws) {
     std::string args;
-    for (Param p : law.args) {
+    for (std::size_t i = 0; i < law.args.size(); ++i) {
+      const Param p = law.args[i];
+      if (!law.fixed[i].empty()) {  // the operation, a type of its own
+        args += (args.empty() ? "" : ", ") + law.fixed[i];
+        continue;
+      }
       if (f.atoms.count(p)) {  // its entry would need every integer type
         why = "a law at an integer parameter";
         return {};

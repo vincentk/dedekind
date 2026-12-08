@@ -1492,4 +1492,31 @@ constexpr T added_at_type(T x) {
   return x + x;  // undecided
 }
 
+// 16. A law at a signature, a carrier and its operation (#1224): the entry is
+// declared at the archetype with that operation, and at no other.
+template <typename T, typename Op>
+constexpr bool associative_at = false;
+template <typename T, typename Op>
+concept SemigroupUnder = ClosedUnder<T, Op> && associative_at<T, Op>;
+template <typename T>
+  requires SemigroupUnder<T, std::plus<>>
+constexpr T sum_of_three(T a, T b, T c) {
+  return (a + b) + c;  // admitted
+}
+template <typename T>
+  requires SemigroupUnder<T, std::plus<>>
+constexpr T sum_of_four(T a, T b, T c, T d) {
+  return sum_of_three(a, b, c) + d;  // admitted: the callee's law is stated
+}
+template <typename T>
+  requires SemigroupUnder<T, std::multiplies<>>
+constexpr T product_of_three(T a, T b, T c) {
+  return (a * b) * c;  // admitted
+}
+template <typename T>
+  requires SemigroupUnder<T, std::plus<>> && ClosedUnder<T, std::multiplies<>>
+constexpr T product_under_plus(T a, T b, T c) {
+  return product_of_three(a, b, c);  // not admitted: the law is at +, not ×
+}
+
 }  // namespace jlt_listing
