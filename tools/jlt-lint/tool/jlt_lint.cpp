@@ -2606,7 +2606,13 @@ struct Facts {
     std::optional<Param> to;  // the result, a parameter
     std::string fixed;        // or a type that names none, spelled in full
     bool converts = false;
-    bool operator==(const Operator&) const = default;
+    // The comparisons C++ rewrites from this one (!= from ==, < from <=>,
+    // either with its operands exchanged) are promised too: only where the
+    // standard's concept asks them all.  A written requirement promises its
+    // one expression, and its rewritten forms are deleted at the archetype
+    // (adversarial read of #1263: a type may declare != beside == with
+    // another result, or delete < beside <=>).
+    bool rewrites = false;
   };
   std::vector<Operator> operators;
   // The operator this requirement read: only its result's constraint
@@ -2737,6 +2743,23 @@ std::optional<Facts::Fixed> fixedType(const clang::ConceptSpecializationExpr* cs
 /// A requirement's expression: a unit, an operation, an arrow, or a call to a
 /// function of the program (nothing to build: its own constraints are checked
 /// when the appendix instantiates it).
+/// Records an operator a shape asks.  False, with the reason, where the
+/// shapes ask one operator of the same operands with two results.
+bool recordOperator(Facts& f, const Facts::Operator& op) {
+  for (Facts::Operator& o : f.operators)
+    if (o.spelling == op.spelling && o.operands == op.operands) {
+      if (o.to != op.to || o.fixed != op.fixed || o.converts != op.converts) {
+        f.undecided = "a required operator " + op.spelling +
+                      " with two results" + f.where();
+        return false;
+      }
+      o.rewrites = o.rewrites || op.rewrites;
+      return true;
+    }
+  f.operators.push_back(op);
+  return true;
+}
+
 /// The operator a transparent function object of the standard calls:
 /// std::plus<>{}(a, b) is a + b and std::less<>{}(a, b) is a < b
 /// ([function.objects]).  Empty for any other type, and for the forms at a
@@ -2926,10 +2949,6 @@ void readRequiredCall(const clang::Expr* e,
   // A call to a function of the program, by name: the function itself is
   // called at the archetypes.
   if (callByName(call)) return;
-  if (llvm::isa<clang::CXXOperatorCallExpr>(call)) {
-    f.undecided = "a required operator call" + f.where();
-    return;
-  }
   if (const auto* ul = llvm::dyn_cast<clang::UnresolvedLookupExpr>(callee);
       ul && ul->decls().empty()) {
     f.undecided = "a call found only by argument-dependent lookup" + f.where();
@@ -3035,17 +3054,7 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
                         "that names none" + f.where();
           continue;
         }
-        for (const Facts::Operator& o : f.operators)
-          if (o.spelling == op.spelling && o.operands == op.operands &&
-              o != op) {
-            f.undecided = "a required operator " + op.spelling +
-                          " with two results" + f.where();
-            break;
-          }
-        if (!f.undecided.empty()) continue;
-        if (std::find(f.operators.begin(), f.operators.end(), op) ==
-            f.operators.end())
-          f.operators.push_back(op);
+        if (!recordOperator(f, op)) continue;
         for (const Param& q : op.operands) f.plain.insert(q);
         if (op.to) f.plain.insert(*op.to);
         continue;
@@ -3461,22 +3470,28 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // carrier copies; equality is a call (Jlt); a default value is
       // partially formed (Elements of Programming, 1.5), local state written
       // before it is read (Jlt).
-      // std::three_way_comparable<T> or <T, Cat>: <=> giving the category,
-      // the weakest the shape promises (std::partial_ordering unless stated),
-      // and ==; the other comparisons are these two rewritten.
-      if (n == "three_way_comparable" && !args.empty() && args.size() <= 2 &&
-          args[0].kind == Term::Parameter && args[0].strip == 0 &&
-          (args.size() == 1 || !args[1].concrete.isNull())) {
+      // std::three_way_comparable<T, std::strong_ordering>: <=> giving that
+      // category, and ==, with the comparisons C++ rewrites from the two,
+      // all of which the concept asks.  At a weaker category, the default
+      // std::partial_ordering among them, a type may give a stronger one, so
+      // that a body holding the result in an auto and assigning it a weaker
+      // value type-checks at the archetype and not at int: not read
+      // (adversarial read of #1263).
+      if (n == "three_way_comparable" && args.size() == 2 &&
+          args[0].kind == Term::Parameter && args[0].strip == 0) {
+        const clang::CXXRecordDecl* cat =
+            args[1].concrete.isNull() ? nullptr
+                                      : args[1].concrete->getAsCXXRecordDecl();
+        if (!cat || !inStd(cat) || cat->getName() != "strong_ordering") {
+          f.undecided = "the standard's three_way_comparable at a category a "
+                        "type may exceed" + f.where();
+          return;
+        }
         const Param q = args[0].p;
-        const std::string category =
-            args.size() == 2 ? spelledInFull(args[1].concrete, c->getASTContext())
-                             : std::string("::std::partial_ordering");
-        for (const Facts::Operator& op :
-             {Facts::Operator{"<=>", {q, q}, std::nullopt, category},
-              Facts::Operator{"==", {q, q}, std::nullopt, "bool"}})
-          if (std::find(f.operators.begin(), f.operators.end(), op) ==
-              f.operators.end())
-            f.operators.push_back(op);
+        Facts::Operator cmp{"<=>", {q, q}, std::nullopt, "::std::strong_ordering"};
+        Facts::Operator eq{"==", {q, q}, std::nullopt, "bool"};
+        cmp.rewrites = eq.rewrites = true;
+        if (!recordOperator(f, cmp) || !recordOperator(f, eq)) return;
         f.plain.insert(q);
         return;
       }
@@ -4549,8 +4564,8 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
           at.push_back("");
           continue;
         }
-        if (f.unit.count(q) || f.carrierOf.count(q) || f.range.count(q) ||
-            f.members.count(q) || f.arrow.count(q)) {
+        if (f.unit.count(q) || f.op.count(q) || f.carrierOf.count(q) ||
+            f.range.count(q) || f.members.count(q) || f.arrow.count(q)) {
           why = "a required operator at a parameter another constraint gives "
                 "an archetype";
           return {};
@@ -4598,6 +4613,44 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
           " operator" + o.spelling + "(" + at[0] +
           (at.size() == 2 ? ", " + at[1] : std::string()) + ");\n";
       if (declared.insert(d).second) types += d;
+      // What C++ would rewrite from it, and no shape names: deleted, so that
+      // a body gets the one expression the shape promises.  Not where the
+      // carrier has the comparison itself (equality_comparable gives !=,
+      // totally_ordered the order).
+      if (o.rewrites) continue;
+      const Param q0 = o.operands[0];
+      const bool hasEquality = one && (f.comparable.count(q0) || f.ordered.count(q0));
+      const bool hasOrder = one && f.ordered.count(q0);
+      std::vector<std::string> derived;
+      if (o.spelling == "==") derived = {"!="};
+      if (o.spelling == "<=>") derived = {"<", ">", "<=", ">="};
+      const auto named = [&](const std::string& sp, bool exchanged) {
+        std::vector<Param> ops = o.operands;
+        if (exchanged) std::reverse(ops.begin(), ops.end());
+        return std::any_of(f.operators.begin(), f.operators.end(),
+                           [&](const Facts::Operator& x) {
+                             return x.spelling == sp && x.operands == ops;
+                           });
+      };
+      const auto remove = [&](const std::string& sp, bool exchanged) {
+        if (named(sp, exchanged)) return;
+        if (sp == "!=" ? hasEquality : hasOrder) return;
+        const std::string del =
+            "void operator" + sp + "(" + (exchanged ? at.back() : at[0]) + ", " +
+            (exchanged ? at[0] : at.back()) + ") = delete;\n";
+        if (declared.insert(del).second) types += del;
+      };
+      if (at.size() == 2) {
+        for (const std::string& sp : derived) remove(sp, false);
+        if (!one && !derived.empty()) {
+          if (!named(o.spelling, true)) {
+            const std::string del = "void operator" + o.spelling + "(" + at[1] +
+                                    ", " + at[0] + ") = delete;\n";
+            if (declared.insert(del).second) types += del;
+          }
+          for (const std::string& sp : derived) remove(sp, true);
+        }
+      }
     }
   }
   for (const auto& [p, trait] : f.op) {

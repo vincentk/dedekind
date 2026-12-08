@@ -249,7 +249,9 @@ rule here yet, and a reader holds them:
   `convertible_to` a parameter or a type that names none (`bool`,
   `std::strong_ordering`, `typename L::Ω` at a logic that names no
   parameter), and declared at the operands' carriers; the standard's
-  `three_way_comparable` is `<=>` at the category it states and `==`, and a
+  `three_way_comparable<T, std::strong_ordering>` is `<=>` at that category
+  and `==` with every comparison rewritten from them (at a weaker category a
+  type may give a stronger one: undecided), and a
   transparent function object of the standard called on such values,
   `std::plus<>{}(a, b)`, is the operator it calls (`std::plus<T>`, which
   converts its arguments, is not).  Left
@@ -257,7 +259,15 @@ rule here yet, and a reader holds them:
   parameter and is none (`T*`), no result type, a shift, a comparison at a
   parameter in an equation, an operator between a carrier and a count, and
   `++`, `--` and the compound assignments, which write to their operand
-  (#1224).  The fixes are in the paper's TODO,
+  (#1224).  A written comparison promises its one expression: what C++
+  rewrites from it (`!=` from `==`, `<` from `<=>`, either with its operands
+  exchanged) is deleted at the archetype unless a shape names it, since a
+  type may declare it otherwise.  Two hypotheses the archetypes add: a
+  type's operators are members or found by argument-dependent lookup (one
+  declared outside its type's namespaces is found by `a + b` and not by
+  `std::plus<>{}(a, b)`), and a body writes an operator as an operator, not
+  by name (`operator+(a, b)`), nor relies on an operator template of the
+  program that the archetype's own would hide.  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
 - **An equation that fixes a slot** (`same_as<Cod<F>, bool>`,
   `same_as<B, const T*>`): the type is restated, as an alias template over the

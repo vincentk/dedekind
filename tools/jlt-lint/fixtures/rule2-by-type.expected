@@ -175,18 +175,22 @@ flipped_count admitted
 lesser admitted
 greater_of not admitted | invalid operands
 equal_by_less not admitted | invalid operands
-differ not admitted | rewritten
-differ_exact admitted
+differ not admitted | deleted
+differ_exact not admitted | deleted
+differ_named admitted
+equal_across admitted
+equal_across_back not admitted | deleted
 equal_twice admitted
 less_many admitted
 less_in undecided | neither a parameter nor a type that names none
 scaled admitted
 scaled_from_right not admitted | invalid operands
 before admitted
+before_by_less not admitted | deleted
 same_by_order not admitted | invalid operands
-at_most admitted
-strongly_before not admitted
 strongly_before_stated admitted
+at_most_stated admitted
+at_most undecided | a category a type may exceed
 added_by_operator admitted
 added_by_object admitted
 subtracted_instead not admitted | invalid operands

@@ -106,12 +106,12 @@ constexpr Complex<T> complex_from_matrix2x2(const Matrix2x2V<T>& M) {
  */
 export template <typename T>
   requires std::semiregular<T> && dedekind::algebra::HasRingOperators<T> &&
-           std::constructible_from<T, int>
+           requires { T{0}; }
 constexpr Matrix2x2V<T> as_matrix2x2(const Dual<T>& d) {
   // `std::semiregular<T>` matches `Dual<F>`'s own constraint;
   // `HasRingOperators<T>` is additionally required because the target
-  // `Matrix2x2V<T>` carries that bound; `constructible_from<T, int>` states
-  // the `T{0}` of the body, which neither of them promises.  A stopgap: the
+  // `Matrix2x2V<T>` carries that bound; `requires { T{0}; }` states the
+  // `T{0}` of the body, which neither of them promises.  A stopgap: the
   // zero meant is the unit of `+`, to be asked of the shape (#1254), which
   // jlt-lint's type check found here (#1224).
   return {d.value(), d.derivative(), T{0}, d.value()};

@@ -1343,8 +1343,7 @@ template <HasShift T>
 constexpr T shifted(T x) {
   return x << x;  // undecided
 }
-// A count: its archetype is std::size_t, which has the operator itself, so
-// nothing is declared.  Admitted.
+// A count has the operators of its own type: nothing is declared.  Admitted.
 template <std::unsigned_integral T>
   requires HasBitFlip<T>
 constexpr T flipped_count(T x) {
@@ -1382,7 +1381,7 @@ concept HasEqual = requires(T a, T b) {
 };
 template <HasEqual T>
 constexpr bool differ(T x, T y) {
-  return x != y;  // not admitted: != is == rewritten only where == gives bool
+  return x != y;  // not admitted: the shape names ==, not !=
 }
 template <typename T>
 concept HasEqualExact = requires(T a, T b) {
@@ -1390,7 +1389,31 @@ concept HasEqualExact = requires(T a, T b) {
 };
 template <HasEqualExact T>
 constexpr bool differ_exact(T x, T y) {
-  return x != y;  // admitted: != is == rewritten
+  return x != y;  // not admitted: a type may declare != beside ==, otherwise
+}
+template <typename T>
+concept HasBothEqual = requires(T a, T b) {
+  { a == b } -> std::same_as<bool>;
+  { a != b } -> std::same_as<bool>;
+};
+template <HasBothEqual T>
+constexpr bool differ_named(T x, T y) {
+  return x != y;  // admitted: the shape names !=
+}
+// Two parameters: the operands as the shape writes them, not exchanged.
+template <typename A, typename B>
+concept EqualAcross = requires(A a, B b) {
+  { a == b } -> std::same_as<bool>;
+};
+template <typename A, typename B>
+  requires EqualAcross<A, B>
+constexpr bool equal_across(A a, B b) {
+  return a == b;  // admitted
+}
+template <typename A, typename B>
+  requires EqualAcross<A, B>
+constexpr bool equal_across_back(A a, B b) {
+  return b == a;  // not admitted: == with its operands exchanged
 }
 // With the standard's concept beside it: the carrier has == already.
 template <std::equality_comparable T>
@@ -1426,33 +1449,39 @@ template <typename S, typename V>
 constexpr V scaled_from_right(S s, V v) {
   return v * s;  // not admitted: the shape names s * v only
 }
-// <=> with its category: the order's comparisons are <=> rewritten, == is not.
+// <=> with its category.  What C++ rewrites from it, x < y, is not promised:
+// a type may delete < beside <=>.
 template <typename T>
 concept HasOrder = requires(T a, T b) {
   { a <=> b } -> std::same_as<std::strong_ordering>;
 };
 template <HasOrder T>
 constexpr bool before(T x, T y) {
-  return (x <=> y) < 0 && x < y;  // admitted
+  return (x <=> y) < 0;  // admitted
+}
+template <HasOrder T>
+constexpr bool before_by_less(T x, T y) {
+  return x < y;  // not admitted: the shape names <=>, not <
 }
 template <HasOrder T>
 constexpr bool same_by_order(T x, T y) {
   return x == y;  // not admitted: <=> gives no ==
 }
-// The standard's concept: <=> at the weakest category it promises, and ==.
-template <std::three_way_comparable T>
-constexpr bool at_most(T x, T y) {
-  return x < y || x == y;  // admitted
-}
-template <std::three_way_comparable T>
-constexpr bool strongly_before(T x, T y) {
-  const std::strong_ordering o = x <=> y;  // not admitted: only partial
-  return o < 0;
-}
+// The standard's concept at std::strong_ordering: <=> at that category, ==,
+// and every comparison C++ rewrites from the two, which the concept asks.
 template <std::three_way_comparable<std::strong_ordering> T>
 constexpr bool strongly_before_stated(T x, T y) {
   const std::strong_ordering o = x <=> y;  // admitted
   return o < 0;
+}
+template <std::three_way_comparable<std::strong_ordering> T>
+constexpr bool at_most_stated(T x, T y) {
+  return x < y || x == y || y != x;  // admitted
+}
+// At a weaker category a type may give a stronger one: undecided.
+template <std::three_way_comparable T>
+constexpr bool at_most(T x, T y) {
+  return x < y || x == y;  // undecided
 }
 
 // 15. The standard's transparent function objects are the operators
