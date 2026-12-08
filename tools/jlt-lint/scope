@@ -1237,6 +1237,8 @@ admitted                     src/main/modules/dedekind/geometry/[!g]*.cppm  geom
 rule2-by-type                src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 undecided-by-type            src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
 admitted                     src/main/modules/dedekind/linear_algebra/[!l]*.cppm  linear_algebra  0
+admitted                     src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  1
+admitted                     src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  1
 rule2-by-type                src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 undecided-by-type            src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 admitted                     src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
@@ -1353,8 +1355,8 @@ undecided-by-type            src/main/modules/dedekind/ieee/approx.cppm  ieee  1
 undecided-by-type            src/main/modules/dedekind/ieee/ieee.cppm  ieee  2
 rule2-by-type                src/main/modules/dedekind/ieee/ieee.cppm  ieee  0
 undecided-by-type            src/main/modules/dedekind/linear_algebra/diagonal.cppm  linear_algebra  2
-undecided-by-type            src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  4
-undecided-by-type            src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  2
+undecided-by-type            src/main/modules/dedekind/linear_algebra/embeddings.cppm  linear_algebra  3
+undecided-by-type            src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  1
 undecided-by-type            src/main/modules/dedekind/linear_algebra/matnxn.cppm  linear_algebra  1
 undecided-by-type            src/main/modules/dedekind/linear_algebra/transfer.cppm  linear_algebra  9
 undecided-by-type            src/main/modules/dedekind/morphologies/floating_point.cppm  morphologies  0
