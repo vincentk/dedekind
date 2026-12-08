@@ -238,13 +238,18 @@ rule here yet, and a reader holds them:
   by name inside a shape, with or without a result constraint `-> C`, is the
   program's real function at the archetypes, its result checked as it is,
   and is assumed to resolve at a caller's types as there (qualified); a
-  required operator is read only in its plain form (`~a`, `-a`, `!a`, `a + b`
-  and the other arithmetic, bitwise and logical operators of two operands,
-  every operand a value of one plain parameter `T`, the result `same_as` or
-  `convertible_to` `T` or `bool`) and declared at the parameter's carrier;
-  any other (a comparison, a shift, operands of two types, a result of
-  another type, no result type) is left undecided, as are `++`, `--` and the
-  compound assignments, which write to their operand (#1224).  The fixes are in the paper's TODO,
+  required operator is read on values of plain parameters, one or two (`~a`,
+  `-a`, `!a`, `a + b` and the other arithmetic, bitwise and logical operators,
+  the six comparisons and `<=>`, `s * v`), with a result `same_as` or
+  `convertible_to` a parameter or a type that names none (`bool`,
+  `std::strong_ordering`, `typename L::Ω` at a logic that names no
+  parameter), and declared at the operands' carriers; the standard's
+  `three_way_comparable` is `<=>` at the category it states and `==`.  Left
+  undecided: an operand that is no parameter (`a + 1`), a result that names a
+  parameter and is none (`T*`), no result type, a shift, a comparison at a
+  parameter in an equation, an operator between a carrier and a count, and
+  `++`, `--` and the compound assignments, which write to their operand
+  (#1224).  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
 - **An equation that fixes a slot** (`same_as<Cod<F>, bool>`,
   `same_as<B, const T*>`): the type is restated, as an alias template over the

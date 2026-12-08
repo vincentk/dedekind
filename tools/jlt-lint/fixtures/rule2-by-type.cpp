@@ -6,7 +6,9 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <compare>
 #include <concepts>
+#include <functional>
 #include <ranges>
 #include <type_traits>
 #include <utility>
@@ -1301,8 +1303,8 @@ template <typename T>
 constexpr T twos_complement(T x, T one) {
   return ~x + one;  // admitted
 }
-// Undecided: no result type; operands that are not all the parameter; a
-// result of another type; an operator no rule reads.
+// Undecided: no result type; an operand that is no parameter; a result
+// that names a parameter and is none; an operator no rule reads.
 template <typename T>
 concept BareFlip = requires(T a) { ~a; };
 template <BareFlip T>
@@ -1323,6 +1325,14 @@ concept PlusToInt = requires(T a, T b) {
 };
 template <PlusToInt T>
 constexpr int plus_to_int(T x) {
+  return x + x;  // admitted: a result that names no parameter is that type
+}
+template <typename T>
+concept PlusToPointer = requires(T a, T b) {
+  { a + b } -> std::same_as<T*>;
+};
+template <PlusToPointer T>
+constexpr T* plus_to_pointer(T x) {
   return x + x;  // undecided
 }
 template <typename T>
@@ -1339,6 +1349,110 @@ template <std::unsigned_integral T>
   requires HasBitFlip<T>
 constexpr T flipped_count(T x) {
   return ~x;  // admitted
+}
+
+// 13. Required comparisons (#1224): their result is the truth value, bool
+// itself or the member of a shape's argument that is bool (typename L::Ω at
+// a logic that names no parameter).
+struct TwoValued {
+  using Ω = bool;
+};
+struct ManyValued {
+  using Ω = int;
+};
+template <typename T, typename L = TwoValued>
+concept HasLess = requires(const T a, const T b) {
+  { a < b } -> std::same_as<typename L::Ω>;
+};
+template <HasLess T>
+constexpr T lesser(T x, T y) {
+  return y < x ? y : x;  // admitted
+}
+template <HasLess T>
+constexpr T greater_of(T x, T y) {
+  return y > x ? y : x;  // not admitted: the shape names <, not >
+}
+template <HasLess T>
+constexpr bool equal_by_less(T x, T y) {
+  return x == y;  // not admitted: nor ==
+}
+template <typename T>
+concept HasEqual = requires(T a, T b) {
+  { a == b } -> std::convertible_to<bool>;
+};
+template <HasEqual T>
+constexpr bool differ(T x, T y) {
+  return x != y;  // not admitted: != is == rewritten only where == gives bool
+}
+template <typename T>
+concept HasEqualExact = requires(T a, T b) {
+  { a == b } -> std::same_as<bool>;
+};
+template <HasEqualExact T>
+constexpr bool differ_exact(T x, T y) {
+  return x != y;  // admitted: != is == rewritten
+}
+// With the standard's concept beside it: the carrier has == already.
+template <std::equality_comparable T>
+  requires HasEqual<T>
+constexpr bool equal_twice(T x, T y) {
+  return x == y;  // admitted
+}
+// A logic whose truth value is another type: that type.  One that is a
+// parameter: undecided.
+template <typename T>
+  requires HasLess<T, ManyValued>
+constexpr int less_many(T x, T y) {
+  return x < y;  // admitted
+}
+template <typename T, typename L>
+  requires HasLess<T, L>
+constexpr typename L::Ω less_in(T x, T y, L) {
+  return x < y;  // undecided
+}
+
+// 14. Operands of two parameters, and the three-way comparison (#1224).
+template <typename S, typename V>
+concept Scales = requires(S s, V v) {
+  { s * v } -> std::same_as<V>;
+};
+template <typename S, typename V>
+  requires Scales<S, V>
+constexpr V scaled(S s, V v) {
+  return s * (s * v);  // admitted
+}
+template <typename S, typename V>
+  requires Scales<S, V>
+constexpr V scaled_from_right(S s, V v) {
+  return v * s;  // not admitted: the shape names s * v only
+}
+// <=> with its category: the order's comparisons are <=> rewritten, == is not.
+template <typename T>
+concept HasOrder = requires(T a, T b) {
+  { a <=> b } -> std::same_as<std::strong_ordering>;
+};
+template <HasOrder T>
+constexpr bool before(T x, T y) {
+  return (x <=> y) < 0 && x < y;  // admitted
+}
+template <HasOrder T>
+constexpr bool same_by_order(T x, T y) {
+  return x == y;  // not admitted: <=> gives no ==
+}
+// The standard's concept: <=> at the weakest category it promises, and ==.
+template <std::three_way_comparable T>
+constexpr bool at_most(T x, T y) {
+  return x < y || x == y;  // admitted
+}
+template <std::three_way_comparable T>
+constexpr bool strongly_before(T x, T y) {
+  const std::strong_ordering o = x <=> y;  // not admitted: only partial
+  return o < 0;
+}
+template <std::three_way_comparable<std::strong_ordering> T>
+constexpr bool strongly_before_stated(T x, T y) {
+  const std::strong_ordering o = x <=> y;  // admitted
+  return o < 0;
 }
 
 }  // namespace jlt_listing

@@ -167,7 +167,23 @@ is_false admitted
 not_a_value not admitted
 twos_complement admitted
 bare_flip undecided | without a result type
-plus_literal undecided | on other than values of one plain parameter
-plus_to_int undecided | neither its operand's type nor bool
+plus_literal undecided | on other than values of plain parameters
+plus_to_int admitted
+plus_to_pointer undecided | neither a parameter nor a type that names none
 shifted undecided | no rule reads
 flipped_count admitted
+lesser admitted
+greater_of not admitted | invalid operands
+equal_by_less not admitted | invalid operands
+differ not admitted | rewritten
+differ_exact admitted
+equal_twice admitted
+less_many admitted
+less_in undecided | neither a parameter nor a type that names none
+scaled admitted
+scaled_from_right not admitted | invalid operands
+before admitted
+same_by_order not admitted | invalid operands
+at_most admitted
+strongly_before not admitted
+strongly_before_stated admitted

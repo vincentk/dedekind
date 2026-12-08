@@ -2375,6 +2375,10 @@ struct Term {
   Param p{};
   const clang::ClassTemplateDecl* trait = nullptr;  // for Associated
   std::string member;                               // for Member
+  // For Other: the type itself where it names no parameter, a shape's
+  // argument such as the logic Boole, whose members a result may name
+  // (typename L::Ω).
+  clang::QualType concrete;
   // How the type reached the term: 0 exactly (the parameter itself, an
   // alias of it), 1 with cv-qualifiers or a reference removed (const T&,
   // remove_cvref_t<T>), 2 decayed (decay_t<T>), 3 through another wrapper
@@ -2397,6 +2401,7 @@ const clang::ClassTemplateDecl* representativeTrait = nullptr;
 Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
   Term none;
   if (t.isNull() || depth > 16) return none;
+  if (!t->isDependentType()) none.concrete = t;
   const clang::QualType written = t;
   t = t.getNonReferenceType().getUnqualifiedType();
   const int top = t != written ? 1 : 0;
@@ -2585,16 +2590,18 @@ struct Facts {
   // The parameter whose member call f(d) this requirement registered: only
   // its result's constraint gives that call its codomain (review of #1249).
   std::optional<Param> lastMemberCall;
-  // An operator a shape asks of values of a plain parameter, ~a or a + b
-  // with every operand a T: its result is T (-> same_as<T>), a value that
-  // converts to T (-> convertible_to<T>), or the truth value.  The archetype
-  // of T gets the operator, declared beside it and nothing more, so a body
-  // that uses an operator no shape names does not type-check there.
+  // An operator a shape asks of values of plain parameters, ~a, a + b, a < b
+  // or s * v: its result is a parameter (-> same_as<T>), a type that names no
+  // parameter (bool, std::strong_ordering), or a value that converts to
+  // either (-> convertible_to).  The operator is declared at the operands'
+  // archetypes and nothing more, so a body that uses an operator no shape
+  // names does not type-check there.
   struct Operator {
     std::string spelling;
-    unsigned arity;
-    Param p;
-    bool toBool = false, converts = false;
+    std::vector<Param> operands;
+    std::optional<Param> to;  // the result, a parameter
+    std::string fixed;        // or a type that names none, spelled in full
+    bool converts = false;
     bool operator==(const Operator&) const = default;
   };
   std::vector<Operator> operators;
@@ -2736,7 +2743,8 @@ void readRequiredCall(const clang::Expr* e,
         if (auto it = locals.find(v); it != locals.end()) return it->second;
     return Term{};
   };
-  // ~a, -a, !a, a + b: an operator on values of one plain parameter.  The
+  // ~a, -a, !a, a + b, a < b, s * v: an operator on values of plain
+  // parameters.  The
   // compiler writes it as an operator where no overload is in sight and as
   // an operator call where one is; both are read.  Its result comes from the
   // result's constraint (readRequires).
@@ -2754,7 +2762,9 @@ void readRequiredCall(const clang::Expr* e,
         case clang::BO_Add: case clang::BO_Sub: case clang::BO_Mul:
         case clang::BO_Div: case clang::BO_Rem: case clang::BO_And:
         case clang::BO_Or: case clang::BO_Xor: case clang::BO_LAnd:
-        case clang::BO_LOr:
+        case clang::BO_LOr: case clang::BO_EQ: case clang::BO_NE:
+        case clang::BO_LT: case clang::BO_GT: case clang::BO_LE:
+        case clang::BO_GE: case clang::BO_Cmp:
           spelling = b->getOpcodeStr().str();
           break;
         default:
@@ -2767,6 +2777,9 @@ void readRequiredCall(const clang::Expr* e,
         case clang::OO_Plus: case clang::OO_Star: case clang::OO_Slash:
         case clang::OO_Percent: case clang::OO_Amp: case clang::OO_Pipe:
         case clang::OO_Caret: case clang::OO_AmpAmp: case clang::OO_PipePipe:
+        case clang::OO_EqualEqual: case clang::OO_ExclaimEqual:
+        case clang::OO_Less: case clang::OO_Greater: case clang::OO_LessEqual:
+        case clang::OO_GreaterEqual: case clang::OO_Spaceship:
           spelling = clang::getOperatorSpelling(o->getOperator());
           break;
         default:
@@ -2783,19 +2796,17 @@ void readRequiredCall(const clang::Expr* e,
         f.undecided = "a required operator no rule reads" + f.where();
         return;
       }
-      const Term a = localTerm(operands[0]);
-      bool same = a.kind == Term::Parameter && a.strip == 0;
+      Facts::Operator op{spelling, {}};
       for (const clang::Expr* operand : operands) {
-        const Term b = localTerm(operand);
-        same = same && b.kind == Term::Parameter && b.strip == 0 && b.p == a.p;
+        const Term a = localTerm(operand);
+        if (a.kind != Term::Parameter || a.strip != 0) {
+          f.undecided = "a required operator " + spelling +
+                        " on other than values of plain parameters" + f.where();
+          return;
+        }
+        op.operands.push_back(a.p);
       }
-      if (!same) {
-        f.undecided = "a required operator " + spelling +
-                      " on other than values of one plain parameter" + f.where();
-        return;
-      }
-      f.lastOperator = Facts::Operator{
-          spelling, static_cast<unsigned>(operands.size()), a.p};
+      f.lastOperator = op;
       return;
     }
   }
@@ -2879,6 +2890,43 @@ void readRequiredCall(const clang::Expr* e,
                 callee->getStmtClassName() + f.where();
 }
 
+/// A result type that names no parameter: the type itself (bool,
+/// std::strong_ordering), or a member type of a shape's parameter at an
+/// argument that names none, typename L::Ω at the logic Boole, which is bool.
+/// Null for any other.
+clang::QualType fixedResult(clang::QualType t, const TermSubst& s) {
+  if (t.isNull() || t.hasQualifiers() || t->isReferenceType()) return {};
+  if (!t->isDependentType()) return t;
+  const auto* dn = t->getAs<clang::DependentNameType>();
+  if (!dn || !dn->getIdentifier()) return {};
+  const clang::NestedNameSpecifier q = dn->getQualifier();
+  const clang::Type* qt = q ? q.getAsType() : nullptr;
+  const auto* tp = qt ? qt->getAs<clang::TemplateTypeParmType>() : nullptr;
+  if (!tp) return {};
+  const auto it = s.find(Param{tp->getDepth(), tp->getIndex()});
+  if (it == s.end() || it->second.kind != Term::Other ||
+      it->second.concrete.isNull())
+    return {};
+  const clang::CXXRecordDecl* rd = it->second.concrete->getAsCXXRecordDecl();
+  if (!rd || !rd->hasDefinition()) return {};
+  for (const clang::NamedDecl* d : rd->lookup(dn->getIdentifier()))
+    if (const auto* td = llvm::dyn_cast<clang::TypedefNameDecl>(d)) {
+      const clang::QualType u = td->getUnderlyingType();
+      if (u->isDependentType() || u.hasQualifiers() || u->isReferenceType())
+        return {};
+      return u;
+    }
+  return {};
+}
+
+/// A type that names no parameter, spelled so that it reads the same in the
+/// appendix's namespace.
+std::string spelledInFull(clang::QualType t, const clang::ASTContext& ctx) {
+  clang::PrintingPolicy policy = ctx.getPrintingPolicy();
+  policy.SuppressScope = false;
+  return clang::TypeName::getFullyQualifiedName(t, ctx, policy, true);
+}
+
 void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
   std::map<const clang::VarDecl*, Term> locals;
   for (const clang::ParmVarDecl* p : r->getLocalParameters())
@@ -2928,17 +2976,18 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         const clang::QualType rt = rargs.back().getArgument().getAsType();
         const Term to = classify(rt, s);
         op.converts = rn == "convertible_to";
-        op.toBool = !rt->isDependentType() && !rt.hasQualifiers() &&
-                    rt->isBooleanType();
-        if (!op.toBool &&
-            !(to.kind == Term::Parameter && to.strip == 0 && to.p == op.p)) {
+        if (to.kind == Term::Parameter && to.strip == 0) {
+          op.to = to.p;
+        } else if (const clang::QualType fx = fixedResult(rt, s); !fx.isNull()) {
+          op.fixed = spelledInFull(fx, rc->getNamedConcept()->getASTContext());
+        } else {
           f.undecided = "a required operator " + op.spelling +
-                        " whose result is neither its operand's type nor bool" +
-                        f.where();
+                        " whose result is neither a parameter nor a type "
+                        "that names none" + f.where();
           continue;
         }
         for (const Facts::Operator& o : f.operators)
-          if (o.spelling == op.spelling && o.arity == op.arity && o.p == op.p &&
+          if (o.spelling == op.spelling && o.operands == op.operands &&
               o != op) {
             f.undecided = "a required operator " + op.spelling +
                           " with two results" + f.where();
@@ -2948,7 +2997,8 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         if (std::find(f.operators.begin(), f.operators.end(), op) ==
             f.operators.end())
           f.operators.push_back(op);
-        f.plain.insert(op.p);
+        for (const Param& q : op.operands) f.plain.insert(q);
+        if (op.to) f.plain.insert(*op.to);
         continue;
       }
       if (ret.isTypeConstraint()) {
@@ -3350,6 +3400,25 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // carrier copies; equality is a call (Jlt); a default value is
       // partially formed (Elements of Programming, 1.5), local state written
       // before it is read (Jlt).
+      // std::three_way_comparable<T> or <T, Cat>: <=> giving the category,
+      // the weakest the shape promises (std::partial_ordering unless stated),
+      // and ==; the other comparisons are these two rewritten.
+      if (n == "three_way_comparable" && !args.empty() && args.size() <= 2 &&
+          args[0].kind == Term::Parameter && args[0].strip == 0 &&
+          (args.size() == 1 || !args[1].concrete.isNull())) {
+        const Param q = args[0].p;
+        const std::string category =
+            args.size() == 2 ? spelledInFull(args[1].concrete, c->getASTContext())
+                             : std::string("::std::partial_ordering");
+        for (const Facts::Operator& op :
+             {Facts::Operator{"<=>", {q, q}, std::nullopt, category},
+              Facts::Operator{"==", {q, q}, std::nullopt, "bool"}})
+          if (std::find(f.operators.begin(), f.operators.end(), op) ==
+              f.operators.end())
+            f.operators.push_back(op);
+        f.plain.insert(q);
+        return;
+      }
       if (args.size() == 1 && (args[0].kind == Term::Parameter ||
                                args[0].kind == Term::CarrierOf)) {
         const Param q = args[0].p;
@@ -4396,39 +4465,77 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     types += "using " + name + " = " + a + ";\n";
     arch[p] = ns + "::" + name;
   }
-  // A required operator: declared at the fresh carrier of its parameter, in
-  // the carrier's tag's namespace, where argument-dependent lookup finds it.
-  // A parameter that is a count, or that an equation fixes to a type, has
-  // the operators of that type, and the compiler checks the shape there.
+  // A required operator: declared at the fresh carriers of its operands, in
+  // their tags' namespace, where argument-dependent lookup finds it.  An
+  // operand that is a count, or that an equation fixes to a type, has the
+  // operators of that type, and the compiler checks the shape there.
   {
     std::set<std::string> declared;
     for (const Facts::Operator& o : f.operators) {
-      const clang::TemplateTypeParmDecl* owner = nullptr;
-      for (const clang::TemplateTypeParmDecl* tp : order)
-        if (Param{tp->getDepth(), tp->getIndex()} == o.p) owner = tp;
-      if (!owner) {
-        why = "a required operator at a parameter not of the template";
+      std::vector<std::string> at;
+      unsigned fresh = 0;
+      for (const Param& q : o.operands) {
+        if (!std::any_of(order.begin(), order.end(),
+                         [&](const clang::TemplateTypeParmDecl* tp) {
+                           return Param{tp->getDepth(), tp->getIndex()} == q;
+                         })) {
+          why = "a required operator at a parameter not of the template";
+          return {};
+        }
+        const std::string pk = "p" + std::to_string(q.first) + ":" +
+                               std::to_string(q.second) + ":";
+        if (f.atoms.count(q) || fixedIn(pk)) {
+          at.push_back("");
+          continue;
+        }
+        if (f.unit.count(q) || f.carrierOf.count(q) || f.range.count(q) ||
+            f.members.count(q) || f.arrow.count(q)) {
+          why = "a required operator at a parameter another constraint gives "
+                "an archetype";
+          return {};
+        }
+        const std::string c = parent.count(pk) ? slotType(pk) : carrierName(q);
+        bool isCarrier = false;
+        for (const auto& [k, name] : carrier) isCarrier = isCarrier || name == c;
+        at.push_back(isCarrier ? c : "");
+        fresh += isCarrier;
+      }
+      if (fresh == 0) continue;  // every operand a type with its own operators
+      if (fresh != at.size()) {
+        why = "a required operator between a carrier and a type that has its "
+              "own operators";
         return {};
       }
-      if (f.atoms.count(o.p)) continue;
-      const std::string pk = "p" + std::to_string(o.p.first) + ":" +
-                             std::to_string(o.p.second) + ":";
-      if (fixedIn(pk)) continue;
-      if (f.unit.count(o.p) || f.carrierOf.count(o.p) || f.range.count(o.p) ||
-          f.members.count(o.p) || f.arrow.count(o.p)) {
-        why = "a required operator at a parameter another constraint gives "
-              "an archetype";
-        return {};
+      // A comparison the carrier already has, from equality_comparable or
+      // totally_ordered, is not declared again; in a class of equations the
+      // carrier is another parameter's, and what it has is not read here.
+      const bool equality = o.spelling == "==" || o.spelling == "!=";
+      const bool order2 = o.spelling == "<" || o.spelling == ">" ||
+                          o.spelling == "<=" || o.spelling == ">=";
+      const bool one = at.size() == 1 || at[0] == at.back();
+      if ((equality || order2) && one) {
+        const Param q = o.operands[0];
+        if (parent.count("p" + std::to_string(q.first) + ":" +
+                         std::to_string(q.second) + ":")) {
+          why = "a required comparison at a parameter in an equation";
+          return {};
+        }
+        if (f.ordered.count(q) && (order2 || o.spelling == "==")) continue;
+        if (f.comparable.count(q) && o.spelling == "==") continue;
       }
-      const std::string c = parent.count(pk) ? slotType(pk) : carrierName(o.p);
-      bool fresh = false;
-      for (const auto& [q, name] : carrier) fresh = fresh || name == c;
-      if (!fresh) continue;  // a count through an equation: the type's own
-      const std::string to = o.toBool ? "bool" : c;
+      std::string to = o.fixed;
+      if (o.to) {
+        if (!arch.count(*o.to) || arch[*o.to] == "@ATOM@") {
+          why = "a required operator whose result is a count or a parameter "
+                "without an archetype";
+          return {};
+        }
+        to = arch[*o.to];
+      }
       const std::string d =
           (o.converts ? "::jlt::archetype::converts_to<" + to + ">" : to) +
-          " operator" + o.spelling + "(" + c +
-          (o.arity == 2 ? ", " + c : std::string()) + ");\n";
+          " operator" + o.spelling + "(" + at[0] +
+          (at.size() == 2 ? ", " + at[1] : std::string()) + ");\n";
       if (declared.insert(d).second) types += d;
     }
   }
