@@ -4615,12 +4615,10 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       if (declared.insert(d).second) types += d;
       // What C++ would rewrite from it, and no shape names: deleted, so that
       // a body gets the one expression the shape promises.  Not where the
-      // carrier has the comparison itself (equality_comparable gives !=,
-      // totally_ordered the order).
+      // carrier has the order itself, from totally_ordered.  (An == the
+      // carrier has was not declared, above, so nothing follows from it.)
       if (o.rewrites) continue;
-      const Param q0 = o.operands[0];
-      const bool hasEquality = one && (f.comparable.count(q0) || f.ordered.count(q0));
-      const bool hasOrder = one && f.ordered.count(q0);
+      const bool hasOrder = one && f.ordered.count(o.operands[0]);
       std::vector<std::string> derived;
       if (o.spelling == "==") derived = {"!="};
       if (o.spelling == "<=>") derived = {"<", ">", "<=", ">="};
@@ -4634,7 +4632,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       };
       const auto remove = [&](const std::string& sp, bool exchanged) {
         if (named(sp, exchanged)) return;
-        if (sp == "!=" ? hasEquality : hasOrder) return;
+        if (sp != "!=" && hasOrder) return;
         const std::string del =
             "void operator" + sp + "(" + (exchanged ? at.back() : at[0]) + ", " +
             (exchanged ? at[0] : at.back()) + ") = delete;\n";

@@ -261,13 +261,19 @@ rule here yet, and a reader holds them:
   `++`, `--` and the compound assignments, which write to their operand
   (#1224).  A written comparison promises its one expression: what C++
   rewrites from it (`!=` from `==`, `<` from `<=>`, either with its operands
-  exchanged) is deleted at the archetype unless a shape names it, since a
-  type may declare it otherwise.  Two hypotheses the archetypes add: a
-  type's operators are members or found by argument-dependent lookup (one
+  exchanged) is deleted at the archetype unless a shape names it or the
+  carrier has it from `equality_comparable` or `totally_ordered`, since a
+  type may declare it otherwise.  The paper's hypotheses 9 and 10
+  (Appendix G.1) are the archetypes' own: a
+  type's operators are built in, members, or found by argument-dependent
+  lookup (one
   declared outside its type's namespaces is found by `a + b` and not by
   `std::plus<>{}(a, b)`), and a body writes an operator as an operator, not
   by name (`operator+(a, b)`), nor relies on an operator template of the
-  program that the archetype's own would hide.  The fixes are in the paper's TODO,
+  program that the archetype's own would hide; and a comparison the
+  standard's concepts ask (`equality_comparable`, `totally_ordered`,
+  `three_way_comparable`) gives `bool`, where the standard asks only a result
+  that tests as one.  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
 - **An equation that fixes a slot** (`same_as<Cod<F>, bool>`,
   `same_as<B, const T*>`): the type is restated, as an alias template over the
