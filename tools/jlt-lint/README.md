@@ -244,7 +244,10 @@ rule here yet, and a reader holds them:
   `convertible_to` a parameter or a type that names none (`bool`,
   `std::strong_ordering`, `typename L::Ω` at a logic that names no
   parameter), and declared at the operands' carriers; the standard's
-  `three_way_comparable` is `<=>` at the category it states and `==`.  Left
+  `three_way_comparable` is `<=>` at the category it states and `==`, and a
+  transparent function object of the standard called on such values,
+  `std::plus<>{}(a, b)`, is the operator it calls (`std::plus<T>`, which
+  converts its arguments, is not).  Left
   undecided: an operand that is no parameter (`a + 1`), a result that names a
   parameter and is none (`T*`), no result type, a shift, a comparison at a
   parameter in an equation, an operator between a carrier and a count, and

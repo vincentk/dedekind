@@ -1455,4 +1455,41 @@ constexpr bool strongly_before_stated(T x, T y) {
   return o < 0;
 }
 
+// 15. The standard's transparent function objects are the operators
+// (#1224): std::plus<>{}(a, b) is a + b, and is read as it.
+template <typename T, typename Op>
+concept ClosedUnder = requires(T a, T b) {
+  { Op{}(a, b) } -> std::same_as<T>;
+};
+template <typename T>
+  requires ClosedUnder<T, std::plus<>>
+constexpr T added_by_operator(T x) {
+  return x + x;  // admitted
+}
+template <typename T>
+  requires ClosedUnder<T, std::plus<>>
+constexpr T added_by_object(T x) {
+  return std::plus<>{}(x, x);  // admitted
+}
+template <typename T>
+  requires ClosedUnder<T, std::plus<>>
+constexpr T subtracted_instead(T x) {
+  return x - x;  // not admitted
+}
+template <typename T, typename Op>
+concept ClosedUnderUnary = requires(T a) {
+  { Op{}(a) } -> std::same_as<T>;
+};
+template <typename T>
+  requires ClosedUnderUnary<T, std::negate<>>
+constexpr T negated_by_object(T x) {
+  return -x;  // admitted
+}
+// At a stated type the object converts its arguments: not the operator.
+template <typename T>
+  requires ClosedUnder<T, std::plus<T>>
+constexpr T added_at_type(T x) {
+  return x + x;  // undecided
+}
+
 }  // namespace jlt_listing

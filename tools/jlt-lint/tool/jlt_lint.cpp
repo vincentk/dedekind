@@ -2733,6 +2733,32 @@ std::optional<Facts::Fixed> fixedType(const clang::ConceptSpecializationExpr* cs
 /// A requirement's expression: a unit, an operation, an arrow, or a call to a
 /// function of the program (nothing to build: its own constraints are checked
 /// when the appendix instantiates it).
+/// The operator a transparent function object of the standard calls:
+/// std::plus<>{}(a, b) is a + b and std::less<>{}(a, b) is a < b
+/// ([function.objects]).  Empty for any other type, and for the forms at a
+/// stated type, std::plus<T>, whose call converts its arguments to T.
+std::string transparentOperator(clang::QualType t, unsigned arity) {
+  const auto* spec = llvm::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(
+      t.isNull() ? nullptr : t->getAsCXXRecordDecl());
+  if (!spec || !inStd(spec) || spec->getTemplateArgs().size() != 1 ||
+      spec->getTemplateArgs()[0].getKind() != clang::TemplateArgument::Type ||
+      !spec->getTemplateArgs()[0].getAsType()->isVoidType())
+    return {};
+  static const std::map<std::string, std::string> unary = {
+      {"negate", "-"}, {"bit_not", "~"}, {"logical_not", "!"}};
+  static const std::map<std::string, std::string> binary = {
+      {"plus", "+"},          {"minus", "-"},        {"multiplies", "*"},
+      {"divides", "/"},       {"modulus", "%"},      {"bit_and", "&"},
+      {"bit_or", "|"},        {"bit_xor", "^"},      {"logical_and", "&&"},
+      {"logical_or", "||"},   {"equal_to", "=="},    {"not_equal_to", "!="},
+      {"less", "<"},          {"greater", ">"},      {"less_equal", "<="},
+      {"greater_equal", ">="}};
+  const auto& names = arity == 1 ? unary : binary;
+  if (arity != 1 && arity != 2) return {};
+  const auto it = names.find(spec->getName().str());
+  return it == names.end() ? std::string() : it->second;
+}
+
 void readRequiredCall(const clang::Expr* e,
                       const std::map<const clang::VarDecl*, Term>& locals,
                       const TermSubst& s, Facts& f) {
@@ -2849,6 +2875,25 @@ void readRequiredCall(const clang::Expr* e,
         return;
       }
     }
+    // std::plus<>{}(a, b): the operator itself, on values of plain
+    // parameters, read as a + b is.
+    if (c.kind == Term::Other)
+      if (const std::string spelling =
+              transparentOperator(c.concrete, call->getNumArgs());
+          !spelling.empty()) {
+        Facts::Operator op{spelling, {}};
+        for (const clang::Expr* operand : call->arguments()) {
+          const Term a = localTerm(operand);
+          if (a.kind != Term::Parameter || a.strip != 0) {
+            f.undecided = "a required operator " + spelling +
+                          " on other than values of plain parameters" + f.where();
+            return;
+          }
+          op.operands.push_back(a.p);
+        }
+        f.lastOperator = op;
+        return;
+      }
     f.undecided = "a call of a constructed value of another form" + f.where();
     return;
   }

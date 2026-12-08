@@ -187,3 +187,8 @@ same_by_order not admitted | invalid operands
 at_most admitted
 strongly_before not admitted
 strongly_before_stated admitted
+added_by_operator admitted
+added_by_object admitted
+subtracted_instead not admitted | invalid operands
+negated_by_object admitted
+added_at_type undecided | a call of a constructed value of another form
