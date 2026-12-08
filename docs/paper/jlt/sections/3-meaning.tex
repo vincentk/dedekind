@@ -114,7 +114,7 @@ That a closed program has the same value in \Cpp{} and in its image is the paper
 \begin{hypothesis}[Adequacy]
 \label{hyp:adequacy}
 Let $p$ be a closed program of Jlt of an atom, and $p'$ its reading in the kernel (Definition~\ref{def:sugar}).
-Wherever the compiler's path gives a value,
+Wherever the compiled program gives a value,
 \begin{equation}
 \label{eq:adequacy}
 \mathit{run}\,(\texttt{clang++}\;p) \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
@@ -130,7 +130,7 @@ Wherever the compiler's path gives a value,
 \;\underset{\text{assumed}}{\doteq}\; v \text{ with } p' \Downarrow v
 \;\underset{\text{proved}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket ,
 \end{equation}
-where $\mathit{std}$ is the value the standard gives a program, and $\Downarrow$ FJlt's own evaluation.
+where $\Downarrow$ is FJlt's own evaluation.
 
 \paragraph{Where the proofs do not reach.}
 Two supports of the kernel's meaning are arguments and tests with no proof behind them, the standard of evidence of the work on JavaScript~\cite{guha2010essence}.

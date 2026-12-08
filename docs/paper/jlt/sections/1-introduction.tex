@@ -41,7 +41,7 @@ The method exists, and it has not been applied to what generic code means.
   &
   & \text{value}
 \end{tikzcd}
-\caption{The factorisation of the paper: the paper's path factors the compiler's path on Jlt.
+\caption{The factorisation of the paper: the paper's path factors the standard's path on Jlt.
 A full head is a map defined on all of its source, and a half head a partial one.
 A solid line is a map the paper defines, a dashed one is argued and tested, and a dotted one is trusted or assumed.}
 \label{fig:arrows}
@@ -74,38 +74,38 @@ System~F & $\mathit{flip} = \lambda x{:}\texttt{size\_t}.\ {\sim}x$ & $\llbracke
 \addlinespace
 value & the count with every bit set & eval, by hand \\
 \midrule
-\multicolumn{3}{@{}l}{$\mathit{machine}$, the compiler's path} \\
+\multicolumn{3}{@{}l}{$\mathit{std}$, the standard's path, as compiled} \\
 \addlinespace
 LLVM IR & \texttt{\%2 = load i64, ptr \%0}\newline \texttt{\%3 = xor i64 \%2, -1} & \texttt{clang++} at \texttt{-O2} \\
 \addlinespace
-value & \cppinline{popcount(flip(0uz))}\newline \cppinline{== numeric_limits<size_t>::digits} & run \\
+value & \cppinline{popcount(flip(0uz))}\newline \cppinline{== numeric_limits<size_t>::digits} & run, and\newline \cppinline{static_assert} \\
 \bottomrule
 \end{tabular}
 \caption{A worked example of Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths}: \texttt{flip} at 0.
 Top: a program of Jlt.
 Middle: desugared, translated, evaluated.
-Bottom: compiled and run.}
+Bottom: compiled, run and asserted.}
 \label{tab:example}
 \end{table}
 
 Figure~\ref{fig:arrows} draws the paper's languages and their maps.
-Three composites have names:
+Three paths have names:
 \begin{align*}
 \mathit{jlt} &= \mathit{forms} \circ \mathit{rules} && \text{the filter, undefined outside Jlt,} \\
 \mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} && \text{the paper's path,} \\
-\mathit{machine} &= \mathit{run} \circ \texttt{clang++} && \text{the compiler's path.}
+\mathit{std} &\sqsupseteq \mathit{run} \circ \texttt{clang++} && \text{the standard's path, as compiled.}
 \end{align*}
-The path $\mathit{machine}$ is partial: a program may not compile, and may not end or may meet undefined behaviour when run.
+The path $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}, partial where a program is ill-formed, does not end or meets undefined behaviour.
+It is trusted in two implementations: \cppinline{static_assert}, which admits no undefined behaviour~\cite[{\texttt{expr.const}}]{cpp23standard}, and the compiler, which is tested and validated~\cite{yang2011finding,lopes2021alive2}.
 On Jlt, $\mathit{meaning} \circ \mathit{jlt}$ factors it and ends in an evaluation that is total.
 The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
 The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
 Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
-The paper's hypothesis is that wherever the left side gives a value, the right side gives the same:
+The paper's hypothesis is that wherever the left side gives a value, the right side gives the same (Table~\ref{tab:example}):
 \begin{equation}
 \label{eq:paths}
-\mathit{machine} \circ \mathit{jlt} \;\sqsubseteq\; \mathit{meaning} \circ \mathit{jlt} .
+\mathit{std} \circ \mathit{jlt} \;\sqsubseteq\; \mathit{meaning} \circ \mathit{jlt} .
 \end{equation}
-Table~\ref{tab:example} follows one small program along both paths.
 
 \paragraph{Contributions.}
 Each step from \Cpp{23} to System~F is known.
