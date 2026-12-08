@@ -540,11 +540,15 @@ struct Matrix2x2V {
   constexpr Matrix2x2V transpose() const { return {m11, m21, m12, m22}; }
 };
 
-/** @brief Value-level identity: `[[1, 0], [0, 1]]`. */
+/** @brief Value-level identity: `[[1, 0], [0, 1]]`.
+ *  @note `T{1}` and `T{0}` are the units read off a literal, not asked of a
+ *  shape: #1254. */
 export template <typename T>
 inline constexpr Matrix2x2V<T> identity_matrix2x2_v{T{1}, T{0}, T{0}, T{1}};
 
-/** @brief Value-level zero: `[[0, 0], [0, 0]]`. */
+/** @brief Value-level zero: `[[0, 0], [0, 0]]`.
+ *  @note `T{0}` is the unit read off a literal, not asked of a shape:
+ *  #1254. */
 export template <typename T>
 inline constexpr Matrix2x2V<T> zero_matrix2x2_v{T{0}, T{0}, T{0}, T{0}};
 
@@ -675,6 +679,8 @@ export template <typename T>
   requires std::semiregular<T> && dedekind::algebra::HasRingOperators<T>
 struct unit_witness<dedekind::linear_algebra::matrix2x2_functor<T>, T> final {
   constexpr dedekind::linear_algebra::Matrix2x2V<T> operator()(T s) const {
+    // T{0}: the unit read off a literal, which neither constraint promises
+    // (#1254).
     return {s, T{0}, T{0}, s};
   }
 };
