@@ -637,14 +637,14 @@ concept Addable = std::copyable<T> && requires(T a, T b) {
 template <typename T>
   requires Addable<T>
 constexpr int add_size(T a, T b) {
-  return (a + b).size();  // undecided: an operator call
+  return (a + b).size();  // undecided: a result that is no T
 }
 template <typename T>
 concept AddablePlain = std::copyable<T> && requires(T a, T b) { a + b; };
 template <typename T>
   requires AddablePlain<T>
 constexpr int add_size_plain(T a, T b) {
-  return (a + b).size();  // undecided: an operator call
+  return (a + b).size();  // undecided: no result type
 }
 }  // namespace ops
 
@@ -1219,6 +1219,126 @@ template <RepArrow F>
            std::same_as<typename F::Domain, int>)
 constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain& d) {
   return f(d);  // undecided
+}
+
+// 12. Required operators (#1224): an operator a shape asks of values of a
+// plain parameter is declared at the parameter's archetype, and no other.
+template <typename T>
+concept HasBitFlip = std::copyable<T> && requires(T a) {
+  { ~a } -> std::same_as<T>;
+};
+template <HasBitFlip T>
+constexpr T flipped(T x) {
+  return ~x;  // admitted
+}
+template <HasBitFlip T>
+constexpr T flipped_twice(T x) {
+  return ~~x;  // admitted: the result is a T
+}
+template <HasBitFlip T>
+constexpr T negated(T x) {
+  return -x;  // not admitted: the shape names ~, not -
+}
+template <HasBitFlip T>
+constexpr bool truthy(T x) {
+  return !x;  // not admitted: nor !
+}
+// The requirement alone makes the parameter a carrier: no copyable beside it.
+template <typename T>
+concept HasMinus = requires(T a) {
+  { -a } -> std::same_as<T>;
+};
+template <HasMinus T>
+constexpr T minus(T x) {
+  return -x;  // admitted
+}
+// An operator of two operands.
+template <typename T>
+concept HasPlus = requires(T a, T b) {
+  { a + b } -> std::same_as<T>;
+};
+template <HasPlus T>
+constexpr T plus_twice(T x) {
+  return x + x + x;  // admitted
+}
+template <HasPlus T>
+constexpr T plus_one(T x) {
+  return x + 1;  // not admitted: a T and a literal
+}
+template <HasPlus T>
+constexpr T minus_binary(T x) {
+  return x - x;  // not admitted
+}
+// A result that only converts to T (Jlt's sugar): used at T at once.
+template <typename T>
+concept HasMeet = requires(T a, T b) {
+  { a & b } -> std::convertible_to<T>;
+};
+template <HasMeet T>
+constexpr T meet(T x, T y) {
+  return x & y;  // admitted: converted by the return
+}
+template <HasMeet T>
+constexpr T meet_three(T x, T y, T z) {
+  return (x & y) & z;  // not admitted: the result used before it converts
+}
+// A truth value as the result.
+template <typename T>
+concept HasNot = requires(T a) {
+  { !a } -> std::same_as<bool>;
+};
+template <HasNot T>
+constexpr bool is_false(T x) {
+  return !x;  // admitted
+}
+template <HasNot T>
+constexpr T not_a_value(T x) {
+  return !x;  // not admitted: a bool is no T
+}
+// Two shapes, two operators, one parameter.
+template <typename T>
+  requires HasBitFlip<T> && HasPlus<T>
+constexpr T twos_complement(T x, T one) {
+  return ~x + one;  // admitted
+}
+// Undecided: no result type; operands that are not all the parameter; a
+// result of another type; an operator no rule reads.
+template <typename T>
+concept BareFlip = requires(T a) { ~a; };
+template <BareFlip T>
+constexpr void bare_flip(T x) {
+  (void)~x;  // undecided
+}
+template <typename T>
+concept PlusLiteral = requires(T a) {
+  { a + 1 } -> std::same_as<T>;
+};
+template <PlusLiteral T>
+constexpr T plus_literal(T x) {
+  return x + 1;  // undecided
+}
+template <typename T>
+concept PlusToInt = requires(T a, T b) {
+  { a + b } -> std::same_as<int>;
+};
+template <PlusToInt T>
+constexpr int plus_to_int(T x) {
+  return x + x;  // undecided
+}
+template <typename T>
+concept HasShift = requires(T a, T b) {
+  { a << b } -> std::same_as<T>;
+};
+template <HasShift T>
+constexpr T shifted(T x) {
+  return x << x;  // undecided
+}
+// A count: its archetype is std::size_t, which has the operator itself, so
+// nothing is declared.  Admitted.
+template <std::unsigned_integral T>
+  requires HasBitFlip<T>
+constexpr T flipped_count(T x) {
+  return ~x;  // admitted
 }
 
 }  // namespace jlt_listing

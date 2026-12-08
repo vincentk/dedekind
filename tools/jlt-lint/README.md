@@ -237,8 +237,14 @@ rule here yet, and a reader holds them:
   member type and an integer parameter, are left undecided; a required call
   by name inside a shape, with or without a result constraint `-> C`, is the
   program's real function at the archetypes, its result checked as it is,
-  and is assumed to resolve at a caller's types as there (qualified); an
-  operator call is not a call by name, and is left undecided.  The fixes are in the paper's TODO,
+  and is assumed to resolve at a caller's types as there (qualified); a
+  required operator is read only in its plain form (`~a`, `-a`, `!a`, `a + b`
+  and the other arithmetic, bitwise and logical operators of two operands,
+  every operand a value of one plain parameter `T`, the result `same_as` or
+  `convertible_to` `T` or `bool`) and declared at the parameter's carrier;
+  any other (a comparison, a shift, operands of two types, a result of
+  another type, no result type) is left undecided, as are `++`, `--` and the
+  compound assignments, which write to their operand (#1224).  The fixes are in the paper's TODO,
   "From the cold reads of #1212".
 - **An equation that fixes a slot** (`same_as<Cod<F>, bool>`,
   `same_as<B, const T*>`): the type is restated, as an alias template over the

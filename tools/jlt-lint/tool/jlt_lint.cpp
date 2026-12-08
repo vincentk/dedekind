@@ -2585,6 +2585,22 @@ struct Facts {
   // The parameter whose member call f(d) this requirement registered: only
   // its result's constraint gives that call its codomain (review of #1249).
   std::optional<Param> lastMemberCall;
+  // An operator a shape asks of values of a plain parameter, ~a or a + b
+  // with every operand a T: its result is T (-> same_as<T>), a value that
+  // converts to T (-> convertible_to<T>), or the truth value.  The archetype
+  // of T gets the operator, declared beside it and nothing more, so a body
+  // that uses an operator no shape names does not type-check there.
+  struct Operator {
+    std::string spelling;
+    unsigned arity;
+    Param p;
+    bool toBool = false, converts = false;
+    bool operator==(const Operator&) const = default;
+  };
+  std::vector<Operator> operators;
+  // The operator this requirement read: only its result's constraint
+  // records it (lastArrow, lastMemberCall).
+  std::optional<Operator> lastOperator;
   std::string undecided;          // the first requirement no rule reads
   // The survey: where a requirement no rule reads would stop the reader, it
   // is recorded in causes and the reading goes on, so that every such
@@ -2713,12 +2729,6 @@ std::optional<Facts::Fixed> fixedType(const clang::ConceptSpecializationExpr* cs
 void readRequiredCall(const clang::Expr* e,
                       const std::map<const clang::VarDecl*, Term>& locals,
                       const TermSubst& s, Facts& f) {
-  const auto* call = llvm::dyn_cast<clang::CallExpr>(e->IgnoreParenImpCasts());
-  if (!call) {
-    f.undecided = "a requirement that is not a call" + f.where();
-    return;
-  }
-  const clang::Expr* callee = call->getCallee()->IgnoreParenImpCasts();
   auto localTerm = [&](const clang::Expr* a) -> Term {
     if (const auto* d =
             llvm::dyn_cast<clang::DeclRefExpr>(a->IgnoreParenImpCasts()))
@@ -2726,6 +2736,75 @@ void readRequiredCall(const clang::Expr* e,
         if (auto it = locals.find(v); it != locals.end()) return it->second;
     return Term{};
   };
+  // ~a, -a, !a, a + b: an operator on values of one plain parameter.  The
+  // compiler writes it as an operator where no overload is in sight and as
+  // an operator call where one is; both are read.  Its result comes from the
+  // result's constraint (readRequires).
+  {
+    const clang::Expr* x = e->IgnoreParenImpCasts();
+    std::string spelling;
+    std::vector<const clang::Expr*> operands;
+    if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(x)) {
+      if (u->getOpcode() == clang::UO_Not || u->getOpcode() == clang::UO_Minus ||
+          u->getOpcode() == clang::UO_LNot)
+        spelling = clang::UnaryOperator::getOpcodeStr(u->getOpcode()).str();
+      operands = {u->getSubExpr()};
+    } else if (const auto* b = llvm::dyn_cast<clang::BinaryOperator>(x)) {
+      switch (b->getOpcode()) {
+        case clang::BO_Add: case clang::BO_Sub: case clang::BO_Mul:
+        case clang::BO_Div: case clang::BO_Rem: case clang::BO_And:
+        case clang::BO_Or: case clang::BO_Xor: case clang::BO_LAnd:
+        case clang::BO_LOr:
+          spelling = b->getOpcodeStr().str();
+          break;
+        default:
+          break;
+      }
+      operands = {b->getLHS(), b->getRHS()};
+    } else if (const auto* o = llvm::dyn_cast<clang::CXXOperatorCallExpr>(x)) {
+      switch (o->getOperator()) {
+        case clang::OO_Tilde: case clang::OO_Exclaim: case clang::OO_Minus:
+        case clang::OO_Plus: case clang::OO_Star: case clang::OO_Slash:
+        case clang::OO_Percent: case clang::OO_Amp: case clang::OO_Pipe:
+        case clang::OO_Caret: case clang::OO_AmpAmp: case clang::OO_PipePipe:
+          spelling = clang::getOperatorSpelling(o->getOperator());
+          break;
+        default:
+          break;
+      }
+      operands.assign(o->arg_begin(), o->arg_end());
+      // Unary + and the address and indirection spellings of & and *.
+      if (operands.size() == 1 && spelling != "~" && spelling != "!" &&
+          spelling != "-")
+        spelling.clear();
+    }
+    if (!operands.empty()) {
+      if (spelling.empty()) {
+        f.undecided = "a required operator no rule reads" + f.where();
+        return;
+      }
+      const Term a = localTerm(operands[0]);
+      bool same = a.kind == Term::Parameter && a.strip == 0;
+      for (const clang::Expr* operand : operands) {
+        const Term b = localTerm(operand);
+        same = same && b.kind == Term::Parameter && b.strip == 0 && b.p == a.p;
+      }
+      if (!same) {
+        f.undecided = "a required operator " + spelling +
+                      " on other than values of one plain parameter" + f.where();
+        return;
+      }
+      f.lastOperator = Facts::Operator{
+          spelling, static_cast<unsigned>(operands.size()), a.p};
+      return;
+    }
+  }
+  const auto* call = llvm::dyn_cast<clang::CallExpr>(e->IgnoreParenImpCasts());
+  if (!call) {
+    f.undecided = "a requirement that is not a call" + f.where();
+    return;
+  }
+  const clang::Expr* callee = call->getCallee()->IgnoreParenImpCasts();
   // E{}(): a unit.  op_t<E>{}(a, b): a binary operation on the carrier.
   clang::QualType constructed;
   if (const auto* u = llvm::dyn_cast<clang::CXXUnresolvedConstructExpr>(callee))
@@ -2818,11 +2897,60 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
       }
       f.lastOp.reset();
       f.lastMemberCall.reset();
+      f.lastOperator.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
       // A call no rule reads is the requirement's reason: its result's
       // constraint is not read after it, nor its reason replaced.
       if (!f.undecided.empty()) continue;
       const auto& ret = er->getReturnTypeRequirement();
+      if (f.lastOperator) {
+        // -> same_as<T>, -> convertible_to<T>, or the same of bool: the
+        // operator's result.  Without one the archetype has nothing to give.
+        Facts::Operator op = *f.lastOperator;
+        const auto* rc = ret.isTypeConstraint()
+            ? llvm::dyn_cast<clang::ConceptSpecializationExpr>(
+                  ret.getTypeConstraint()->getImmediatelyDeclaredConstraint())
+            : nullptr;
+        if (!rc) {
+          f.undecided = "a required operator " + op.spelling +
+                        " without a result type" + f.where();
+          continue;
+        }
+        const llvm::StringRef rn = rc->getNamedConcept()->getName();
+        const auto& rargs = rc->getTemplateArgsAsWritten()->arguments();
+        if (!inStd(rc->getNamedConcept()) ||
+            (rn != "same_as" && rn != "convertible_to") || rargs.empty()) {
+          f.undecided = "a required operator " + op.spelling +
+                        " with a result constraint other than same_as or "
+                        "convertible_to" + f.where();
+          continue;
+        }
+        const clang::QualType rt = rargs.back().getArgument().getAsType();
+        const Term to = classify(rt, s);
+        op.converts = rn == "convertible_to";
+        op.toBool = !rt->isDependentType() && !rt.hasQualifiers() &&
+                    rt->isBooleanType();
+        if (!op.toBool &&
+            !(to.kind == Term::Parameter && to.strip == 0 && to.p == op.p)) {
+          f.undecided = "a required operator " + op.spelling +
+                        " whose result is neither its operand's type nor bool" +
+                        f.where();
+          continue;
+        }
+        for (const Facts::Operator& o : f.operators)
+          if (o.spelling == op.spelling && o.arity == op.arity && o.p == op.p &&
+              o != op) {
+            f.undecided = "a required operator " + op.spelling +
+                          " with two results" + f.where();
+            break;
+          }
+        if (!f.undecided.empty()) continue;
+        if (std::find(f.operators.begin(), f.operators.end(), op) ==
+            f.operators.end())
+          f.operators.push_back(op);
+        f.plain.insert(op.p);
+        continue;
+      }
       if (ret.isTypeConstraint()) {
         // -> same_as<carrier_t<E>> on an operation: its result is the carrier.
         if (f.lastOp)
@@ -4267,6 +4395,42 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     const std::string name = "A" + std::to_string(arch.size());
     types += "using " + name + " = " + a + ";\n";
     arch[p] = ns + "::" + name;
+  }
+  // A required operator: declared at the fresh carrier of its parameter, in
+  // the carrier's tag's namespace, where argument-dependent lookup finds it.
+  // A parameter that is a count, or that an equation fixes to a type, has
+  // the operators of that type, and the compiler checks the shape there.
+  {
+    std::set<std::string> declared;
+    for (const Facts::Operator& o : f.operators) {
+      const clang::TemplateTypeParmDecl* owner = nullptr;
+      for (const clang::TemplateTypeParmDecl* tp : order)
+        if (Param{tp->getDepth(), tp->getIndex()} == o.p) owner = tp;
+      if (!owner) {
+        why = "a required operator at a parameter not of the template";
+        return {};
+      }
+      if (f.atoms.count(o.p)) continue;
+      const std::string pk = "p" + std::to_string(o.p.first) + ":" +
+                             std::to_string(o.p.second) + ":";
+      if (fixedIn(pk)) continue;
+      if (f.unit.count(o.p) || f.carrierOf.count(o.p) || f.range.count(o.p) ||
+          f.members.count(o.p) || f.arrow.count(o.p)) {
+        why = "a required operator at a parameter another constraint gives "
+              "an archetype";
+        return {};
+      }
+      const std::string c = parent.count(pk) ? slotType(pk) : carrierName(o.p);
+      bool fresh = false;
+      for (const auto& [q, name] : carrier) fresh = fresh || name == c;
+      if (!fresh) continue;  // a count through an equation: the type's own
+      const std::string to = o.toBool ? "bool" : c;
+      const std::string d =
+          (o.converts ? "::jlt::archetype::converts_to<" + to + ">" : to) +
+          " operator" + o.spelling + "(" + c +
+          (o.arity == 2 ? ", " + c : std::string()) + ");\n";
+      if (declared.insert(d).second) types += d;
+    }
   }
   for (const auto& [p, trait] : f.op) {
     if (!arch.count(p)) continue;
