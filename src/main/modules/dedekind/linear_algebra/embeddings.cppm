@@ -105,11 +105,13 @@ constexpr Complex<T> complex_from_matrix2x2(const Matrix2x2V<T>& M) {
  * @tparam T A carrier with ring-like arithmetic compatible with `Dual<T>`.
  */
 export template <typename T>
-  requires std::semiregular<T> && dedekind::algebra::HasRingOperators<T>
+  requires std::semiregular<T> && dedekind::algebra::HasRingOperators<T> &&
+           std::constructible_from<T, int>
 constexpr Matrix2x2V<T> as_matrix2x2(const Dual<T>& d) {
   // `std::semiregular<T>` matches `Dual<F>`'s own constraint;
   // `HasRingOperators<T>` is additionally required because the target
-  // `Matrix2x2V<T>` carries that bound.
+  // `Matrix2x2V<T>` carries that bound; `constructible_from<T, int>` states
+  // the `T{0}` of the body, which neither of them promises.
   return {d.value(), d.derivative(), T{0}, d.value()};
 }
 
