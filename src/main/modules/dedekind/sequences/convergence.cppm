@@ -647,7 +647,7 @@ constexpr Path<T> partial_sums(const Path<T>& terms) {
       [](const FinitePath<T>& prefix_terms) -> T {
         T acc = prefix_terms.at(0);
         for (std::size_t i = 1; i < prefix_terms.size(); ++i) {
-          acc = acc + prefix_terms.at(i);
+          acc = static_cast<T>(acc + prefix_terms.at(i));
         }
         return acc;
       },
