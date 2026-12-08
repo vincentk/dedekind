@@ -76,8 +76,8 @@ h undecided
 h admitted
 use_h undecided | negated constraint
 operator+ admitted
-add_size undecided | operator call
-add_size_plain undecided | operator call
+add_size undecided | a required operator + with a result constraint other than
+add_size_plain undecided | a required operator + without a result type
 run_weird undecided | without a result type
 run_crossed undecided | without a result type
 k undecided
@@ -153,3 +153,53 @@ c_cast admitted
 at_value_domain admitted
 at_joined_value admitted
 value_or_int undecided
+flipped admitted
+flipped_twice admitted
+negated not admitted | invalid argument type
+truthy not admitted | invalid argument type
+minus admitted
+plus_twice admitted
+plus_one not admitted | invalid operands
+minus_binary not admitted | invalid operands
+meet admitted
+meet_three not admitted | convertible_to<T> used other than
+is_false admitted
+not_a_value not admitted
+twos_complement admitted
+bare_flip undecided | without a result type
+plus_literal undecided | on other than values of plain parameters
+plus_to_int admitted
+plus_to_pointer undecided | neither a parameter nor a type that names none
+shifted undecided | no rule reads
+flipped_count admitted
+lesser admitted
+greater_of not admitted | invalid operands
+equal_by_less not admitted | invalid operands
+differ not admitted | deleted
+differ_exact not admitted | deleted
+differ_named admitted
+equal_across admitted
+equal_across_back not admitted | deleted
+equal_twice admitted
+less_many admitted
+less_in undecided | neither a parameter nor a type that names none
+scaled admitted
+scaled_from_right not admitted | invalid operands
+before admitted
+before_by_less not admitted | deleted
+same_by_order not admitted | invalid operands
+strongly_before_stated admitted
+at_most_stated admitted
+at_most undecided | a category a type may exceed
+added_by_operator admitted
+added_by_object admitted
+subtracted_instead not admitted | invalid operands
+negated_by_object admitted
+added_at_type undecided | a call of a constructed value of another form
+sum_of_three admitted
+sum_of_four admitted
+product_of_three admitted
+product_under_plus not admitted
+added_direct admitted
+plus_to admitted
+sum_at_const undecided | a constraint of another form

@@ -6,7 +6,9 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <compare>
 #include <concepts>
+#include <functional>
 #include <ranges>
 #include <type_traits>
 #include <utility>
@@ -637,14 +639,14 @@ concept Addable = std::copyable<T> && requires(T a, T b) {
 template <typename T>
   requires Addable<T>
 constexpr int add_size(T a, T b) {
-  return (a + b).size();  // undecided: an operator call
+  return (a + b).size();  // undecided: a result that is no T
 }
 template <typename T>
 concept AddablePlain = std::copyable<T> && requires(T a, T b) { a + b; };
 template <typename T>
   requires AddablePlain<T>
 constexpr int add_size_plain(T a, T b) {
-  return (a + b).size();  // undecided: an operator call
+  return (a + b).size();  // undecided: no result type
 }
 }  // namespace ops
 
@@ -1219,6 +1221,359 @@ template <RepArrow F>
            std::same_as<typename F::Domain, int>)
 constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain& d) {
   return f(d);  // undecided
+}
+
+// 12. Required operators (#1224): an operator a shape asks of values of a
+// plain parameter is declared at the parameter's archetype, and no other.
+template <typename T>
+concept HasBitFlip = std::copyable<T> && requires(T a) {
+  { ~a } -> std::same_as<T>;
+};
+template <HasBitFlip T>
+constexpr T flipped(T x) {
+  return ~x;  // admitted
+}
+template <HasBitFlip T>
+constexpr T flipped_twice(T x) {
+  return ~~x;  // admitted: the result is a T
+}
+template <HasBitFlip T>
+constexpr T negated(T x) {
+  return -x;  // not admitted: the shape names ~, not -
+}
+template <HasBitFlip T>
+constexpr bool truthy(T x) {
+  return !x;  // not admitted: nor !
+}
+// The requirement alone makes the parameter a carrier: no copyable beside it.
+template <typename T>
+concept HasMinus = requires(T a) {
+  { -a } -> std::same_as<T>;
+};
+template <HasMinus T>
+constexpr T minus(T x) {
+  return -x;  // admitted
+}
+// An operator of two operands.
+template <typename T>
+concept HasPlus = requires(T a, T b) {
+  { a + b } -> std::same_as<T>;
+};
+template <HasPlus T>
+constexpr T plus_twice(T x) {
+  return x + x + x;  // admitted
+}
+template <HasPlus T>
+constexpr T plus_one(T x) {
+  return x + 1;  // not admitted: a T and a literal
+}
+template <HasPlus T>
+constexpr T minus_binary(T x) {
+  return x - x;  // not admitted
+}
+// A result that only converts to T (Jlt's sugar): used at T at once.
+template <typename T>
+concept HasMeet = requires(T a, T b) {
+  { a & b } -> std::convertible_to<T>;
+};
+template <HasMeet T>
+constexpr T meet(T x, T y) {
+  return x & y;  // admitted: converted by the return
+}
+template <HasMeet T>
+constexpr T meet_three(T x, T y, T z) {
+  return (x & y) & z;  // not admitted: the result used before it converts
+}
+// A truth value as the result.
+template <typename T>
+concept HasNot = requires(T a) {
+  { !a } -> std::same_as<bool>;
+};
+template <HasNot T>
+constexpr bool is_false(T x) {
+  return !x;  // admitted
+}
+template <HasNot T>
+constexpr T not_a_value(T x) {
+  return !x;  // not admitted: a bool is no T
+}
+// Two shapes, two operators, one parameter.
+template <typename T>
+  requires HasBitFlip<T> && HasPlus<T>
+constexpr T twos_complement(T x, T one) {
+  return ~x + one;  // admitted
+}
+// Undecided: no result type; an operand that is no parameter; a result
+// that names a parameter and is none; an operator no rule reads.
+template <typename T>
+concept BareFlip = requires(T a) { ~a; };
+template <BareFlip T>
+constexpr void bare_flip(T x) {
+  (void)~x;  // undecided
+}
+template <typename T>
+concept PlusLiteral = requires(T a) {
+  { a + 1 } -> std::same_as<T>;
+};
+template <PlusLiteral T>
+constexpr T plus_literal(T x) {
+  return x + 1;  // undecided
+}
+template <typename T>
+concept PlusToInt = requires(T a, T b) {
+  { a + b } -> std::same_as<int>;
+};
+template <PlusToInt T>
+constexpr int plus_to_int(T x) {
+  return x + x;  // admitted: a result that names no parameter is that type
+}
+template <typename T>
+concept PlusToPointer = requires(T a, T b) {
+  { a + b } -> std::same_as<T*>;
+};
+template <PlusToPointer T>
+constexpr T* plus_to_pointer(T x) {
+  return x + x;  // undecided
+}
+template <typename T>
+concept HasShift = requires(T a, T b) {
+  { a << b } -> std::same_as<T>;
+};
+template <HasShift T>
+constexpr T shifted(T x) {
+  return x << x;  // undecided
+}
+// A count has the operators of its own type: nothing is declared.  Admitted.
+template <std::unsigned_integral T>
+  requires HasBitFlip<T>
+constexpr T flipped_count(T x) {
+  return ~x;  // admitted
+}
+
+// 13. Required comparisons (#1224): their result is the truth value, bool
+// itself or the member of a shape's argument that is bool (typename L::Ω at
+// a logic that names no parameter).
+struct TwoValued {
+  using Ω = bool;
+};
+struct ManyValued {
+  using Ω = int;
+};
+template <typename T, typename L = TwoValued>
+concept HasLess = requires(const T a, const T b) {
+  { a < b } -> std::same_as<typename L::Ω>;
+};
+template <HasLess T>
+constexpr T lesser(T x, T y) {
+  return y < x ? y : x;  // admitted
+}
+template <HasLess T>
+constexpr T greater_of(T x, T y) {
+  return y > x ? y : x;  // not admitted: the shape names <, not >
+}
+template <HasLess T>
+constexpr bool equal_by_less(T x, T y) {
+  return x == y;  // not admitted: nor ==
+}
+template <typename T>
+concept HasEqual = requires(T a, T b) {
+  { a == b } -> std::convertible_to<bool>;
+};
+template <HasEqual T>
+constexpr bool differ(T x, T y) {
+  return x != y;  // not admitted: the shape names ==, not !=
+}
+template <typename T>
+concept HasEqualExact = requires(T a, T b) {
+  { a == b } -> std::same_as<bool>;
+};
+template <HasEqualExact T>
+constexpr bool differ_exact(T x, T y) {
+  return x != y;  // not admitted: a type may declare != beside ==, otherwise
+}
+template <typename T>
+concept HasBothEqual = requires(T a, T b) {
+  { a == b } -> std::same_as<bool>;
+  { a != b } -> std::same_as<bool>;
+};
+template <HasBothEqual T>
+constexpr bool differ_named(T x, T y) {
+  return x != y;  // admitted: the shape names !=
+}
+// Two parameters: the operands as the shape writes them, not exchanged.
+template <typename A, typename B>
+concept EqualAcross = requires(A a, B b) {
+  { a == b } -> std::same_as<bool>;
+};
+template <typename A, typename B>
+  requires EqualAcross<A, B>
+constexpr bool equal_across(A a, B b) {
+  return a == b;  // admitted
+}
+template <typename A, typename B>
+  requires EqualAcross<A, B>
+constexpr bool equal_across_back(A a, B b) {
+  return b == a;  // not admitted: == with its operands exchanged
+}
+// With the standard's concept beside it: the carrier has == already.
+template <std::equality_comparable T>
+  requires HasEqual<T>
+constexpr bool equal_twice(T x, T y) {
+  return x == y;  // admitted
+}
+// A logic whose truth value is another type: that type.  One that is a
+// parameter: undecided.
+template <typename T>
+  requires HasLess<T, ManyValued>
+constexpr int less_many(T x, T y) {
+  return x < y;  // admitted
+}
+template <typename T, typename L>
+  requires HasLess<T, L>
+constexpr typename L::Ω less_in(T x, T y, L) {
+  return x < y;  // undecided
+}
+
+// 14. Operands of two parameters, and the three-way comparison (#1224).
+template <typename S, typename V>
+concept Scales = requires(S s, V v) {
+  { s * v } -> std::same_as<V>;
+};
+template <typename S, typename V>
+  requires Scales<S, V>
+constexpr V scaled(S s, V v) {
+  return s * (s * v);  // admitted
+}
+template <typename S, typename V>
+  requires Scales<S, V>
+constexpr V scaled_from_right(S s, V v) {
+  return v * s;  // not admitted: the shape names s * v only
+}
+// <=> with its category.  What C++ rewrites from it, x < y, is not promised:
+// a type may delete < beside <=>.
+template <typename T>
+concept HasOrder = requires(T a, T b) {
+  { a <=> b } -> std::same_as<std::strong_ordering>;
+};
+template <HasOrder T>
+constexpr bool before(T x, T y) {
+  return (x <=> y) < 0;  // admitted
+}
+template <HasOrder T>
+constexpr bool before_by_less(T x, T y) {
+  return x < y;  // not admitted: the shape names <=>, not <
+}
+template <HasOrder T>
+constexpr bool same_by_order(T x, T y) {
+  return x == y;  // not admitted: <=> gives no ==
+}
+// The standard's concept at std::strong_ordering: <=> at that category, ==,
+// and every comparison C++ rewrites from the two, which the concept asks.
+template <std::three_way_comparable<std::strong_ordering> T>
+constexpr bool strongly_before_stated(T x, T y) {
+  const std::strong_ordering o = x <=> y;  // admitted
+  return o < 0;
+}
+template <std::three_way_comparable<std::strong_ordering> T>
+constexpr bool at_most_stated(T x, T y) {
+  return x < y || x == y || y != x;  // admitted
+}
+// At a weaker category a type may give a stronger one: undecided.
+template <std::three_way_comparable T>
+constexpr bool at_most(T x, T y) {
+  return x < y || x == y;  // undecided
+}
+
+// 15. The standard's transparent function objects are the operators
+// (#1224): std::plus<>{}(a, b) is a + b, and is read as it.
+template <typename T, typename Op>
+concept ClosedUnder = requires(T a, T b) {
+  { Op{}(a, b) } -> std::same_as<T>;
+};
+template <typename T>
+  requires ClosedUnder<T, std::plus<>>
+constexpr T added_by_operator(T x) {
+  return x + x;  // admitted
+}
+template <typename T>
+  requires ClosedUnder<T, std::plus<>>
+constexpr T added_by_object(T x) {
+  return std::plus<>{}(x, x);  // admitted
+}
+template <typename T>
+  requires ClosedUnder<T, std::plus<>>
+constexpr T subtracted_instead(T x) {
+  return x - x;  // not admitted
+}
+template <typename T, typename Op>
+concept ClosedUnderUnary = requires(T a) {
+  { Op{}(a) } -> std::same_as<T>;
+};
+template <typename T>
+  requires ClosedUnderUnary<T, std::negate<>>
+constexpr T negated_by_object(T x) {
+  return -x;  // admitted
+}
+// At a stated type the object converts its arguments: not the operator.
+template <typename T>
+  requires ClosedUnder<T, std::plus<T>>
+constexpr T added_at_type(T x) {
+  return x + x;  // undecided
+}
+
+// 16. A law at a signature, a carrier and its operation (#1224): the entry is
+// declared at the archetype with that operation, and at no other.
+template <typename T, typename Op>
+constexpr bool associative_at = false;
+template <typename T, typename Op>
+concept SemigroupUnder = ClosedUnder<T, Op> && associative_at<T, Op>;
+template <typename T>
+  requires SemigroupUnder<T, std::plus<>>
+constexpr T sum_of_three(T a, T b, T c) {
+  return (a + b) + c;  // admitted
+}
+template <typename T>
+  requires SemigroupUnder<T, std::plus<>>
+constexpr T sum_of_four(T a, T b, T c, T d) {
+  return sum_of_three(a, b, c) + d;  // admitted: the callee's law is stated
+}
+template <typename T>
+  requires SemigroupUnder<T, std::multiplies<>>
+constexpr T product_of_three(T a, T b, T c) {
+  return (a * b) * c;  // admitted
+}
+template <typename T>
+  requires SemigroupUnder<T, std::plus<>> && ClosedUnder<T, std::multiplies<>>
+constexpr T product_under_plus(T a, T b, T c) {
+  return product_of_three(a, b, c);  // not admitted: the law is at +, not ×
+}
+
+// 17. From the review of #1263.
+// The object written out, not passed through a parameter of the shape.
+template <typename T>
+concept PlusDirect = requires(T a, T b) {
+  { std::plus<>{}(a, b) } -> std::same_as<T>;
+};
+template <PlusDirect T>
+constexpr T added_direct(T x) {
+  return x + x;  // admitted
+}
+// A result that is a shape's own parameter, at a type that names none.
+template <typename T, typename R>
+concept PlusTo = requires(T a) {
+  { a + a } -> std::same_as<R>;
+};
+template <typename T>
+  requires PlusTo<T, int>
+constexpr int plus_to(T x) {
+  return x + x;  // admitted
+}
+// A law at a const carrier is another specialisation than the one the
+// archetype gets: not read.
+template <typename T>
+  requires ClosedUnder<T, std::plus<>> && associative_at<const T, std::plus<>>
+constexpr T sum_at_const(T a, T b, T c) {
+  return (a + b) + c;  // undecided
 }
 
 }  // namespace jlt_listing
