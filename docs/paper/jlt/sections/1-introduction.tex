@@ -64,24 +64,24 @@ Node & Program & Arrow\\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{jlt}$, the filter} \\
 \addlinespace
-\Cpp{23}\newline Posture\newline Jlt & \cppinline{constexpr size_t flip(const size_t& x)}\newline \cppinline{{ return ~x; }} & as written \newline rules \newline forms\\
+\Cpp{23}\newline Posture\newline Jlt & \cppinline{constexpr byte flip(const byte& x)}\newline \cppinline{{ return ~x; }} & as written \newline rules \newline forms\\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{meaning}$, the paper's path} \\
 \addlinespace
-FJlt & \cppinline{constexpr size_t flip(size_t x)}\newline \cppinline{{ return ~x; }} & desugar:\newline by value \\
+FJlt & \cppinline{constexpr byte flip(byte x)}\newline \cppinline{{ return ~x; }} & desugar:\newline by value \\
 \addlinespace
-System~F & $\mathit{flip} = \lambda x{:}\texttt{size\_t}.\ {\sim}x$ & $\llbracket\cdot\rrbracket$ \\
+System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ & $\llbracket\cdot\rrbracket$ \\
 \addlinespace
-value & the count with every bit set & eval, by hand \\
+value & the byte with every bit set & eval, by hand \\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{std}$, the standard's path, as compiled} \\
 \addlinespace
-LLVM IR & \texttt{\%2 = load i64, ptr \%0}\newline \texttt{\%3 = xor i64 \%2, -1} & \texttt{clang++} at \texttt{-O2} \\
+LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} & \texttt{clang++} at \texttt{-O2} \\
 \addlinespace
-value & \cppinline{popcount(flip(0uz))}\newline \cppinline{== numeric_limits<size_t>::digits} & run, and\newline \cppinline{static_assert} \\
+value & \cppinline{flip(0_b) == 0xFF_b} & run, and\newline \cppinline{static_assert} \\
 \bottomrule
 \end{tabular}
-\caption{A worked example of Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths}: \texttt{flip} at 0.
+\caption{A worked example of Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths}: \texttt{flip} at the byte \texttt{0\_b}.
 Top: a program of Jlt.
 Middle: desugared, translated, evaluated.
 Bottom: compiled, run and asserted.}

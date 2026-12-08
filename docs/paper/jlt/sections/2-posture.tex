@@ -34,7 +34,7 @@ If the arguments are known at compile time, an evaluation can be forced by a \cp
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
-constexpr void flip(size_t& x)
+constexpr void flip(byte& x)
   { x = ~x; }
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
@@ -46,21 +46,21 @@ flip : no image
 
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
-constexpr size_t flip(const size_t& x)
+constexpr byte flip(const byte& x)
   { return ~x; }
-static_assert(flip(flip(5uz)) == 5uz);
+static_assert(flip(flip(5_b)) == 5_b);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-flip = λx : size_t. ~x
+flip = λx : byte. ~x
 \end{sysf}
 \end{minipage}
 \caption{Two functions of one name. Given a place to write to, a call has no value to be replaced by; given a value, it has one. Right: their images.}
 \label{lst:flip}
 \end{listing}
 
-Listing~\ref{lst:flip} flips the bits of a count in two ways.
+Listing~\ref{lst:flip} flips the bits of a byte in two ways.
 The first \cppinline{flip} is given a reference it may write to and returns nothing: a call of it has no value to be replaced by, and it has no \emph{image}, no term of System~F that it translates to.
 The second only reads its argument and has both.
 Which of the two a call reaches depends on whether its argument is a variable or a value, so a variable cannot be replaced by its equal.
@@ -92,28 +92,25 @@ flip : no image
 
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
-template <typename F, typename T>
-concept IsEndomorphism = copyable<T> &&
-  requires(F f, T a) {
-    { f(a) } -> same_as<T>; };
-template <typename F, typename T>
-  requires IsEndomorphism<F, T>
-constexpr T endo(F f, T x) { return f(x); }
-static_assert(
-  endo(bit_not<size_t>{}, 5uz) == ~5uz);
+template <typename T>
+concept HasBitFlip = copyable<T> &&
+  requires(T a) { { ~a } -> same_as<T>; };
+template <HasBitFlip T>
+constexpr T flip(T x) { return ~x; }
+static_assert(flip<byte>(5_b) == 0xFA_b &&
+              !HasBitFlip<bool>);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-Endomorphism F T = { call : F → T → T }
+HasBitFlip T = { compl : T → T }
 
 
-
-endo = ΛF. ΛT. λq : Endomorphism F T.
-  λf : F. λx : T. q.call f x
+flip = ΛT. λq : HasBitFlip T.
+  λx : T. q.compl x
 \end{sysf}
 \end{minipage}
-\caption{The guess, and what was meant. The first template asks nothing of \texttt{T} and uses its \texttt{\textasciitilde}; the second names the arrow it applies, and takes it as an argument. Right: their images.}
+\caption{The guess, and what was meant. The first template asks nothing of \texttt{T} and uses its \texttt{\textasciitilde}; the second names it. Right: their images.}
 \label{lst:guess}
 \end{listing}
 
@@ -121,9 +118,9 @@ Listing~\ref{lst:guess} opens \cppinline{flip} to every type, twice.
 The first signature asks nothing of \cppinline{T}, and its body needs an operator \cppinline{~} on \cppinline{T}: a free name, which breaks \RuleTwo{}.
 At \cppinline{bool} the compiler widens the truth value to an integer, flips the bits of that and converts the result back, and every integer but zero converts to \cppinline{true}.
 \Cpp{} accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
-The second, \cppinline{endo}, names what it uses: an arrow \cppinline{f} on \cppinline{T}, callable on a \cppinline{T} and giving a \cppinline{T}.
-In its image the concept is a type of records, the \cppinline{requires} clause one more parameter, and the call a field of that record.
-It is no better at \cppinline{bool} for that: structure says that an arrow can be called, and not that it undoes itself.
+The second names what it uses: an operator \cppinline{~} on \cppinline{T} that gives a \cppinline{T}.
+In its image the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
+At \cppinline{bool} it is not there to be called.
 
 A \emph{trait} is a partial function on types, an idiom of \Cpp{} after Myers~\cite{myers1995traits}\cite[Section~4.1]{garcia2007extended}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, where someone has declared one.
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
@@ -133,32 +130,41 @@ A trait whose result is a truth value, \cppinline{false} unless someone has decl
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
+template <typename F, typename T>
+concept IsEndomorphism = copyable<T> &&
+  requires(F f, T a) {
+    { f(a) } -> same_as<T>; };
 template <typename F> struct inverse_of {};
-template <typename F>
-using inv = typename inverse_of<F>::type;
 template <typename F, typename T>
 concept IsInvolution =
   IsEndomorphism<F, T> &&
-  same_as<inv<F>, F>;
+  same_as<typename inverse_of<F>::type, F>;
 template <>
-struct inverse_of<bit_not<size_t>> {
-  using type = bit_not<size_t>; };
+struct inverse_of<bit_not<byte>> {
+  using type = bit_not<byte>; };
 static_assert(
-  IsInvolution<bit_not<size_t>, size_t> &&
+  IsInvolution<bit_not<byte>, byte> &&
+  IsInvolution<logical_not<bool>, bool> &&
   !IsInvolution<bit_not<bool>, bool>);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
+Endomorphism F T =
+  { call : F → T → T }
 Involution F T =
   { endo : Endomorphism F T }
-at bit_not<size_t> :
+at bit_not<byte> :
   { endo = { call =
-      λf : bit_not<size_t>.
-      λx : size_t. ~x } }
+      λf : bit_not<byte>.
+      λx : byte. ~x } }
+at logical_not<bool> :
+  { endo = { call =
+      λf : logical_not<bool>.
+      λx : Bool. !x } }
 \end{sysf}
 \end{minipage}
-\caption{A trait. The inverse of an arrow is declared as a type, found by the arrow's name and not checked, and an involution is an arrow declared its own inverse. Right: the image of the concept, and its record at \texttt{bit\_not<size\_t>}.}
+\caption{A trait. The inverse of an arrow is declared as a type, found by the arrow's name and not checked, and an involution is an arrow declared its own inverse. Right: the images of the concepts, and the records at two arrows; the declaration for the second is not printed.}
 \label{lst:concept}
 \end{listing}
 
@@ -166,12 +172,11 @@ at bit_not<size_t> :
 An \emph{involution} is an arrow declared its own inverse.
 The concept asks for the calls of an endomorphism, which the compiler checks, and for an equation between types, of which it checks only that a declaration says so: that the inverse inverts is taken on trust.
 Nobody has declared \cppinline{~} at \cppinline{bool} an inverse, and it has none, so it is no involution, though it is an arrow on \cppinline{bool}.
-An equation between types leaves no field in the image, being decided before the program runs.
 
 \paragraph{Rule 3, structural recursion: no unbounded recursion.}
 \phantomsection\label{def:rule3}
 Recursion is structural, the discipline of Turner's total functional programming~\cite[Section~3.1]{turner2004total}, and its number of steps is bounded before the first step.
-The rule keeps out a loop with no stated end and a function that calls itself, and it costs a bound on every loop, stated before the loop starts.
+The rule keeps out a loop with no stated end and a function that calls itself.
 What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
 The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
 
@@ -201,8 +206,8 @@ template <typename F, typename T>
   requires IsInvolution<F, T>
 constexpr T times(F f, T x, size_t n) {
   return (n & 1) == 1 ? f(x) : x; }
-static_assert(times(bit_not<size_t>{},
-  5uz, 1000000000000uz) == 5uz);
+static_assert(times(bit_not<byte>{},
+  5_b, 1000000000000uz) == 5_b);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
@@ -217,7 +222,6 @@ times = ΛF. ΛT. λq : Involution F T.
 \end{listing}
 
 The first \cppinline{times} of Listing~\ref{lst:loop} is a pure function containing a conventional \cppinline{for} loop.
-It applies an arrow $n$ times, and names in its signature what it uses and no more.
 The locals it assigns to do not outlive the call, so the call has no effect but its result, as \RuleOne{} asks: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
 The second \cppinline{times} is a case for an involution, where only the parity of $n$ matters, and the compiler chooses it wherever the declaration of Listing~\ref{lst:concept} applies.

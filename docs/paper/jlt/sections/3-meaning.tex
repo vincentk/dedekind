@@ -114,14 +114,14 @@ That a closed program has the same value in \Cpp{} and in its image is the paper
 \begin{hypothesis}[Adequacy]
 \label{hyp:adequacy}
 Let $p$ be a closed program of Jlt of an atom, and $p'$ its reading in the kernel (Definition~\ref{def:sugar}).
-Wherever the compiled program gives a value,
+Wherever the standard gives $p$ a value,
 \begin{equation}
 \label{eq:adequacy}
-\mathit{run}\,(\texttt{clang++}\;p) \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
+\mathit{std}\,p \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
 \end{equation}
 \end{hypothesis}
 
-\noindent Equation~\eqref{eq:adequacy} is a chain of four, each link with its own support:
+\noindent With the compiler's link to it, Equation~\eqref{eq:adequacy} is a chain of four, each link with its own support:
 \begin{equation}
 \label{eq:adequacy-chain}
 \mathit{run}\,(\texttt{clang++}\;p)

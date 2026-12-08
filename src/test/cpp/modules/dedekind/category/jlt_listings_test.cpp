@@ -2716,20 +2716,21 @@ static_assert(std::same_as<Flag, bool> && flip(true) == not_(true));
 #pragma clang diagnostic pop
 
 // The listings' concepts, in the kernel's plain form, set beside the
-// library's own IsInvolution: where the library certifies an involution, the
-// plain concept holds with the inverse declared, and where the library
-// refuses, nobody has declared one.
+// library's own IsInvolution.  At a truth value the two agree: the library
+// certifies ! and the listing declares its inverse.  At a byte the listing
+// declares the inverse of ~ and the library is silent, its certificate being
+// for the integral types; at a count it is the other way round.  At bool
+// neither holds of ~, which promotes to int and converts back to true.
 namespace involution_probe {
 using std::size_t;
 namespace lib = dedekind::category;
 namespace paper = jlt_paper;
-// Certified by the library, declared in the listing: both hold.
 static_assert(paper::IsInvolution<paper::Not, bool> &&
               lib::IsInvolution<paper::Not, bool>);
-static_assert(paper::IsInvolution<paper::Flip, size_t> &&
-              lib::IsInvolution<paper::Flip, size_t>);
-// Refused by the library, undeclared in the listing: ~ on bool, where it
-// promotes to int and converts back to true.
+static_assert(paper::IsInvolution<paper::Flip, std::byte> &&
+              !lib::IsInvolution<paper::Flip, std::byte>);
+static_assert(!paper::IsInvolution<std::bit_not<size_t>, size_t> &&
+              lib::IsInvolution<std::bit_not<size_t>, size_t>);
 static_assert(!paper::IsInvolution<std::bit_not<bool>, bool> &&
               !lib::IsInvolution<std::bit_not<bool>, bool>);
 }  // namespace involution_probe
@@ -2740,36 +2741,38 @@ static_assert(!paper::IsInvolution<std::bit_not<bool>, bool> &&
 // locals.
 TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   using namespace jlt_paper;
-  std::size_t five = 5, seven = 7, three = 3;
+  std::byte five = 5_b, zero = 0_b;
+  std::size_t count5 = 5, seven = 7, three = 3;
   bool yes = true, no = false;
   // Table 1: the same value while compiling and while running, as written
   // and as read.
-  std::size_t zero = 0;
-  CHECK(std::popcount(flip(std::as_const(zero))) ==
-        std::numeric_limits<std::size_t>::digits);
+  CHECK(flip(std::as_const(zero)) == 0xFF_b);
   CHECK(flip_as_read(zero) == flip(std::as_const(zero)));
-  // Listing 1: flipping twice gives the count back, by value and in place.
+  // Listing 1: flipping twice gives the byte back, by value and in place.
   // A variable reaches the function that writes to it, a value the one that
   // returns.
   CHECK(flip(flip(std::as_const(five))) == five);
-  std::size_t cell = five;
+  std::byte cell = five;
   flip(cell);
   flip(cell);
   CHECK(cell == five);
-  // Listing 2: the guess undoes itself at a count and does nothing at true.
-  CHECK(flip<std::size_t>(flip<std::size_t>(five)) == five);
+  // Listing 2: the guess does nothing at true; the template that names its ~
+  // flips the bits of a byte, and of a count.
   CHECK(flip(yes) == true);
-  // And the template that names its arrow flips the bits at a count.
-  CHECK(endo(std::bit_not<std::size_t>{}, five) == ~five);
+  CHECK(flip<std::byte>(five) == 0xFA_b);
+  CHECK(flip<std::size_t>(flip<std::size_t>(count5)) == count5);
   // Not printed: ++ and --, and ! twice.
-  CHECK(Pred{}(Succ{}(five)) == five);
+  CHECK(Pred{}(Succ{}(count5)) == count5);
   CHECK(Not{}(Not{}(yes)) == yes);
   // Listing 4: at an involution only the parity of n counts; at any other
   // arrow the loop runs, and agrees with the fold it is read as.
-  CHECK(times(std::bit_not<std::size_t>{}, five, 2) == five);
+  CHECK(times(std::bit_not<std::byte>{}, five, 2) == five);
+  CHECK(times(std::logical_not<bool>{}, yes, three) == false);
   CHECK(times(Not{}, no, seven) == odd(seven));
-  CHECK(times(Succ{}, five, three) == 8);
-  CHECK(times(Succ{}, five, three) == times_as_read(Succ{}, five, three));
+  CHECK(times(Succ{}, count5, three) == 8);
+  CHECK(times(Succ{}, count5, three) == times_as_read(Succ{}, count5, three));
+  // The lowest bit carries ~ on a byte to ! on a truth value.
+  CHECK(low(flip(std::as_const(five))) == !low(five));
 }
 
 // The proofs' listings, called again outside constant evaluation: the same
