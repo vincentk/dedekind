@@ -2876,6 +2876,11 @@ void readRequiredCall(const clang::Expr* e,
   else if (const auto* o =
                llvm::dyn_cast<clang::CXXTemporaryObjectExpr>(callee))
     constructed = o->getType();
+  // std::plus<>{}(a, b) written out: an aggregate of a type that names no
+  // parameter is a functional cast of its list (Copilot on #1263).
+  else if (const auto* fc =
+               llvm::dyn_cast<clang::CXXFunctionalCastExpr>(callee))
+    constructed = fc->getTypeAsWritten();
   // A unit, an operation or an arrow builds the parameter itself.  The check
   // quantifies over Jlt's types, which are values, neither references nor
   // cv-qualified, so remove_cvref_t<E> is E; decay_t<E> (an array's, a
@@ -3046,6 +3051,13 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         op.converts = rn == "convertible_to";
         if (to.kind == Term::Parameter && to.strip == 0) {
           op.to = to.p;
+        } else if (to.kind == Term::Other && to.strip == 0 &&
+                   !to.concrete.isNull() && !to.concrete.hasQualifiers() &&
+                   !to.concrete->isReferenceType()) {
+          // A shape's own parameter at a type that names none, PlusTo<T,
+          // int>: that type (Copilot on #1263).
+          op.fixed = spelledInFull(to.concrete,
+                                   rc->getNamedConcept()->getASTContext());
         } else if (const clang::QualType fx = fixedResult(rt, s); !fx.isNull()) {
           op.fixed = spelledInFull(fx, rc->getNamedConcept()->getASTContext());
         } else {
@@ -3202,7 +3214,12 @@ bool readLaw(const clang::Expr* e, const TermSubst& s, Facts& f) {
   for (const clang::TemplateArgumentLoc& a : args) {
     if (a.getArgument().getKind() != clang::TemplateArgument::Type)
       return false;
-    const Term t = classify(a.getArgument().getAsType(), s);
+    // law<const T, Op> is another specialisation than law<T, Op>, which is
+    // the one the archetype gets: not read (Copilot on #1263).  A carrier
+    // reached through a shape's argument keeps the older reading.
+    const clang::QualType written = a.getArgument().getAsType();
+    if (written.hasLocalQualifiers() || written->isReferenceType()) return false;
+    const Term t = classify(written, s);
     if (t.kind == Term::Parameter) {
       law.args.push_back(t.p);
       law.fixed.emplace_back();

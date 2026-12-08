@@ -1548,4 +1548,32 @@ constexpr T product_under_plus(T a, T b, T c) {
   return product_of_three(a, b, c);  // not admitted: the law is at +, not ×
 }
 
+// 17. From the review of #1263.
+// The object written out, not passed through a parameter of the shape.
+template <typename T>
+concept PlusDirect = requires(T a, T b) {
+  { std::plus<>{}(a, b) } -> std::same_as<T>;
+};
+template <PlusDirect T>
+constexpr T added_direct(T x) {
+  return x + x;  // admitted
+}
+// A result that is a shape's own parameter, at a type that names none.
+template <typename T, typename R>
+concept PlusTo = requires(T a) {
+  { a + a } -> std::same_as<R>;
+};
+template <typename T>
+  requires PlusTo<T, int>
+constexpr int plus_to(T x) {
+  return x + x;  // admitted
+}
+// A law at a const carrier is another specialisation than the one the
+// archetype gets: not read.
+template <typename T>
+  requires ClosedUnder<T, std::plus<>> && associative_at<const T, std::plus<>>
+constexpr T sum_at_const(T a, T b, T c) {
+  return (a + b) + c;  // undecided
+}
+
 }  // namespace jlt_listing

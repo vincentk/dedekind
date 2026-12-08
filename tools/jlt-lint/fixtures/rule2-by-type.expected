@@ -200,3 +200,6 @@ sum_of_three admitted
 sum_of_four admitted
 product_of_three admitted
 product_under_plus not admitted
+added_direct admitted
+plus_to admitted
+sum_at_const undecided | a constraint of another form

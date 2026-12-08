@@ -177,7 +177,8 @@ with the reason.
   parameter, the operation a parameter too or a type that names none
   (`is_reflexive_v<T, std::less_equal<>>`).  The archetype gets the law at
   that operation and at no other.  A law at types that name no parameter is
-  not read (#1224).
+  not read, nor is one at a carrier written `const` or as a reference, which
+  is another specialisation (#1224).
 - What an admission means is the paper's conjecture and its hypotheses
   (Appendix G.1): well typed at every type that satisfies the shapes and keeps
   the rules, the same resolution, under hypotheses such as qualified calls by
