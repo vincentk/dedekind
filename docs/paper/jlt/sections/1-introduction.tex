@@ -95,7 +95,7 @@ Three paths have names:
 \mathit{std} &\sqsupseteq \mathit{run} \circ \texttt{clang++} && \text{the standard's path, as compiled.}
 \end{align*}
 The path $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}, partial where a program is ill-formed, does not end or meets undefined behaviour.
-It is trusted in two implementations: \cppinline{static_assert}, which admits no undefined behaviour~\cite[{\texttt{expr.const}}]{cpp23standard}, and the compiler, which is tested and validated~\cite{yang2011finding,lopes2021alive2}.
+It is trusted in two implementations: \cppinline{static_assert}, which admits no undefined behaviour~\cite[{\texttt{expr.const}}]{cpp23standard}, and the compiler, which is tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}.
 The posture is drawn by three rules (Section~\ref{sec:posture}).
 Inside it the \emph{kernel}, Featherweight Jlt (FJlt), is the part on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, bytes, counts and an iterator over a count (Section~\ref{sec:meaning}).
 The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.

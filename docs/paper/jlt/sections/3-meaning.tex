@@ -154,6 +154,8 @@ If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, a
 The other is the hypothesis itself, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
 That a form of sugar has the value of its reading is argued form by form, and tested by a \cppinline{static_assert} that sets the two side by side.
 That \Cpp{} resolves and evaluates a kernel program as FJlt's rules do is assumed.
-The standard is prose, the author knows of no formal semantics of \Cpp{23} that covers concepts, specialisation and constant evaluation together, and the rules follow the standard's clauses, which the proofs cite where a rule rests on one.
+The standard is prose.
+Parts of the language have a formal semantics: templates and their specialisation~\cite{siek2006templates}, multiple inheritance~\cite{wasserrab2006operational}, and the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
+The author knows of none for \Cpp{23} that covers concepts, specialisation and constant evaluation together, so the rules follow the standard's clauses, which the proofs cite where a rule rests on one.
 What tests the assumption is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the value its author expects by the rules, at a point someone wrote down.
 No theorem here repairs \Cpp{}: outside constant evaluation a program can meet undefined behaviour that no rule of the paper sees (Section~\ref{sec:limits}).
