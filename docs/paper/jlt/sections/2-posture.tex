@@ -61,20 +61,18 @@ flip = λx : byte. ~x
 \end{listing}
 
 Listing~\ref{lst:flip} flips the bits of a byte in two ways.
-The first \cppinline{flip} is given a reference it may write to and returns nothing: a call of it has no value to be replaced by, and it has no \emph{image}, no term of System~F that it translates to.
+The first \cppinline{flip} is given a reference it may write to and returns nothing, and it has no \emph{image}, no term of System~F that it translates to.
 The second only reads its argument and has both.
 Which of the two a call reaches depends on whether its argument is a variable or a value, so a variable cannot be replaced by its equal.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
-Generic code varies with a type only through what its declaration names.
 A template's body uses a value of a parameter's type only in the ways its constraints name.
 This is parametric as opposed to ad hoc polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}: the template behaves the same way at every type that satisfies its constraints~\cite[Section~7]{reynolds1983types}.
 This rule buys \emph{parametricity}: from the signature alone follows an equation that the template satisfies~\cite{wadler1989theorems}.
 For a constrained template this is argued in Section~\ref{sec:meaning:assumed} and tested.
 Constraints can be stated with a \mbox{\cppinline{concept}}~\cite[{\texttt{temp.concept}}]{cpp23standard}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
-The compiler checks a concept where a template is used but not in the template's body~\cite[Section~6.3.1]{stroustrup2020thriving}.
-Here the linter makes that check.
+The compiler does not check a template's body against them (Section~\ref{sec:intro}); here the linter does.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -115,11 +113,10 @@ flip = ΛT. λq : HasBitFlip T.
 \end{listing}
 
 Listing~\ref{lst:guess} opens \cppinline{flip} to every type, twice.
-The first signature asks nothing of \cppinline{T}, and its body needs an operator \cppinline{~} on \cppinline{T}: a free name, which breaks \RuleTwo{}.
+The \cppinline{~} of the first is a free name, which breaks \RuleTwo{}.
 At \cppinline{bool} the compiler widens the truth value to an integer, flips the bits of that and converts the result back, and every integer but zero converts to \cppinline{true}.
-The second names what it uses: an operator \cppinline{~} on \cppinline{T} that gives a \cppinline{T}.
-In its image the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
-At \cppinline{bool} it is not there to be called.
+In the image of the second the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
+At \cppinline{bool} the second is not there to be called.
 
 A \emph{trait} is a partial function on types, an idiom of \Cpp{} after Myers~\cite{myers1995traits}\cite[Section~4.1]{garcia2007extended}: a template that at a type gives a value or another type~\cite[{\texttt{meta.rqmts}}]{cpp23standard}, where someone has declared one.
 So the compiler finds a trait's result by the type's name, where it decides a concept by the type's structure.
@@ -163,7 +160,7 @@ at logical_not<bool> :
       λx : Bool. !x } }
 \end{sysf}
 \end{minipage}
-\caption{A trait. The inverse of an arrow is declared as a type, found by the arrow's name and not checked, and an involution is an arrow declared its own inverse. Right: the images of the concepts, and the records at two arrows; the declaration for the second is not printed.}
+\caption{A trait. The inverse of an arrow is declared as a type, found by the arrow's name and not checked. Right: the images of the concepts, and the records at two arrows; the declaration for the second is not printed.}
 \label{lst:concept}
 \end{listing}
 
@@ -222,7 +219,5 @@ times = ΛF. ΛT. λq : Involution F T.
 The first \cppinline{times} of Listing~\ref{lst:loop} is a pure function containing a conventional \cppinline{for} loop.
 The locals it assigns to do not outlive the call, so the call has no effect but its result, as \RuleOne{} asks: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
-The second \cppinline{times} is a case for an involution, where only the parity of $n$ matters, and the compiler chooses it wherever the declaration of Listing~\ref{lst:concept} applies.
-The case is right only if the declared inverse inverts, which the compiler takes on trust.
-What else a declared fact permits is left aside here.
+The compiler chooses the second \cppinline{times} wherever the declaration of Listing~\ref{lst:concept} applies, and the case is right only if the declared inverse inverts.
 \Cpp{} accepts all four listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).
