@@ -97,7 +97,7 @@ From Jlt three paths lead to a value:
 The path $\mathit{std}$ is the behaviour that the standard prescribes: an abstract machine that may run a program in more than one way~\cite[{\texttt{intro.abstract}}]{cpp23standard}, and in one way on Jlt, where \RuleOne{} leaves the order of evaluation without effect.
 It is partial where a program does not end or meets undefined behaviour.
 An implementation \emph{conforms} when it gives the value of $\mathit{std}$ wherever $\mathit{std}$ gives one.
-The compiler is trusted to conform, being tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}, and so is \cppinline{static_assert}, which gives a value only where $\mathit{std}$ does~\cite[{\texttt{expr.const}}]{cpp23standard}.
+The compiler is trusted to conform, being tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}, and it can be used for testing through \cppinline{static_assert}, which gives a value only where $\mathit{std}$ does~\cite[{\texttt{expr.const}}]{cpp23standard}.
 The posture is drawn by three rules (Section~\ref{sec:posture}).
 Inside it the \emph{kernel}, Featherweight Jlt (FJlt), is the part on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, bytes, counts and an iterator over a count (Section~\ref{sec:meaning}).
 The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
