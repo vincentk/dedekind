@@ -109,6 +109,13 @@ template <typename T>
   requires std::is_integral_v<T> && (!std::is_same_v<T, bool>)
 struct is_involutive<std::bit_not<T>, T> : std::true_type {};
 
+/** @brief Canonical: @c std::bit_not<std::byte> is the involution on a byte
+ *  (@c ~~b = b).  @c std::byte is no integral type, so the certificate above
+ *  does not reach it; its @c ~ gives a byte ([support.types.byteops]), and is
+ *  @c std::logical_not on each of its bits. */
+template <>
+struct is_involutive<std::bit_not<std::byte>, std::byte> : std::true_type {};
+
 /** @brief Canonical: unary minus is an involution on the @b unsigned integral
  *  carriers, where @c -x is @c 2^n - x and @c -(-x) = x for every @c x.  The
  *  signed carriers are EXCLUDED: @c -INT_MIN is undefined behaviour, so
@@ -211,6 +218,7 @@ struct is_involutive<Compose<F, G>, T>
  *  (@c !!x = x): a certified witness that the seed rejects non-involutions. */
 static_assert(IsInvolution<std::logical_not<bool>, bool>);
 static_assert(IsInvolution<std::bit_not<int>, int>);
+static_assert(IsInvolution<std::bit_not<std::byte>, std::byte>);
 static_assert(IsInvolution<std::negate<std::size_t>, std::size_t>);
 static_assert(!IsInvolution<std::negate<int>, int>,
               "unary minus on a signed carrier is not certified: -INT_MIN is "
