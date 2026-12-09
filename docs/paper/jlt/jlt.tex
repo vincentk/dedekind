@@ -52,14 +52,14 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 System~F offers such guarantees, and type classes are the established way to add overloading to it.
 In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes.
 This remark can be made precise for a fragment of \Cpp{23} as shipped.
-Here such a fragment is delimited by three rules:
+Here such a fragment is delimited by three rules,
 i) functions are pure;
 ii) template polymorphism is parametric;
-iii) recursion is structural.
+iii) recursion is structural,
+and by the forms it is written in: a kernel, which translates into System~F by dictionary passing, and syntactic sugar.
 Its programs compile and run with just a stock compiler.
-The fragment has two parts: a kernel, which translates into System~F by dictionary passing, and syntactic sugar.
 A program of the fragment has a meaning in System~F, an image that keeps its types and values: this is proved on paper for the kernel, and argued and tested for the desugaring.
-The paper's claim is that the standard and this meaning agree on the fragment: it is proved at least at one point, tested by the compiler's constant evaluation at the points of the listings, and conjectured for the fragment.
+The paper's claim is that the standard and this meaning agree on the fragment: it is proved at least at one point, tested by the compiler's constant evaluation on example programs, and conjectured for the fragment as a whole.
 How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time: about two thirds of the experimental library that motivated this work, about half of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
 \end{abstract}
 
