@@ -99,7 +99,7 @@ The path $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\te
 It is trusted in two implementations: \cppinline{static_assert}, which admits no undefined behaviour~\cite[{\texttt{expr.const}}]{cpp23standard}, and the compiler, which is tested and validated~\cite{yang2011finding,lopes2021alive2}.
 On Jlt, $\mathit{meaning} \circ \mathit{jlt}$ factors it and ends in an evaluation that is total.
 The outer boundary is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
-The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Section~\ref{sec:meaning}).
+The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, bytes, counts and an iterator over a count (Section~\ref{sec:meaning}).
 Between the two lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
 The paper's hypothesis is that wherever the left side gives a value, the right side gives the same (Table~\ref{tab:example}):
 \begin{equation}
