@@ -53,13 +53,14 @@ System~F offers such guarantees, and type classes, translated into it by diction
 In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes, with the translation's dictionaries optimised away.
 This paper makes the remark precise for a language fragment whose syntax is a subset of \Cpp{23} as shipped.
 The fragment is delimited by three rules:
-i) values are copyable data and functions are pure;
-ii) generic code varies with a type only through that type's concepts and traits;
-iii) recursion is bounded before its first step.
+i) functions are pure;
+ii) polymorphism is parametric: a template's body uses a type only as its constraints name;
+iii) recursion is structural, bounded before its first step.
 A stock compiler compiles and runs it, with no extension and no other tool.
 The fragment has two parts: a kernel that translates into System~F by dictionary passing, and syntactic sugar that translates into the kernel.
 Every program of the fragment has a meaning in System~F, well typed and with an evaluation that ends in one value: this is proved on paper for the kernel, and argued and tested for sugar.
-That standard \Cpp{23} gives the program that value is the paper's claim: it is proved at least at one point, tested by constant evaluation at the points of the listings, and conjectured for the fragment.
+The paper's claim is that this meaning conforms to the standard: wherever standard \Cpp{23} gives the program a value, it is that one.
+It is proved at least at one point, tested by the compiler's constant evaluation at the points of the listings, and conjectured for the fragment.
 
 A linter outside the compiler classifies the definitions of a code base one at a time, as refused, not refused, or undecided, each with its reason; it does not prove that a definition is in the fragment.
 In continuous integration it measures how much of a code base is written in the fragment.
