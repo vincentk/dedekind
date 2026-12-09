@@ -109,10 +109,10 @@ template <typename T>
   requires std::is_integral_v<T> && (!std::is_same_v<T, bool>)
 struct is_involutive<std::bit_not<T>, T> : std::true_type {};
 
-/** @brief Canonical: @c std::bit_not<std::byte> is the involution on the octet
+/** @brief Canonical: @c std::bit_not<std::byte> is the involution on a byte
  *  (@c ~~b = b).  @c std::byte is no integral type, so the certificate above
  *  does not reach it; its @c ~ gives a byte ([support.types.byteops]), and is
- *  @c std::logical_not on each of its eight bits. */
+ *  @c std::logical_not on each of its bits. */
 template <>
 struct is_involutive<std::bit_not<std::byte>, std::byte> : std::true_type {};
 
