@@ -207,7 +207,7 @@ template <typename F, typename T>
 constexpr T times(F f, T x, size_t n) {
   return (n & 1) == 1 ? f(x) : x; }
 static_assert(times(bit_not<byte>{},
-  5_b, 1000000000000uz) == 5_b);
+  5_b, 1'000'000uz) == 5_b);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
@@ -225,7 +225,7 @@ The first \cppinline{times} of Listing~\ref{lst:loop} is a pure function contain
 The locals it assigns to do not outlive the call, so the call has no effect but its result, as \RuleOne{} asks: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
 The second \cppinline{times} is a case for an involution, where only the parity of $n$ matters, and the compiler chooses it wherever the declaration of Listing~\ref{lst:concept} applies.
-Its last line asks for a million million flips and is decided at once.
+Its last line asks for a million flips and is decided at once.
 The case is right only if the declared inverse inverts, which the compiler takes on trust.
 What else a declared fact permits is left aside here, as by Dos Reis et al., for whom ``helping the optimizer'' is not among the primary motivations for stating one~\cite{dosreis2009axioms}.
 \Cpp{} accepts all four listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).

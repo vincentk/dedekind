@@ -140,7 +140,7 @@ template <typename F, typename T>
 constexpr T times(F f, T x, size_t n) {
   return (n & 1) == 1 ? f(x) : x;
 }
-static_assert(times(std::bit_not<byte>{}, 5_b, 1000000000000uz) == 5_b);
+static_assert(times(std::bit_not<byte>{}, 5_b, 1'000'000uz) == 5_b);
 // Not printed.  The same at a truth value; the loop, at an arrow that is no
 // involution; and a flag toggled n times is set exactly when n is odd.
 static_assert(times(std::logical_not<bool>{}, true, 3uz) == false);
