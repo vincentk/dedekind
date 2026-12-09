@@ -56,7 +56,7 @@ Here such a fragment is delimited by three rules:
 i) functions are pure;
 ii) template polymorphism is parametric;
 iii) recursion is structural.
-A stock compiler compiles and runs it, with no extension and no other tool.
+Its programs compile and run with just a stock compiler.
 The fragment has two parts: a kernel that translates into System~F by dictionary passing, and syntactic sugar that translates into the kernel.
 Every program of the fragment has a meaning in System~F, well typed and with an evaluation that ends in one value: this is proved on paper for the kernel, and argued and tested for sugar.
 The paper's claim is that this meaning conforms to the standard: wherever standard \Cpp{23} gives the program a value, it is that one.
