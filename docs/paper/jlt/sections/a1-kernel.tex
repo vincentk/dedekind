@@ -50,7 +50,7 @@ $\ominus$ and $\oplus$ are the operators of the atoms that are defined at every 
 construct & written in \Cpp{} as \\
 \midrule
 \multicolumn{2}{@{}l}{\textit{value layer}} \\
-atom & \texttt{bool}, \texttt{byte}, \texttt{size\_t}: a truth value, a byte, a count modulo $2^{64}$ \\
+atom & \texttt{bool}, \texttt{byte}, \texttt{size\_t}: a truth value, a byte, a count whose arithmetic wraps \\
 carrier & any type of values, known only by the calls a concept names \\
 pair, record & \texttt{std::pair}, or a \texttt{struct} of fields \\
 function object & a \texttt{struct} with a \texttt{constexpr}, \texttt{const} call operator, or one of the standard's \\
@@ -68,7 +68,6 @@ associated type & a \texttt{struct} template whose specialisations each name one
 \end{tabularx}
 \caption{The kernel, FJlt.
 The atoms are the value types of the machine as the standard names them: its arithmetic types, and the byte, its unit of storage~\cite[{\texttt{intro.memory}}]{cpp23standard}, written \texttt{std::byte}.
-\texttt{size\_t} is taken to be 64 bits wide.
 The kernel types an operator by a table of \emph{signatures}, each an operator at given operand types with its result type, and a signature is in the table only where the standard defines the result at every argument: \texttt{int <= int} is in the kernel, and \texttt{int + int}, undefined on overflow, is not.
 At a type of $w$ bits narrower than \texttt{int} an operator is arithmetic modulo $2^w$, written \texttt{std::plus<T>}: the operands are widened, the operation is made at \texttt{int} and the result is converted back, and each step is defined at every argument except where the operation overflows \texttt{int}, as the product of two \texttt{unsigned short} values can.
 The floating types are atoms, and no operator of the language is in the table at them: under \texttt{==} one of their values is unequal to itself, and two that are equal are not interchangeable.
