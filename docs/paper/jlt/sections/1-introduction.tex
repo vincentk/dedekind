@@ -5,15 +5,11 @@ They are bound only where the template is instantiated, so the body cannot be ty
 Odersky and Wadler described this gap between definition and instantiation in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
 That gap remains for templates constrained by the concepts of \Cpp{20}, which check a template's uses and not its definition~\cite[Section~6.3.1]{stroustrup2020thriving}.
 Two lines of work have each gone part of the way to bridging it.
-
-The first gives generic code a meaning.
-In 2005 Siek and Lumsdaine read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing, for a language extension they proposed~\cite{siek2005essential}.
-A year later Dos Reis and Stroustrup remarked of \Cpp{} as it stood that a type class and its instances ``correspond closely to \Cpp{}'s notion of template partial or full specialization'', which ``morally is what happens when the dictionaries, in the dictionary passing style translation [\ldots], are optimized away''~\cite[Section~6.2]{dosreis2006specifying}.
-The extension, concepts as proposed for \Cpp{0x}, checked a template's definition against its constraints~\cite{gregor2006concepts} and let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}; it was withdrawn in 2009~\cite{stroustrup2009remove}.
-
-The second line restricts the language as it is, with a tool.
-In 2005 Stroustrup argued that a general-purpose language augmented by a library can be subset by a tool that then gives guarantees the full language cannot, the programs remaining standard \Cpp{}~\cite{stroustrup2005sell}.
-In 2013 Ironclad \Cpp{} put the pieces together for another aspect of the language, memory safety: a subset of unmodified \Cpp{}, a validator outside the compiler, a core calculus and a theorem, with templates and overloading outside its model~\cite{delozier2013ironclad}.
+On the one hand, an extension proposed for \Cpp{0x} read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing~\cite{siek2005essential}; it checked a template's definition against its constraints~\cite{gregor2006concepts}, let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}, and was withdrawn in 2009~\cite{stroustrup2009remove}.
+It was remarked of \Cpp{03} that template specialisation corresponds closely to type classes and their instances, and is what remains when the dictionaries of that translation are optimised away~\cite[Section~6.2]{dosreis2006specifying}.
+On the other hand, the language as it is can be subset by a tool that then gives guarantees the full language cannot~\cite{stroustrup2005sell}.
+This is now everyday practice: the \Cpp{} Core Guidelines are written to be supported by analysis tools, and clang-tidy ships checks for them~\cite{cppcoreguidelines,clangtidy}.
+Such a check does not say what a program that passes it means; Ironclad \Cpp{} did so for memory safety, with a calculus and a theorem, and left templates outside its model~\cite{delozier2013ironclad}.
 
 \begin{figure}[!b]
 \centering
