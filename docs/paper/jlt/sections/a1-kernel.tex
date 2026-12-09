@@ -67,9 +67,13 @@ associated type & a \texttt{struct} template whose specialisations each name one
 \bottomrule
 \end{tabularx}
 \caption{The kernel, FJlt.
-A byte is taken to be 8 bits wide and \texttt{size\_t} 64.
-An atom is a type of the standard with those of its operators that the standard defines at every argument: \texttt{!} at a truth value, \texttt{\textasciitilde} at a byte and at a count.
-The signed and the floating types are not atoms here: overflow of the first is undefined, and the results of the second are the implementation's.}
+The atoms are the value types of the machine as the standard names them: its arithmetic types, and the octet, \texttt{std::byte}.
+The standard leaves their sizes to the implementation, and the kernel fixes them as common hardware does: a byte of 8 bits, an \texttt{int} of 32 and a \texttt{size\_t} of 64.
+On the atoms the kernel has a \emph{signature}, an operator at given operand types, only where the standard defines its result at every argument: \texttt{int <= int} is in the kernel, and \texttt{int + int}, undefined on overflow, is not.
+An operator at a type narrower than \texttt{int} is computed at \texttt{int} and its result converted back, as \texttt{std::plus<T>} does; both conversions are defined at every argument, so the signature is in the kernel where the operation at \texttt{int} is, which under these sizes leaves out only the product of two unsigned values of 16 bits.
+The floating types are a fact of hardware and poor algebra: their sum is not associative, and one of their values is unequal to itself.
+The kernel knows them by their comparisons and by the conversions that lose nothing, and builds nothing on them.
+The listings use three atoms, \texttt{bool}, \texttt{byte} and \texttt{size\_t}, which the grammar of Figure~\ref{fig:fjlt-syntax} names.}
 \label{tab:kernel}
 \end{table}
 
