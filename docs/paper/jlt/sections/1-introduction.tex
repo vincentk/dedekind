@@ -34,7 +34,7 @@ In 2013 Ironclad \Cpp{} put the pieces together for another aspect of the langua
   &
   &
   & \text{LLVM IR} \arrow[d, harpoon, dotted, "\text{run}"] \\
-\text{value} \arrow[rrr, dotted, "\text{hypothesis}"']
+\text{value} \arrow[rrr, dotted, "\text{claim}"']
   &
   &
   & \text{value}
@@ -101,7 +101,7 @@ It is trusted in two implementations: \cppinline{static_assert}, which admits no
 The posture is drawn by three rules (Section~\ref{sec:posture}).
 Inside it the \emph{kernel}, Featherweight Jlt (FJlt), is the part on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, bytes, counts and an iterator over a count (Section~\ref{sec:meaning}).
 The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
-The paper's hypothesis is that wherever the left side gives a value, the right side gives the same (Table~\ref{tab:example}):
+The paper's claim is that wherever the left side gives a value, the right side gives the same (Table~\ref{tab:example}):
 \begin{equation}
 \label{eq:paths}
 \mathit{std} \circ \mathit{jlt} \;\sqsubseteq\; \mathit{meaning} \circ \mathit{jlt} .
