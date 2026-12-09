@@ -8,6 +8,7 @@
  *
  *   - @c std::logical_not<bool> on @c bool ( @c !!x @c = @c x ).
  *   - @c std::bit_not<T> on integral @c T ( @c ~~x @c = @c x ).
+ *   - @c std::bit_not<std::byte> on the octet, checked at every value.
  *
  * Used by @c IsBooleanLatticeCategory (#698 Slice 7) with @c F the
  * lattice complement.
@@ -17,9 +18,12 @@
  * arrives.
  */
 
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <concepts>
+#include <cstddef>
 #include <functional>
+#include <ranges>
 
 import dedekind.category;
 
@@ -53,6 +57,30 @@ TEST_CASE("category:lattice — std::bit_not is involutive on integral carriers"
   STATIC_CHECK(bit_not_int(bit_not_int(42)) == 42);
   STATIC_CHECK(bit_not_int(bit_not_int(-1)) == -1);
   STATIC_CHECK(bit_not_int(bit_not_int(0)) == 0);
+}
+
+namespace {
+/** @brief @c ~~b @c == @c b at the byte of value @c i, folded over a count:
+ *  the step of the exhaustive witness below. */
+struct FlipsBack {
+  constexpr bool operator()(bool ok, std::size_t i) const {
+    const std::byte b = static_cast<std::byte>(i);
+    return ok && std::bit_not<std::byte>{}(std::bit_not<std::byte>{}(b)) == b;
+  }
+};
+}  // namespace
+
+TEST_CASE("category:lattice — std::bit_not is involutive on the octet",
+          "[category][lattice][involution][bitwise][byte]") {
+  /** @brief @c std::byte is no integral type, so it has a certificate of its
+   *         own.  Its @c ~ gives a byte, where @c ~ on @c unsigned @c char
+   *         promotes to @c int. */
+  STATIC_CHECK(IsInvolutiveEndofunctor<std::bit_not<std::byte>, std::byte>);
+  STATIC_CHECK(is_involutive_v<std::bit_not<std::byte>, std::byte>);
+
+  /** @brief The evidence, at every one of the 256 values. */
+  STATIC_CHECK(
+      std::ranges::fold_left(std::views::iota(0uz, 256uz), true, FlipsBack{}));
 }
 
 TEST_CASE(

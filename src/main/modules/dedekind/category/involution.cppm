@@ -58,10 +58,10 @@
  */
 module;
 
-#include <algorithm>   // std::ranges::reverse: the involution on strings
-#include <compare>     // std::strong_ordering, which Reverse also reverses
-#include <concepts>    // std::invocable, std::convertible_to
-#include <cstddef>     // std::size_t, the carrier of the negate witness
+#include <algorithm>  // std::ranges::reverse: the involution on strings
+#include <compare>    // std::strong_ordering, which Reverse also reverses
+#include <concepts>   // std::invocable, std::convertible_to
+#include <cstddef>  // std::size_t, the carrier of the negate witness; std::byte
 #include <functional>  // std::logical_not / std::bit_not (canonical involutions)
 #include <iterator>    // std::permutable: a word Reverse may reorder
 #include <ranges>      // the words Reverse reverses
@@ -108,6 +108,13 @@ struct is_involutive<std::logical_not<bool>, bool> : std::true_type {};
 template <typename T>
   requires std::is_integral_v<T> && (!std::is_same_v<T, bool>)
 struct is_involutive<std::bit_not<T>, T> : std::true_type {};
+
+/** @brief Canonical: @c std::bit_not<std::byte> is the involution on the octet
+ *  (@c ~~b = b).  @c std::byte is no integral type, so the certificate above
+ *  does not reach it; its @c ~ gives a byte ([support.types.byteops]), and is
+ *  @c std::logical_not on each of its eight bits. */
+template <>
+struct is_involutive<std::bit_not<std::byte>, std::byte> : std::true_type {};
 
 /** @brief Canonical: unary minus is an involution on the @b unsigned integral
  *  carriers, where @c -x is @c 2^n - x and @c -(-x) = x for every @c x.  The
@@ -211,6 +218,7 @@ struct is_involutive<Compose<F, G>, T>
  *  (@c !!x = x): a certified witness that the seed rejects non-involutions. */
 static_assert(IsInvolution<std::logical_not<bool>, bool>);
 static_assert(IsInvolution<std::bit_not<int>, int>);
+static_assert(IsInvolution<std::bit_not<std::byte>, std::byte>);
 static_assert(IsInvolution<std::negate<std::size_t>, std::size_t>);
 static_assert(!IsInvolution<std::negate<int>, int>,
               "unary minus on a signed carrier is not certified: -INT_MIN is "
