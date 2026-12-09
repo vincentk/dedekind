@@ -29,11 +29,11 @@ In 2013 Ironclad \Cpp{} put the pieces together for another aspect of the langua
 \text{FJlt} \arrow[d, "\llbracket\cdot\rrbracket"']
   & \text{Jlt} \arrow[l, dashed, "\text{desugar}"']
   & \text{Posture} \arrow[l, harpoon', dashed, "\text{forms}"']
-  & \text{\Cpp{23}} \arrow[l, harpoon', "\text{rules}"'] \arrow[d, harpoon, dotted, "\texttt{clang++}"] \\
+  & \text{\Cpp{23}} \arrow[l, harpoon', "\text{rules}"'] \arrow[d, harpoon, dotted, "\texttt{clang++}"'] \arrow[dd, harpoon, bend left=60, "\text{std}"] \\
 \text{System~F} \arrow[d, "\text{eval}"']
   &
   &
-  & \text{LLVM IR} \arrow[d, harpoon, dotted, "\text{run}"] \\
+  & \text{LLVM IR} \arrow[d, harpoon, dotted, "\text{run}"'] \\
 \text{value} \arrow[rrr, dotted, "\text{claim}"']
   &
   &
@@ -41,7 +41,7 @@ In 2013 Ironclad \Cpp{} put the pieces together for another aspect of the langua
 \end{tikzcd}
 \caption{The factorisation of the paper: the paper's path factors the standard's path on Jlt.
 A full head is a map defined on all of its source, and a half head a partial one.
-A solid line is a map the paper defines, a dashed one is argued and tested, and a dotted one is trusted or assumed.}
+A solid line is a map that the paper or, for $\mathit{std}$, the standard defines; a dashed one is argued and tested, and a dotted one is trusted or assumed.}
 \label{fig:arrows}
 \end{figure}
 
