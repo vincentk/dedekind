@@ -58,8 +58,8 @@ ii) generic code varies with a type only through that type's concepts and traits
 iii) recursion is bounded before its first step.
 A stock compiler compiles and runs it, with no extension and no other tool.
 The fragment has two parts: a kernel that translates into System~F by dictionary passing, and syntactic sugar that translates into the kernel.
-The first translation is proved on paper, without mechanisation, to keep types and values, in a document that accompanies the paper; the second is argued and tested.
-That \Cpp{23} resolves and evaluates a kernel program as the calculus does is assumed, and tested against constant evaluation.
+Every program of the fragment has a reading in System~F, well typed and with an evaluation that ends in one value: this is proved on paper for the kernel, and argued and tested for sugar.
+That standard \Cpp{23} gives the program that value is the paper's hypothesis: it is proved at one point, tested by constant evaluation at the points of the listings, and argued beyond them.
 
 A linter outside the compiler classifies the definitions of a code base one at a time, as refused, not refused, or undecided, each with its reason; it does not prove that a definition is in the fragment.
 In continuous integration it measures how much of a code base is written in the fragment.
@@ -78,6 +78,7 @@ The author wishes to thank Bernhard Kräutler, Gisela Reichmuth, Simon Schwarz, 
 \newpage
 \appendix
 \input{sections/a1-kernel}
+\input{sections/a1b-point}
 \input{sections/a2-sketches}
 
 \printbibliography
