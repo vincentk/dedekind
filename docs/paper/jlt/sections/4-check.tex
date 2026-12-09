@@ -32,7 +32,7 @@ Each template then has one of three outcomes: refused, with a rule and a line as
 The second stage approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, restricted to the fragment.
 
 That a template admitted at its archetypes is well typed at every type that satisfies its concepts and keeps the rules itself is conjectured, under hypotheses the accompanying document~\cite{Krautler_dedekind_2026} states, and tested on the listing tests and on the library.
-In the terms of Figure~\ref{fig:arrows} the linter is one more arrow, $\mathit{lint}$, which returns a definition it puts at the level FJlt or Jlt and is undefined on any other, and what it aims at is $\mathit{lint} \sqsubseteq \mathit{jlt}$: this is conjectured of the templates the type check admits, and claimed of no other definition.
+In the terms of Figure~\ref{fig:arrows} the linter is one more arrow, $\mathit{lint}$, which returns a definition it puts at the level FJlt or Jlt and is undefined on any other, and what it aims at is that every definition it returns is in Jlt: this is conjectured of the templates the type check admits, and claimed of no other definition.
 It is a third support that is tested and not proved, after the two of Section~\ref{sec:meaning:assumed}, and it is the linter's own: no theorem of Section~\ref{sec:meaning} rests on it.
 
 \paragraph{Levels.}
