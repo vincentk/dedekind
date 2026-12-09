@@ -1,17 +1,9 @@
-% CLAIM: the gap, the claim (R, T, L), the novelty bound, the contributions.
-% EVIDENCE: the lineage in two strands (meaning: Siek and Lumsdaine 2005,
-% Dos Reis and Stroustrup 2006, C++0x concepts withdrawn 2009; restriction by
-% a tool: Concept Check Library, Stroustrup 2005, constexpr 2010, Ironclad
-% 2013), then "this paper sets a keystone between the two".
-% BUDGET: 1.5 pages.  QUARRY: main's 1-introduction.tex, first 24 lines
-% nearly as they are; its contributions list cut to three bullets; Figure 1
-% only if it carries a claim.
 \section{Introduction}
 \label{sec:intro}
 A \Cpp{} template is not closed: its body may use names that its signature does not bind.
 They are bound only where the template is instantiated, so the body cannot be typed where it is defined.
 Odersky and Wadler described this gap between definition and instantiation in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
-The concepts of \Cpp{20} check a template's uses and not its definition~\cite[Section~6.3.1]{stroustrup2020thriving}, so the gap remains for a constrained template.
+That gap remains for templates constrained by the concepts of \Cpp{20}, which check a template's uses and not its definition~\cite[Section~6.3.1]{stroustrup2020thriving}.
 Two lines of work have each gone part of the way to bridging it.
 
 The first gives generic code a meaning.
