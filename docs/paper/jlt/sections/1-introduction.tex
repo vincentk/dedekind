@@ -46,8 +46,10 @@ A solid line is a map the paper defines, a dashed one is argued and tested, and 
 \end{figure}
 
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
-It delimits a fragment in which a definition is written only in forms that have a reading in System~F, proved for the kernel and argued and tested for sugar; arbitrary \Cpp{} has none.
-The reading gives it what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
+On a fragment of the language it gives every program a \emph{meaning}: an image under a translation into System~F that keeps the program's types and values; arbitrary \Cpp{} has none.
+It claims that the standard computes the value of that image.
+The first is firm, by construction and by theorems on the kernel; the second is proved at one point, tested at others and argued in general.
+Through its image a program of the fragment has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 That is reasoning first: the motive the \Cpp{} Core Guidelines name first for a pure function~\cite[F.8]{cppcoreguidelines}, and the one Dos Reis et al.\ set before ``helping the optimizer'' for an axiom~\cite{dosreis2009axioms}.
 
 The fragment is the \emph{Juliet Posture}, and the language inside it is Jlt.
