@@ -1438,6 +1438,7 @@ constexpr auto join_complement_law(const RA&, const RB&) {
  *
  *    - @c std::logical_not<bool> on @c bool: @c !!x @c = @c x.
  *    - @c std::bit_not<T> on integral @c T: @c ~~x @c = @c x.
+ *    - @c std::bit_not<std::byte> on a byte, likewise.
  *    - @c :sets::Complement on a Boolean subobject lattice @c Sub<S>:
  *      @c !!S @c ≡ @c S (the bona-fide involution from #683).
  *

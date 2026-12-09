@@ -2716,10 +2716,9 @@ static_assert(std::same_as<Flag, bool> && flip(true) == not_(true));
 #pragma clang diagnostic pop
 
 // The listings' concepts, in the kernel's plain form, set beside the
-// library's own IsInvolution.  At a truth value the two agree: the library
-// certifies ! and the listing declares its inverse.  At a byte the listing
-// declares the inverse of ~ and the library is silent, its certificate being
-// for the integral types; at a count it is the other way round.  At bool
+// library's own IsInvolution.  At a truth value and at a byte the two agree:
+// the library certifies ! and ~, and the listing declares their inverses.  At
+// a count the library certifies ~ and the listing declares nothing.  At bool
 // neither holds of ~, which promotes to int and converts back to true.
 namespace involution_probe {
 using std::size_t;
@@ -2728,7 +2727,7 @@ namespace paper = jlt_paper;
 static_assert(paper::IsInvolution<paper::Not, bool> &&
               lib::IsInvolution<paper::Not, bool>);
 static_assert(paper::IsInvolution<paper::Flip, std::byte> &&
-              !lib::IsInvolution<paper::Flip, std::byte>);
+              lib::IsInvolution<paper::Flip, std::byte>);
 static_assert(!paper::IsInvolution<std::bit_not<size_t>, size_t> &&
               lib::IsInvolution<std::bit_not<size_t>, size_t>);
 static_assert(!paper::IsInvolution<std::bit_not<bool>, bool> &&

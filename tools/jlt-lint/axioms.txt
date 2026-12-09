@@ -31,6 +31,7 @@ category/equivalence.cppm: is_equality<int, detail_equality::SameInt>
 category/factorisation.cppm: is_exact_category_v< _factorisation_upgrade_witnesses::exact_category_witness>
 category/image.cppm: is_monic_arrow_v<image_decidability_witness::ToyEmbed>
 category/involution.cppm: is_involutive<Reverse, std::strong_ordering>
+category/involution.cppm: is_involutive<std::bit_not<std::byte>, std::byte>
 category/involution.cppm: is_involutive<std::logical_not<bool>, bool>
 category/kleisli.cppm: is_kleisli_arrow_v< _kleisli_arrow_witness_380::toy_partial_realize, maybe_monad_tag>
 category/lattice.cppm: is_complement<std::logical_not<bool>, bool, std::less_equal<bool>, Sup, Inf>
