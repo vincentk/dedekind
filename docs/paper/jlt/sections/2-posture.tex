@@ -117,7 +117,6 @@ flip = ΛT. λq : HasBitFlip T.
 Listing~\ref{lst:guess} opens \cppinline{flip} to every type, twice.
 The first signature asks nothing of \cppinline{T}, and its body needs an operator \cppinline{~} on \cppinline{T}: a free name, which breaks \RuleTwo{}.
 At \cppinline{bool} the compiler widens the truth value to an integer, flips the bits of that and converts the result back, and every integer but zero converts to \cppinline{true}.
-\Cpp{} accepts the definition, and Clang warns only where it is used at \cppinline{bool}.
 The second names what it uses: an operator \cppinline{~} on \cppinline{T} that gives a \cppinline{T}.
 In its image the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
 At \cppinline{bool} it is not there to be called.
@@ -178,7 +177,6 @@ Nobody has declared \cppinline{~} at \cppinline{bool} an inverse, and it has non
 Recursion is structural, the discipline of Turner's total functional programming~\cite[Section~3.1]{turner2004total}, and its number of steps is bounded before the first step.
 The rule keeps out a loop with no stated end and a function that calls itself.
 What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
-The compiler holds the rule where it evaluates while compiling, and the linter and review hold it for loops.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -226,5 +224,5 @@ The locals it assigns to do not outlive the call, so the call has no effect but 
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
 The second \cppinline{times} is a case for an involution, where only the parity of $n$ matters, and the compiler chooses it wherever the declaration of Listing~\ref{lst:concept} applies.
 The case is right only if the declared inverse inverts, which the compiler takes on trust.
-What else a declared fact permits is left aside here, as by Dos Reis et al., for whom ``helping the optimizer'' is not among the primary motivations for stating one~\cite{dosreis2009axioms}.
+What else a declared fact permits is left aside here.
 \Cpp{} accepts all four listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).
