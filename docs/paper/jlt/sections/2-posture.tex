@@ -217,7 +217,7 @@ times = ΛF. ΛT. λq : Involution F T.
   if ((n & 1) == 1) (q.endo.call f x) x
 \end{sysf}
 \end{minipage}
-\caption{An arrow applied $n$ times, in two cases: a loop, and for an involution a test of parity. Right: their images. The first has no loop, and is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
+\caption{An arrow applied $n$ times, in two cases: a loop, and for an involution a test of parity. The count of the last line is larger than the compiler's default step limit, so the loop could not answer it while compiling. Right: their images. The first has no loop, and is abbreviated: the iterator's type argument and the conversion of its count are left out, and the step takes its pair by pattern.}
 \label{lst:loop}
 \end{listing}
 
@@ -225,7 +225,6 @@ The first \cppinline{times} of Listing~\ref{lst:loop} is a pure function contain
 The locals it assigns to do not outlive the call, so the call has no effect but its result, as \RuleOne{} asks: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
 The second \cppinline{times} is a case for an involution, where only the parity of $n$ matters, and the compiler chooses it wherever the declaration of Listing~\ref{lst:concept} applies.
-Its last line asks for a million flips and is decided at once.
 The case is right only if the declared inverse inverts, which the compiler takes on trust.
 What else a declared fact permits is left aside here, as by Dos Reis et al., for whom ``helping the optimizer'' is not among the primary motivations for stating one~\cite{dosreis2009axioms}.
 \Cpp{} accepts all four listings; the linter refuses the two definitions that have no image (Section~\ref{sec:check}).

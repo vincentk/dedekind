@@ -141,6 +141,10 @@ constexpr T times(F f, T x, size_t n) {
   return (n & 1) == 1 ? f(x) : x;
 }
 static_assert(times(std::bit_not<byte>{}, 5_b, 1'000'000uz) == 5_b);
+// The count is larger than the compiler's limit on the steps of a constant
+// evaluation (clang's default is 1048576), so the loop above could not answer
+// it while compiling: times(Succ{}, 0uz, 1'000'000uz) is no constant
+// expression.
 // Not printed.  The same at a truth value; the loop, at an arrow that is no
 // involution; and a flag toggled n times is set exactly when n is odd.
 static_assert(times(std::logical_not<bool>{}, true, 3uz) == false);
