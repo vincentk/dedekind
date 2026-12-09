@@ -58,7 +58,7 @@ ii) template polymorphism is parametric;
 iii) recursion is structural.
 Its programs compile and run with just a stock compiler.
 The fragment has two parts: a kernel, which translates into System~F by dictionary passing, and syntactic sugar.
-Every program of the fragment has a meaning in System~F, well typed and with an evaluation that ends in one value: this is proved on paper for the kernel, and argued and tested for sugar.
+A program of the fragment has a meaning in System~F, an image that keeps its types and values: this is proved on paper for the kernel, and argued and tested for the desugaring.
 The paper's claim is that this meaning conforms to the standard: wherever standard \Cpp{23} gives the program a value, it is that one.
 It is proved at least at one point, tested by the compiler's constant evaluation at the points of the listings, and conjectured for the fragment.
 
