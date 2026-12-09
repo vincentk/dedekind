@@ -173,7 +173,7 @@ Nobody has declared \cppinline{~} at \cppinline{bool} an inverse, and it has non
 \phantomsection\label{def:rule3}
 Recursion is structural, the discipline of Turner's total functional programming~\cite[Section~3.1]{turner2004total}, and its number of steps is bounded before the first step.
 The rule keeps out a loop with no stated end and a function that calls itself.
-What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}.
+What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}, the count still to go being what Dijkstra calls its variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}

@@ -51,11 +51,11 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 \Cpp{} is a standardised mainstream language with zero-overhead abstraction but few guarantees about generic code.
 System~F offers such guarantees, and type classes are the established way to add overloading to it.
 In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes.
-This paper makes the remark precise for a language fragment whose syntax is a subset of \Cpp{23} as shipped.
-The fragment is delimited by three rules:
+This remark can be made precise for a fragment of \Cpp{23} as shipped.
+Here such a fragment is delimited by three rules:
 i) functions are pure;
-ii) polymorphism is parametric: a template's body uses a type only as its constraints name;
-iii) recursion is structural, bounded before its first step.
+ii) template polymorphism is parametric;
+iii) recursion is structural.
 A stock compiler compiles and runs it, with no extension and no other tool.
 The fragment has two parts: a kernel that translates into System~F by dictionary passing, and syntactic sugar that translates into the kernel.
 Every program of the fragment has a meaning in System~F, well typed and with an evaluation that ends in one value: this is proved on paper for the kernel, and argued and tested for sugar.
