@@ -109,9 +109,9 @@ A third, that a generic definition commutes with every homomorphism of the conce
 \label{sec:meaning:assumed}
 
 The theorems are about the kernel and its image.
-That a closed program has the same value in \Cpp{} and in its image is the paper's hypothesis, Equation~\eqref{eq:paths}.
+That a closed program has the same value in \Cpp{} and in its image is the paper's claim, Equation~\eqref{eq:paths}.
 
-\begin{hypothesis}[Adequacy]
+\begin{claim}[Adequacy]
 \label{hyp:adequacy}
 Let $p$ be a closed program of Jlt of an atom, and $p'$ its reading in the kernel (Definition~\ref{def:sugar}).
 Wherever the standard gives $p$ a value,
@@ -119,7 +119,11 @@ Wherever the standard gives $p$ a value,
 \label{eq:adequacy}
 \mathit{std}\,p \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
 \end{equation}
-\end{hypothesis}
+\end{claim}
+
+\noindent Where the claim is established is stated as a lower bound.
+It is established at least at one point, the program of Table~\ref{tab:example}, where Appendix~\ref{app:point} proves Equation~\eqref{eq:adequacy}.
+The assertions of the listings test it at further points, and that it holds on all of Jlt is conjectured.
 
 \noindent With the compiler's link to it, Equation~\eqref{eq:adequacy} is a chain of four, each link with its own support:
 \begin{equation}
@@ -146,12 +150,12 @@ The argument has three steps.
 By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed term whose type is polymorphic in the carrier and takes the arrow as a record.
 For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $f$ and $g$ are related exactly when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
 The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
-This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Hypothesis~\ref{hyp:adequacy}.
+This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Claim~\ref{hyp:adequacy}.
 The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
 The second \cppinline{times} agrees with the first only where the declared inverse inverts, so the equation reaches it only under that declaration.
 If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
 
-The other is the hypothesis itself, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
+The other is the claim itself beyond the point where it is proved, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
 That a form of sugar has the value of its reading is argued form by form, and tested by a \cppinline{static_assert} that sets the two side by side.
 That \Cpp{} resolves and evaluates a kernel program as FJlt's rules do is assumed.
 The standard is prose.

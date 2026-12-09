@@ -16,7 +16,7 @@ A lemma is cited by the name it has in the proofs, whose section on the theorems
 The proofs are on paper, and a reader who wants one checked by a machine will find here what a mechanisation has to state.
 
 All of it concerns the kernel and its image.
-\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning:assumed}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Hypothesis~\ref{hyp:adequacy}, and it stays a hypothesis.
+\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning:assumed}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Claim~\ref{hyp:adequacy}, proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
 Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is taken up in Section~\ref{sec:meaning:assumed}.
 
 \begin{table}[htbp]
@@ -26,7 +26,7 @@ Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is tak
 \toprule
 result & support & rests on \\
 \midrule
-sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested & a condition for each form; the hypothesis, widened to statements \\
+sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested & a condition for each form; the claim, widened to statements \\
 coherence (\ref{app:sketches:coherence}) & argued & W4 to W7 of Table~\ref{tab:wf} \\
 type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8; type substitution in System~F, cited \\
 simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
@@ -85,7 +85,7 @@ The invariant needs that each piece of storage is reached through one name only,
 \paragraph{Literature.}
 State that a call encloses is no effect, as for \texttt{runST}~\cite{launchbury1994lazy}; a loop whose count is fixed on entry is an iteration~\cite{meyer1967loop}; an update of an array's element is the update of the whole array, as in static single assignment~\cite{cytron1991ssa,appel1998ssa}.
 \paragraph{Where it stops.}
-The statement is about how \Cpp{} evaluates statements, so it is Hypothesis~\ref{hyp:adequacy} widened from terms to statements, and it is argued.
+The statement is about how \Cpp{} evaluates statements, so it is Claim~\ref{hyp:adequacy} widened from terms to statements, and it is argued.
 Each form is pinned by a fixture of the linter that sets the form beside its reading and lets constant evaluation compare the two.
 The proofs list more than thirty forms with their readings and conditions (\emph{Desugaring Jlt into Featherweight Jlt}).
 
