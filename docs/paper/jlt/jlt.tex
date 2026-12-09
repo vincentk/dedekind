@@ -60,9 +60,7 @@ Its programs compile and run with just a stock compiler.
 The fragment has two parts: a kernel, which translates into System~F by dictionary passing, and syntactic sugar.
 A program of the fragment has a meaning in System~F, an image that keeps its types and values: this is proved on paper for the kernel, and argued and tested for the desugaring.
 The paper's claim is that the standard and this meaning agree on the fragment: it is proved at least at one point, tested by the compiler's constant evaluation at the points of the listings, and conjectured for the fragment.
-
-A linter outside the compiler classifies the definitions of a code base one at a time, as refused, not refused, or undecided, each with its reason; it does not prove that a definition is in the fragment.
-So it can quantify how much of a given code base is written in forms that have this meaning: about two thirds of the definitions of the experimental library that motivated this work, about half of the standard's ranges library, and a smaller part of Catch2.
+How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time: about two thirds of the experimental library that motivated this work, about half of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
 \end{abstract}
 
 \input{sections/1-introduction}
