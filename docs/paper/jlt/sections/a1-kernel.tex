@@ -68,9 +68,9 @@ associated type & a \texttt{struct} template whose specialisations each name one
 \end{tabularx}
 \caption{The kernel, FJlt.
 The atoms are the value types of the machine as the standard names them: its arithmetic types, and the byte, its unit of storage~\cite[{\texttt{intro.memory}}]{cpp23standard}, written \texttt{std::byte}.
-The standard leaves their sizes to the implementation, and the kernel fixes them as common hardware does: a byte of 8 bits, an \texttt{int} of 32 and a \texttt{size\_t} of 64.
+\texttt{size\_t} is taken to be 64 bits wide.
 The kernel types an operator by a table of \emph{signatures}, each an operator at given operand types with its result type, and a signature is in the table only where the standard defines the result at every argument: \texttt{int <= int} is in the kernel, and \texttt{int + int}, undefined on overflow, is not.
-At a type of $w$ bits narrower than \texttt{int} an operator is arithmetic modulo $2^w$, written \texttt{std::plus<T>}: the operands are widened, the operation is made at \texttt{int} and the result is converted back, and each step is defined at every argument but one, the product of two unsigned values of 16 bits, which overflows an \texttt{int}.
+At a type of $w$ bits narrower than \texttt{int} an operator is arithmetic modulo $2^w$, written \texttt{std::plus<T>}: the operands are widened, the operation is made at \texttt{int} and the result is converted back, and each step is defined at every argument except where the operation overflows \texttt{int}, as the product of two \texttt{unsigned short} values can.
 The floating types are atoms, and no operator of the language is in the table at them: under \texttt{==} one of their values is unequal to itself, and two that are equal are not interchangeable.
 The table has their total order, \texttt{std::strong\_order}, whose equality is identity of bits, and their conversions to and from bit patterns.
 So \texttt{double x} declares a value of the kernel, and \texttt{x + x} is not a term of it.
