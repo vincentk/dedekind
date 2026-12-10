@@ -44,8 +44,19 @@ Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{
 Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines} (Section~\ref{sec:posture}).
 \emph{Jlt} is the language of the programs of the posture that are written in forms that have a meaning in System~F (Section~\ref{sec:meaning}).
-Featherweight Jlt, \emph{FJlt}, is its kernel, the language on which the translation is defined (Appendix~\ref{app:kernel}).
-The theorems are proved of FJlt, and the claim is made of Jlt.
+Jlt desugars~\cite{landin1964mechanical} into its kernel: Featherweight Jlt, \emph{FJlt} (Appendix~\ref{app:kernel}).
+The translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F, extended with truth values, bytes, counts and an iterator over a count.
+The theorems are proved of FJlt.
+For every program $p$ of Jlt:
+\begin{align}
+\mathit{meaning}\,p &= (\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar})\,p \label{eq:meaning} \\
+\mathit{std}\,p &= \mathit{meaning}\,p \label{eq:paths} \\
+(\mathit{run} \circ \texttt{clang++} \circ \mathit{rules} \circ \mathit{forms})\,p &= \mathit{std}\,p \label{eq:compiler}
+\end{align}
+Equation~\eqref{eq:meaning} defines $\mathit{meaning}$, at every program of Jlt.
+Equation~\eqref{eq:paths} is the paper's claim (Table~\ref{tab:example}): $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}, and with~\eqref{eq:meaning} the claim includes that it is defined at every program of Jlt.
+Equation~\eqref{eq:compiler} is assumed: an implementation $\mathit{impl}$ \emph{conforms} when $\mathit{impl}\,p = \mathit{std}\,p$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and the compiler is tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}.
+Under~\eqref{eq:compiler}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
 
 \begin{table}[!b]
 \centering
@@ -78,19 +89,6 @@ Middle: desugared, translated, evaluated.
 Bottom: compiled, run and asserted.}
 \label{tab:example}
 \end{table}
-
-For every program $p$ of Jlt:
-\begin{align}
-\mathit{meaning}\,p &= (\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar})\,p \label{eq:meaning} \\
-\mathit{std}\,p &= \mathit{meaning}\,p \label{eq:paths} \\
-(\mathit{run} \circ \texttt{clang++} \circ \mathit{rules} \circ \mathit{forms})\,p &= \mathit{std}\,p \label{eq:compiler}
-\end{align}
-Equation~\eqref{eq:meaning} defines $\mathit{meaning}$, at every program of Jlt.
-Equation~\eqref{eq:paths} is the paper's claim (Table~\ref{tab:example}): $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}, and with~\eqref{eq:meaning} the claim includes that it is defined at every program of Jlt.
-Equation~\eqref{eq:compiler} is assumed: an implementation $\mathit{impl}$ \emph{conforms} when $\mathit{impl}\,p = \mathit{std}\,p$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and the compiler is tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}.
-Under~\eqref{eq:compiler}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
-The translation $\llbracket\cdot\rrbracket$ takes the kernel into System~F, extended with truth values, bytes, counts and an iterator over a count.
-The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
 
 \paragraph{Contributions.}
 Each step from \Cpp{23} to System~F is known.
