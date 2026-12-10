@@ -80,8 +80,9 @@ def run(tidy, db, extra, path, deadline):
     except subprocess.TimeoutExpired:
         return path, None
     found, failed = parse(p.stdout + p.stderr)
-    # Killed by a signal (a crash): what it printed is not the whole file.
-    return path, (found, failed or p.returncode < 0)
+    # clang-tidy exits 0 when it only reports findings; any other status (a
+    # compile error, a bad config, a crash) means the file was not measured.
+    return path, (found, failed or p.returncode != 0)
 
 
 def summary(findings, ran, failed, skipped, seconds):
@@ -111,7 +112,8 @@ def main():
     args.add_argument("--selftest", action="store_true")
     a = args.parse_args()
     if a.selftest:
-        return selftest()
+        selftest()
+        return
 
     import jlt_lint  # the same database as the linter's: one entry per file
     db = jlt_lint.one_entry_per_file(a.build, "clang-tidy")
