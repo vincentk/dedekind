@@ -47,14 +47,15 @@ The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Gu
 The translation $\llbracket\cdot\rrbracket$ takes kernel programs into an extension of System~F.
 Three maps lead from Jlt to a value:
 \begin{align}
+\mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{forms} \label{eq:inclusion} \\
 \mathit{meaning} &\mathrel{:=} \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} \label{eq:meaning} \\
-\mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \circ \mathit{rules} \circ \mathit{forms} \label{eq:std} \\
-\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \circ \mathit{rules} \circ \mathit{forms} \label{eq:compiled} \\[4pt]
+\mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \circ \mathit{inclusion} \label{eq:std} \\
+\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \circ \mathit{inclusion} \label{eq:compiled} \\[4pt]
 \mathit{std} &= \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
-Equations~\eqref{eq:meaning} to~\eqref{eq:compiled} name them: the paper's, the standard's in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard}, and a stock compiler's.
-The first is total.
+Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}, and Equations~\eqref{eq:meaning} to~\eqref{eq:compiled} name the three: the paper's, the standard's in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard}, and a stock compiler's.
+The paper's is total.
 Equation~\eqref{eq:paths} is the paper's claim, and with~\eqref{eq:meaning} it includes that $\mathit{std}$ is total on Jlt.
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
@@ -64,29 +65,25 @@ Table~\ref{tab:example} works one program through all three.
 \begin{table}[!b]
 \centering
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}p{0.11\linewidth}p{0.5\linewidth}@{}}
+\begin{tabular}{@{}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}p{0.11\linewidth}p{0.57\linewidth}@{}}
 \toprule
 Path & Arrow & Node & Program\\
 \midrule
-inclusion & as written \newline forms \newline rules & Jlt\newline Posture\newline \Cpp{23} & \cppinline{constexpr byte flip(const byte& x)}\newline \cppinline{{ return ~x; }} \\
+$\mathit{inclusion}$ & \mbox{}\newline forms \newline rules & Jlt\newline Posture\newline \Cpp{23} & \cppinline{constexpr byte flip(const byte& x)} \cppinline{{ return ~x; }} \\
 \midrule
-$\mathit{meaning}$~\eqref{eq:meaning} & desugar:\newline by value & FJlt & \cppinline{constexpr byte flip(byte x)}\newline \cppinline{{ return ~x; }} \\
-\addlinespace
+$\mathit{meaning}$ & desugar & FJlt & \cppinline{constexpr byte flip(byte x)} \cppinline{{ return ~x; }} \\
  & $\llbracket\cdot\rrbracket$ & System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
-\addlinespace
- & eval & value & the byte with every bit set \\
+ & eval & value & $\mathit{flip}\;0 \longrightarrow {\sim}0 \longrightarrow \top$ \\
 \midrule
-$\mathit{std}$~\eqref{eq:std} & translate & program\newline image & \cppinline{static_cast<byte>(}\newline \cppinline{  ~static_cast<unsigned int>(x))} \\
-\addlinespace
- & execute & value & the byte with every bit set \\
+$\mathit{std}$ & translate & image & \cppinline{static_cast<byte>(} \cppinline{~static_cast<unsigned int>(x))} \\
+ & execute & value & $\top$ \\
 \midrule
-$\mathit{compiled}$~\eqref{eq:compiled} & \texttt{clang++} at \texttt{-O2} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
-\addlinespace
+$\mathit{compiled}$ & \texttt{clang++} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
  & run & value & \cppinline{flip(0_b) == 0xFF_b} \\
 \bottomrule
 \end{tabular}
-\caption{Equations~\eqref{eq:meaning} to~\eqref{eq:conforms} at one point, \texttt{flip} at the byte \texttt{0\_b}: one value, reached three ways.
-Appendix~\ref{app:point} proves Equation~\eqref{eq:paths} at this point.}
+\caption{Figure~\ref{fig:arrows} at one program, \texttt{flip} at the byte \texttt{0\_b}, along the paths of Equations~\eqref{eq:inclusion} to~\eqref{eq:compiled}.
+$\top$ is the byte with every bit set; Appendix~\ref{app:point} proves Equation~\eqref{eq:paths} at this point.}
 \label{tab:example}
 \end{table}
 
