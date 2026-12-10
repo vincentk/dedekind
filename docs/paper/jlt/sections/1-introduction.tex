@@ -54,9 +54,8 @@ For every program $p$ of Jlt:
 Equation~\eqref{eq:meaning} defines $\mathit{meaning}$, at every program of Jlt.
 Equation~\eqref{eq:paths} is the paper's claim (Table~\ref{tab:example}): $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}.
 With~\eqref{eq:meaning} the claim includes that $\mathit{std}$ is total on Jlt.
-Equation~\eqref{eq:compiler} is assumed.
-An implementation $\mathit{impl}$ \emph{conforms} when $\mathit{impl}\,p = \mathit{std}\,p$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
-Compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
+Equation~\eqref{eq:compiler} assumes that the compiler conforms: an implementation $\mathit{impl}$ \emph{conforms} when $\mathit{impl}\,p = \mathit{std}\,p$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
+Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
 Under~\eqref{eq:compiler}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
 
 \begin{table}[!b]
