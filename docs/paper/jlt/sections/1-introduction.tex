@@ -48,45 +48,52 @@ The translation $\llbracket\cdot\rrbracket$ takes kernel programs into an extens
 For every program $p$ of Jlt:
 \begin{align}
 \mathit{meaning}\,p &= (\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar})\,p \label{eq:meaning} \\
+\mathit{std}\,p &= (\mathit{execute} \circ \mathit{translate})\,p \label{eq:std} \\
 \mathit{std}\,p &= \mathit{meaning}\,p \label{eq:paths} \\
 \mathit{std}\,p &= (\mathit{run} \circ \texttt{clang++} \circ \mathit{rules} \circ \mathit{forms})\,p \label{eq:compiler}
 \end{align}
 Equation~\eqref{eq:meaning} defines $\mathit{meaning}$, at every program of Jlt.
-Equation~\eqref{eq:paths} is the paper's claim (Table~\ref{tab:example}): $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}.
+Equation~\eqref{eq:std} is the standard's own division into translation and execution~\cite[{\texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard}.
+Equation~\eqref{eq:paths} is the paper's claim: $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}.
 With~\eqref{eq:meaning} the claim includes that $\mathit{std}$ is total on Jlt.
 Equation~\eqref{eq:compiler} assumes that the compiler conforms: an implementation $\mathit{impl}$ \emph{conforms} when $\mathit{impl}\,p = \mathit{std}\,p$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
 Under~\eqref{eq:compiler}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
+Table~\ref{tab:example} works one program through all three.
 
 \begin{table}[!b]
 \centering
-\begin{tabular}{@{}p{0.13\linewidth}p{0.6\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}p{0.13\linewidth}p{0.6\linewidth}@{}}
 \toprule
-Node & Program & Arrow\\
+Arrow & Node & Program\\
 \midrule
 \multicolumn{3}{@{}l}{a program of Jlt, and so of \Cpp{23}} \\
 \addlinespace
-\Cpp{23}\newline Posture\newline Jlt & \cppinline{constexpr byte flip(const byte& x)}\newline \cppinline{{ return ~x; }} & as written \newline rules \newline forms\\
+as written \newline rules \newline forms & \Cpp{23}\newline Posture\newline Jlt & \cppinline{constexpr byte flip(const byte& x)}\newline \cppinline{{ return ~x; }} \\
 \midrule
 \multicolumn{3}{@{}l}{$\mathit{meaning}$, the paper's path} \\
 \addlinespace
-FJlt & \cppinline{constexpr byte flip(byte x)}\newline \cppinline{{ return ~x; }} & desugar:\newline by value \\
+desugar:\newline by value & FJlt & \cppinline{constexpr byte flip(byte x)}\newline \cppinline{{ return ~x; }} \\
 \addlinespace
-System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ & $\llbracket\cdot\rrbracket$ \\
+$\llbracket\cdot\rrbracket$ & System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
 \addlinespace
-value & the byte with every bit set & eval, by hand \\
+eval, by hand & value & the byte with every bit set \\
 \midrule
-\multicolumn{3}{@{}l}{$\mathit{std}$, the standard's path, as compiled} \\
+\multicolumn{3}{@{}l}{$\mathit{std}$, the standard's path} \\
 \addlinespace
-LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} & \texttt{clang++} at \texttt{-O2} \\
+translate & program\newline image & \cppinline{static_cast<byte>(}\newline \cppinline{  ~static_cast<unsigned int>(x))} \\
 \addlinespace
-value & \cppinline{flip(0_b) == 0xFF_b} & run, and\newline \cppinline{static_assert} \\
+execute & value & the byte with every bit set \\
+\midrule
+\multicolumn{3}{@{}l}{the compiler's path} \\
+\addlinespace
+\texttt{clang++} at \texttt{-O2} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
+\addlinespace
+run, and\newline \cppinline{static_assert} & value & \cppinline{flip(0_b) == 0xFF_b} \\
 \bottomrule
 \end{tabular}
-\caption{Figure~\ref{fig:arrows} and Equation~\eqref{eq:paths} at one point, \texttt{flip} at the byte \texttt{0\_b}, where Appendix~\ref{app:point} proves the equation.
-Top: a program of Jlt.
-Middle: desugared, translated, evaluated.
-Bottom: compiled, run and asserted.}
+\caption{Equations~\eqref{eq:meaning} to~\eqref{eq:compiler} at one point, \texttt{flip} at the byte \texttt{0\_b}: one value, reached three ways.
+Appendix~\ref{app:point} proves Equation~\eqref{eq:paths} at this point.}
 \label{tab:example}
 \end{table}
 
