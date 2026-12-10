@@ -76,14 +76,14 @@ $\mathit{meaning}$ & desugar & FJlt & \cppinline{constexpr byte flip(byte x)} \c
  & eval & value & $\mathit{flip}\;0 \longrightarrow {\sim}0 \longrightarrow \top$ \\
 \midrule
 $\mathit{std}$ & translate & image & \cppinline{static_cast<byte>(} \cppinline{~static_cast<unsigned int>(x))} \\
- & execute & value & $\top$ \\
+ & execute & value & \cppinline{flip(0_b)} $=$ \cppinline{static_cast<byte>(~0u)}\newline $=$ \cppinline{byte{UCHAR_MAX}} \\
 \midrule
 $\mathit{compiled}$ & \texttt{clang++} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
  & run & value & \cppinline{flip(0_b) == 0xFF_b} \\
 \bottomrule
 \end{tabular}
 \caption{Figure~\ref{fig:arrows} at one program, \texttt{flip} at the byte \texttt{0\_b}, along the paths of Equations~\eqref{eq:inclusion} to~\eqref{eq:compiled}.
-$\top$ is the byte with every bit set; Appendix~\ref{app:point} proves Equation~\eqref{eq:paths} at this point.}
+$\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}; Appendix~\ref{app:point} proves Equation~\eqref{eq:paths} at this point.}
 \label{tab:example}
 \end{table}
 
