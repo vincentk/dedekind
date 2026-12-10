@@ -2,7 +2,7 @@
 
     python3 tools/ci/clang_tidy_report.py [BUILD_DIR] [--tidy clang-tidy] [--budget SECONDS]
 
-Runs clang-tidy, with the checks of .clang-tidy, on every source file under
+Runs clang-tidy, with the checks of tools/ci/clang-tidy.yaml, on every source file under
 src/main that the build compiled, through the build's compilation database (one
 entry per file, as the Jlt linter reads it), so it runs after the build: the
 module interfaces a file imports are build outputs.  A finding is counted once,
@@ -26,6 +26,7 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+CONFIG = ROOT / "tools" / "ci" / "clang-tidy.yaml"
 sys.path.insert(0, str(ROOT / "tools" / "jlt-lint"))
 
 FINDING = re.compile(r"^(?P<path>[^:\n]+):(?P<line>\d+):(?P<col>\d+): "
@@ -74,11 +75,13 @@ def run(tidy, db, extra, path, deadline):
     if left <= 0:
         return path, None
     try:
-        p = subprocess.run([tidy, "-p", str(db), "--quiet", *extra, path],
+        p = subprocess.run([tidy, f"--config-file={CONFIG}", "-p", str(db), "--quiet", *extra, path],
                            capture_output=True, text=True, timeout=left)
     except subprocess.TimeoutExpired:
         return path, None
-    return path, parse(p.stdout + p.stderr)
+    found, failed = parse(p.stdout + p.stderr)
+    # Killed by a signal (a crash): what it printed is not the whole file.
+    return path, (found, failed or p.returncode < 0)
 
 
 def summary(findings, ran, failed, skipped, seconds):

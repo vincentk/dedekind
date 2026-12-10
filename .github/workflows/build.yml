@@ -321,7 +321,7 @@ jobs:
           --jq ".[] | select(.key != \"$new\") | .id" |
           xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
 
-    # clang-tidy with the Core Guidelines' checks (.clang-tidy), counted and
+    # clang-tidy with the Core Guidelines' checks (tools/ci/clang-tidy.yaml), counted and
     # never failed (#1265): a measurement beside the Jlt linter's, on the run's
     # page and as an artifact.  It is the job's last step and takes only the
     # time the job has left, so it cannot be what times the job out; the files
@@ -329,10 +329,11 @@ jobs:
     # about fourteen minutes (#1266: 162 files in 830 s) and may take twenty.
     # It runs on main and by hand, not for a pull request.
     - name: clang-tidy, report only
-      if: always() && runner.os == 'Linux' && github.event_name != 'pull_request' && hashFiles('build/compile_commands.json') != ''
+      if: ${{ !cancelled() && runner.os == 'Linux' && github.event_name != 'pull_request' && hashFiles('build/compile_commands.json') != '' }}
       continue-on-error: true
       run: |
         python3 tools/ci/clang_tidy_report.py --selftest
+        # 50: the job's timeout-minutes, above; 240 s are kept for the upload.
         left=$(( 50 * 60 - ($(date +%s) - JOB_START) - 240 ))
         budget=$(( left < 1200 ? left : 1200 ))
         if [ "$budget" -lt 30 ]; then
@@ -342,7 +343,7 @@ jobs:
         python3 tools/ci/clang_tidy_report.py build --budget "$budget" >> "$GITHUB_STEP_SUMMARY"
         cat build/clang-tidy/counts.txt
     - name: Publish the clang-tidy report
-      if: always() && runner.os == 'Linux' && github.event_name != 'pull_request'
+      if: ${{ !cancelled() && runner.os == 'Linux' && github.event_name != 'pull_request' }}
       uses: actions/upload-artifact@v7
       with:
         name: clang-tidy-report
