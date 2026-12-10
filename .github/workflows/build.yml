@@ -70,6 +70,9 @@ jobs:
       run: |
         echo "JOBS=$(getconf _NPROCESSORS_ONLN)" >> "$GITHUB_ENV"
         echo "NCPU=$(getconf _NPROCESSORS_ONLN)" >> "$GITHUB_ENV"
+        # When the job began, for the one step that takes only the time left
+        # (clang-tidy, last).
+        echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
     - name: Set up Python
       uses: actions/setup-python@v7
@@ -111,11 +114,12 @@ jobs:
         wget https://apt.llvm.org/llvm.sh
         chmod +x llvm.sh
         sudo ./llvm.sh 23
-        sudo apt-get install -y clang-23 ninja-build clang-format-23 libstdc++-16-dev llvm-23 clang-tools-23 libclang-23-dev libclang-cpp23-dev libc++-23-dev libc++abi-23-dev
+        sudo apt-get install -y clang-23 ninja-build clang-format-23 libstdc++-16-dev llvm-23 clang-tools-23 clang-tidy-23 libclang-23-dev libclang-cpp23-dev libc++-23-dev libc++abi-23-dev
         {
           echo "CXX=clang++-23"
           echo "CC=clang-23"
           echo "CLANG_FORMAT=clang-format-23"
+          echo "CLANG_TIDY=clang-tidy-23"
         } >> "$GITHUB_ENV"
 
     - name: Install clang build chain (macOS)
@@ -316,3 +320,29 @@ jobs:
         gh cache list --repo "$GITHUB_REPOSITORY" --key build-linux- --json id,key \
           --jq ".[] | select(.key != \"$new\") | .id" |
           xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY"
+
+    # clang-tidy with the Core Guidelines' checks (.clang-tidy), counted and
+    # never failed (#1265): a measurement beside the Jlt linter's, on the run's
+    # page and as an artifact.  It is the job's last step and takes only the
+    # time the job has left, at most five minutes, so it cannot be what times
+    # the job out; the files it does not reach are counted as not reached.
+    - name: clang-tidy, report only
+      if: always() && runner.os == 'Linux' && hashFiles('build/compile_commands.json') != ''
+      continue-on-error: true
+      run: |
+        python3 tools/ci/clang_tidy_report.py --selftest
+        left=$(( 50 * 60 - ($(date +%s) - JOB_START) - 240 ))
+        budget=$(( left < 300 ? left : 300 ))
+        if [ "$budget" -lt 30 ]; then
+          echo "clang-tidy: not run, the job has no time left for it" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        python3 tools/ci/clang_tidy_report.py build --budget "$budget" >> "$GITHUB_STEP_SUMMARY"
+        cat build/clang-tidy/counts.txt
+    - name: Publish the clang-tidy report
+      if: always() && runner.os == 'Linux'
+      uses: actions/upload-artifact@v7
+      with:
+        name: clang-tidy-report
+        if-no-files-found: ignore
+        path: build/clang-tidy/
