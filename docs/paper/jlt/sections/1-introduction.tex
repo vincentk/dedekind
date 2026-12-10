@@ -67,7 +67,7 @@ $\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}; Ap
 \end{table}
 
 Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
-The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines} (Section~\ref{sec:posture}).
+The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
 \emph{Jlt} is the language of the programs of the posture that desugar~\cite{landin1964mechanical} into a kernel, Featherweight Jlt (\emph{FJlt}), of which the theorems are proved.
 The translation $\llbracket\cdot\rrbracket$ takes kernel programs into an extension of System~F.
 Three maps lead from Jlt to a value:
@@ -91,7 +91,8 @@ Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppi
 Table~\ref{tab:example} works one program through all three.
 
 \paragraph{Contributions.}
-Each step from \Cpp{23} to System~F is known.
-What is new is an account, for \Cpp{} as shipped, of what such a fragment rests on, each step with its support (Figure~\ref{fig:arrows}): three rules, a linter that classifies each definition, and a measurement of how much of three code bases is written in forms that have this meaning (Table~\ref{tab:summary}).
-The kernel's theorems, stated here and proved separately~\cite{Krautler_dedekind_2026}, are its warrant.
-The paper's listings compile and run under a stock compiler, at compile time and at run time, by a test in the repository~\cite{Krautler_dedekind_2026}.
+Each step from \Cpp{23} to System~F is known; what is new is their assembly for \Cpp{} as shipped, each step with its support.
+The paper defines a fragment of standard \Cpp{} with templates whose programs are total functional programs: three rules (Section~\ref{sec:posture}), a kernel (Appendix~\ref{app:kernel}) with theorems (Section~\ref{sec:meaning}), proved separately~\cite{Krautler_dedekind_2026}, and sugar with a reading for each form (Appendix~\ref{app:sketches:sugar}).
+It claims that the standard computes the meaning of such a program, proves the claim at one point (Appendix~\ref{app:point}) and tests it at others, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
+It contributes a linter that estimates how much of a code base lies in the fragment (Section~\ref{sec:check}), and a measurement of three code bases (Table~\ref{tab:summary}).
+Kernel and linter are made to grow, the kernel by signatures and forms and the linter by rules kept one to a file.
