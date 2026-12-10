@@ -62,7 +62,7 @@ $\mathit{compiled}$ & \texttt{clang++} & LLVM IR & \texttt{\%2 = load i8, ptr \%
 \bottomrule
 \end{tabular}
 \caption{Figure~\ref{fig:arrows} at one program, \texttt{flip} at the byte \texttt{0\_b}, along the paths of Equations~\eqref{eq:inclusion} to~\eqref{eq:compiled}.
-$\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}; Appendix~\ref{app:point} proves Equation~\eqref{eq:paths} at this point.}
+$\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}.}
 \label{tab:example}
 \end{table}
 
@@ -94,5 +94,5 @@ Table~\ref{tab:example} works one program through all three.
 Each step from \Cpp{23} to System~F is known; what is new is their assembly for \Cpp{} as shipped, each step with its support.
 The paper defines a fragment of standard \Cpp{} with templates whose programs are total functional programs: three rules (Section~\ref{sec:posture}), a kernel (Appendix~\ref{app:kernel}) with theorems (Section~\ref{sec:meaning}), proved separately~\cite{Krautler_dedekind_2026}, and sugar with a reading for each form (Appendix~\ref{app:sketches:sugar}).
 It claims that the standard computes the meaning of such a program, proves the claim at one point (Appendix~\ref{app:point}) and tests it at others, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
-It contributes a linter that estimates how much of a code base lies in the fragment (Section~\ref{sec:check}), and a measurement of three code bases (Table~\ref{tab:summary}).
+It contributes a linter that estimates how much of a code base lies in the fragment (Section~\ref{sec:check}), and a measurement of three code bases.
 Kernel and linter are made to grow, the kernel by signatures and forms and the linter by rules kept one to a file.
