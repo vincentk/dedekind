@@ -25,11 +25,10 @@ Ironclad \Cpp{} by contrast proved memory safety for its subset, on a calculus w
   & \text{value}
   & \text{LLVM IR} \arrow[l, harpoon, dotted, "\text{run}"]
 \end{tikzcd}
-\caption{The paper's languages and their maps.
-A hooked arrow is an inclusion: a program of Jlt is a program of \Cpp{23}.
-The claim is that the diagram commutes: from Jlt the paper's path, through System~F, and the standard's, $\mathit{std}$, end in one value.
-A full head is a map defined on all of its source, and a half head a partial one.
-A solid line is a map that the paper or, for $\mathit{std}$, the standard defines, and a dotted one an implementation trusted to conform.}
+\caption{A program of Jlt is a program of \Cpp{23}, restricted by rules and by forms.
+The claim is that the diagram commutes: a program of Jlt has one value, whether it is evaluated through System~F or by the standard, $\mathit{std}$.
+A hooked arrow is an inclusion, and a half head marks a partial function.
+A solid line is defined by the paper or, for $\mathit{std}$, by the standard; a dotted one is an implementation, assumed to conform and used here for testing.}
 \label{fig:arrows}
 \end{figure}
 
@@ -86,7 +85,7 @@ From Jlt three paths lead to a value:
 The path $\mathit{std}$ is the behaviour that the standard prescribes: an abstract machine that may run a program in more than one way~\cite[{\texttt{intro.abstract}}]{cpp23standard}, and in one way on Jlt, where \RuleOne{} leaves the order of evaluation without effect.
 It is partial where a program does not end or meets undefined behaviour.
 An implementation \emph{conforms} when it gives the value of $\mathit{std}$ wherever $\mathit{std}$ gives one.
-The compiler is trusted to conform, being tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}, and it can be used for testing through \cppinline{static_assert}, which gives a value only where $\mathit{std}$ does~\cite[{\texttt{expr.const}}]{cpp23standard}.
+The compiler is assumed to conform, being tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}, and it can be used for testing through \cppinline{static_assert}, which gives a value only where $\mathit{std}$ does~\cite[{\texttt{expr.const}}]{cpp23standard}.
 The posture is drawn by three rules (Section~\ref{sec:posture}).
 Inside it the \emph{kernel}, Featherweight Jlt (FJlt), is the part on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, bytes, counts and an iterator over a count (Section~\ref{sec:meaning}).
 The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
