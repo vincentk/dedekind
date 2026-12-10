@@ -63,33 +63,26 @@ Table~\ref{tab:example} works one program through all three.
 
 \begin{table}[!b]
 \centering
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}p{0.13\linewidth}p{0.6\linewidth}@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.16\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}p{0.11\linewidth}p{0.5\linewidth}@{}}
 \toprule
-Arrow & Node & Program\\
+Path & Arrow & Node & Program\\
 \midrule
-\multicolumn{3}{@{}l}{a program of Jlt, and so of \Cpp{23}} \\
-\addlinespace
-as written \newline rules \newline forms & \Cpp{23}\newline Posture\newline Jlt & \cppinline{constexpr byte flip(const byte& x)}\newline \cppinline{{ return ~x; }} \\
+inclusion & as written \newline forms \newline rules & Jlt\newline Posture\newline \Cpp{23} & \cppinline{constexpr byte flip(const byte& x)}\newline \cppinline{{ return ~x; }} \\
 \midrule
-\multicolumn{3}{@{}l}{$\mathit{meaning}$, the paper's path} \\
+$\mathit{meaning}$~\eqref{eq:meaning} & desugar:\newline by value & FJlt & \cppinline{constexpr byte flip(byte x)}\newline \cppinline{{ return ~x; }} \\
 \addlinespace
-desugar:\newline by value & FJlt & \cppinline{constexpr byte flip(byte x)}\newline \cppinline{{ return ~x; }} \\
+ & $\llbracket\cdot\rrbracket$ & System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
 \addlinespace
-$\llbracket\cdot\rrbracket$ & System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
-\addlinespace
-eval, by hand & value & the byte with every bit set \\
+ & eval & value & the byte with every bit set \\
 \midrule
-\multicolumn{3}{@{}l}{$\mathit{std}$, the standard's path} \\
+$\mathit{std}$~\eqref{eq:std} & translate & program\newline image & \cppinline{static_cast<byte>(}\newline \cppinline{  ~static_cast<unsigned int>(x))} \\
 \addlinespace
-translate & program\newline image & \cppinline{static_cast<byte>(}\newline \cppinline{  ~static_cast<unsigned int>(x))} \\
-\addlinespace
-execute & value & the byte with every bit set \\
+ & execute & value & the byte with every bit set \\
 \midrule
-\multicolumn{3}{@{}l}{$\mathit{compiled}$, the compiler's path} \\
+$\mathit{compiled}$~\eqref{eq:compiled} & \texttt{clang++} at \texttt{-O2} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
 \addlinespace
-\texttt{clang++} at \texttt{-O2} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
-\addlinespace
-run, and\newline \cppinline{static_assert} & value & \cppinline{flip(0_b) == 0xFF_b} \\
+ & run & value & \cppinline{flip(0_b) == 0xFF_b} \\
 \bottomrule
 \end{tabular}
 \caption{Equations~\eqref{eq:meaning} to~\eqref{eq:conforms} at one point, \texttt{flip} at the byte \texttt{0\_b}: one value, reached three ways.
