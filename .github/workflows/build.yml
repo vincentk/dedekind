@@ -326,16 +326,15 @@ jobs:
     # page and as an artifact.  It is the job's last step and takes only the
     # time the job has left, so it cannot be what times the job out; the files
     # it does not reach are counted as not reached.  The whole library takes
-    # about fourteen minutes (#1266: 162 files in 830 s): a run on main or by
-    # hand may take twenty, a pull request's five, which is a sample.
+    # about fourteen minutes (#1266: 162 files in 830 s) and may take twenty.
+    # It runs on main and by hand, not for a pull request.
     - name: clang-tidy, report only
-      if: always() && runner.os == 'Linux' && hashFiles('build/compile_commands.json') != ''
+      if: always() && runner.os == 'Linux' && github.event_name != 'pull_request' && hashFiles('build/compile_commands.json') != ''
       continue-on-error: true
       run: |
         python3 tools/ci/clang_tidy_report.py --selftest
         left=$(( 50 * 60 - ($(date +%s) - JOB_START) - 240 ))
-        cap=${{ github.event_name == 'pull_request' && 300 || 1200 }}
-        budget=$(( left < cap ? left : cap ))
+        budget=$(( left < 1200 ? left : 1200 ))
         if [ "$budget" -lt 30 ]; then
           echo "clang-tidy: not run, the job has no time left for it" | tee -a "$GITHUB_STEP_SUMMARY"
           exit 0
@@ -343,7 +342,7 @@ jobs:
         python3 tools/ci/clang_tidy_report.py build --budget "$budget" >> "$GITHUB_STEP_SUMMARY"
         cat build/clang-tidy/counts.txt
     - name: Publish the clang-tidy report
-      if: always() && runner.os == 'Linux'
+      if: always() && runner.os == 'Linux' && github.event_name != 'pull_request'
       uses: actions/upload-artifact@v7
       with:
         name: clang-tidy-report
