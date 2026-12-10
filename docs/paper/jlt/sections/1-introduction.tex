@@ -79,23 +79,18 @@ Bottom: compiled, run and asserted.}
 \label{tab:example}
 \end{table}
 
-From Jlt three paths lead to a value:
-\begin{align*}
-\mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} && \text{the paper's,} \\
-\mathit{std} & && \text{the standard's,} \\
-\mathit{run} \circ \texttt{clang++} &\circ \mathit{rules} \circ \mathit{forms} && \text{the compiler's.}
-\end{align*}
-The path $\mathit{std}$ is the behaviour that the standard prescribes: an abstract machine that may run a program in more than one way~\cite[{\texttt{intro.abstract}}]{cpp23standard}, and in one way on Jlt, where \RuleOne{} leaves the order of evaluation without effect.
-It is partial where a program does not end or meets undefined behaviour.
-An implementation \emph{conforms} when it gives the value of $\mathit{std}$ wherever $\mathit{std}$ gives one.
-The compiler is assumed to conform, being tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}, and it can be used for testing through \cppinline{static_assert}, which gives a value only where $\mathit{std}$ does~\cite[{\texttt{expr.const}}]{cpp23standard}.
+For every program $p$ of Jlt:
+\begin{align}
+\mathit{meaning}\,p &= (\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar})\,p \label{eq:meaning} \\
+\mathit{std}\,p &= \mathit{meaning}\,p \label{eq:paths} \\
+(\mathit{run} \circ \texttt{clang++} \circ \mathit{rules} \circ \mathit{forms})\,p &= \mathit{std}\,p \label{eq:compiler}
+\end{align}
+Equation~\eqref{eq:meaning} defines $\mathit{meaning}$, at every program of Jlt.
+Equation~\eqref{eq:paths} is the paper's claim (Table~\ref{tab:example}): $\mathit{std}$ is the behaviour that the standard prescribes~\cite[{\texttt{intro.abstract}}]{cpp23standard}, and with~\eqref{eq:meaning} the claim includes that it is defined at every program of Jlt.
+Equation~\eqref{eq:compiler} is assumed: an implementation $\mathit{impl}$ \emph{conforms} when $\mathit{impl}\,p = \mathit{std}\,p$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and the compiler is tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}.
+Under~\eqref{eq:compiler}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
 The translation $\llbracket\cdot\rrbracket$ takes the kernel into System~F, extended with truth values, bytes, counts and an iterator over a count.
 The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
-The paper's claim is that its meaning conforms in the same sense (Table~\ref{tab:example}):
-\begin{equation}
-\label{eq:paths}
-\mathit{std} \;\sqsubseteq\; \mathit{meaning} .
-\end{equation}
 
 \paragraph{Contributions.}
 Each step from \Cpp{23} to System~F is known.
