@@ -324,15 +324,18 @@ jobs:
     # clang-tidy with the Core Guidelines' checks (.clang-tidy), counted and
     # never failed (#1265): a measurement beside the Jlt linter's, on the run's
     # page and as an artifact.  It is the job's last step and takes only the
-    # time the job has left, at most five minutes, so it cannot be what times
-    # the job out; the files it does not reach are counted as not reached.
+    # time the job has left, so it cannot be what times the job out; the files
+    # it does not reach are counted as not reached.  The whole library takes
+    # about eleven minutes (#1266: 72 of 162 files in five): a run on main or
+    # by hand may take fifteen, a pull request's five, which is a sample.
     - name: clang-tidy, report only
       if: always() && runner.os == 'Linux' && hashFiles('build/compile_commands.json') != ''
       continue-on-error: true
       run: |
         python3 tools/ci/clang_tidy_report.py --selftest
         left=$(( 50 * 60 - ($(date +%s) - JOB_START) - 240 ))
-        budget=$(( left < 300 ? left : 300 ))
+        cap=${{ github.event_name == 'pull_request' && 300 || 900 }}
+        budget=$(( left < cap ? left : cap ))
         if [ "$budget" -lt 30 ]; then
           echo "clang-tidy: not run, the job has no time left for it" | tee -a "$GITHUB_STEP_SUMMARY"
           exit 0
