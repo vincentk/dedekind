@@ -38,10 +38,14 @@ The image has what System~F is known for: its evaluation ends~\cite{girard1972in
 The paper claims that for a program of the fragment the standard computes the value of its image: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
 Where the claim holds, what holds of the image holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
-The fragment is the \emph{Juliet Posture}, and the language inside it is Jlt.
-The name refers to structural typing, in the classification of Cardelli and of Pierce~\cite{cardelli1996typesystems,pierce2002tapl}: what a constraint asks of a type's values is decided by the type's structure, and no type declares its lineage.
-A name enters in one place, a trait, where a programmer declares what the compiler cannot check (Section~\ref{sec:posture}).
-In Juliet's words, ``that which we call a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
+The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name.
+Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
+
+Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
+The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines} (Section~\ref{sec:posture}).
+\emph{Jlt} is the language of the programs of the posture that are written in forms that have a meaning in System~F (Section~\ref{sec:meaning}).
+Featherweight Jlt, \emph{FJlt}, is its kernel, the language on which the translation is defined (Appendix~\ref{app:kernel}).
+The theorems are proved of FJlt, and the claim is made of Jlt.
 
 \begin{table}[!b]
 \centering
@@ -75,7 +79,6 @@ Bottom: compiled, run and asserted.}
 \label{tab:example}
 \end{table}
 
-Figure~\ref{fig:arrows} draws the paper's languages and their maps.
 From Jlt three paths lead to a value:
 \begin{align*}
 \mathit{meaning} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} && \text{the paper's,} \\
@@ -86,8 +89,7 @@ The path $\mathit{std}$ is the behaviour that the standard prescribes: an abstra
 It is partial where a program does not end or meets undefined behaviour.
 An implementation \emph{conforms} when it gives the value of $\mathit{std}$ wherever $\mathit{std}$ gives one.
 The compiler is assumed to conform, being tested and validated~\cite{yang2011finding,lopes2021alive2} where a compiler of C has been proved~\cite{leroy2009formal}, and it can be used for testing through \cppinline{static_assert}, which gives a value only where $\mathit{std}$ does~\cite[{\texttt{expr.const}}]{cpp23standard}.
-The posture is drawn by three rules (Section~\ref{sec:posture}).
-Inside it the \emph{kernel}, Featherweight Jlt (FJlt), is the part on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, bytes, counts and an iterator over a count (Section~\ref{sec:meaning}).
+The translation $\llbracket\cdot\rrbracket$ takes the kernel into System~F, extended with truth values, bytes, counts and an iterator over a count.
 The rest of Jlt is \emph{sugar}, in Landin's word~\cite{landin1964mechanical}: forms such as local state and loops, which desugar into the kernel.
 The paper's claim is that its meaning conforms in the same sense (Table~\ref{tab:example}):
 \begin{equation}
