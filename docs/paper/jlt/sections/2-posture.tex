@@ -127,7 +127,7 @@ At \cppinline{bool} the result of \cppinline{~} always converts to \cppinline{tr
 In the second the constraint binds the \cppinline{~}: in its $\mathit{meaning}$ the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
 
 \cppinline{HasBitFlip} is what the Guidelines call a syntactic constraint, to be used only as a building block~\cite[T.20]{cppcoreguidelines}.
-The compiler decides it from a type's structure, by resolving \cppinline{~} at that type~\cite[{\texttt{expr.prim.req.compound}, \texttt{over.match.oper}}]{cpp23standard}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, as at a byte and not at \cppinline{bool}, and not that flipping twice gives the argument back.
+The compiler decides it from a type's structure, by resolving \cppinline{~} at that type~\cite[{\texttt{expr.prim.req.compound}, \texttt{over.match.oper}}]{cpp23standard}.
 What a concept cannot check is declared, in a comment or in a trait that a concept asks for~\cite[T.22, T.24]{cppcoreguidelines}, and is taken on trust.
 The listings here observe the involution and do not declare it.
 
