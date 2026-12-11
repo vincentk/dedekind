@@ -47,7 +47,7 @@ namespace jlt_paper {
 using std::byte;
 using std::size_t;
 
-// Not printed: a byte written as a number, 5_b.  A byte has no literal of its
+// Not printed: a byte written as a number, 0_b.  A byte has no literal of its
 // own.
 constexpr byte operator""_b(unsigned long long n) {
   return static_cast<byte>(n);
@@ -58,6 +58,8 @@ constexpr byte operator""_b(unsigned long long n) {
 // with a value the second, so a variable cannot be replaced by its value.
 constexpr void flip(byte& x) { x = ~x; }
 constexpr byte flip(const byte& x) { return ~x; }
+static_assert(flip(flip(0_b)) == 0_b);
+// Not printed.  The same at another byte.
 static_assert(flip(flip(5_b)) == 5_b);
 
 // ---- Listing 2, Rule 2: the guess, and what was meant.  The first is flip
@@ -81,7 +83,7 @@ template <HasBitFlip T>
 constexpr T flip(T x) {
   return ~x;
 }
-static_assert(flip<byte>(flip<byte>(5_b)) == 5_b && !HasBitFlip<bool>);
+static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
 // Not printed.  ~ gives an int at every type narrower than one.
 static_assert(!HasBitFlip<unsigned char> && !HasBitFlip<char> &&
               HasBitFlip<size_t>);
@@ -108,7 +110,7 @@ constexpr T times(F f, T x, size_t n) {
   return x;
 }
 // Here only the loop is declared, so the loop answers: ~ twice is no change.
-static_assert(times(std::bit_not<byte>{}, 5_b, 2uz) == 5_b);
+static_assert(times(std::bit_not<byte>{}, 0_b, 2uz) == 0_b);
 // Not printed.  Where an arrow has a fixed point that it reaches, fix ends.
 struct Zero {
   constexpr size_t operator()(size_t) const { return 0uz; }
@@ -122,7 +124,7 @@ constexpr byte times(std::bit_not<byte>, byte x, size_t n) {
   if ((n & 1) == 1) return ~x;
   else return x;
 }
-static_assert(times(std::bit_not<byte>{}, 5_b, 1'000'000uz) == 5_b);
+static_assert(times(std::bit_not<byte>{}, 0_b, 1'000'000uz) == 0_b);
 // The loop takes several steps for each count, more in all than the
 // compiler's limit on the steps of a constant evaluation (clang's default is
 // 1048576), so the loop could not answer this while compiling.

@@ -162,7 +162,7 @@ constexpr byte times(bit_not<byte>, byte x,
   if ((n & 1) == 1) return ~x;
   else return x; }
 static_assert(times(bit_not<byte>{},
-  5_b, 1'000'000uz) == 5_b);
+  0_b, 1'000'000uz) == 0_b);
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
