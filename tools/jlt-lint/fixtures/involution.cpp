@@ -110,31 +110,35 @@ constexpr T times(F f, T x, size_t n) {
   for (size_t i = 0; i < n; ++i) x = f(x);
   return x;
 }
-// Here only the loop is declared, so the loop answers: ~ twice is no change.
+// ---- Listing 4, in the paper's Section 3: the case of times for ~ at a
+// byte.  An overload, which the compiler prefers to the template, and an if,
+// which is sugar for the conditional.  It agrees with the loop because ~
+// twice is no change.  It stands above every call it could be chosen for, so
+// the order of declarations does not change what is selected (the paper's
+// condition W6): declared below the call of Listing 3, it would take that
+// call from the loop.
+constexpr byte times(std::bit_not<byte>, byte x, size_t n) {
+  if ((n & 1) == 1) return ~x;
+  else return x;
+}
+// Listing 3's assertion, which with the overload above reaches the branch.
 static_assert(times(std::bit_not<byte>{}, 0_b, 2uz) == 0_b);
+// Listing 4's.  The loop takes several steps for each count, more in all than
+// the compiler's limit on the steps of a constant evaluation (clang's default
+// is 1048576), so the loop could not answer this while compiling.
+static_assert(times(std::bit_not<byte>{}, 0_b, 1'000'000uz) == 0_b);
+// Not printed.  The loop, reached by naming the template's arguments, and the
+// branch, side by side: at Listing 3's point, and at an odd and an even count.
+static_assert(times<std::bit_not<byte>, byte>({}, 0_b, 2uz) == 0_b &&
+              times<std::bit_not<byte>, byte>({}, 6_b, 3uz) ==
+                  times(std::bit_not<byte>{}, 6_b, 3uz) &&
+              times<std::bit_not<byte>, byte>({}, 6_b, 4uz) ==
+                  times(std::bit_not<byte>{}, 6_b, 4uz));
 // Not printed.  Where an arrow has a fixed point that it reaches, fix ends.
 struct Zero {
   constexpr size_t operator()(size_t) const { return 0uz; }
 };
 static_assert(fix(Zero{}, 5uz) == 0uz);
-// ---- Listing 4, in the paper's Section 3: the case of times for ~ at a
-// byte.  An overload, which the compiler prefers to the template, and an if,
-// which is sugar for the conditional.  It agrees with the loop because ~
-// twice is no change.
-constexpr byte times(std::bit_not<byte>, byte x, size_t n) {
-  if ((n & 1) == 1) return ~x;
-  else return x;
-}
-static_assert(times(std::bit_not<byte>{}, 0_b, 1'000'000uz) == 0_b);
-// The loop takes several steps for each count, more in all than the
-// compiler's limit on the steps of a constant evaluation (clang's default is
-// 1048576), so the loop could not answer this while compiling.
-// Not printed.  The loop, reached by naming the template's arguments, and the
-// branch, side by side at an odd and at an even count.
-static_assert(times<std::bit_not<byte>, byte>({}, 6_b, 3uz) ==
-                  times(std::bit_not<byte>{}, 6_b, 3uz) &&
-              times<std::bit_not<byte>, byte>({}, 6_b, 4uz) ==
-                  times(std::bit_not<byte>{}, 6_b, 4uz));
 
 // ---- Not printed, a trait: a function on types, found by name.  What
 // structure cannot say, that an arrow undoes itself, is declared: the inverse

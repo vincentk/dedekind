@@ -14,8 +14,8 @@ flip FJlt
 IsEndomorphism FJlt
 fix refused
 times Jlt
-Zero FJlt
 times Jlt
+Zero FJlt
 inverse_of FJlt
 IsInvolution FJlt
 inverse_of<std::bit_not<std::byte>> FJlt
