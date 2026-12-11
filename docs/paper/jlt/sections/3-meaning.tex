@@ -18,6 +18,9 @@
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}): the programs of \Cpp{23} that have one.
 \end{definition}
 
+\noindent Jlt is not empty: Appendix~\ref{app:point} follows one program along every arrow to its $\mathit{meaning}$.
+Jlt lies inside the posture (Figure~\ref{fig:arrows}), by the kernel's typing and the list of sugar, both below.
+
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$ (Figure~\ref{fig:arrows}).
@@ -30,9 +33,7 @@ A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
 \end{definition}
 
 \noindent On a program of Jlt these are exactly the forms that are not of the kernel: $\mathit{desugar}$ leaves the kernel's forms as they are, and its result is in FJlt.
-Jlt is not empty: Appendix~\ref{app:point} follows one program along every arrow to its $\mathit{meaning}$.
-A program is in Jlt exactly when it desugars into FJlt, since $\mathit{eval}$ is total on what $\llbracket\cdot\rrbracket$ gives, as shown below.
-Jlt lies inside the posture: the kernel's typing is \RuleTwo{}, it has no effect with which to break \RuleOne{}, and its one recursion is the fold of \RuleThree{}.
+So a program is in Jlt exactly when it desugars into FJlt, since $\mathit{eval}$ is total on what $\llbracket\cdot\rrbracket$ gives, as shown below.
 
 \paragraph{The kernel.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}
@@ -56,7 +57,8 @@ The arrow $\mathit{desugar}$ is given by a list of forms, each with its reading.
 A form enters the list when
 (a) it is recognised on the tree, by its shape and a condition decidable there;
 (b) it has a reading in the kernel's forms or in forms already on the list; and
-(c) no other reading applies to it.
+(c) no other reading applies to it; and
+(d) it keeps the rules of Section~\ref{sec:posture}.
 So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is that fold (Listing~\ref{lst:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
 A program that uses a form with no reading is outside Jlt, whether or not it keeps the rules of Section~\ref{sec:posture}; the linter tells the two cases apart, as undecided and refused (Section~\ref{sec:check}).
 
