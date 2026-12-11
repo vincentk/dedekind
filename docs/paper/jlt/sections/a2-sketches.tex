@@ -16,8 +16,8 @@ A lemma is cited by the name it has in the proofs, whose section on the theorems
 The proofs are on paper, and a reader who wants one checked by a machine will find here what a mechanisation has to state.
 
 All of it concerns the kernel and its image.
-\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning:assumed}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Claim~\ref{hyp:adequacy}, proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
-Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is taken up in Section~\ref{sec:meaning:assumed}.
+\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Claim~\ref{hyp:adequacy}, proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
+Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is taken up in Section~\ref{sec:meaning}.
 
 \begin{table}[htbp]
 \centering
@@ -32,7 +32,7 @@ type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8
 simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
 the target ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
 termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
-parametricity (Section~\ref{sec:meaning:assumed}) & argued, tested at one point & the abstraction theorem, cited; its extension to the target, argued \\
+parametricity (Section~\ref{sec:meaning}) & argued, tested at one point & the abstraction theorem, cited; its extension to the target, argued \\
 \bottomrule
 \end{tabularx}
 \caption{The results of Section~\ref{sec:meaning}, each with its support and with what it rests on.}

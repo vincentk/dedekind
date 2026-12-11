@@ -34,13 +34,11 @@ The arrow $\mathit{desugar}$ replaces it by its \emph{reading}, and leaves the k
 \end{definition}
 
 \noindent Jlt is not empty: Appendix~\ref{app:point} follows one program along every arrow to its $\mathit{meaning}$.
-A program is in Jlt exactly when it desugars into FJlt, since $\mathit{eval}$ is total on what $\llbracket\cdot\rrbracket$ gives (Section~\ref{sec:meaning:proved}).
+A program is in Jlt exactly when it desugars into FJlt, since $\mathit{eval}$ is total on what $\llbracket\cdot\rrbracket$ gives, as shown below.
 Jlt lies inside the posture: the kernel's typing is \RuleTwo{}, it has no effect with which to break \RuleOne{}, and its one recursion is the fold of \RuleThree{}.
 
-\subsection{The kernel}
-\label{sec:meaning:kernel}
-\label{sec:kernel:fjlt}
-
+\paragraph{The kernel.}
+\phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}
 Concretely, a program is in FJlt when it is written in the grammar of Appendix~\ref{app:kernel} (Figure~\ref{fig:fjlt-syntax}), is typed by the kernel's rules, and meets eight conditions that the rules do not state (Table~\ref{tab:wf}): it is then \emph{well-formed}.
 The grammar has two layers (Table~\ref{tab:kernel}).
 In the \emph{value layer} a program computes with atoms, carriers~\cite{goguen1985completeness}, pairs, records, sums and function objects, a conditional, and one fold, over the counts below a bound.
@@ -55,6 +53,8 @@ The fold over a count is the kernel's one recursion on values.
 A function over a pair or a record recurses on the type, case by case, and that is resolved before the program runs.
 A type that refers to itself is not yet a form.
 
+\paragraph{Sugar.}
+\phantomsection\label{sec:meaning:sugar}
 The arrow $\mathit{desugar}$ is given by a list of forms, each with its reading.
 A form enters the list when
 (a) it is recognised on the tree, by its shape and a condition decidable there;
@@ -63,10 +63,8 @@ A form enters the list when
 So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is that fold (Listing~\ref{lst:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
 A program that uses a form with no reading is outside Jlt, whether or not it keeps the rules of Section~\ref{sec:posture}; the linter tells the two cases apart, as undecided and refused (Section~\ref{sec:check}).
 
-\subsection{The image}
-\label{sec:meaning:image}
-\label{sec:translation}
-
+\paragraph{The image.}
+\phantomsection\label{sec:meaning:image}\label{sec:translation}
 The meaning of a kernel program is its image in System~F with truth values, bytes, counts and an iterator over a count, the \emph{target}.
 The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
 
@@ -95,9 +93,8 @@ an associated type read at a type variable & one more type parameter, supplied a
 A program is instantiated in full before it runs, and after instantiation nothing in it is polymorphic, so System~F is not needed to say what a kernel program computes.
 It is needed for what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
 
-\subsection{What is proved}
-\label{sec:meaning:proved}
-
+\paragraph{What is proved.}
+\phantomsection\label{sec:meaning:proved}
 A program is \emph{well formed} when the kernel's rules type it and it meets conditions that the grammar cannot state, among them that of two specialisations or cases that apply one is the more specific, that a specialisation stands above every use that could read it, and that no function calls itself.
 The proofs that accompany the paper~\cite{Krautler_dedekind_2026} give the typing rules, the conditions and three assumptions, on the standard's functions, on the constants supplied with carriers, and on counting.
 They prove the two theorems below on paper, without mechanisation and with the textbook cases omitted; each is followed here by the idea of its proof.
@@ -124,11 +121,10 @@ The case of a call through a concept rests on a lemma that dictionaries agree wi
 \noindent Two consequences are what the rules buy.
 The proofs show the target strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
 A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
-A third, that a generic definition commutes with every homomorphism of the concept it names, is argued and not proved, and Section~\ref{sec:meaning:assumed} takes it up.
+A third, that a generic definition commutes with every homomorphism of the concept it names, is argued and not proved, and is taken up below.
 
-\subsection{What is not proved}
-\label{sec:meaning:assumed}
-
+\paragraph{What is not proved.}
+\phantomsection\label{sec:meaning:assumed}
 The theorems are about the kernel and its image.
 That a closed program has the same value in \Cpp{} and in its image is the paper's claim, Equation~\eqref{eq:paths}.
 
@@ -200,7 +196,7 @@ Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, 
 Then $h$ carries $f$ to $g$ because \cppinline{~} is an involution, which the test of the listings checks at every byte.
 Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the listing's last line at once, where the loop would take more steps than the compiler allows while compiling.
-If the argument for Equation~\eqref{eq:free} fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
+If the argument for Equation~\eqref{eq:free} fails, Theorems~\ref{thm:preservation} and~\ref{thm:simulation} stand, and what is lost is the reading of a signature as a theorem about its function.
 
 The other is the claim itself beyond the point where it is proved, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
 That a form of sugar has the value of its reading is argued form by form, and tested by a \cppinline{static_assert} that sets the two side by side.
