@@ -134,7 +134,7 @@ The listings here observe the involution and do not declare it.
 
 \paragraph{Rule 3, structural recursion: no unbounded recursion.}
 \phantomsection\label{def:rule3}
-Every loop or recursion is bounded before its first step.
+Every loop or recursion has an explicit bound, stated before its first step.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -186,12 +186,11 @@ times = ΛF. ΛT. λq : IsEndomorphism F T.
 \end{listing}
 
 The \Cpp{} Core Guidelines prefer a loop whose logic is visible up front~\cite[ES.72]{cppcoreguidelines}, and coding standards for safety-critical software ask for a fixed bound on every loop~\cite{holzmann2006power}.
-The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}, and where it is the size of an argument the recursion is structural~\cite[Section~3.1]{turner2004total}.
-Termination cannot be decided in general~\cite{turing1936computable}; the rule buys it by asking that the bound be shown.
-The target has one recursion on values, the iterator: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
-FJlt writes it with the standard's \cppinline{fold_left} over the counts below $n$, and Jlt adds the \cppinline{for} loop with a count as sugar.
-A function that calls itself and passes the remaining bound along keeps the rule as well: it is primitive recursion~\cite[Section~3.1]{turner2004total}, as a loop with a count is~\cite{meyer1967loop}; no desugaring is provided for it yet.
+The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}, and where it is the size of an argument the recursion is structural: a fold over data, which is finite, as opposed to codata~\cite[Sections~3.1 and~4]{turner2004total}\cite{meijer1991functional}.
+Termination cannot be decided in general~\cite{turing1936computable}; the rule buys it by asking that the bound be stated.
+Every such fold has a term in System~F~\cite{bohm1985automatic}; for the count of a loop~\cite{meyer1967loop} the paper adds one as a primitive, $\mathit{iter}$, where $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
+So a loop or recursion has a meaning only where it can be read as a fold.
 
-In Listing~\ref{lst:loop}, \cppinline{fix} searches for a fixed point and states no bound: no desugaring is provided, and so it has no meaning.
-\cppinline{times} is \cppinline{fix} given a bound, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
+In Listing~\ref{lst:loop}, \cppinline{fix} states no bound, so it cannot be read as a fold, and it has no meaning.
+\cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
 \Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning.
