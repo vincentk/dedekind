@@ -21,8 +21,20 @@ This section is the formalism.
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}): the programs of \Cpp{23} that have one.
 \end{definition}
 
+\begin{definition}[Kernel]
+\label{def:kernel}
+The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$.
+\end{definition}
+
+\begin{definition}[Sugar]
+\label{def:sugar}
+A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
+A form of a program of Jlt that is not a form of the kernel is \emph{sugar}.
+The arrow $\mathit{desugar}$ replaces it by its \emph{reading}, and leaves the kernel's forms as they are.
+\end{definition}
+
 \noindent Jlt is not empty: Appendix~\ref{app:point} follows one program along every arrow to its $\mathit{meaning}$.
-A program is in Jlt exactly when it desugars into a well-formed program of the kernel (Section~\ref{sec:meaning:proved}), which can be read off its text.
+A program is in Jlt exactly when it desugars into FJlt, since $\mathit{eval}$ is total on what $\llbracket\cdot\rrbracket$ gives (Section~\ref{sec:meaning:proved}).
 Jlt lies inside the posture: the kernel's typing is \RuleTwo{}, it has no effect with which to break \RuleOne{}, and its one recursion is the fold of \RuleThree{}.
 
 \subsection{The kernel}
@@ -35,18 +47,11 @@ A \emph{carrier} is a type whose values are those of one sort of an algebra~\cit
 The \emph{resolution layer} is what the compiler chooses before the program runs: named types, concepts, traits with their specialisations, a \emph{law} being a trait that gives a truth value, the cases of a function, and associated types.
 Appendix~\ref{app:kernel} gives the grammar (Figure~\ref{fig:fjlt-syntax}) and says of each construct how \Cpp{} writes it (Table~\ref{tab:kernel}).
 
-\begin{definition}[Kernel, sugar]
-\label{def:sugar}
-A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
-The forms of FJlt are the \emph{kernel}.
-A form is \emph{sugar} when
+A form is admitted as sugar when
 (a) it is recognised on the tree, by its shape and a condition decidable there;
-(b) it has a \emph{reading}, a program in the kernel's forms or in sugar already admitted; and
+(b) it has a reading in the kernel's forms or in sugar already admitted; and
 (c) no other reading applies to it.
-The arrow $\mathit{desugar}$ replaces each form of sugar by its reading, and is defined on a program all of whose forms are of the kernel or are sugar.
-\end{definition}
-
-\noindent Examples of sugar in this sense: a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
+Examples of sugar in this sense: a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
 \cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
 So its image has no loop and no assignment: an iterator applies the step $n$ times, and the body reaches a value of $T$ only through $q$.
 An \cppinline{if} statement is sugar for the conditional in the same way (Listing~\ref{lst:branch}).
