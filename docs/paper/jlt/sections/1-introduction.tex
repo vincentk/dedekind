@@ -68,8 +68,8 @@ $\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}.}
 
 Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
-\emph{Jlt} is the language of the programs of the posture that desugar~\cite{landin1964mechanical} into a kernel, Featherweight Jlt (\emph{FJlt}), of which the theorems are proved.
-The translation $\llbracket\cdot\rrbracket$ takes kernel programs into an extension of System~F.
+\emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
+They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), of which the theorems are proved; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into an extension of System~F; and $\mathit{eval}$ evaluates them there.
 Three maps lead from Jlt to a value:
 \begin{align}
 \mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{forms} \label{eq:inclusion} \\
