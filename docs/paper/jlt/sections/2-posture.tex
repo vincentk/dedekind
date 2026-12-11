@@ -26,11 +26,6 @@ A function of Jlt is then a function in the mathematical sense: a map that gives
 \paragraph{Rule 1, pure functions: no free state.}
 \phantomsection\label{def:rule1}
 A function has no input but its arguments and no effect but its result.
-The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
-Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{cppcoreguidelines}, so the function cannot change them.
-A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
-The rule buys \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
-Such a function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and a \cppinline{static_assert} then has the compiler evaluate a call at known arguments.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -57,14 +52,22 @@ static_assert(flip(flip(5_b)) == 5_b);
 flip = λx : byte. ~x
 \end{sysf}
 \end{minipage}
-\caption{A bit flip in place (top) and of a value (bottom). Right: their meaning in System~F. Flipping twice gives the argument back.}
+\caption{A bit flip in place (top) and a pure flip of a value (bottom). Right: their meaning in System~F. Flipping twice gives the argument back.}
 \label{lst:flip}
 \end{listing}
+
+The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
+Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{cppcoreguidelines}, so the function cannot change them.
+A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
+The rule buys \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
+This is Leibniz's criterion of sameness~\cite[p.~236]{leibniz1890schriften}.
+Which values count as equal is a question of its own~\cite[Section~1]{mazur2008equal}\cite{stepanov2009elements}.
+A compiler relies on the same principle when it folds a constant or eliminates a common subexpression~\cite[Section~9.1]{aho2006compilers}.
+Such a function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
 
 Listing~\ref{lst:flip} flips the bits of a byte in two ways.
 The first \cppinline{flip} writes to its argument and returns nothing: a call of it has no value to be replaced by, and so it has no meaning.
 The second reads its argument and returns the result, and its meaning is a function.
-A call with a variable reaches the first and a call with a value the second, so a variable cannot be replaced by its equal.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
