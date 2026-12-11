@@ -120,7 +120,6 @@ The standard does not check a template's body against its constraints (Section~\
 The rule buys \emph{parametricity}~\cite[Sections~7 and~8]{reynolds1983types}\cite{wadler1989theorems}: choose any relation between two types, such that what the constraints name at the one is related to what they name at the other; then the template takes related arguments to related results.
 Where the relation is a function it is a homomorphism, and the template commutes with it: an equation that follows from the signature alone.
 Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to what the constraints name, as in a type class~\cite{wadler1989adhoc}, and that is what keeps the theorem~\cite[Section~3.4]{wadler1989theorems}.
-For a template of \Cpp{} this is argued and tested, not proved.
 
 The first \cppinline{flip} of Listing~\ref{lst:guess} asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
 So the body is not closed, no term of System~F can be its image, and it has no meaning.
