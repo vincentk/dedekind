@@ -1,7 +1,8 @@
-// One operation, ~ on a byte, followed through the four small listings of the
-// Jlt paper's Section 2 and the program of its Table 1 (#1110), with ! on a
-// truth value beside it.  Every printed line is here, with the std::
-// qualifiers the paper drops; what a listing omits is marked "not printed".
+// One operation, ~ on a byte, followed through the three small listings of the
+// Jlt paper's Section 2, the one of its Section 3 and the program of its
+// Table 1 (#1110), with ! on a truth value beside it.  Every printed line is
+// here, with the std:: qualifiers the paper drops; what a listing omits is
+// marked "not printed".
 // The paper's table of levels is generated from this file, and
 // jlt_listings_test.cpp includes it, sets it beside the library and calls it
 // at run time.
@@ -18,15 +19,18 @@
 //     on a byte and does not even negate on bool, where ~ promotes to int and
 //     the result converts back to true; and beside it the flip whose
 //     constraint names the ~ of its body, which is not there at bool;
-//   - a trait: the declared inverse of an arrow, inverse_of<F>, a type and
-//     not a truth value; an involution is an arrow declared its own inverse.
-//     The compiler finds the declaration by the arrow's name and takes on
-//     trust that the inverse inverts; at a byte and at a truth value the
-//     tests below check it at every value;
-//   - a bounded recursion: an arrow applied n times, as the counted loop
-//     one writes and as the kernel's fold it is read as; and a second case
-//     for an involution, which looks only at the parity of n and is right
-//     only if the declared inverse inverts;
+//   - recursion, unbounded and bounded: an arrow applied until nothing
+//     changes, a loop with no stated end and no image; and an arrow applied n
+//     times, as the counted loop one writes and as the kernel's fold it is
+//     read as; and the case for ~ at a byte, a branch on the parity of n,
+//     which agrees with the loop because ~ twice is no change;
+//   - not printed, a trait: the declared inverse of an arrow, inverse_of<F>,
+//     a type and not a truth value; an involution is an arrow declared its
+//     own inverse.  The compiler finds the declaration by the arrow's name
+//     and takes on trust that the inverse inverts; at a byte and at a truth
+//     value the tests below check it at every value.  And a second case of
+//     "n times" for an involution, which looks only at the parity of n and
+//     is right only if the declared inverse inverts;
 //   - a homomorphism: "the lowest bit" carries ~ on bytes to ! on truth
 //     values, at every byte, and "is odd" carries ++ on counts to !.
 //
@@ -67,28 +71,72 @@ static_assert(flip(true) == true);
 // Not printed.
 static_assert(flip(false) == true);
 
-// The second names what its body uses: ~ on a T, giving a T.
+// The second names what its body uses, and no more: ~ on a T, giving a T.
+// The body copies nothing, so the constraint does not ask for a copy.
 template <typename T>
-concept HasBitFlip = std::copyable<T> && requires(T a) {
+concept HasBitFlip = requires(T a) {
   { ~a } -> std::same_as<T>;
 };
 template <HasBitFlip T>
 constexpr T flip(T x) {
   return ~x;
 }
-static_assert(flip<byte>(5_b) == 0xFA_b && !HasBitFlip<bool>);
+static_assert(flip<byte>(flip<byte>(5_b)) == 5_b && !HasBitFlip<bool>);
 // Not printed.  ~ gives an int at every type narrower than one.
 static_assert(!HasBitFlip<unsigned char> && !HasBitFlip<char> &&
               HasBitFlip<size_t>);
 
-// ---- Listing 3, a trait: a function on types, found by name.  An arrow is a
-// value that can be called on a T and gives a T.  What structure cannot say,
-// that an arrow undoes itself, is declared: the inverse of an arrow, as a
-// type.  The compiler finds the declaration and does not check it.
+// ---- Listing 3, Rule 3: an arrow applied until nothing changes, and applied
+// n times.  An arrow is a value that can be called on a T and gives a T; the
+// loops assign, so the concept asks for a copy.  The first loop has no stated
+// end: at ~ it never ends, since no byte is its own complement.
 template <typename F, typename T>
 concept IsEndomorphism = std::copyable<T> && requires(F f, T a) {
   { f(a) } -> std::same_as<T>;
 };
+template <typename F, typename T>
+  requires IsEndomorphism<F, T> && std::equality_comparable<T>
+constexpr T fix(F f, T x) {
+  while (f(x) != x) x = f(x);
+  return x;
+}
+// The second is a counted loop, which with the local it writes is sugar.
+template <typename F, typename T>
+  requires IsEndomorphism<F, T>
+constexpr T times(F f, T x, size_t n) {
+  for (size_t i = 0; i < n; ++i) x = f(x);
+  return x;
+}
+// Here only the loop is declared, so the loop answers: ~ twice is no change.
+static_assert(times(std::bit_not<byte>{}, 5_b, 2uz) == 5_b);
+// Not printed.  Where an arrow has a fixed point that it reaches, fix ends.
+struct Zero {
+  constexpr size_t operator()(size_t) const { return 0uz; }
+};
+static_assert(fix(Zero{}, 5uz) == 0uz);
+// ---- Listing 4, in the paper's Section 3: the case of times for ~ at a
+// byte.  An overload, which the compiler prefers to the template, and an if,
+// which is sugar for the conditional.  It agrees with the loop because ~
+// twice is no change.
+constexpr byte times(std::bit_not<byte>, byte x, size_t n) {
+  if ((n & 1) == 1) return ~x;
+  else return x;
+}
+static_assert(times(std::bit_not<byte>{}, 5_b, 1'000'000uz) == 5_b);
+// The loop takes several steps for each count, more in all than the
+// compiler's limit on the steps of a constant evaluation (clang's default is
+// 1048576), so the loop could not answer this while compiling.
+// Not printed.  The loop, reached by naming the template's arguments, and the
+// branch, side by side at an odd and at an even count.
+static_assert(times<std::bit_not<byte>, byte>({}, 6_b, 3uz) ==
+                  times(std::bit_not<byte>{}, 6_b, 3uz) &&
+              times<std::bit_not<byte>, byte>({}, 6_b, 4uz) ==
+                  times(std::bit_not<byte>{}, 6_b, 4uz));
+
+// ---- Not printed, a trait: a function on types, found by name.  What
+// structure cannot say, that an arrow undoes itself, is declared: the inverse
+// of an arrow, as a type.  The compiler finds the declaration and does not
+// check it.
 template <typename F>
 struct inverse_of {};
 
@@ -124,28 +172,18 @@ struct Pred {
 static_assert(IsEndomorphism<Succ, size_t> && !IsInvolution<Succ, size_t> &&
               IsEndomorphism<std::bit_not<bool>, bool>);
 
-// ---- Listing 4, Rule 3: an arrow applied n times, in two cases.  The first
-// is a counted loop, which with the local it writes is sugar.
-template <typename F, typename T>
-  requires IsEndomorphism<F, T>
-constexpr T times(F f, T x, size_t n) {
-  for (size_t i = 0; i < n; ++i) x = f(x);
-  return x;
-}
-// The second is for an involution and looks only at the parity of n.  The
-// compiler chooses it by the declaration of Listing 3, and it is right only
-// if that declaration is true.
+// ---- Not printed: a second case of times, for an involution, which looks
+// only at the parity of n.  The compiler chooses it by the declaration above,
+// and it is right only if that declaration is true.
 template <typename F, typename T>
   requires IsInvolution<F, T>
 constexpr T times(F f, T x, size_t n) {
   return (n & 1) == 1 ? f(x) : x;
 }
-static_assert(times(std::bit_not<byte>{}, 5_b, 1'000'000uz) == 5_b);
-// The count is larger than the compiler's limit on the steps of a constant
-// evaluation (clang's default is 1048576), so the loop above could not answer
-// it while compiling: times(Succ{}, 0uz, 1'000'000uz) is no constant
-// expression.
-// Not printed.  The same at a truth value; the loop, at an arrow that is no
+// At a truth value this case answers what the loop could not while compiling:
+// times(Succ{}, 0uz, 1'000'000uz) is no constant expression.
+static_assert(times(std::logical_not<bool>{}, true, 1'000'000uz) == true);
+// The same at a small count; the loop, at an arrow that is no
 // involution; and a flag toggled n times is set exactly when n is odd.
 static_assert(times(std::logical_not<bool>{}, true, 3uz) == false);
 static_assert(times(Succ{}, 5uz, 3uz) == 8uz);
@@ -182,7 +220,7 @@ static_assert(times_as_read(Succ{}, 5uz, 3uz) == times(Succ{}, 5uz, 3uz) &&
 // ---- Kept in the test, not printed: what stands behind the prose.
 // "The lowest bit", from a byte to a truth value.
 constexpr bool low(byte b) { return (b & 1_b) == 1_b; }
-// At every byte: ~ undoes itself, which is what Listing 3 declares and the
+// At every byte: ~ undoes itself, which is what the trait declares and the
 // compiler takes on trust; and the lowest bit carries ~ to !.  A fold over
 // the 256 counts, each read as a byte.
 struct HoldsAt {

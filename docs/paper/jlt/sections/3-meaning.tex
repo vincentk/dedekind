@@ -22,7 +22,7 @@ This section defines Jlt inside the posture, in two steps, the arrows $\mathit{d
 FJlt has two layers.
 The \emph{value layer} is what a program computes with: the atoms \cppinline{bool}, \cppinline{byte} and \cppinline{size_t}, carriers, pairs and records, sums, function objects, the conditional, and one iteration, the standard's fold over the counts below a bound.
 A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
-The \emph{resolution layer} is what the compiler chooses before the program runs: named types, concepts, traits with their specialisations, the cases of a function, and associated types.
+The \emph{resolution layer} is what the compiler chooses before the program runs: named types, concepts, traits with their specialisations, a \emph{law} being a trait that gives a truth value, the cases of a function, and associated types.
 Appendix~\ref{app:kernel} gives the grammar (Figure~\ref{fig:fjlt-syntax}) and says of each construct how \Cpp{} writes it (Table~\ref{tab:kernel}).
 
 \begin{definition}[Sugar, Jlt]
@@ -37,8 +37,9 @@ The reading has the form's value wherever the condition holds, as \Cpp{23} defin
 \end{definition}
 
 \noindent Examples of sugar in this sense: a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
-The first \cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
-So its image has no loop and no assignment: it steps a pair, of the count so far and the state, $n$ times, and the body reaches a value of $T$ only through $q$.
+\cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
+So its image has no loop and no assignment: an iterator applies the step $n$ times, and the body reaches a value of $T$ only through $q$.
+An \cppinline{if} statement is sugar for the conditional in the same way (Listing~\ref{lst:branch}).
 That a form meets (b) is argued and tested for that form, and not proved, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: a test sets the form beside its reading and lets constant evaluation compare the two.
 A form not shown to be sugar leaves a definition that uses it undecided.
 
@@ -141,7 +142,7 @@ Two supports of the kernel's meaning are arguments and tests with no proof behin
 At these two the paper is craft and not mathematics, and a reader who weighs it should start with them.
 
 The weakest is parametricity, the free theorem that \RuleTwo{} buys.
-For the first \cppinline{times} of Listing~\ref{lst:loop}, the loop, it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
+For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
 \begin{equation}
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
@@ -152,8 +153,34 @@ For a term of System~F, the abstraction theorem relates the term to itself under
 The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
 This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Claim~\ref{hyp:adequacy}.
 The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
-The second \cppinline{times} agrees with the first only where the declared inverse inverts, so the equation reaches it only under that declaration.
-If the argument fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr byte times(bit_not<byte>, byte x,
+                     size_t n) {
+  if ((n & 1) == 1) return ~x;
+  else return x; }
+static_assert(times(bit_not<byte>{},
+  5_b, 1'000'000uz) == 5_b);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+times = λ_ : bit_not<byte>. λx : byte.
+  λn : size_t. if ((n & 1) == 1) (~x) x
+\end{sysf}
+\end{minipage}
+\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}. Right: its image, the \texttt{if} statement read as a conditional.}
+\label{lst:branch}
+\end{listing}
+
+Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
+Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, let $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
+Then $h$ carries $f$ to $g$ because \cppinline{~} is an involution, which the test of the listings checks at every byte.
+Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
+The branch answers the listing's last line at once, where the loop would take more steps than the compiler allows while compiling.
+If the argument for Equation~\eqref{eq:free} fails, the theorems of Section~\ref{sec:meaning:proved} stand, and what is lost is the reading of a signature as a theorem about its function.
 
 The other is the claim itself beyond the point where it is proved, at the two middle links of Equation~\eqref{eq:adequacy-chain}.
 That a form of sugar has the value of its reading is argued form by form, and tested by a \cppinline{static_assert} that sets the two side by side.

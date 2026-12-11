@@ -132,7 +132,7 @@ add_custom_target(lint
             ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_listing
             tools/jlt-lint/fixtures/sum.cpp
             --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sum.levels
-    # The paper's four listings (#1110): involutions and the successor,
+    # The paper's three listings (#1110): involutions and the successor,
     # definition by definition.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/levels.py
             ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_paper

@@ -2372,7 +2372,7 @@ static_assert(concat2<Zero>(std::array{1uz, 2uz, 3uz}) == 6 &&
 // The listings of the proofs that accompany the paper (their Exhibits; the
 // long draft's Section 2), as printed, with std:: qualifiers that the text
 // drops and the declarations it omits.  A monoid is named by its unit, and
-// every law is keyed on that name.  The paper's own four listings are
+// every law is keyed on that name.  The paper's own three listings are
 // tools/jlt-lint/fixtures/involution.cpp, included below.
 // What the kernel is given beside the listings, as the standard gives
 // bit_width: the codomain of an arrow, the result type of its one call
@@ -2705,7 +2705,7 @@ constexpr Flag flip(Flag b) { return not_(b); }
 static_assert(std::same_as<Flag, bool> && flip(true) == not_(true));
 }  // namespace paper_listings
 
-// ---- The paper's four listings and the program of its Figure 2 (#1110),
+// ---- The paper's three listings and the program of its Table 1 (#1110),
 // one source for the paper, the linter and this test.  Its standard headers
 // are included above, before the import.  Clang warns of Listing 1's guess
 // where it is used at bool, which is the listing's point; the build treats
@@ -2763,13 +2763,16 @@ TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
   // Not printed: ++ and --, and ! twice.
   CHECK(Pred{}(Succ{}(count5)) == count5);
   CHECK(Not{}(Not{}(yes)) == yes);
-  // Listing 4: at an involution only the parity of n counts; at any other
-  // arrow the loop runs, and agrees with the fold it is read as.
+  // Listing 3, and the case not printed: at an involution only the parity
+  // of n counts; at any other arrow the loop runs, and agrees with the fold
+  // it is read as.
   CHECK(times(std::bit_not<std::byte>{}, five, 2) == five);
   CHECK(times(std::logical_not<bool>{}, yes, three) == false);
   CHECK(times(Not{}, no, seven) == odd(seven));
   CHECK(times(Succ{}, count5, three) == 8);
   CHECK(times(Succ{}, count5, three) == times_as_read(Succ{}, count5, three));
+  // Listing 3's first loop ends where the arrow reaches a fixed point.
+  CHECK(fix(Zero{}, count5) == 0);
   // The lowest bit carries ~ on a byte to ! on a truth value.
   CHECK(low(flip(std::as_const(five))) == !low(five));
 }
