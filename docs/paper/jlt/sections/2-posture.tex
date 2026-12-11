@@ -2,7 +2,7 @@
 % compiler checks of it and what it leaves to the author.
 % EVIDENCE: three short listings, one for each rule, shared with Section 3
 % (which adds a fourth, the case of times for ~ at a byte)
-% (decided on #1110): each shows a definition with no image, which the
+% (decided on #1110): each shows a definition with no meaning, which the
 % linter refuses (Section 4), and beside it the definition that has one.
 % ~ at a byte is an involution, which the listings observe and do not
 % declare; the trait and the case it selects are in the fixture, not printed.
@@ -25,13 +25,11 @@ A program seen to break one is outside the posture.
 \paragraph{Rule 1, pure functions: no free state.}
 \phantomsection\label{def:rule1}
 A function has no input but its arguments and no effect but its result.
-The \Cpp{} Core Guidelines recommend this approach but also note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
-Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{cppcoreguidelines}.
-They cannot be mutated by the function.
-Mutable state inside the function does not outlive the function call.
-This rule buys \emph{substitution} or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
-Such functions can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard} and be evaluated in part or in full while compiling.
-If the arguments are known at compile time, an evaluation can be forced by a \cppinline{static_assert}.
+The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
+Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{cppcoreguidelines}, so the function cannot change them.
+A function may assign to its own locals: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
+The rule buys \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
+Such a function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and a \cppinline{static_assert} then has the compiler evaluate a call at known arguments.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -42,7 +40,7 @@ constexpr void flip(byte& x)
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-flip : no image
+flip : no meaning
 \end{sysf}
 \end{minipage}
 
@@ -58,14 +56,14 @@ static_assert(flip(flip(5_b)) == 5_b);
 flip = λx : byte. ~x
 \end{sysf}
 \end{minipage}
-\caption{A bit flip in place is not pure and has no image; the flip of a value has one (right). Flipping twice gives the argument back.}
+\caption{A bit flip in place (top) and of a value (bottom). Right: their meaning in System~F. Flipping twice gives the argument back.}
 \label{lst:flip}
 \end{listing}
 
 Listing~\ref{lst:flip} flips the bits of a byte in two ways.
-The first \cppinline{flip} is given a reference it may write to and returns nothing, and it has no \emph{image}, no term of System~F that it translates to.
-The second only reads its argument and has both.
-Which of the two a call reaches depends on whether its argument is a variable or a value, so a variable cannot be replaced by its equal.
+The first \cppinline{flip} writes to its argument and returns nothing: a call of it has no value to be replaced by, and so it has no meaning.
+The second reads its argument and returns the result, and its meaning is a function.
+A call with a variable reaches the first and a call with a value the second, so a variable cannot be replaced by its equal.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
@@ -86,7 +84,7 @@ static_assert(flip(true) == true);
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-flip : no image
+flip : no meaning
 \end{sysf}
 \end{minipage}
 
@@ -111,7 +109,7 @@ flip = ΛT. λq : HasBitFlip T.
   λx : T. q.compl x
 \end{sysf}
 \end{minipage}
-\caption{One \texttt{flip} for every type. The first asks nothing of \texttt{T} and uses its \texttt{\textasciitilde}; the second names what it uses, and is not there at \texttt{bool}. Right: their images.}
+\caption{One \texttt{flip} for every type. The first asks nothing of \texttt{T} and uses its \texttt{\textasciitilde}; the second names what it uses, and is not there at \texttt{bool}. Right: their meaning in System~F.}
 \label{lst:guess}
 \end{listing}
 
@@ -153,7 +151,7 @@ Endomorphism F T =
 
 
 
-fix : no image
+fix : no meaning
 \end{sysf}
 \end{minipage}
 
@@ -176,7 +174,7 @@ times = ΛF. ΛT. λq : Endomorphism F T.
   iter n (q.call f) x
 \end{sysf}
 \end{minipage}
-\caption{An arrow applied until nothing changes, and applied $n$ times. The first loop has no stated end, and no image: every evaluation in System~F ends. The second is a fold written as a loop. Right: the images.}
+\caption{An arrow applied until nothing changes, and applied $n$ times. The first loop has no stated end, and no meaning: every evaluation in System~F ends. The second is a fold written as a loop. Right: their meaning in System~F.}
 \label{lst:loop}
 \end{listing}
 
@@ -185,7 +183,6 @@ An arrow here is a function object, as \cppinline{bit_not<byte>} is the standard
 \cppinline{fix} searches for a fixed point: it applies its arrow until nothing changes.
 Nothing in it says how often, and at \cppinline{~} it never ends, since no byte is its own complement.
 \cppinline{times} is a pure function containing a conventional \cppinline{for} loop.
-The locals it assigns to do not outlive the call, so the call has no effect but its result, as \RuleOne{} asks: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
+The local it assigns to does not outlive the call, so the call has no effect but its result, as \RuleOne{} asks.
 Its count is fixed before its first step, the bound \RuleThree{} asks for.
-Both loops assign, so their concept asks for \cppinline{copyable}, which \cppinline{HasBitFlip} had no use for.
-\Cpp{} accepts all three listings; the linter refuses the three definitions that have no image (Section~\ref{sec:check}).
+\Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning (Section~\ref{sec:check}).
