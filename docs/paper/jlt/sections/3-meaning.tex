@@ -28,10 +28,10 @@ The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$ (Figure~\r
 \begin{definition}[Sugar]
 \label{def:sugar}
 A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
-\emph{Sugar} is the set of forms that $\mathit{desugar}$ (Figure~\ref{fig:arrows}) replaces, each by its \emph{reading}.
+A form of a program of Jlt that is not a form of the kernel is \emph{sugar}.
 \end{definition}
 
-\noindent On a program of Jlt these are exactly the forms that are not of the kernel: $\mathit{desugar}$ leaves the kernel's forms as they are, and its result is in FJlt.
+\noindent The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) replaces exactly the sugar: it leaves the kernel's forms as they are, and its result is in FJlt.
 So a program is in Jlt exactly when it desugars into FJlt, since $\mathit{eval}$ is total on what $\llbracket\cdot\rrbracket$ gives, as shown below.
 
 \paragraph{The kernel.}
@@ -52,8 +52,8 @@ A type that refers to itself is not yet a form.
 
 \paragraph{Sugar.}
 \phantomsection\label{sec:meaning:sugar}
-The arrow $\mathit{desugar}$ is given by a list of forms, each with its reading.
-A form enters the list when
+The arrow $\mathit{desugar}$ is given by a list of forms, each with its \emph{reading}.
+A form not of the kernel enters the list when
 (a) it is recognised on the tree, by its shape and a condition decidable there;
 (b) it has a reading in the kernel's forms or in forms already on the list; and
 (c) no other reading applies to it; and
