@@ -28,7 +28,7 @@ A function of Jlt is then a function in the mathematical sense: a map that gives
 A function has no input but its arguments and no effect but its result.
 The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
 Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{cppcoreguidelines}, so the function cannot change them.
-A function may assign to its own locals: state that a call encloses is no effect, as for Haskell's \texttt{runST}, where a type keeps it enclosed~\cite{launchbury1994lazy}.
+A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
 The rule buys \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
 Such a function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and a \cppinline{static_assert} then has the compiler evaluate a call at known arguments.
 
