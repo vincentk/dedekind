@@ -66,8 +66,7 @@ Which values count as equal is a question of its own~\cite[Section~1]{mazur2008e
 A compiler relies on the same principle when it folds a constant or eliminates a common subexpression~\cite[Section~9.1]{aho2006compilers}.
 A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
 
-Listing~\ref{lst:flip} flips the bits of a byte in two ways.
-The first \cppinline{flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
+The first \cppinline{flip} of Listing~\ref{lst:flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
 So a call has no value to be replaced by, and what it does cannot be read off the function alone: it has no meaning.
 A caller that owns the variable may still be pure, the state being enclosed by its call, but that is a fact about the caller.
 The second reads its argument and returns the result, and its meaning is a function.
@@ -123,13 +122,11 @@ Where the relation is a function it is a homomorphism, and the template commutes
 Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to what the constraints name, as in a type class~\cite{wadler1989adhoc}, and that is what keeps the theorem~\cite[Section~3.4]{wadler1989theorems}.
 For a template of \Cpp{} this is argued and tested, not proved.
 
-Listing~\ref{lst:guess} opens \cppinline{flip} to other types, in two ways.
-The first asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
+The first \cppinline{flip} of Listing~\ref{lst:guess} asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
 So the body is not closed, no term of System~F can be its image, and it has no meaning.
-At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}: it returns \cppinline{true} at both truth values.
+At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}: it returns \cppinline{true} at both truth values, and since \cppinline{~} gives an \cppinline{int} there, the constraint of the second fails and a call does not compile.
 In the second the constraint binds the \cppinline{~}: in its meaning the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
-Nobody declares that a byte has a \cppinline{~}: the compiler finds it, which is what makes the typing structural, and supplies the record.
-At \cppinline{bool}, \cppinline{~} gives an \cppinline{int}, so the constraint fails and a call does not compile.
+No declaration says that a byte satisfies \cppinline{HasBitFlip}: the compiler finds that it does, the typing being structural, and supplies the record.
 
 \cppinline{HasBitFlip} is what the Guidelines call a syntactic constraint, to be used only as a building block~\cite[T.20]{cppcoreguidelines}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, and not that flipping twice gives the argument back.
 What a concept cannot check is declared, in a comment or in a trait that a concept asks for~\cite[T.22, T.24]{cppcoreguidelines}, and is taken on trust.
@@ -193,9 +190,8 @@ The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline
 Termination cannot be decided in general~\cite{turing1936computable}; the rule buys it by asking that the bound be shown.
 The target has one recursion on values, the iterator: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
 FJlt writes it with the standard's \cppinline{fold_left} over the counts below $n$, and Jlt adds the \cppinline{for} loop with a count as sugar.
-A function that calls itself and passes the remaining bound along keeps the rule as well: it is primitive recursion~\cite[Section~3.1]{turner2004total}, which computes exactly what loops with a count compute~\cite{meyer1967loop}; no desugaring is provided for it yet.
+A function that calls itself and passes the remaining bound along keeps the rule as well: it is primitive recursion~\cite[Section~3.1]{turner2004total}, as a loop with a count is~\cite{meyer1967loop}; no desugaring is provided for it yet.
 
-Listing~\ref{lst:loop} applies a function repeatedly, in two ways.
-\cppinline{fix} searches for a fixed point and states no bound: no desugaring is provided, and so it has no meaning.
+In Listing~\ref{lst:loop}, \cppinline{fix} searches for a fixed point and states no bound: no desugaring is provided, and so it has no meaning.
 \cppinline{times} is \cppinline{fix} given a bound, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
 \Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning.
