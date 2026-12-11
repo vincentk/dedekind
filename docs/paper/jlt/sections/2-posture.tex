@@ -189,15 +189,14 @@ times = ΛF. ΛT. λq : Endomorphism F T.
 \end{listing}
 
 The \Cpp{} Core Guidelines prefer a loop whose logic is visible up front~\cite[ES.71, ES.72]{cppcoreguidelines}, and coding standards for safety-critical software ask for more: no recursion, and a fixed bound on every loop~\cite{holzmann2006power}.
-This is structural recursion~\cite[Section~3.1]{turner2004total}, and the quantity is what bounds it~\cite{dijkstra1975guarded,dijkstra1976discipline}: a count, or the length of a finite sequence.
-Whether a loop ends cannot be decided in general~\cite{turing1936computable}, so the rule asks that the bound be shown.
-The rule buys \emph{termination}.
-The translation has one recursion on values, the iterator: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times~\cite{meyer1967loop}, and every evaluation in the target ends.
-So a recursion has a meaning only where it can be read as the iterator, and Jlt has sugar for familiar ways of writing one, the \cppinline{for} loop among them.
+This is structural recursion~\cite[Section~3.1]{turner2004total} with a bound~\cite{dijkstra1975guarded,dijkstra1976discipline}.
+Termination cannot be decided in general~\cite{turing1936computable}; the rule buys it by asking that the bound be shown.
+The translation $\llbracket\cdot\rrbracket$ has one recursion on values, the iterator: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times~\cite{meyer1967loop}.
+FJlt writes it with the standard's \cppinline{fold_left}, and Jlt adds the \cppinline{for} loop with a bound as sugar.
 
 Listing~\ref{lst:loop} applies a function repeatedly, in two ways.
-\cppinline{fix} searches for a fixed point, and nothing bounds the search: at \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, it never returns, since no byte is its own complement.
-It cannot be read as the iterator, and it has no meaning.
+\cppinline{fix} searches for a fixed point and states no bound: the translation fails, and it has no meaning.
 \cppinline{times} states its count before its first step.
+Its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
 Its meaning has no loop and no assignment, and no index either, since the body does not use one.
 \Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning.
