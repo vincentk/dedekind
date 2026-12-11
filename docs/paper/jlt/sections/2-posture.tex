@@ -137,9 +137,7 @@ The listings here observe the involution and do not declare it.
 
 \paragraph{Rule 3, structural recursion: no unbounded recursion.}
 \phantomsection\label{def:rule3}
-Recursion is structural, the discipline of Turner's total functional programming~\cite[Section~3.1]{turner2004total}, and its number of steps is bounded before the first step.
-The rule keeps out a loop with no stated end and a function that calls itself.
-What it buys is \emph{termination}: a loop whose count is fixed before its first step is a fold written as a loop, and it ends if its body does~\cite{meyer1967loop}, the count still to go being what Dijkstra calls its variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}.
+Every recursion descends on a quantity that is fixed before its first step.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -186,15 +184,20 @@ times = ΛF. ΛT. λq : Endomorphism F T.
   iter n (q.call f) x
 \end{sysf}
 \end{minipage}
-\caption{An arrow applied until nothing changes, and applied $n$ times. The first loop has no stated end, and no meaning: every evaluation in System~F ends. The second is a fold written as a loop. Right: their meaning in System~F.}
+\caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their meaning in System~F.}
 \label{lst:loop}
 \end{listing}
 
-Listing~\ref{lst:loop} applies an arrow repeatedly, in two ways.
-An arrow here is a function object, as \cppinline{bit_not<byte>} is the standard's for \cppinline{~} at a byte.
-\cppinline{fix} searches for a fixed point: it applies its arrow until nothing changes.
-Nothing in it says how often, and at \cppinline{~} it never ends, since no byte is its own complement.
-\cppinline{times} is a pure function containing a conventional \cppinline{for} loop.
-The local it assigns to does not outlive the call, so the call has no effect but its result, as \RuleOne{} asks.
-Its count is fixed before its first step, the bound \RuleThree{} asks for.
-\Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning (Section~\ref{sec:check}).
+The \Cpp{} Core Guidelines prefer a loop whose logic is visible up front~\cite[ES.71, ES.72]{cppcoreguidelines}, and coding standards for safety-critical software ask for more: no recursion, and a fixed bound on every loop~\cite{holzmann2006power}.
+This is structural recursion~\cite[Section~3.1]{turner2004total}, and the quantity is what bounds it~\cite{dijkstra1975guarded,dijkstra1976discipline}: a count, or the length of a finite sequence.
+Whether a loop ends cannot be decided in general~\cite{turing1936computable}, so the rule asks that the bound be shown.
+The rule buys \emph{termination}.
+The translation has one recursion on values, the iterator: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times~\cite{meyer1967loop}, and every evaluation in the target ends.
+So a recursion has a meaning only where it can be read as the iterator, and Jlt has sugar for familiar ways of writing one, the \cppinline{for} loop among them.
+
+Listing~\ref{lst:loop} applies a function repeatedly, in two ways.
+\cppinline{fix} searches for a fixed point, and nothing bounds the search: at \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, it never returns, since no byte is its own complement.
+It cannot be read as the iterator, and it has no meaning.
+\cppinline{times} states its count before its first step.
+Its meaning has no loop and no assignment, and no index either, since the body does not use one.
+\Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning.
