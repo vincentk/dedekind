@@ -21,7 +21,7 @@ A program of \Cpp{23} is in the \emph{posture} (Figure~\ref{fig:arrows}) when it
 Keeping it buys a property that equational reasoning needs.
 Whether code keeps it can be checked by reading the code, with mechanical support from the compiler and from a linter.
 A program seen to break one is outside the posture.
-The rules are there so that a function of Jlt is a function in the mathematical sense: its meaning (Equation~\eqref{eq:meaning}) is a map that gives every argument exactly one value.
+The rules are there so that a function of Jlt is a function in the mathematical sense: its $\mathit{meaning}$ (Equation~\eqref{eq:meaning}) is a map that gives every argument exactly one value.
 
 \paragraph{Rule 1, pure functions: no free state.}
 \phantomsection\label{def:rule1}
@@ -52,7 +52,7 @@ static_assert(flip(flip(0_b)) == 0_b);
 flip = λx : byte. ~x
 \end{sysf}
 \end{minipage}
-\caption{A bit flip, in place (top) and pure (bottom). Right: their meaning in System~F. A bit flip is an involution: flipping twice gives the argument back.}
+\caption{A bit flip, in place (top) and pure (bottom). Right: their $\mathit{meaning}$ in System~F. A bit flip is an involution: flipping twice gives the argument back.}
 \label{lst:flip}
 \end{listing}
 
@@ -67,9 +67,9 @@ A compiler relies on the same principle when it folds a constant or eliminates a
 A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
 
 The first \cppinline{flip} of Listing~\ref{lst:flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
-So a call has no value to be replaced by, and what it does cannot be read off the function alone: it has no meaning.
+So a call has no value to be replaced by, and what it does cannot be read off the function alone: it has no $\mathit{meaning}$.
 A caller that owns the variable may still be pure, the state being enclosed by its call, but that is a fact about the caller.
-The second reads its argument and returns the result, and its meaning is a function.
+The second reads its argument and returns the result, and its $\mathit{meaning}$ is a function.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
@@ -110,7 +110,7 @@ flip = ΛT. λq : HasBitFlip T.
   λx : T. q.compl x
 \end{sysf}
 \end{minipage}
-\caption{A flip for other types, without a constraint (top) and with one (bottom). Right: their meaning in System~F.}
+\caption{A flip for other types, without a constraint (top) and with one (bottom). Right: their $\mathit{meaning}$ in System~F.}
 \label{lst:guess}
 \end{listing}
 
@@ -122,9 +122,9 @@ Where the relation is a function it is a homomorphism, and the template commutes
 Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to what the constraints name, as in a type class~\cite{wadler1989adhoc}, and that is what keeps the theorem~\cite[Section~3.4]{wadler1989theorems}.
 
 The first \cppinline{flip} of Listing~\ref{lst:guess} asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
-So the body is not closed, no term of System~F can be its image, and it has no meaning.
+So its body is not closed, and it has no $\mathit{meaning}$.
 At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}: it returns \cppinline{true} at both truth values, and since \cppinline{~} gives an \cppinline{int} there, the constraint of the second fails and a call does not compile.
-In the second the constraint binds the \cppinline{~}: in its meaning the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
+In the second the constraint binds the \cppinline{~}: in its $\mathit{meaning}$ the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
 No declaration says that a byte satisfies \cppinline{HasBitFlip}: the compiler finds that it does, the typing being structural, and supplies the record.
 
 \cppinline{HasBitFlip} is what the Guidelines call a syntactic constraint, to be used only as a building block~\cite[T.20]{cppcoreguidelines}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, and not that flipping twice gives the argument back.
@@ -180,7 +180,7 @@ times = ΛF. ΛT. λq : IsEndomorphism F T.
   iter n (q.call f) x
 \end{sysf}
 \end{minipage}
-\caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their meaning in System~F.}
+\caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their $\mathit{meaning}$ in System~F.}
 \label{lst:loop}
 \end{listing}
 
@@ -188,8 +188,8 @@ The \Cpp{} Core Guidelines prefer a loop whose logic is visible up front~\cite[E
 The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}, and where it is the size of an argument the recursion is structural: a fold over data, which is finite, as opposed to codata~\cite[Sections~3.1 and~4]{turner2004total}\cite{meijer1991functional}.
 Termination cannot be decided in general~\cite{turing1936computable}; the rule buys it by asking that the bound be stated.
 Every such fold has a term in System~F~\cite{bohm1985automatic}; for the count of a loop~\cite{meyer1967loop} the paper adds one as a primitive, $\mathit{iter}$, where $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
-So a loop or recursion has a meaning only where it can be read as a fold.
+So a loop or recursion has a $\mathit{meaning}$ only where it can be read as a fold.
 
-In Listing~\ref{lst:loop}, \cppinline{fix} states no bound, so it cannot be read as a fold, and it has no meaning.
+In Listing~\ref{lst:loop}, \cppinline{fix} states no bound, so it cannot be read as a fold, and it has no $\mathit{meaning}$.
 \cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
-\Cpp{} accepts all three listings; the linter refuses the three definitions that have no meaning.
+\Cpp{} accepts all three listings; the linter refuses the three definitions that have no $\mathit{meaning}$.
