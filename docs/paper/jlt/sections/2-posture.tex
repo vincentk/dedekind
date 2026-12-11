@@ -123,9 +123,10 @@ Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fu
 
 The first \cppinline{flip} of Listing~\ref{lst:guess} asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
 So its body is not closed, and it has no $\mathit{meaning}$.
-At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}: it returns \cppinline{true} at both truth values, and since \cppinline{~} gives an \cppinline{int} there, the constraint of the second fails and a call does not compile.
+At \cppinline{bool} the result of \cppinline{~} always converts to \cppinline{true}~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}.
 In the second the constraint binds the \cppinline{~}: in its $\mathit{meaning}$ the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
 No declaration says that a byte satisfies \cppinline{HasBitFlip}: the compiler finds that it does, the typing being structural, and supplies the record.
+The second is not there at \cppinline{bool}, where \cppinline{~} does not give a \cppinline{bool}.
 
 \cppinline{HasBitFlip} is what the Guidelines call a syntactic constraint, to be used only as a building block~\cite[T.20]{cppcoreguidelines}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, and not that flipping twice gives the argument back.
 What a concept cannot check is declared, in a comment or in a trait that a concept asks for~\cite[T.22, T.24]{cppcoreguidelines}, and is taken on trust.
