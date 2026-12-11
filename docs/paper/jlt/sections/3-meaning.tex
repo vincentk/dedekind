@@ -41,22 +41,27 @@ Jlt lies inside the posture: the kernel's typing is \RuleTwo{}, it has no effect
 \label{sec:meaning:kernel}
 \label{sec:kernel:fjlt}
 
-FJlt has two layers.
-The \emph{value layer} is what a program computes with: the atoms \cppinline{bool}, \cppinline{byte} and \cppinline{size_t}, carriers, pairs and records, sums, function objects, the conditional, and one iteration, the standard's fold over the counts below a bound.
-A \emph{carrier} is a type whose values are those of one sort of an algebra~\cite{goguen1985completeness}.
-The \emph{resolution layer} is what the compiler chooses before the program runs: named types, concepts, traits with their specialisations, a \emph{law} being a trait that gives a truth value, the cases of a function, and associated types.
-Appendix~\ref{app:kernel} gives the grammar (Figure~\ref{fig:fjlt-syntax}) and says of each construct how \Cpp{} writes it (Table~\ref{tab:kernel}).
+Concretely, a program is in FJlt when it is written in the grammar of Appendix~\ref{app:kernel} (Figure~\ref{fig:fjlt-syntax}), is typed by the kernel's rules, and meets eight conditions that the rules do not state (Table~\ref{tab:wf}): it is then \emph{well-formed}.
+The grammar has two layers (Table~\ref{tab:kernel}).
+In the \emph{value layer} a program computes with atoms, carriers~\cite{goguen1985completeness}, pairs, records, sums and function objects, a conditional, and one fold, over the counts below a bound.
+In the \emph{resolution layer} the compiler chooses, before the program runs, among named types, concepts, traits, the cases of a function and associated types; a \emph{law} is a trait that gives a truth value.
 
-A form is admitted as sugar when
+The grammar is wider than the posture, and the typing brings it back.
+An operator at an atom is typed by a table of signatures, which holds it only where the standard defines its result at every argument: \cppinline{int <= int} is in the table, and \cppinline{int + int}, undefined on overflow, is not.
+A call at a type variable is typed only through a concept among the template's constraints, which is \RuleTwo{}.
+No form has an effect, and no body calls itself.
+
+The fold over a count is the kernel's one recursion on values.
+A function over a pair or a record recurses on the type, case by case, and that is resolved before the program runs.
+A type that refers to itself is not yet a form.
+
+The arrow $\mathit{desugar}$ is given by a list of forms, each with its reading.
+A form enters the list when
 (a) it is recognised on the tree, by its shape and a condition decidable there;
-(b) it has a reading in the kernel's forms or in sugar already admitted; and
+(b) it has a reading in the kernel's forms or in forms already on the list; and
 (c) no other reading applies to it.
-Examples of sugar in this sense: a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range, as an array or a view, is its length and the function that reads it, folded over by the kernel's iteration over that count; and a mutable local is the state of such a fold.
-\cppinline{times} of Listing~\ref{lst:loop} is an example: a loop whose count is fixed before its first step, and the local it writes, are sugar for a fold over the counts below $n$.
-So its image has no loop and no assignment: an iterator applies the step $n$ times, and the body reaches a value of $T$ only through $q$.
-An \cppinline{if} statement is sugar for the conditional in the same way (Listing~\ref{lst:branch}).
-That a reading has its form's value wherever the condition holds, as \Cpp{23} defines the value of a closed term at an atom, is argued and tested for each form, and not proved, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: a test sets the form beside its reading and lets constant evaluation compare the two.
-A form not shown to be sugar leaves a definition that uses it undecided.
+So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is that fold (Listing~\ref{lst:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
+A program that uses a form with no reading is outside Jlt, whether or not it keeps the rules of Section~\ref{sec:posture}; the linter tells the two cases apart, as undecided and refused (Section~\ref{sec:check}).
 
 \subsection{The image}
 \label{sec:meaning:image}
