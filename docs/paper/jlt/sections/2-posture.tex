@@ -74,14 +74,14 @@ The second reads its argument and returns the result, and its meaning is a funct
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
-A template's body uses a value of a parameter's type only in the ways its constraints name.
+A template's body uses a type parameter, and a value of that type, only in the ways its constraints name.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename T>
 constexpr T flip(T x) { return ~x; }
-static_assert(flip(true) == true);
+static_assert(flip(true) == flip(false));
 \end{cpp}
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
@@ -116,21 +116,22 @@ flip = ΛT. λq : HasBitFlip T.
 \end{listing}
 
 The \Cpp{} Core Guidelines recommend a concept for every template argument~\cite[T.10]{cppcoreguidelines}.
-A \mbox{\cppinline{concept}}~\cite[{\texttt{temp.concept}}]{cpp23standard} is a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
+A \mbox{\cppinline{concept}} is a predicate on types that the compiler decides~\cite[{\texttt{temp.concept}}]{cpp23standard}\cite[Section~6.3]{stroustrup2020thriving}.
 The standard does not check a template's body against its constraints (Section~\ref{sec:intro}), although a linter can.
-A template that keeps the rule is parametric in its type, given the calls its constraints name: overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to those calls~\cite{wadler1989adhoc}, and beyond them the template treats every type alike~\cite[Section~7]{reynolds1983types}.
-The rule buys \emph{parametricity}: from the signature alone follows an equation that the template satisfies~\cite{wadler1989theorems}.
-For a constrained template this is argued and tested, not proved.
+The rule buys \emph{parametricity}~\cite[Section~7]{reynolds1983types}\cite{wadler1989theorems}: choose any relation between two types, such that what the constraints name at the one is related to what they name at the other; then the template takes related arguments to related results.
+Where the relation is a function it is a homomorphism, and the template commutes with it: an equation that follows from the signature alone.
+Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to what the constraints name, as in a type class~\cite{wadler1989adhoc}, and that is what keeps the theorem~\cite[Section~3]{wadler1989theorems}.
+For a template of \Cpp{} this is argued and tested, not proved (Section~\ref{sec:meaning:assumed}).
 
 Listing~\ref{lst:guess} opens \cppinline{flip} to other types, in two ways.
-The first asks nothing of \cppinline{T}, and the \cppinline{~} of its body is a free name: what it does is decided at each use, by a type that the template does not name.
-So what a call does cannot be read off the template alone: it has no meaning.
-At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}.
-The second names the \cppinline{~} it uses.
-In its meaning the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
-At \cppinline{bool} it is not there to be called.
+The first asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
+So the body is not closed, no term of System~F can be its image, and it has no meaning.
+At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}: it returns \cppinline{true} at both truth values.
+In the second the constraint binds the \cppinline{~}: in its meaning the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
+Nobody declares that a byte has a \cppinline{~}: the compiler finds it, which is what makes the typing structural, and supplies the record.
+At \cppinline{bool}, \cppinline{~} gives an \cppinline{int}, so the constraint fails and a call does not compile.
 
-\cppinline{HasBitFlip} is a constraint on syntax, of the kind the Guidelines admit only as a building block~\cite[T.20]{cppcoreguidelines}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, and not that flipping twice gives the argument back.
+\cppinline{HasBitFlip} is what the Guidelines call a syntactic constraint, to be used only as a building block~\cite[T.20]{cppcoreguidelines}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, and not that flipping twice gives the argument back.
 What a concept cannot check is declared, in a comment or in a trait that a concept asks for~\cite[T.22, T.24]{cppcoreguidelines}, and is taken on trust.
 The listings here observe the involution and do not declare it.
 

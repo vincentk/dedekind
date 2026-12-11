@@ -69,9 +69,10 @@ template <typename T>
 constexpr T flip(T x) {
   return ~x;
 }
-static_assert(flip(true) == true);
-// Not printed.
-static_assert(flip(false) == true);
+// A flip that gives one answer at both truth values.
+static_assert(flip(true) == flip(false));
+// Not printed: the answer is true.
+static_assert(flip(true) == true && flip(false) == true);
 
 // The second names what its body uses, and no more: ~ on a T, giving a T.
 // The body copies nothing, so the constraint does not ask for a copy.
