@@ -33,10 +33,10 @@ A solid line is defined by the paper or, for $\mathit{std}$, by the standard; a 
 \end{figure}
 
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
-It defines a fragment of the language in which every program has a \emph{meaning}: its image under a translation into an extension of System~F that keeps the program's types and values.
-The image has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
-The paper claims that for a program of the fragment the standard computes the value of its image: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
-Where the claim holds, what holds of the image holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
+It defines a fragment of the language in which every program has a \emph{meaning}: its image under translation into an extension of System~F, which keeps the program's types and values, and evaluation there.
+The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
+The paper claims that for a program of the fragment the standard computes this meaning: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
+Where the claim holds, what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name.
 Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
@@ -81,7 +81,7 @@ Three maps lead from Jlt to a value:
 \end{align}
 Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}.
 The three evaluation paths used are:
-this paper's, which is total (Equation~\eqref{eq:meaning});
+this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
 the standard's, in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
 Equation~\eqref{eq:paths} is the paper's claim, and with~\eqref{eq:meaning} it includes that $\mathit{std}$ is total on Jlt.
