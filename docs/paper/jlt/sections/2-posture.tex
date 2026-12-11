@@ -75,11 +75,6 @@ The second reads its argument and returns the result, and its meaning is a funct
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
 A template's body uses a value of a parameter's type only in the ways its constraints name.
-This is parametric as opposed to ad hoc polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}: the template behaves the same way at every type that satisfies its constraints~\cite[Section~7]{reynolds1983types}.
-This rule buys \emph{parametricity}: from the signature alone follows an equation that the template satisfies~\cite{wadler1989theorems}.
-For a constrained template this is argued in Section~\ref{sec:meaning:assumed} and tested.
-Constraints can be stated with a \mbox{\cppinline{concept}}~\cite[{\texttt{temp.concept}}]{cpp23standard}, a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
-The compiler does not check a template's body against them (Section~\ref{sec:intro}); here the linter does.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -116,15 +111,24 @@ flip = ΛT. λq : HasBitFlip T.
   λx : T. q.compl x
 \end{sysf}
 \end{minipage}
-\caption{One \texttt{flip} for every type. The first asks nothing of \texttt{T} and uses its \texttt{\textasciitilde}; the second names what it uses, and is not there at \texttt{bool}. Right: their meaning in System~F.}
+\caption{A flip for other types, without a constraint (top) and with one (bottom). Right: their meaning in System~F.}
 \label{lst:guess}
 \end{listing}
 
-Listing~\ref{lst:guess} opens \cppinline{flip} to every type, twice.
-The \cppinline{~} of the first is a free name, which breaks \RuleTwo{}.
-At \cppinline{bool} the compiler widens the truth value to an integer, flips the bits of that and converts the result back, and every integer but zero converts to \cppinline{true}.
-In the image of the second the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
-At \cppinline{bool} the second is not there to be called.
+The \Cpp{} Core Guidelines recommend a concept for every template argument~\cite[T.10]{cppcoreguidelines}.
+A \mbox{\cppinline{concept}}~\cite[{\texttt{temp.concept}}]{cpp23standard} is a predicate on types that the compiler decides by what can be called on their values~\cite[Section~6.3]{stroustrup2020thriving}.
+The standard does not check a template's body against its constraints (Section~\ref{sec:intro}), although a linter can.
+A template that keeps the rule is parametric in its type, given the calls its constraints name: overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to those calls~\cite{wadler1989adhoc}, and beyond them the template treats every type alike~\cite[Section~7]{reynolds1983types}.
+The rule buys \emph{parametricity}: from the signature alone follows an equation that the template satisfies~\cite{wadler1989theorems}.
+For a constrained template this is argued and tested, not proved.
+
+Listing~\ref{lst:guess} opens \cppinline{flip} to other types, in two ways.
+The first asks nothing of \cppinline{T}, and the \cppinline{~} of its body is a free name: what it does is decided at each use, by a type that the template does not name.
+So what a call does cannot be read off the template alone: it has no meaning.
+At \cppinline{bool} the standard widens the truth value to an integer, flips the bits of that and converts the result back~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}, and every integer but zero converts to \cppinline{true}.
+The second names the \cppinline{~} it uses.
+In its meaning the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
+At \cppinline{bool} it is not there to be called.
 
 \cppinline{HasBitFlip} is a constraint on syntax, of the kind the Guidelines admit only as a building block~\cite[T.20]{cppcoreguidelines}: it says that \cppinline{~} takes a \cppinline{T} to a \cppinline{T}, and not that flipping twice gives the argument back.
 What a concept cannot check is declared, in a comment or in a trait that a concept asks for~\cite[T.22, T.24]{cppcoreguidelines}, and is taken on trust.
