@@ -52,7 +52,7 @@ static_assert(flip(flip(0_b)) == 0_b);
 flip = λx : byte. ~x
 \end{sysf}
 \end{minipage}
-\caption{A bit flip in place (top) and a pure flip of a value (bottom). Right: their meaning in System~F. Flipping twice gives the argument back.}
+\caption{A bit flip, in place (top) and pure (bottom). Right: their meaning in System~F. A bit flip is an involution: flipping twice gives the argument back.}
 \label{lst:flip}
 \end{listing}
 
@@ -69,6 +69,7 @@ A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.c
 Listing~\ref{lst:flip} flips the bits of a byte in two ways.
 The first \cppinline{flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
 So a call has no value to be replaced by, and what it does cannot be read off the function alone: it has no meaning.
+A caller that owns the variable may still be pure, the state being enclosed by its call, but that is a fact about the caller.
 The second reads its argument and returns the result, and its meaning is a function.
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
