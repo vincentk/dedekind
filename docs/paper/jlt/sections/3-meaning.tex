@@ -28,11 +28,11 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 
 \begin{citedtheorem}[Normalisation]
 \label{prop:fiter}
-The polymorphic $\lambda$-calculus with first-order rewrite rules that terminate, and with recursors under the General Schema, is strongly normalising~\cite{jouannaud1997abstract}.
+The polymorphic $\lambda$-calculus with first-order rewrite rules that terminate and are conservative, no variable occurring more often on the right than on the left, and with recursors under the General Schema on inductive types whose constructors take no functional arguments, is strongly normalising~\cite{jouannaud1997abstract}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-\Fiter{} is mapped into that calculus, keeping types and sending each step to one step or more, and its iterator is such a recursor; System~F with iterators is older~\cite{matthes1999extensions}.
-An operator of an atom is a total function on a finite set, so its rules are ground and terminate; the constants supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
+\Fiter{} is mapped into that calculus, keeping types and sending each step to one step or more, and its iterator is such a recursor, on the counts, whose constructors take no functional arguments; System~F with iterators is older~\cite{matthes1999extensions}.
+An operator of an atom is a total function on a finite set, so its rules are ground, hence conservative, and terminate; the constants supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
 Confluence is by parallel reduction, the rules being left-linear and without overlap (Appendix~\ref{app:sketches:target}).
 So $\mathit{eval}$ is total on the closed well-typed terms of \Fiter{}, and gives each one value, of the term's type.
 
