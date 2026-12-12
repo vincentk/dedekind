@@ -23,8 +23,11 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 
 \begin{definition}[\Fiter{}]
 \label{def:fiter}
-\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with the arithmetic types of \Cpp{} and \cppinline{std::byte} as base types, the \emph{atoms}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}, with their operators as constants where the standard defines the result at every argument (Table~\ref{tab:kernel}), with records and sums, and with an iterator over a count, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
+\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with the arithmetic types of \Cpp{} and \cppinline{std::byte} as base types, the \emph{atoms}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}, with their operators as constants where the standard defines the result at every argument, with records and sums, and with an iterator over a count, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
 \end{definition}
+
+\noindent So \cppinline{<=} at \cppinline{int} and \cppinline{~} at \cppinline{size_t} are constants of \Fiter{}, defined at every argument.
+\cppinline{+} at \cppinline{int} is not, its result being undefined where it overflows~\cite[{\texttt{expr.pre}}]{cpp23standard}, and neither is \cppinline{/}, undefined where the divisor is zero~\cite[{\texttt{expr.mul}}]{cpp23standard}.
 
 \begin{citedtheorem}[Normalisation]
 \label{prop:fiter}
