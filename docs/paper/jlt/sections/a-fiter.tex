@@ -62,7 +62,7 @@ A redex may be reduced anywhere, in any order.}
 \end{figure}
 
 $\mathbb{N}$ is a type of \Fiter{} and not of \Cpp{}: a count enters it only through $\mathit{toNat}$, so every natural a program reaches is the image of a count, and the rules of the iterator and of $\mathit{toNat}$ are finitely many.
-A defined name has a closed expansion, since no body calls itself (W8) and each calls only what stands above it (W6); this is how the defined names are unfolded in the map of Theorem~\ref{prop:fiter}, into a calculus that has none.
+Because each defined name has a closed expansion, the map of Theorem~\ref{prop:fiter} can unfold the names, into a calculus that has none.
 The proofs also prove confluence directly, by parallel reduction~\cite{takahashi1995parallel}, without strong normalisation.
 
 \subsection{Parametricity}
