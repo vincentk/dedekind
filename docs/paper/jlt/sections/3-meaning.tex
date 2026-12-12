@@ -24,8 +24,10 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 \begin{definition}[\Fiter{}]
 \label{def:fiter}
 \Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with constant types and their constants.
-These are the arithmetic types of \Cpp{} and \cppinline{std::byte}, the \emph{atoms}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}, with their operators where the standard defines the result at every argument; and the carriers of a program, with the functions supplied with them.
-\Fiter{} also has the unit type, products and sums, a conditional on \cppinline{bool}, the natural numbers $\mathbb{N}$ with an iterator, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}, and a function $\mathit{toNat}$ from the counts to $\mathbb{N}$.
+The \emph{atoms} are the arithmetic types of \Cpp{} and \cppinline{std::byte}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}; their constants are the operators the standard defines at every argument.
+The carriers of a program are constant types too, with the functions supplied with them.
+\Fiter{} also has the unit type, products and sums, and a conditional on \cppinline{bool}.
+It has the natural numbers $\mathbb{N}$, with the iterator of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs} and a function $\mathit{toNat}$ from the counts to $\mathbb{N}$.
 A program's functions are defined names.
 Figure~\ref{fig:fiter} gives the grammar and the rules.
 \end{definition}
