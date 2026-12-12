@@ -17,23 +17,23 @@ Ironclad \Cpp{} by contrast proved memory safety for its subset, on a calculus w
 \centering
 \begin{tikzcd}[column sep=3.6em, row sep=3.2em]
 \text{FJlt} \arrow[d, "\llbracket\cdot\rrbracket"']
-  & \text{Jlt} \arrow[l, "\text{desugar}"'] \arrow[r, hook, "\text{forms}"] \arrow[dr, harpoon', "\text{std}"']
-  & \text{Posture} \arrow[r, hook, "\text{rules}"]
-  & \text{\Cpp{23}} \arrow[d, harpoon, dotted, "\texttt{clang++}"] \\
-\text{System~F} \arrow[rr, "\text{eval}"']
+  & \text{Jlt} \arrow[l, "\text{desugar}"'] \arrow[r, hook, "\text{admitted}"] \arrow[dr, dashed, "\text{std}"']
+  & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
+  & \text{\Cpp{23}} \arrow[d, harpoon, dotted, "\texttt{clang++}"] \arrow[dl, harpoon', "\text{std}"'] \\
+\Fiter \arrow[rr, "\text{eval}"']
   &
   & \text{value}
   & \text{LLVM IR} \arrow[l, harpoon, dotted, "\text{run}"]
 \end{tikzcd}
-\caption{A program of Jlt is a program of \Cpp{23}, restricted by rules and by forms.
-The claim is that the diagram commutes: a program of Jlt has one value, whether it is evaluated through System~F or by the standard, $\mathit{std}$.
-A hooked arrow is an inclusion, and a half head marks a partial function.
-A solid line is defined by the paper or, for $\mathit{std}$, by the standard; a dotted one is an implementation, assumed to conform and used here for testing.}
+\caption{A program of Jlt is a program of \Cpp{23} that keeps the rules and is admitted.
+The claim is that the diagram commutes: on Jlt the standard, $\mathit{std}$, gives the value that evaluation in \Fiter{} gives.
+A hooked arrow is the inclusion of a subset, labelled by the condition its programs satisfy, and a half head marks a partial map.
+A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a dashed one is claimed; a dotted one is an implementation, assumed to conform and used here for testing.}
 \label{fig:arrows}
 \end{figure}
 
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
-It defines a fragment of the language in which every program has a \emph{meaning}: its image under translation into an extension of System~F, which keeps the program's types and values, and evaluation there.
+It defines a fragment of the language in which every program has a \emph{meaning}: its image under translation into \Fiter{}, an extension of System~F that keeps the program's types and values, and evaluation there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 The paper claims that for a program of the fragment the standard computes this meaning: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
 Where the claim holds, what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
@@ -48,10 +48,10 @@ Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{
 \toprule
 Path & Arrow & Node & Program\\
 \midrule
-$\mathit{inclusion}$ & \mbox{}\newline forms \newline rules & Jlt\newline Posture\newline \Cpp{23} & \cppinline{constexpr byte flip(const byte& x)} \cppinline{{ return ~x; }} \\
+$\mathit{inclusion}$ & \mbox{}\newline admitted \newline $\models$\,rules & Jlt\newline Posture\newline \Cpp{23} & \cppinline{constexpr byte flip(const byte& x)} \cppinline{{ return ~x; }} \\
 \midrule
 $\mathit{meaning}$ & desugar & FJlt & \cppinline{constexpr byte flip(byte x)} \cppinline{{ return ~x; }} \\
- & $\llbracket\cdot\rrbracket$ & System~F & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
+ & $\llbracket\cdot\rrbracket$ & \Fiter{} & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
  & eval & value & $\mathit{flip}\;0 \longrightarrow {\sim}0 \longrightarrow \top$ \\
 \midrule
 $\mathit{std}$ & translate & image & \cppinline{static_cast<byte>(} \cppinline{~static_cast<unsigned int>(x))} \\
@@ -69,14 +69,14 @@ $\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}.}
 Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
-They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), of which the theorems are proved; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into an extension of System~F; and $\mathit{eval}$ evaluates them there.
-Three maps lead from Jlt to a value:
+They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), of which the theorems are proved; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into \Fiter{}; and $\mathit{eval}$ evaluates them there.
+Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}:
 \begin{align}
-\mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{forms} \label{eq:inclusion} \\
+\mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{admitted} \label{eq:inclusion} \\
 \mathit{meaning} &\mathrel{:=} \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} \label{eq:meaning} \\
-\mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \circ \mathit{inclusion} \label{eq:std} \\
-\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \circ \mathit{inclusion} \label{eq:compiled} \\[4pt]
-\mathit{std} &= \mathit{meaning} \label{eq:paths} \\
+\mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
+\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled} \\[4pt]
+\mathit{std} \circ \mathit{inclusion} &= \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
 Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}.
