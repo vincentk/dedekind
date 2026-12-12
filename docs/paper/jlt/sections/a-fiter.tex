@@ -1,0 +1,73 @@
+% Appendix A: the first step of Section 3, F_iter.  It opens with the map of
+% the proofs that all five appendices follow.
+\section{\texorpdfstring{\Fiter{}}{F-iter}}
+\label{app:fiter}
+\label{app:sketches}
+
+Appendices~\ref{app:fiter} to~\ref{app:claim} follow the steps of Section~\ref{sec:meaning}, one each.
+Together they are a map of the proofs that accompany the paper~\cite{Krautler_dedekind_2026}, a document of some fifty pages, and they prove nothing themselves.
+For each result of Section~\ref{sec:meaning} they give the statement, the one case that is not in a textbook, the literature the other cases follow, and the section of the proofs that carries the result out.
+They also say where each proof stops: what it assumes, and what in it is argued.
+A lemma is cited by the name it has in the proofs, whose section on the theorems opens with a table of what each result uses.
+The proofs are on paper, and a reader who wants one checked by a machine will find here what a mechanisation has to state.
+
+All of it concerns the kernel and its image.
+\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Claim~\ref{hyp:adequacy}, proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
+Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is taken up in Section~\ref{sec:meaning}.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+result & support & rests on \\
+\midrule
+sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested & a condition for each form; the claim, widened to statements \\
+coherence (\ref{app:sketches:coherence}) & argued & W4 to W7 of Table~\ref{tab:wf} \\
+type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8; type substitution in System~F, cited \\
+simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
+\Fiter{} ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
+termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
+parametricity (Section~\ref{sec:meaning}) & argued, tested at one point & the abstraction theorem, cited; its extension to \Fiter{}, argued \\
+\bottomrule
+\end{tabularx}
+\caption{The results of Section~\ref{sec:meaning}, each with its support and with what it rests on.}
+\label{tab:sketches}
+\end{table}
+
+\subsection{Normalisation}
+\label{app:sketches:target}
+
+\paragraph{Statement.}
+\Fiter{} is strongly normalising and confluent, granted that the constants supplied with carriers have rules that are ground, terminating and without overlap.
+Hence every well-formed kernel program ends, and a closed well-typed term of an atom evaluates to a value.
+\paragraph{Idea.}
+Confluence is by parallel reduction~\cite{takahashi1995parallel}: the rules are left-linear and do not overlap.
+Strong normalisation is not proved anew.
+\Fiter{} is mapped, keeping types and sending each step to one step or more, into a calculus for which it is a theorem: the polymorphic $\lambda$-calculus with first-order rewrite rules and recursors under the General Schema~\cite[Theorem~25]{jouannaud1997abstract}.
+Products and sums go to their encodings in System~F~\cite{girard1989proofs}, and the iterator to G\"odel's.
+Termination of FJlt follows by the forward simulation, since an infinite reduction in the source would give one in \Fiter{}, and type soundness by subject reduction, progress and termination.
+\paragraph{The case that is not textbook.}
+Defined names.
+A program's functions are names with bodies, and unfolding a name is a step that the cited calculus does not have.
+No body calls itself (W8) and each calls only what stands above it (W6), so every name has a closed expansion, and an infinite reduction with names maps to one without them.
+\paragraph{Where it stops.}
+The assumption on the constants is asserted and not checked: a function supplied with a carrier, the standard's \cppinline{std::plus} among them, is taken to be total and to end.
+The parts of the cited theorem are older than their combination, System~F with iterators among them~\cite{matthes1999extensions}, and the proofs check its other hypotheses (\emph{Coherence, preservation and simulation}).
+
+\subsection{Parametricity}
+\label{app:fiter:parametricity}
+
+\paragraph{Statement.}
+Proposition~\ref{prop:parametricity}: the abstraction theorem~\cite[Section~8]{reynolds1983types} holds of \Fiter{}.
+\paragraph{Idea.}
+Constants and type constructors may be added to System~F: each new constructor is given its relation, and each new constant is shown related to itself; parametricity then holds of every term built from them~\cite[Section~6]{wadler1989theorems}.
+An atom is read as the identity relation, a record as the relation of its fields, and the iterator takes related steps and related starts to related results, by induction on the count.
+\paragraph{Where it stops.}
+The proofs state the corollary as argued, with the constants read by the identity relation and the iterator by the identity on the counts, in one sentence (\emph{Coherence, preservation and simulation}).
+The induction for the iterator is not written out.
+
+\paragraph{Gaps.}
+The assumption on the constants supplied with carriers is asserted and not checked.
+The condition of parametricity for $\mathit{iter}$ is argued in the proofs and not proved.
+That \Fiter{} factors through System~F itself, the iterator by Church numerals~\cite{bohm1985automatic}, is not used and not written.

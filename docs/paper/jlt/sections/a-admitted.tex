@@ -1,12 +1,14 @@
-% Appendix: Equation (1) proved at one point, along every arrow of Figure 1.
+% Appendix D: the fourth step, the admitted programs: the witness that every
+% step of Section 3 uses, followed along every arrow of Figure 1.
 % CLAIM: at the program of Table 1 with the closed term flip(0_b), every
 % arrow of Figure 1 is exhibited and the two paths end in one value.  The
-% steps in the kernel and in the target are derivations; the step through
+% steps in the kernel and in F_iter are derivations; the step through
 % the standard is an argument from its clauses; the implementations are
 % observed.  Nothing here is about generic code or about iteration.
-\section{A Worked Proof at One Point}
+\section{The Admitted Programs: A Worked Proof at One Point}
 \label{app:point}
 
+This appendix shows that the program of Table~\ref{tab:example} is admitted, so that no set of Section~\ref{sec:meaning} is empty.
 Equation~\eqref{eq:paths} is proved here at one point: the program of Table~\ref{tab:example} with the closed term \cppinline{flip(0_b)}, followed along every arrow of Figure~\ref{fig:arrows}.
 The point has no generic code and no loop, so it shows nothing of concepts or of iteration.
 Figure~\ref{fig:point-rules} restates the rules it uses, from the accompanying proofs~\cite{Krautler_dedekind_2026} and, for a constant and an operator, from the textbook~\cite[Chapters~8, 9 and~11]{pierce2002tapl}.
@@ -94,3 +96,7 @@ These two are observed, not proved.
 
 \paragraph{Conclusion.}
 At this point $\mathit{std}$ and $\mathit{meaning}$ both give $\top$, which is Equation~\eqref{eq:paths} there.
+
+\paragraph{Gaps.}
+The point has no generic code and no loop, so it is no witness for a concept's record or for the iterator.
+The step through the standard is an argument from its prose.

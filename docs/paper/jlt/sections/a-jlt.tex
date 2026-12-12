@@ -1,0 +1,56 @@
+% Appendix C: the third step, Jlt and desugar: the sketch for sugar and the
+% forms the listings use.
+\section{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}}
+\label{app:jlt}
+
+\subsection{A reading has its form's value}
+\label{app:sketches:sugar}
+
+\paragraph{Statement.}
+Take a \cppinline{constexpr} function whose statements are forms shown to be sugar, each under the condition of its form.
+\Cpp{} and its reading in the kernel compute the same value at every argument.
+\paragraph{Idea.}
+A function with mutable locals is read by state passing.
+The state is a record with one field for each local in scope, a statement is a function from states to states, and a counted loop is the fold of its body's transition over the indices.
+The argument is an induction on the statements, and its invariant is that the locals in scope hold exactly the fields of the state.
+\paragraph{The case that is not textbook.}
+The invariant needs that each piece of storage is reached through one name only, since a write through one name would otherwise change what another reads.
+\RuleOne{} gives it: a local's type is a value type, whose copy shares no storage with the original, and a reference to a local lives within one expression.
+\paragraph{Literature.}
+State that a call encloses is no effect, as for \texttt{runST}~\cite{launchbury1994lazy}; a loop whose count is fixed on entry is an iteration~\cite{meyer1967loop}; an update of an array's element is the update of the whole array, as in static single assignment~\cite{cytron1991ssa,appel1998ssa}.
+\paragraph{Where it stops.}
+The statement is about how \Cpp{} evaluates statements, so it is Claim~\ref{hyp:adequacy} widened from terms to statements, and it is argued.
+Each form is pinned by a fixture of the linter that sets the form beside its reading and lets constant evaluation compare the two.
+The proofs list more than thirty forms with their readings and conditions (\emph{Desugaring Jlt into Featherweight Jlt}).
+
+\subsection{The forms of the listings}
+\label{app:jlt:forms}
+
+Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value, from the table of the proofs.
+A form is added to the list by criteria (a) to (d) of Section~\ref{sec:meaning}, with a fixture that sets it beside its reading.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+sugar & read as & condition \\
+\midrule
+a parameter by constant reference, \texttt{const T\&} & a parameter by value & \texttt{T} is not deduced from the argument; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
+an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as that type \\
+a constrained template parameter, \texttt{template <C T>} & \texttt{template <typename T> requires C<T>} & none \\
+\texttt{static\_assert(e)} & the observation of the truth value \texttt{e} & none \\
+an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow \\
+a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & counted by \texttt{++} from a start not above the bound, against the bound with \texttt{<}; the bound known before the first step and unchanged in the body \\
+an assignment on a local, \texttt{x = e;} & the next state of the fold or the call it is in & a statement of its own; the local reached through its own name only \\
+an \texttt{if} statement & the choice of the next state, a missing \texttt{else} the state unchanged & no \texttt{break} or \texttt{goto} in a branch \\
+\bottomrule
+\end{tabularx}
+\caption{The sugar of the listings, each form with the kernel program it is read as and the condition for that reading to keep every value.}
+\label{tab:sugar}
+\end{table}
+
+\paragraph{Gaps.}
+That a reading has its form's value is argued and tested for each form, and proved for none.
+The table is a part of the one in the proofs, which has more than thirty forms.
+A constant written with a literal operator, \texttt{0\_b}, is read as the constant of its atom (Appendix~\ref{app:point}); the linter holds the form as sugar, and the table of the proofs has no row for it yet.

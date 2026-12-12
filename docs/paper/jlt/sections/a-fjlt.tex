@@ -1,8 +1,9 @@
-% The kernel's grammar and the sugar as tables, for reference; no proofs.
-% BUDGET: at most 2 pages.  QUARRY: main's a2-sugar.tex (Table 7),
-% a3-typing.tex (grammar only).
-\section{The Kernel}
+% Appendix B: the second step, the kernel and its translation: the grammar
+% and the constructs, the conditions of a well-formed program, coherence and
+% type preservation.
+\section{FJlt and the Translation}
 \label{app:kernel}
+\label{app:fjlt}
 
 The typing and entailment rules, the translation in full, the evaluation rules and the forms shown so far to be sugar are in the accompanying proofs~\cite{Krautler_dedekind_2026}.
 
@@ -77,3 +78,75 @@ The listings use three atoms, \texttt{bool}, \texttt{byte} and \texttt{size\_t},
 \label{tab:kernel}
 \end{table}
 
+\subsection{Well-formed programs}
+\label{app:sketches:wf}
+
+Every result below is about a \emph{well-formed} program: one that the kernel's rules type and that meets eight conditions which the rules do not state (Table~\ref{tab:wf}).
+The conditions are where the kernel differs from \Cpp{}, which accepts programs that break them.
+The sharpest case is W6: a specialisation declared after the first use that it would have changed makes a \Cpp{} program ill formed with no diagnostic required~\cite[{\texttt{temp.expl.spec}}]{cpp23standard}, so the compiler may accept the program and choose either way.
+Four of the eight are the author's alone to keep and a fifth is in part; the linter checks three, two of them in part.
+A mechanisation would carry each as a hypothesis of the theorems, or decide it.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule
+ & condition & held by \\
+\midrule
+W1 & in a concept, each law is a closed truth value at concrete types, and each required call is typed there & the author \\
+W2 & the \texttt{same\_as} constraints of every declaration have a unifier & the author \\
+W3 & every named type that a declaration's types name is well formed in the declaration's context & the author \\
+W4 & at concrete types every use resolves to one declaration & the compiler, for an ambiguous call; the author \\
+W5 & in a body, a call resolves only where its choice survives every instantiation of the body & the linter, in part \\
+W6 & a declaration stands above every use that could read it & the linter, in part \\
+W7 & the dependence between declarations, at their type arguments, is well founded & the author \\
+W8 & no body calls itself, directly or through another & the linter \\
+\bottomrule
+\end{tabularx}
+\caption{The eight conditions of a well-formed program, and who holds each.}
+\label{tab:wf}
+\end{table}
+
+\subsection{The translation is a function}
+\label{app:sketches:coherence}
+
+\paragraph{Statement (coherence).}
+Two resolutions of the same constraint at the same concrete types yield the same record, so the translation is a function of a well-formed program.
+\paragraph{Idea.}
+The translation is dictionary passing~\cite{wadler1989adhoc,jones1994qualified}: a concept becomes a type of records, a derivation that a constraint holds becomes a record, and a generic function becomes a function of those records.
+An associated type read at a type variable becomes one more type parameter, as for Haskell and for the concepts of \Cpp{0x}~\cite{chakravarty2005class,siek2005essential}.
+Coherence then follows because nothing in the derivations makes a choice: for each constraint one rule of entailment applies, and for each term one typing rule.
+At concrete types a use resolves to one declaration (W4), a call in a body resolves the same at every instantiation (W5), and the same wherever it stands (W6).
+\paragraph{The case that is not textbook.}
+A \cppinline{same_as} constraint is not passed as a record.
+It is solved before the translation, by unification on the source types, with a read of an associated type treated as an uninterpreted function of its arguments.
+A lemma, \emph{Factoring}, shows that every substitution that satisfies the constraints factors through that unifier, so no instance is lost and the parameters of the image are determined by the declaration.
+It is the correctness of unification by transformation~\cite{martelli1982efficient,baader1998term}, with two equations added for the reads.
+\paragraph{Where it stops.}
+Haskell obtains coherence from a global condition on instances; here it is W4 to W6, which \Cpp{} does not enforce and the linter checks in part.
+The paper therefore says of coherence that it is argued (\emph{Translation into System~F}; \emph{Coherence, preservation and simulation}).
+
+\subsection{Type preservation}
+\label{app:sketches:preservation}
+
+\paragraph{Statement.}
+Theorem~\ref{thm:preservation}: if a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in \Fiter{}.
+\paragraph{Idea.}
+An induction on the typing derivation, one case for each rule, the declarations first.
+It is mutual with a lemma, \emph{Dictionaries are well typed}, that the record built for a constraint has the record type of its concept: a field of a record is a translated expression, which the theorem types, and a call passes records, which the lemma types.
+A second lemma, \emph{Translation commutes with substitution}, carries a generic function's type to the type of each use.
+\paragraph{The case that is not textbook.}
+The measure of the mutual induction.
+The order of declarations does not serve, because a specialisation may be declared after a concept whose record reaches it.
+The induction is on the relation \emph{depends on} between declarations at their type arguments, which W7 asks to be well founded, and then on the size of the derivation.
+\paragraph{Literature.}
+The cases for pairs, conditionals and sums are the textbook's~\cite{pierce2002tapl}, substitution of types in System~F is cited~\cite{girard1989proofs}, and the typing of dictionaries follows the theory of qualified types~\cite{jones1994qualified}.
+\paragraph{Where it stops.}
+Nothing in it is argued.
+What a mechanisation has to make precise is the bookkeeping of type parameters: which type variables the unifier keeps, one parameter for each distinct read of an associated type, and their order (\emph{Coherence, preservation and simulation}).
+
+\paragraph{Gaps.}
+The typing and entailment rules are printed in the proofs and not here, so a reader cannot check from the paper alone that a program is well formed.
+Four of the eight conditions are the author's alone to keep, and the linter checks W5 and W6 in part.
+Coherence is argued.

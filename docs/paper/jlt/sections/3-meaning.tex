@@ -16,7 +16,7 @@
 This section follows Figure~\ref{fig:arrows} backwards, from \Fiter{} to the posture.
 Each step states what is defined, what is proved of it, that it is not empty, and what is conjectured.
 The witness throughout is the program of Table~\ref{tab:example}, which Appendix~\ref{app:point} follows along every arrow.
-The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appendix~\ref{app:sketches} sketches them and says where each stops.
+The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appendices~\ref{app:fiter} to~\ref{app:claim} sketch them, one for each step, and say where each stops.
 
 \paragraph{\texorpdfstring{\Fiter{}}{F-iter}.}
 \phantomsection\label{sec:meaning:fiter}
@@ -99,7 +99,7 @@ If a term of a well-formed program has type $\tau$ in FJlt, its image has type $
 By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its concept.
 
 \medskip
-\noindent Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness, that every use resolves to one declaration (W4), and is argued (Appendix~\ref{app:sketches}).
+\noindent Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness, that every use resolves to one declaration (W4), and is argued (Appendix~\ref{app:sketches:coherence}).
 So $\mathit{eval} \circ \llbracket\cdot\rrbracket$ is total on FJlt: a well-typed closed program of an atom evaluates to a value, and does not go wrong~\cite{pierce2002tapl}.
 FJlt is not empty: the reading of the program of Table~\ref{tab:example} is in it (Appendix~\ref{app:point}).
 The kernel is made to grow, by signatures and by forms; that an addition keeps these properties is conjectured, and each brings a grammar rule, a typing rule, a clause of the translation and the cases of the proofs.
