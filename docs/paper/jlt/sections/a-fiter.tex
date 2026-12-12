@@ -39,17 +39,22 @@ parametricity (Section~\ref{sec:meaning}) & cited, tested at one point & the abs
 \label{app:sketches:target}
 
 \begin{figure}[htbp]
-\centering\fitwidth{$\displaystyle
-\begin{array}{lcl@{\hspace{2em}}lcl}
-\sigma &::=& \multicolumn{4}{l}{\alpha \mid b \mid C \mid \mathbb{N} \mid 1 \mid \sigma \times \sigma \mid \sigma + \sigma \mid \sigma \to \sigma \mid \forall\alpha.\,\sigma} \\
-t &::=& \multicolumn{4}{l}{x \mid c \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambda\alpha.\,t \mid t\;\sigma \mid (t, t) \mid \pi_i\,t \mid \mathit{inl}\;t \mid \mathit{inr}\;t \mid \mathit{case}\;t\;t\;t \mid \mathit{if}\;t\;t\;t \mid \mathit{iter} \mid \mathit{toNat}} \\[6pt]
-(\beta) & & (\lambda x{:}\sigma.\,t)\;u \longrightarrow t[u/x] & (\beta_\Lambda) & & (\Lambda\alpha.\,t)\;\sigma \longrightarrow t[\sigma/\alpha] \\
-(\pi) & & \pi_i\,(t_1, t_2) \longrightarrow t_i & (\mathit{case}) & & \mathit{case}\;(\mathit{inl}\;a)\;f\;g \longrightarrow f\;a, \quad \mathit{case}\;(\mathit{inr}\;b)\;f\;g \longrightarrow g\;b \\
-(\mathit{if}) & & \mathit{if}\;\mathit{true}\;t\;u \longrightarrow t, \quad \mathit{if}\;\mathit{false}\;t\;u \longrightarrow u & (\delta) & & o\;c_1 \ldots c_n \longrightarrow c, \text{ the result of } o \text{ at } c_1, \ldots, c_n \\
-(\mathit{def}) & & f \longrightarrow t, \text{ where } f = t \text{ is a definition} & (\mathit{toNat}) & & \mathit{toNat}\;c \longrightarrow \text{the numeral of the count } c \\
-(\mathit{iter}) & & \multicolumn{4}{l}{\mathit{iter}\;0\;s\;z \longrightarrow z, \quad \mathit{iter}\;(k{+}1)\;s\;z \longrightarrow \mathit{iter}\;k\;s\;(s\;z)} \\
-\end{array}
-$}
+\centering
+$\begin{array}{@{}l@{\hspace{1em}}l@{}}
+\sigma ::= & \alpha \mid b \mid C \mid \mathbb{N} \mid 1 \mid \sigma \times \sigma \mid \sigma + \sigma \mid \sigma \to \sigma \mid \forall\alpha.\,\sigma \\[2pt]
+t ::= & x \mid c \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambda\alpha.\,t \mid t\;\sigma \\
+& \mid (t, t) \mid \pi_i\,t \mid \mathit{inl}\;t \mid \mathit{inr}\;t \mid \mathit{case}\;t\;t\;t \\
+& \mid \mathit{if}\;t\;t\;t \mid \mathit{iter} \mid \mathit{toNat} \\[8pt]
+(\beta) & (\lambda x{:}\sigma.\,t)\;u \longrightarrow t[u/x] \\
+(\beta_\Lambda) & (\Lambda\alpha.\,t)\;\sigma \longrightarrow t[\sigma/\alpha] \\
+(\pi) & \pi_i\,(t_1, t_2) \longrightarrow t_i \\
+(\mathit{case}) & \mathit{case}\;(\mathit{inl}\;a)\;f\;g \longrightarrow f\;a, \qquad \mathit{case}\;(\mathit{inr}\;b)\;f\;g \longrightarrow g\;b \\
+(\mathit{if}) & \mathit{if}\;\mathit{true}\;t\;u \longrightarrow t, \qquad \mathit{if}\;\mathit{false}\;t\;u \longrightarrow u \\
+(\delta) & o\;c_1 \ldots c_n \longrightarrow c, \quad \text{the result of } o \text{ at } c_1, \ldots, c_n \\
+(\mathit{def}) & f \longrightarrow t, \quad \text{where } f = t \text{ is a definition} \\
+(\mathit{iter}) & \mathit{iter}\;0\;s\;z \longrightarrow z, \qquad \mathit{iter}\;(k{+}1)\;s\;z \longrightarrow \mathit{iter}\;k\;s\;(s\;z) \\
+(\mathit{toNat}) & \mathit{toNat}\;c \longrightarrow \text{the numeral of the count } c \\
+\end{array}$
 \caption{The grammar and rules of \Fiter{}.
 $b$ is an atom, $C$ a carrier, $c$ a constant and $f$ a defined name; $\mathit{iter}$ has type $\forall\sigma.\,\mathbb{N} \to (\sigma \to \sigma) \to \sigma \to \sigma$.
 A redex may be reduced anywhere, in any order.}
