@@ -28,7 +28,7 @@ type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8
 simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
 \Fiter{} ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
 termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
-parametricity (Section~\ref{sec:meaning}) & argued, tested at one point & the abstraction theorem, cited; its extension to \Fiter{}, argued \\
+parametricity (Section~\ref{sec:meaning}) & cited, tested at one point & the abstraction theorem and the identity extension lemma; \Fiter{} definable in System~F, cited \\
 \bottomrule
 \end{tabularx}
 \caption{The results of Section~\ref{sec:meaning}, each with its support and with what it rests on.}
@@ -61,13 +61,15 @@ The parts of the cited theorem are older than their combination, System~F with i
 \paragraph{Statement.}
 Theorem~\ref{prop:parametricity} at \Fiter{}: the abstraction theorem~\cite[Section~8]{reynolds1983types} holds of \Fiter{}.
 \paragraph{Idea.}
-Constants and type constructors may be added to System~F: each new constructor is given its relation, and each new constant is shown related to itself; parametricity then holds of every term built from them~\cite[Section~6]{wadler1989theorems}.
-An atom is read as the identity relation, a record as the relation of its fields, and the iterator takes related steps and related starts to related results, by induction on the count.
+Wadler names two ways to extend parametricity beyond the pure calculus~\cite[Section~6]{wadler1989theorems}: define the new types in System~F itself, or add them as constants, each shown related to itself.
+\Fiter{} takes the first.
+Booleans, products and sums are defined in System~F~\cite[Section~11.3]{girard1989proofs}, so an atom is a finite product of booleans and each of its operators a term defined by cases; the counts are Church numerals, and the iterator is a numeral applied to a step and a start~\cite[Section~11.5.1]{girard1989proofs}.
+So every term of \Fiter{} is a term of System~F, and Reynolds's abstraction theorem applies to it as it stands.
+At a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}, which is why an atom and a count are compared by equality in a free theorem; Reynolds shows the two types in question to be, in his model, a two-element set and the natural numbers~\cite[Section~8]{reynolds1983types}.
 \paragraph{Where it stops.}
-The proofs state the corollary as argued, with the constants read by the identity relation and the iterator by the identity on the counts, in one sentence (\emph{Coherence, preservation and simulation}).
-The induction for the iterator is not written out.
+The proofs state the result as a corollary, reading the constants by the identity relation and the iterator by the identity on the counts (\emph{Coherence, preservation and simulation}); the definitions above are the way to the same result through the cited theorems alone.
+Theorems~\ref{prop:fiter} and~\ref{thm:confluence} are stated for \Fiter{} with its constants primitive, as in the proofs; the two readings have the same terms, and differ only in how many steps a constant takes.
 
 \paragraph{Gaps.}
 The assumption on the constants supplied with carriers is asserted and not checked.
-The condition of parametricity for $\mathit{iter}$ is argued in the proofs and not proved.
-That \Fiter{} factors through System~F itself, the iterator by Church numerals~\cite{bohm1985automatic}, is not used and not written.
+That the definitions of \Fiter{}'s constants in System~F compute what the constants compute, at every argument, is elementary for finite products of booleans and is Girard's for the numerals~\cite[Section~11.5.1]{girard1989proofs}; the proofs do not spell it out for each operator, and Böhm and Berarducci give the general scheme~\cite{bohm1985automatic}.

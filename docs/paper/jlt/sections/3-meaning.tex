@@ -48,8 +48,9 @@ Let type constructors and constants be added to System~F, each constructor with 
 Then every term built from them is related to itself at its type: it satisfies the abstraction theorem~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-An atom is read as the identity relation and a record as the relation of its fields, so the operators of the atoms are related to themselves; for $\mathit{iter}$ the condition is that related steps and related starts give related results, by induction on the count.
-The proofs do not yet write out that induction, so parametricity of \Fiter{} is argued; it is applied to one template below.
+What \Fiter{} adds to System~F is definable in it, the other way that Wadler names~\cite[Section~6]{wadler1989theorems}: records and sums by their encodings~\cite[Section~11.3]{girard1989proofs}, an atom as a finite product of booleans, on which every operator is definable by cases, and the iterator as the application of a Church numeral, $\mathit{iter}\;n\;s\;z = n\;s\;z$~\cite[Section~11.5.1]{girard1989proofs}.
+Read so, every term of \Fiter{} is a term of System~F, and the theorem applies with nothing added; at a closed type, such as an atom or the counts, the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
+It is applied to one template below.
 
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
@@ -192,7 +193,6 @@ Then $h$ carries $f$ to $g$ because \cppinline{~} is an involution, which the te
 Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the listing's last line at once, where the loop would take more steps than the compiler allows while compiling.
 Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop: \Cpp{} lets the order of declarations choose, and FJlt admits only programs in which it does not change the selection (W6 in Table~\ref{tab:wf}).
-If the argument for Equation~\eqref{eq:free} fails, Theorems~\ref{thm:preservation} and~\ref{thm:simulation} stand, and what is lost is the reading of a signature as a theorem about its function.
 
 \paragraph{The claim.}
 \phantomsection\label{sec:meaning:claim}
