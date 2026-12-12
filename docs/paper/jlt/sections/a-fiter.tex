@@ -63,22 +63,8 @@ A redex may be reduced anywhere, in any order.}
 
 $\mathbb{N}$ is a type of \Fiter{} and not of \Cpp{}: a count enters it only through $\mathit{toNat}$, so every natural a program reaches is the image of a count, and the rules of the iterator and of $\mathit{toNat}$ are finitely many.
 Because each defined name has a closed expansion, the map of Theorem~\ref{prop:fiter} can unfold the names, into a calculus that has none.
+The constants of Figure~\ref{fig:fiter} are primitive; by the reading of Theorem~\ref{prop:parametricity} each is also definable in System~F, so the two readings have the same terms, and differ only in how many steps a constant takes.
 The proofs also prove confluence directly, by parallel reduction~\cite{takahashi1995parallel}, without strong normalisation.
-
-\subsection{Parametricity}
-\label{app:fiter:parametricity}
-
-\paragraph{Statement.}
-Theorem~\ref{prop:parametricity} at \Fiter{}: the abstraction theorem~\cite[Section~8]{reynolds1983types} holds of \Fiter{}.
-\paragraph{Idea.}
-Wadler names two ways to extend parametricity beyond the pure calculus~\cite[Section~6]{wadler1989theorems}: define the new types in System~F itself, or add them as constants, each shown related to itself.
-\Fiter{} takes the first.
-Booleans, products and sums are defined in System~F~\cite[Section~11.3]{girard1989proofs}, so an atom is a finite product of booleans and each of its operators a term defined by cases; the counts are Church numerals, and the iterator is a numeral applied to a step and a start~\cite[Section~11.5.1]{girard1989proofs}.
-So every term of \Fiter{} is a term of System~F, and Reynolds's abstraction theorem applies to it as it stands.
-At a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}, which is why an atom and a count are compared by equality in a free theorem; Reynolds shows the two types in question to be, in his model, a two-element set and the natural numbers~\cite[Section~8]{reynolds1983types}.
-\paragraph{Where it stops.}
-The proofs state the result as a corollary, reading the constants by the identity relation and the iterator by the identity on the counts (\emph{Coherence, preservation and simulation}); the definitions above are the way to the same result through the cited theorems alone.
-Theorems~\ref{prop:fiter} and~\ref{thm:confluence} are stated for \Fiter{} with its constants primitive, as in the proofs; the two readings have the same terms, and differ only in how many steps a constant takes.
 
 \paragraph{Gaps.}
 The assumption on the constants supplied with carriers is asserted and not checked: a function supplied with a carrier, the standard's \cppinline{std::plus} among them, is taken to be total and to end.
