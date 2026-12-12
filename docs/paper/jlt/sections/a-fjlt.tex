@@ -101,7 +101,7 @@ W4 & at concrete types every use resolves to one declaration & the compiler, for
 W5 & in a body, a call resolves only where its choice survives every instantiation of the body & the linter, in part \\
 W6 & a declaration stands above every use that could read it & the linter, in part \\
 W7 & the dependence between declarations, at their type arguments, is well founded & the author \\
-W8 & no body calls itself, directly or through another & the linter \\
+W8 & no body calls itself at the same type arguments, directly or through another & the linter \\
 \bottomrule
 \end{tabularx}
 \caption{The eight conditions of a well-formed program, and who holds each.}
