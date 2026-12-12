@@ -23,7 +23,11 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 
 \begin{definition}[\Fiter{}]
 \label{def:fiter}
-\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with the arithmetic types of \Cpp{} and \cppinline{std::byte} as base types, the \emph{atoms}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}, with their operators as constants where the standard defines the result at every argument, with records and sums, and with an iterator over a count, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
+\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with constant types and their constants.
+These are the arithmetic types of \Cpp{} and \cppinline{std::byte}, the \emph{atoms}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}, with their operators where the standard defines the result at every argument; and the carriers of a program, with the functions supplied with them.
+\Fiter{} also has the unit type, products and sums, a conditional on \cppinline{bool}, the natural numbers $\mathbb{N}$ with an iterator, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}, and a function $\mathit{toNat}$ from the counts to $\mathbb{N}$.
+A program's functions are defined names.
+Figure~\ref{fig:fiter} gives the grammar and the rules.
 \end{definition}
 
 \noindent So \cppinline{<=} at \cppinline{int} and \cppinline{~} at \cppinline{size_t} are constants of \Fiter{}, defined at every argument.

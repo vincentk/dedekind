@@ -26,6 +26,10 @@ Two rules here are not among his, a negated constraint and a law, and a lemma, \
 Nothing in it is argued.
 Two assumptions are used: that the standard's functions compute on constants what the standard says, and that the image of an iteration counts as the source does (\emph{Coherence, preservation and simulation}).
 
+\paragraph{Consequences for the kernel.}
+Termination of FJlt follows by the forward simulation, since an infinite reduction in the source would give one in \Fiter{}; type soundness follows by subject reduction, progress and termination.
+Hence every well-formed kernel program ends, and a closed well-typed term of an atom evaluates to a value.
+
 \paragraph{Gaps.}
 Simulation relates the kernel's own evaluation to that of \Fiter{}; that \Cpp{} evaluates a kernel program as the kernel's rules say is compared rule by clause, and is argued and tested.
 The claim is proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
