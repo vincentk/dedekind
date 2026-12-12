@@ -33,7 +33,7 @@ A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a
 \end{figure}
 
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
-It defines a fragment of the language in which every program has a \emph{meaning}: its image under translation into \Fiter{}, an extension of System~F that keeps the program's types and values, and evaluation there.
+It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into \Fiter{}, an extension of System~F, keeping its types and values, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 The paper claims that for a program of the fragment the standard computes this meaning: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
 Where the claim holds, what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
