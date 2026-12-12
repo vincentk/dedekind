@@ -1,39 +1,32 @@
-% Appendix A: the first step of Section 3, F_iter.  It opens with the map of
-% the proofs that all five appendices follow.
-\section{System~F with an Iterator}
+% Appendix A: the first step of Section 3, System F, and the notation the
+% meaning is written in.
+\section{System~F}
 \label{app:fiter}
 \label{app:sketches}
 
-
+Figure~\ref{fig:fiter} gives the notation of Section~\ref{sec:meaning}.
+Each line abbreviates a closed term of System~F, as Girard defines it~\cite[Sections~11.3 and~11.5]{girard1989proofs}, so the notation adds no term, no type and no rule.
 \phantomsection\label{app:sketches:target}
 
 \begin{figure}[htbp]
 \centering
-$\begin{array}{@{}l@{\hspace{1em}}l@{}}
-\sigma ::= & \alpha \mid b \mid C \mid \mathbb{N} \mid 1 \mid \sigma \times \sigma \mid \sigma + \sigma \mid \sigma \to \sigma \mid \forall\alpha.\,\sigma \\[2pt]
-t ::= & x \mid c \mid o \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambda\alpha.\,t \mid t\;\sigma \\
-& \mid () \mid (t, t) \mid \pi_i\,t \mid \mathit{inl}\;t \mid \mathit{inr}\;t \mid \mathit{case}\;t\;t\;t \\
-& \mid \mathit{if}\;t\;t\;t \mid \mathit{iter}\;(\mathit{toNat}\;t)\;t\;t \\[8pt]
-(\beta) & (\lambda x{:}\sigma.\,t)\;u \longrightarrow t[u/x] \\
-(\beta_\Lambda) & (\Lambda\alpha.\,t)\;\sigma \longrightarrow t[\sigma/\alpha] \\
-(\pi) & \pi_i\,(t_1, t_2) \longrightarrow t_i \\
-(\mathit{case}) & \mathit{case}\;(\mathit{inl}\;a)\;f\;g \longrightarrow f\;a, \qquad \mathit{case}\;(\mathit{inr}\;b)\;f\;g \longrightarrow g\;b \\
-(\mathit{if}) & \mathit{if}\;\mathit{true}\;t\;u \longrightarrow t, \qquad \mathit{if}\;\mathit{false}\;t\;u \longrightarrow u \\
-(\delta) & o\;c_1 \ldots c_n \longrightarrow c, \quad \text{the result of } o \text{ at } c_1, \ldots, c_n \\
-(\mathit{def}) & f \longrightarrow t, \quad \text{where } f = t \text{ is a definition} \\
-(\mathit{toNat}) & \mathit{toNat}\;c \longrightarrow S^{c}\,0, \quad \text{the numeral of the count } c \\
-(\mathit{iter}) & \mathit{iter}\;0\;s\;z \longrightarrow z, \qquad \mathit{iter}\;(S\,k)\;s\;z \longrightarrow \mathit{iter}\;k\;s\;(s\;z) \\
+$\begin{array}{@{}l@{\;:=\;}l@{}}
+\mathit{Bool} & \forall X.\,X \to X \to X \\
+\mathit{true} & \Lambda X.\,\lambda x.\,\lambda y.\,x \qquad \mathit{false} := \Lambda X.\,\lambda x.\,\lambda y.\,y \\
+\mathit{if}\;b\;t\;u & b\;\sigma\;t\;u \\[4pt]
+\sigma \times \tau & \forall X.\,(\sigma \to \tau \to X) \to X \\
+(t, u) & \Lambda X.\,\lambda p.\,p\;t\;u \qquad \pi_1\;t := t\;\sigma\;(\lambda x.\,\lambda y.\,x) \\[4pt]
+\sigma + \tau & \forall X.\,(\sigma \to X) \to (\tau \to X) \to X \\
+\mathit{inl}\;t & \Lambda X.\,\lambda f.\,\lambda g.\,f\;t \qquad \mathit{case}\;t\;f\;g := t\;\rho\;f\;g \\[4pt]
+1 & \forall X.\,X \to X \qquad () := \Lambda X.\,\lambda x.\,x \\[4pt]
+\mathit{Int} & \forall X.\,X \to (X \to X) \to X \\
+n & \Lambda X.\,\lambda x.\,\lambda y.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
+\mathit{iter}\;n\;s\;z & n\;\sigma\;z\;s \\
 \end{array}$
-\caption{The grammar and rules of \Fiter{}.
-$b$ is an atom, $C$ a carrier, $c$ a value of an atom or a carrier, $o$ an operator or a supplied function, and $f$ a defined name; $\mathit{iter}$ has type $\forall\sigma.\,\mathbb{N} \to (\sigma \to \sigma) \to \sigma \to \sigma$.
-The constructors $0$ and $S$ of $\mathbb{N}$ occur only in the results of $\mathit{toNat}$: a program builds no natural of its own.
-A redex may be reduced anywhere, in any order.}
+\caption{The notation of the meaning, each line a closed term of System~F~\cite[Sections~11.3 and~11.5.1]{girard1989proofs}; $\pi_2$ and $\mathit{inr}$ are alike.
+A definition $f = t$ of a program abbreviates its closed term $t$.}
 \label{fig:fiter}
 \end{figure}
 
-$\mathit{iter}$ is applied only to $\mathit{toNat}$ of a count, so its recursion runs over a prefix of $\mathbb{N}$, the numerals of the counts; $\mathbb{N}$ is the type of the cited theorems, and a program builds no natural of its own.
-A carrier has finitely many values, its size bounded by the implementation's limits as the counts are~\cite[{\texttt{intro.compliance}}]{cpp23standard}, so the signature is finite, as Theorem~\ref{prop:fiter} asks.
-The proofs also prove confluence directly, by parallel reduction~\cite{takahashi1995parallel}, without strong normalisation.
-
 \paragraph{Gaps.}
-That the standard defines a supplied function at every argument is read from its prose, function by function, as for the operators of the atoms.
+Theorem~\ref{thm:canonical} is Girard's for $\mathit{Int}$; for $\mathit{Bool}$ and for products the same argument applies, and is not written out.

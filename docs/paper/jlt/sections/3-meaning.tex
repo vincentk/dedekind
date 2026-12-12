@@ -13,71 +13,34 @@
 \section{The Meaning in System~F}
 \label{sec:meaning}
 
-This section follows Figure~\ref{fig:arrows} backwards, from \Fiter{} to the posture.
+This section follows Figure~\ref{fig:arrows} backwards, from System~F to the posture.
 Each step states what is defined, what is proved of it, that it is not empty, and what is conjectured.
 The witness throughout is the program of Table~\ref{tab:example}, which Appendix~\ref{app:point} follows along every arrow.
 The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appendices~\ref{app:fiter} to~\ref{app:claim} sketch them, one for each step, and say where each stops.
 
-\paragraph{System~F with an iterator, \texorpdfstring{\Fiter{}}{F-iter}.}
-\phantomsection\label{sec:meaning:fiter}
-
-\begin{definition}[\Fiter{}]
-\label{def:fiter}
-\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with constant types and their constants.
-The \emph{atoms} are the arithmetic types of \Cpp{} and \cppinline{std::byte}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}; their values are constants, and so are the operators the standard defines at every argument.
-The \emph{counts} are the values of \cppinline{size_t}.
-The carriers of a program are constant types too, with their values and with the functions supplied with them, again where the standard defines the result at every argument.
-\Fiter{} also has the unit type, products and sums, and a conditional on \cppinline{bool}.
-It has the natural numbers $\mathbb{N}$, with an iterator as in G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}, applied only to the image of a count under a function $\mathit{toNat}$.
-A program's functions are defined names, each with a \emph{closed expansion}: finitely many unfoldings reach a term with no defined name.
-Figure~\ref{fig:fiter} gives the grammar and the rules.
-\end{definition}
-
-\noindent So \cppinline{<=} at \cppinline{int} and \cppinline{~} at \cppinline{size_t} are constants of \Fiter{}, defined at every argument.
-\cppinline{+} at \cppinline{int} is not, its result being undefined where it overflows~\cite[{\texttt{expr.pre}}]{cpp23standard}, and neither is \cppinline{/}, undefined where the divisor is zero~\cite[{\texttt{expr.mul}}]{cpp23standard}.
-At a floating type, only the total order and the conversions to and from bits are constants.
+\paragraph{System~F.}
+\phantomsection\label{sec:meaning:fiter}\label{def:fiter}
+The $\mathit{meaning}$ of a program is a term of System~F~\cite[Chapter~11]{girard1989proofs}, evaluated there.
+It is written with the notation of Figure~\ref{fig:fiter}: booleans, products, sums and the unit, as Girard defines them in System~F~\cite[Section~11.3]{girard1989proofs}; the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}; and definitions, each an abbreviation of a closed term.
+None of these adds to System~F, so its theorems apply as they stand.
 
 \begin{citedtheorem}[Normalisation]
-\label{prop:fiter}
-The polymorphic $\lambda$-calculus with first-order rewrite rules that terminate and are conservative, no variable occurring more often on the right than on the left, and with recursors under the General Schema on inductive types whose constructors take no functional arguments, is strongly normalising~\cite[Theorem~25]{jouannaud1997abstract}.
+\label{thm:sn}\label{prop:fiter}
+All terms of System~F are strongly normalisable, and the normal form is unique~\cite[Chapter~14]{girard1989proofs}.
 \end{citedtheorem}
-\noindent\emph{At \Fiter{}.}\
-Theorem~\ref{prop:fiter} asks for a map into its calculus that keeps types, and for rules of two kinds.
-The first-order rules of \Fiter{} are $\delta$ and $\mathit{toNat}$: ground, one for each argument, hence conservative, and terminating.
-Its higher-order rules are those of $\mathit{iter}$, which recurses on $\mathbb{N}$ under the General Schema, and those of $\mathit{if}$, $\mathit{case}$ and the projections, which do not recurse.
-The map keeps every rule but (def): it unfolds defined names, and unfolding alone ends, since a program's definitions are data and not codata~\cite[Section~4]{turner2004total}.
-So an infinite reduction in \Fiter{} would contain infinitely many other steps, each sent to one step or more, and would give an infinite reduction there.
-So \Fiter{} is strongly normalising.
-The carriers are why the cited theorem is needed, and not Girard's for System~F alone: their functions are given by tables, one ground rule for each argument, and not by definitions.
-Matthes treats System~F with iterators directly~\cite{matthes1999extensions}.
 
-\begin{citedtheorem}[Confluence]
-\label{thm:confluence}
-With higher-order rules under the General Schema added, conservative reductions without $\eta$ are confluent, provided that the first-order rules are confluent and that no critical pair arises between the higher-order rules, or between them and the first-order rules~\cite[Proposition~28]{jouannaud1997abstract}.
+\begin{citedtheorem}[Canonical forms]
+\label{thm:canonical}\label{thm:confluence}
+Any closed normal term of type $\mathit{Int}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
 \end{citedtheorem}
-\noindent\emph{At \Fiter{}.}\
-Theorem~\ref{thm:confluence} rests on Theorem~\ref{prop:fiter}, and asks three things more.
-The first-order rules must be confluent.
-Those of $\delta$ and $\mathit{toNat}$ are one for each argument, so no two share a left-hand side.
-No critical pair may arise.
-The rules of $\mathit{iter}$, $\mathit{if}$, $\mathit{case}$ and the projections each have a different symbol at the head of their left-hand side, with constructors below it, so no two left-hand sides overlap.
-And reduction must have no $\eta$, which it does not.
-So \Fiter{} is confluent.
-By Theorems~\ref{prop:fiter} and~\ref{thm:confluence}, every closed well-typed term of \Fiter{} has exactly one normal form.
-So $\mathit{eval}$ is total on these terms, and gives each one value, of the term's type.
+\noindent The same argument shows that a closed normal term of type $\mathit{Bool}$ is $\mathit{true}$ or $\mathit{false}$, and that one of a product is a pair.
 
 \begin{citedtheorem}[Parametricity]
-\label{prop:parametricity}
-Let constant types be added to System~F, each with the identity relation, and constants, each related to itself at its type.
-Then every term built from them is related to itself at its type: it satisfies the abstraction theorem~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}.
+\label{thm:param}\label{prop:parametricity}
+Every term of System~F is related to itself at its type~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}; at a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
 \end{citedtheorem}
-\noindent\emph{At \Fiter{}.}\
-A constant whose type has no type variable is related to itself, since its type carries the identity relation.
-So are the values and operators of the atoms, $\mathit{toNat}$, and the carriers' functions.
-The rest of what \Fiter{} adds is definable in System~F, the other way that Wadler names~\cite[Section~6]{wadler1989theorems}: products, sums, the unit and the conditional by their encodings~\cite[Section~11.3]{girard1989proofs}, and $\mathit{iter}$ as the application of a Church numeral~\cite[Section~11.5.1]{girard1989proofs}.
-That definition agrees with the rule of Figure~\ref{fig:fiter} up to conversion, both taking $\mathit{iter}\;n\;s\;z$ to $s$ applied $n$ times to $z$.
-At a closed type, such as an atom, the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
-So \Fiter{} is parametric; this is applied to one template below.
+
+\noindent So $\mathit{eval}$ is total on the closed well-typed terms of System~F, and gives each exactly one normal form; at a type of data, such as the booleans or the numerals, that normal form is a value of the type.
 
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
@@ -123,13 +86,13 @@ a use of a concept, a trait or a function & the record, the specialisation or th
 an associated type read at a type variable & one more type parameter, supplied at each use by the specialisation at the concrete types \\
 \bottomrule
 \end{tabularx}
-\caption{The translation of the kernel into \Fiter{}.}
+\caption{The translation of the kernel into System~F.}
 \label{tab:image}
 \end{table}
 
 \begin{theorem}[Type preservation]
 \label{thm:preservation}
-If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in \Fiter{}.
+If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in System~F.
 \end{theorem}
 \noindent\emph{Idea.}\
 By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its concept.
@@ -174,7 +137,7 @@ How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} es
 The admitted programs are a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: every admitted program has exactly one value, of the type of its image.
 \end{corollary}
 \begin{proof}
-By the three steps above: Theorem~\ref{prop:fiter} at \Fiter{}, Theorem~\ref{thm:preservation} with W4, and the definition of $\mathit{desugar}$.
+By the three steps above: Theorems~\ref{thm:sn} and~\ref{thm:canonical}, Theorem~\ref{thm:preservation} with W4, and the definition of $\mathit{desugar}$.
 The witness is the program of Table~\ref{tab:example}.
 That an admitted program keeps the rules of Section~\ref{sec:posture} is read off the kernel's typing and clause (d) of the list of sugar, rule by rule, since the posture is a discipline and not a formal set.
 \end{proof}
@@ -182,7 +145,7 @@ That an admitted program keeps the rules of Section~\ref{sec:posture} is read of
 \paragraph{An equation from a signature.}
 \phantomsection\label{sec:meaning:free}
 
-Parametricity is what \RuleTwo{} buys, and Theorem~\ref{prop:parametricity} at \Fiter{} is its support.
+Parametricity is what \RuleTwo{} buys, and Theorem~\ref{thm:param} is its support.
 For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
 \begin{equation}
 \label{eq:free}
@@ -239,11 +202,12 @@ It has at least one point, the program of Table~\ref{tab:example}, where Appendi
 The assertions of the listings test further points, and that it is all of Jlt is conjectured.
 
 The claim rests on two comparisons, each argued and tested, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: that a form of sugar has the value of its reading, form by form, by a \cppinline{static_assert} that sets the two side by side; and that \Cpp{} resolves and evaluates a kernel program as the kernel's rules say.
-For the second the proofs give the kernel an evaluation of its own, whose rules restate the standard's clauses, and prove that \Fiter{} simulates it, so that what remains is to compare each rule with its clause.
+For the second the proofs give the kernel an evaluation of its own, whose rules restate the standard's clauses, and prove that System~F simulates it, so that what remains is to compare each rule with its clause.
+The simulation is stated for a variant of System~F in which the constants of the atoms and the iterator are primitive, so that each step of the kernel is a fixed number of steps of the image; the two reach the same normal forms.
 
 \begin{theorem}[Simulation]
 \label{thm:simulation}
-If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in \Fiter{} in one or more steps, up to the count of an iteration, which the proofs make precise.
+If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the variant in one or more steps, up to the count of an iteration, which the proofs make precise.
 For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if and only if $\llbracket e\rrbracket$ has the normal form $\llbracket v\rrbracket$.
 \end{theorem}
 \noindent\emph{Idea.}\
