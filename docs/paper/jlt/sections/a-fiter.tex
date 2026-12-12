@@ -25,7 +25,7 @@ t ::= & x \mid c \mid o \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambd
 (\mathit{iter}) & \mathit{iter}\;0\;s\;z \longrightarrow z, \qquad \mathit{iter}\;(S\,k)\;s\;z \longrightarrow \mathit{iter}\;k\;s\;(s\;z) \\
 \end{array}$
 \caption{The grammar and rules of \Fiter{}.
-$b$ is an atom, $C$ a carrier, $c$ a value of an atom, $o$ an operator and $f$ a defined name; $\mathit{iter}$ has type $\forall\sigma.\,\mathbb{N} \to (\sigma \to \sigma) \to \sigma \to \sigma$.
+$b$ is an atom, $C$ a carrier, $c$ a value of an atom or a carrier, $o$ an operator or a supplied function, and $f$ a defined name; $\mathit{iter}$ has type $\forall\sigma.\,\mathbb{N} \to (\sigma \to \sigma) \to \sigma \to \sigma$.
 The constructors $0$ and $S$ of $\mathbb{N}$ occur only in the results of $\mathit{toNat}$: a program builds no natural of its own.
 A redex may be reduced anywhere, in any order.}
 \label{fig:fiter}
@@ -36,4 +36,4 @@ A carrier has finitely many values, its size bounded by the implementation's lim
 The proofs also prove confluence directly, by parallel reduction~\cite{takahashi1995parallel}, without strong normalisation.
 
 \paragraph{Gaps.}
-The functions supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
+That the standard defines a supplied function at every argument is read from its prose, function by function, as for the operators of the atoms.

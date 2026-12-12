@@ -26,7 +26,7 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 \Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with constant types and their constants.
 The \emph{atoms} are the arithmetic types of \Cpp{} and \cppinline{std::byte}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}; their values are constants, and so are the operators the standard defines at every argument.
 The \emph{counts} are the values of \cppinline{size_t}.
-The carriers of a program are constant types too, with the functions supplied with them.
+The carriers of a program are constant types too, with their values and with the functions supplied with them, again where the standard defines the result at every argument.
 \Fiter{} also has the unit type, products and sums, and a conditional on \cppinline{bool}.
 It has the natural numbers $\mathbb{N}$, with an iterator as in G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}, applied only to the image of a count under a function $\mathit{toNat}$.
 A program's functions are defined names, each with a \emph{closed expansion}: finitely many unfoldings reach a term with no defined name.
@@ -48,7 +48,7 @@ Its higher-order rules are those of $\mathit{iter}$, which recurses on $\mathbb{
 The map keeps every rule but (def): it unfolds defined names, and unfolding alone ends, since a program's definitions are data and not codata~\cite[Section~4]{turner2004total}.
 So an infinite reduction in \Fiter{} would contain infinitely many other steps, each sent to one step or more, and would give an infinite reduction there.
 So \Fiter{} is strongly normalising.
-The carriers are why the cited theorem is needed, and not Girard's for System~F alone: their functions are given by rules, assumed ground, terminating and without overlap.
+The carriers are why the cited theorem is needed, and not Girard's for System~F alone: their functions are given by tables, one ground rule for each argument, and not by definitions.
 Matthes treats System~F with iterators directly~\cite{matthes1999extensions}.
 
 \begin{citedtheorem}[Confluence]
@@ -58,7 +58,7 @@ With higher-order rules under the General Schema added, conservative reductions 
 \noindent\emph{At \Fiter{}.}\
 Theorem~\ref{thm:confluence} rests on Theorem~\ref{prop:fiter}, and asks three things more.
 The first-order rules must be confluent.
-Those of $\delta$ and $\mathit{toNat}$ are one for each argument, so no two share a left-hand side; the carriers' rules are assumed without overlap.
+Those of $\delta$ and $\mathit{toNat}$ are one for each argument, so no two share a left-hand side.
 No critical pair may arise.
 The rules of $\mathit{iter}$, $\mathit{if}$, $\mathit{case}$ and the projections each have a different symbol at the head of their left-hand side, with constructors below it, so no two left-hand sides overlap.
 And reduction must have no $\eta$, which it does not.
