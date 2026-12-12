@@ -64,9 +64,14 @@ Let type constructors and constants be added to System~F, each constructor with 
 Then every term built from them is related to itself at its type: it satisfies the abstraction theorem~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-What \Fiter{} adds to System~F is definable in it, the other way that Wadler names~\cite[Section~6]{wadler1989theorems}: records and sums by their encodings~\cite[Section~11.3]{girard1989proofs}, an atom as a finite product of booleans, on which every operator is definable by cases, and the iterator as the application of a Church numeral, $\mathit{iter}\;n\;s\;z = n\;s\;z$~\cite[Section~11.5.1]{girard1989proofs}.
-Read so, every term of \Fiter{} is a term of System~F, and the theorem applies with nothing added; at a closed type, such as an atom or the counts, the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
-It is applied to one template below.
+Theorem~\ref{prop:parametricity} asks that each constant added to System~F be related to itself.
+\Fiter{} needs no such check, because what it adds is definable in System~F, the other way that Wadler names~\cite[Section~6]{wadler1989theorems}.
+Records and sums have their encodings~\cite[Section~11.3]{girard1989proofs}.
+An atom is a finite product of booleans, on which every operator is definable by cases.
+The iterator is the application of a Church numeral: $\mathit{iter}\;n\;s\;z = n\;s\;z$~\cite[Section~11.5.1]{girard1989proofs}.
+So every term of \Fiter{} is a term of System~F, and the theorem applies with nothing added.
+At a closed type, such as an atom or the counts, the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
+So \Fiter{} is parametric; this is applied to one template below.
 
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
