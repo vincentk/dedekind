@@ -48,8 +48,15 @@ System~F with iterators is older~\cite{matthes1999extensions}.
 With higher-order rules under the General Schema added, conservative reductions without $\eta$ are confluent, provided that the first-order rules are confluent and that no critical pair arises between the higher-order rules, or between them and the first-order rules~\cite[Proposition~28]{jouannaud1997abstract}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-The rules of the atoms' operators are ground, one for each argument, so they are confluent; the rules of $\mathit{iter}$ overlap with none of them, so no critical pair arises; and the reduction of \Fiter{} has no $\eta$.
-By Theorems~\ref{prop:fiter} and~\ref{thm:confluence}, every closed well-typed term of \Fiter{} has exactly one normal form, so $\mathit{eval}$ is total on these terms and gives each one value, of the term's type (Appendix~\ref{app:sketches:target}).
+Theorem~\ref{thm:confluence} asks three things of \Fiter{}.
+Its first-order rules must be confluent.
+Those of the atoms' operators are ground, one for each argument, so a term can be rewritten by them in at most one way; the constants supplied with carriers are assumed to have rules without overlap, so theirs are confluent too.
+No critical pair may arise.
+The rules of $\mathit{iter}$ overlap with none of the operators' rules, since their left-hand sides begin with different symbols.
+And its reduction must have no $\eta$, which it does not.
+So \Fiter{} is confluent.
+By Theorems~\ref{prop:fiter} and~\ref{thm:confluence}, every closed well-typed term of \Fiter{} has exactly one normal form.
+So $\mathit{eval}$ is total on these terms, and gives each one value, of the term's type (Appendix~\ref{app:sketches:target}).
 
 \begin{citedtheorem}[Parametricity]
 \label{prop:parametricity}
