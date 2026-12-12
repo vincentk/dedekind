@@ -33,3 +33,37 @@ Hence every well-formed kernel program ends, and a closed well-typed term of an 
 \paragraph{Gaps.}
 Simulation relates the kernel's own evaluation to that of \Fiter{}; that \Cpp{} evaluates a kernel program as the kernel's rules say is compared rule by clause, and is argued and tested.
 The claim is proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
+
+\subsection{The map of the proofs}
+\label{app:map}
+
+Appendices~\ref{app:fiter} to~\ref{app:claim} follow the steps of Section~\ref{sec:meaning}, one each.
+Together they are a map of the proofs that accompany the paper~\cite{Krautler_dedekind_2026}, a document of some fifty pages, and they prove nothing themselves.
+For each result of Section~\ref{sec:meaning} they give the statement, the one case that is not in a textbook, the literature the other cases follow, and the section of the proofs that carries the result out.
+They also say where each proof stops: what it assumes, and what in it is argued.
+A lemma is cited by the name it has in the proofs, whose section on the theorems opens with a table of what each result uses.
+The proofs are on paper, and a reader who wants one checked by a machine will find here what a mechanisation has to state.
+
+All of it concerns the kernel and its image.
+\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Claim~\ref{hyp:adequacy}, proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
+Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is taken up in Section~\ref{sec:meaning}.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+result & support & rests on \\
+\midrule
+sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested & a condition for each form; the claim, widened to statements \\
+coherence (\ref{app:sketches:coherence}) & argued & W4 to W7 of Table~\ref{tab:wf} \\
+type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8; type substitution in System~F, cited \\
+simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
+\Fiter{} ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
+termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
+parametricity (Section~\ref{sec:meaning}) & cited, tested at one point & the abstraction theorem and the identity extension lemma; \Fiter{} definable in System~F, cited \\
+\bottomrule
+\end{tabularx}
+\caption{The results of Section~\ref{sec:meaning}, each with its support and with what it rests on.}
+\label{tab:sketches}
+\end{table}

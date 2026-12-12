@@ -24,59 +24,59 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 \begin{definition}[\Fiter{}]
 \label{def:fiter}
 \Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with constant types and their constants.
-The \emph{atoms} are the arithmetic types of \Cpp{} and \cppinline{std::byte}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}; their constants are the operators the standard defines at every argument.
+The \emph{atoms} are the arithmetic types of \Cpp{} and \cppinline{std::byte}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}; their values are constants, and so are the operators the standard defines at every argument.
+The \emph{counts} are the values of \cppinline{size_t}.
 The carriers of a program are constant types too, with the functions supplied with them.
 \Fiter{} also has the unit type, products and sums, and a conditional on \cppinline{bool}.
-It has the natural numbers $\mathbb{N}$, with the iterator of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs} and a function $\mathit{toNat}$ from the counts to $\mathbb{N}$.
-A program's functions are defined names, each with a closed expansion, which unfolding reaches.
+It has the natural numbers $\mathbb{N}$, with an iterator as in G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}, applied only to the image of a count under a function $\mathit{toNat}$.
+A program's functions are defined names, each with a \emph{closed expansion}: finitely many unfoldings reach a term with no defined name.
 Figure~\ref{fig:fiter} gives the grammar and the rules.
 \end{definition}
 
 \noindent So \cppinline{<=} at \cppinline{int} and \cppinline{~} at \cppinline{size_t} are constants of \Fiter{}, defined at every argument.
 \cppinline{+} at \cppinline{int} is not, its result being undefined where it overflows~\cite[{\texttt{expr.pre}}]{cpp23standard}, and neither is \cppinline{/}, undefined where the divisor is zero~\cite[{\texttt{expr.mul}}]{cpp23standard}.
+At a floating type, only the total order and the conversions to and from bits are constants.
 
 \begin{citedtheorem}[Normalisation]
 \label{prop:fiter}
 The polymorphic $\lambda$-calculus with first-order rewrite rules that terminate and are conservative, no variable occurring more often on the right than on the left, and with recursors under the General Schema on inductive types whose constructors take no functional arguments, is strongly normalising~\cite[Theorem~25]{jouannaud1997abstract}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-\Fiter{} is mapped into that calculus.
-The map keeps types and sends each step to one step or more, so an infinite reduction in \Fiter{} would give one there.
-Records and sums go to their encodings, and defined names are unfolded (Appendix~\ref{app:sketches:target}).
-The iterator is one of the calculus's recursors, on the counts, whose constructors take no functional arguments.
-An operator of an atom is a total function on a finite set, so its rules are ground, hence conservative, and they terminate.
-The constants supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
+Theorem~\ref{prop:fiter} asks for a map into its calculus that keeps types, and for rules of two kinds.
+The first-order rules of \Fiter{} are $\delta$ and $\mathit{toNat}$: ground, one for each argument, hence conservative, and terminating.
+Its higher-order rules are those of $\mathit{iter}$, which recurses on $\mathbb{N}$ under the General Schema, and those of $\mathit{if}$, $\mathit{case}$ and the projections, which do not recurse.
+The map keeps every rule but (def): it unfolds defined names, and unfolding alone ends, since a program's definitions are data and not codata~\cite[Section~4]{turner2004total}.
+So an infinite reduction in \Fiter{} would contain infinitely many other steps, each sent to one step or more, and would give an infinite reduction there.
 So \Fiter{} is strongly normalising.
-System~F with iterators is older~\cite{matthes1999extensions}.
+The carriers are why the cited theorem is needed, and not Girard's for System~F alone: their functions are given by rules, assumed ground, terminating and without overlap.
+Matthes treats System~F with iterators directly~\cite{matthes1999extensions}.
 
 \begin{citedtheorem}[Confluence]
 \label{thm:confluence}
 With higher-order rules under the General Schema added, conservative reductions without $\eta$ are confluent, provided that the first-order rules are confluent and that no critical pair arises between the higher-order rules, or between them and the first-order rules~\cite[Proposition~28]{jouannaud1997abstract}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-Theorem~\ref{thm:confluence} asks three things of \Fiter{}.
-Its first-order rules must be confluent.
-Those of the atoms' operators are ground, one for each argument, so a term can be rewritten by them in at most one way; the constants supplied with carriers are assumed to have rules without overlap, so theirs are confluent too.
+Theorem~\ref{thm:confluence} rests on Theorem~\ref{prop:fiter}, and asks three things more.
+The first-order rules must be confluent.
+Those of $\delta$ and $\mathit{toNat}$ are one for each argument, so no two share a left-hand side; the carriers' rules are assumed without overlap.
 No critical pair may arise.
-The rules of $\mathit{iter}$ overlap with none of the operators' rules, since their left-hand sides begin with different symbols.
-And its reduction must have no $\eta$, which it does not.
+The rules of $\mathit{iter}$, $\mathit{if}$, $\mathit{case}$ and the projections each have a different symbol at the head of their left-hand side, with constructors below it, so no two left-hand sides overlap.
+And reduction must have no $\eta$, which it does not.
 So \Fiter{} is confluent.
 By Theorems~\ref{prop:fiter} and~\ref{thm:confluence}, every closed well-typed term of \Fiter{} has exactly one normal form.
-So $\mathit{eval}$ is total on these terms, and gives each one value, of the term's type (Appendix~\ref{app:sketches:target}).
+So $\mathit{eval}$ is total on these terms, and gives each one value, of the term's type.
 
 \begin{citedtheorem}[Parametricity]
 \label{prop:parametricity}
-Let type constructors and constants be added to System~F, each constructor with a relation and each constant related to itself at its type.
+Let constant types be added to System~F, each with the identity relation, and constants, each related to itself at its type.
 Then every term built from them is related to itself at its type: it satisfies the abstraction theorem~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}.
 \end{citedtheorem}
 \noindent\emph{At \Fiter{}.}\
-Theorem~\ref{prop:parametricity} asks that each constant added to System~F be related to itself.
-\Fiter{} needs no such check, because what it adds is definable in System~F, the other way that Wadler names~\cite[Section~6]{wadler1989theorems}.
-Records and sums have their encodings~\cite[Section~11.3]{girard1989proofs}.
-An atom is a finite product of booleans, on which every operator is definable by cases.
-The iterator is the application of a Church numeral: $\mathit{iter}\;n\;s\;z = n\;s\;z$~\cite[Section~11.5.1]{girard1989proofs}.
-So every term of \Fiter{} is a term of System~F, and the theorem applies with nothing added.
-At a closed type, such as an atom or the counts, the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
+A constant whose type has no type variable is related to itself, since its type carries the identity relation.
+So are the values and operators of the atoms, $\mathit{toNat}$, and the carriers' functions.
+The rest of what \Fiter{} adds is definable in System~F, the other way that Wadler names~\cite[Section~6]{wadler1989theorems}: products, sums, the unit and the conditional by their encodings~\cite[Section~11.3]{girard1989proofs}, and $\mathit{iter}$ as the application of a Church numeral~\cite[Section~11.5.1]{girard1989proofs}.
+That definition agrees with the rule of Figure~\ref{fig:fiter} up to conversion, both taking $\mathit{iter}\;n\;s\;z$ to $s$ applied $n$ times to $z$.
+At a closed type, such as an atom, the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
 So \Fiter{} is parametric; this is applied to one template below.
 
 \paragraph{FJlt and the translation.}

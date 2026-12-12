@@ -177,7 +177,7 @@ static_assert(
 \begin{sysf}
 times = ΛF. ΛT. λq : IsEndomorphism F T.
   λf : F. λx : T. λn : size_t.
-  iter n (q.call f) x
+  iter (toNat n) (q.call f) x
 \end{sysf}
 \end{minipage}
 \caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their $\mathit{meaning}$ in \Fiter{}.}

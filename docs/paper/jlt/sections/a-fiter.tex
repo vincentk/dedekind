@@ -4,36 +4,6 @@
 \label{app:fiter}
 \label{app:sketches}
 
-Appendices~\ref{app:fiter} to~\ref{app:claim} follow the steps of Section~\ref{sec:meaning}, one each.
-Together they are a map of the proofs that accompany the paper~\cite{Krautler_dedekind_2026}, a document of some fifty pages, and they prove nothing themselves.
-For each result of Section~\ref{sec:meaning} they give the statement, the one case that is not in a textbook, the literature the other cases follow, and the section of the proofs that carries the result out.
-They also say where each proof stops: what it assumes, and what in it is argued.
-A lemma is cited by the name it has in the proofs, whose section on the theorems opens with a table of what each result uses.
-The proofs are on paper, and a reader who wants one checked by a machine will find here what a mechanisation has to state.
-
-All of it concerns the kernel and its image.
-\Cpp{23} has no formal semantics of the whole language against which these results could be stated (Section~\ref{sec:meaning}), so none of them makes a \Cpp{} program safe: the passage from the kernel to the compiler is Claim~\ref{hyp:adequacy}, proved at one point (Appendix~\ref{app:point}) and conjectured beyond it.
-Table~\ref{tab:sketches} is the summary, and parametricity, its last row, is taken up in Section~\ref{sec:meaning}.
-
-\begin{table}[htbp]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-result & support & rests on \\
-\midrule
-sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested & a condition for each form; the claim, widened to statements \\
-coherence (\ref{app:sketches:coherence}) & argued & W4 to W7 of Table~\ref{tab:wf} \\
-type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8; type substitution in System~F, cited \\
-simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
-\Fiter{} ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
-termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
-parametricity (Section~\ref{sec:meaning}) & cited, tested at one point & the abstraction theorem and the identity extension lemma; \Fiter{} definable in System~F, cited \\
-\bottomrule
-\end{tabularx}
-\caption{The results of Section~\ref{sec:meaning}, each with its support and with what it rests on.}
-\label{tab:sketches}
-\end{table}
 
 \phantomsection\label{app:sketches:target}
 
@@ -41,9 +11,9 @@ parametricity (Section~\ref{sec:meaning}) & cited, tested at one point & the abs
 \centering
 $\begin{array}{@{}l@{\hspace{1em}}l@{}}
 \sigma ::= & \alpha \mid b \mid C \mid \mathbb{N} \mid 1 \mid \sigma \times \sigma \mid \sigma + \sigma \mid \sigma \to \sigma \mid \forall\alpha.\,\sigma \\[2pt]
-t ::= & x \mid c \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambda\alpha.\,t \mid t\;\sigma \\
-& \mid (t, t) \mid \pi_i\,t \mid \mathit{inl}\;t \mid \mathit{inr}\;t \mid \mathit{case}\;t\;t\;t \\
-& \mid \mathit{if}\;t\;t\;t \mid \mathit{iter} \mid \mathit{toNat} \\[8pt]
+t ::= & x \mid c \mid o \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambda\alpha.\,t \mid t\;\sigma \\
+& \mid () \mid (t, t) \mid \pi_i\,t \mid \mathit{inl}\;t \mid \mathit{inr}\;t \mid \mathit{case}\;t\;t\;t \\
+& \mid \mathit{if}\;t\;t\;t \mid \mathit{iter}\;(\mathit{toNat}\;t)\;t\;t \\[8pt]
 (\beta) & (\lambda x{:}\sigma.\,t)\;u \longrightarrow t[u/x] \\
 (\beta_\Lambda) & (\Lambda\alpha.\,t)\;\sigma \longrightarrow t[\sigma/\alpha] \\
 (\pi) & \pi_i\,(t_1, t_2) \longrightarrow t_i \\
@@ -51,20 +21,19 @@ t ::= & x \mid c \mid f \mid \lambda x{:}\sigma.\,t \mid t\;t \mid \Lambda\alpha
 (\mathit{if}) & \mathit{if}\;\mathit{true}\;t\;u \longrightarrow t, \qquad \mathit{if}\;\mathit{false}\;t\;u \longrightarrow u \\
 (\delta) & o\;c_1 \ldots c_n \longrightarrow c, \quad \text{the result of } o \text{ at } c_1, \ldots, c_n \\
 (\mathit{def}) & f \longrightarrow t, \quad \text{where } f = t \text{ is a definition} \\
-(\mathit{iter}) & \mathit{iter}\;0\;s\;z \longrightarrow z, \qquad \mathit{iter}\;(k{+}1)\;s\;z \longrightarrow \mathit{iter}\;k\;s\;(s\;z) \\
-(\mathit{toNat}) & \mathit{toNat}\;c \longrightarrow \text{the numeral of the count } c \\
+(\mathit{toNat}) & \mathit{toNat}\;c \longrightarrow S^{c}\,0, \quad \text{the numeral of the count } c \\
+(\mathit{iter}) & \mathit{iter}\;0\;s\;z \longrightarrow z, \qquad \mathit{iter}\;(S\,k)\;s\;z \longrightarrow \mathit{iter}\;k\;s\;(s\;z) \\
 \end{array}$
 \caption{The grammar and rules of \Fiter{}.
-$b$ is an atom, $C$ a carrier, $c$ a constant and $f$ a defined name; $\mathit{iter}$ has type $\forall\sigma.\,\mathbb{N} \to (\sigma \to \sigma) \to \sigma \to \sigma$.
+$b$ is an atom, $C$ a carrier, $c$ a value of an atom, $o$ an operator and $f$ a defined name; $\mathit{iter}$ has type $\forall\sigma.\,\mathbb{N} \to (\sigma \to \sigma) \to \sigma \to \sigma$.
+The constructors $0$ and $S$ of $\mathbb{N}$ occur only in the results of $\mathit{toNat}$: a program builds no natural of its own.
 A redex may be reduced anywhere, in any order.}
 \label{fig:fiter}
 \end{figure}
 
-$\mathbb{N}$ is a type of \Fiter{} and not of \Cpp{}: a count enters it only through $\mathit{toNat}$, so every natural a program reaches is the image of a count, and the rules of the iterator and of $\mathit{toNat}$ are finitely many.
-Because each defined name has a closed expansion, the map of Theorem~\ref{prop:fiter} can unfold the names, into a calculus that has none.
-The constants of Figure~\ref{fig:fiter} are primitive; by the reading of Theorem~\ref{prop:parametricity} each is also definable in System~F, so the two readings have the same terms, and differ only in how many steps a constant takes.
+$\mathit{iter}$ is applied only to $\mathit{toNat}$ of a count, so its recursion runs over a prefix of $\mathbb{N}$, the numerals of the counts; $\mathbb{N}$ is the type of the cited theorems, and a program builds no natural of its own.
+A carrier has finitely many values, its size bounded by the implementation's limits as the counts are~\cite[{\texttt{intro.compliance}}]{cpp23standard}, so the signature is finite, as Theorem~\ref{prop:fiter} asks.
 The proofs also prove confluence directly, by parallel reduction~\cite{takahashi1995parallel}, without strong normalisation.
 
 \paragraph{Gaps.}
-The assumption on the constants supplied with carriers is asserted and not checked: a function supplied with a carrier, the standard's \cppinline{std::plus} among them, is taken to be total and to end.
-That the definitions of \Fiter{}'s constants in System~F compute what the constants compute, at every argument, is elementary for finite products of booleans and is Girard's for the numerals~\cite[Section~11.5.1]{girard1989proofs}; the proofs do not spell it out for each operator, and Böhm and Berarducci give the general scheme~\cite{bohm1985automatic}.
+The functions supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
