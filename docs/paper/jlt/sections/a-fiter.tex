@@ -44,7 +44,7 @@ Hence every well-formed kernel program ends, and a closed well-typed term of an 
 \paragraph{Idea.}
 Confluence is by parallel reduction~\cite{takahashi1995parallel}: the rules are left-linear and do not overlap.
 Strong normalisation is not proved anew.
-\Fiter{} is mapped, keeping types and sending each step to one step or more, into a calculus for which it is a theorem: the polymorphic $\lambda$-calculus with first-order rewrite rules and recursors under the General Schema~\cite{jouannaud1997abstract}.
+\Fiter{} is mapped, keeping types and sending each step to one step or more, into a calculus for which it is a theorem: the polymorphic $\lambda$-calculus with first-order rewrite rules and recursors under the General Schema~\cite[Theorem~25]{jouannaud1997abstract}.
 Products and sums go to their encodings in System~F~\cite{girard1989proofs}, and the iterator to G\"odel's.
 Termination of FJlt follows by the forward simulation, since an infinite reduction in the source would give one in \Fiter{}, and type soundness by subject reduction, progress and termination.
 \paragraph{The case that is not textbook.}
