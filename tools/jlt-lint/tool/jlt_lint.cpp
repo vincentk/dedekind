@@ -2398,6 +2398,23 @@ using TermSubst = std::map<Param, Term>;
 /// met it: an arrow's archetype specialises it for its domain (see admit).
 const clang::ClassTemplateDecl* representativeTrait = nullptr;
 
+/// An associated type read as an unknown type of its own, the translation's
+/// chi: X<P>::type at a parameter P, or at another such read, X<X<P>::type>
+/// ::type.  It stands where a parameter stands, as an arrow or as a side of
+/// an equation, under a parameter number of its own at a depth no template
+/// has.  The registry only grows: a number names the same read wherever it is
+/// met, and a template's facts reach the ones it uses.
+const unsigned associatedDepth = ~4u;
+std::vector<std::pair<const clang::ClassTemplateDecl*, Param>> associatedReads;
+Param associatedParam(const clang::ClassTemplateDecl* trait, Param of) {
+  for (unsigned i = 0; i < associatedReads.size(); ++i)
+    if (associatedReads[i].first->getCanonicalDecl() == trait->getCanonicalDecl() &&
+        associatedReads[i].second == of)
+      return {associatedDepth, i};
+  associatedReads.emplace_back(trait, of);
+  return {associatedDepth, static_cast<unsigned>(associatedReads.size() - 1)};
+}
+
 Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
   Term none;
   if (t.isNull() || depth > 16) return none;
@@ -2512,6 +2529,10 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
                        : none;
           if (a.kind == Term::Parameter)
             return with(Term{Term::Associated, a.p, ct}, a.strip);
+          // X<Y<P>::type>::type: an associated type of an associated type.
+          if (a.kind == Term::Associated && a.trait)
+            return with(Term{Term::Associated, associatedParam(a.trait, a.p), ct},
+                        a.strip);
           return none;
         }
     // typename F::Domain: a member type of a parameter.
@@ -2532,6 +2553,17 @@ struct Facts {
   std::set<Param> unit;                                 // E{}()
   std::map<Param, const clang::ClassTemplateDecl*> op;  // a binary op_of<E>
   std::map<Param, std::pair<Param, Param>> arrow;       // F : C_A -> C_B
+  // An end of an arrow that is a parameter itself, a plain carrier T, not
+  // the carrier C_E of a name E: F : T -> T asked by f(a) or F{}(a) at a
+  // value a of T.  The end is then T's own archetype.
+  std::set<Param> arrowFromPlain, arrowToPlain;
+  // The arrow a requirement registered at a plain parameter, or by a call of
+  // a constructed parameter: only its result's constraint gives it a
+  // codomain, as for a member call (lastMemberCall).
+  std::optional<Param> lastArrow;
+  // A constructed parameter is one type: called at one domain, and not a
+  // unit as well.  A second reading leaves the check undecided.
+  std::set<Param> arrowConstructed;
   std::map<Param, Param> carrierOf;                     // T same as C_E
   std::map<Param, std::optional<Param>> range;          // R, its elements
   std::set<Param> sized;                                // R is a sized_range
@@ -2907,6 +2939,31 @@ void readRequiredCall(const clang::Expr* e,
         return;
       }
     }
+    // F{}(a): an arrow built where it is called, on a value of a carrier or
+    // of a plain parameter: the kernel's own form of a required call, F a
+    // function object with a default value.
+    // X<F>::type{}(a): the same of an associated type, an unknown type as a
+    // parameter is, under its own number.
+    const bool associated = c.kind == Term::Associated && c.trait && c.strip == 0;
+    if (((c.kind == Term::Parameter && c.strip == 0) || associated) &&
+        call->getNumArgs() == 1) {
+      const Param fp = associated ? associatedParam(c.trait, c.p) : c.p;
+      const Term x = localTerm(call->getArg(0));
+      const bool plain = x.kind == Term::Parameter && x.strip == 0;
+      if (plain || (x.kind == Term::CarrierOf && x.strip == 0)) {
+        if (auto it = f.arrow.find(fp);
+            it != f.arrow.end() &&
+            (it->second.first != x.p || f.arrowFromPlain.count(fp) != plain)) {
+          f.undecided = "a constructed parameter called at two types" + f.where();
+          return;
+        }
+        if (!f.arrow.count(fp)) f.arrow[fp] = {x.p, Param{~0u, ~0u}};
+        if (plain) f.arrowFromPlain.insert(fp);
+        f.arrowConstructed.insert(fp);
+        f.lastArrow = fp;
+        return;
+      }
+    }
     // std::plus<>{}(a, b): the operator itself, on values of plain
     // parameters, read as a + b is.
     if (c.kind == Term::Other)
@@ -2948,6 +3005,19 @@ void readRequiredCall(const clang::Expr* e,
       // The codomain comes only from a result constraint; without one it
       // stays unknown, and no archetype is built.
       f.arrow[fn.p] = {x.p, Param{~0u, ~0u}};
+      return;
+    }
+    // f(a) at a value of a plain parameter T, a carrier itself.
+    if (x.kind == Term::Parameter && x.strip == 0 && fn.strip == 0) {
+      if (auto it = f.arrow.find(fn.p);
+          it != f.arrow.end() &&
+          (it->second.first != x.p || !f.arrowFromPlain.count(fn.p))) {
+        f.undecided = "an arrow called at two types" + f.where();
+        return;
+      }
+      if (!f.arrow.count(fn.p)) f.arrow[fn.p] = {x.p, Param{~0u, ~0u}};
+      f.arrowFromPlain.insert(fn.p);
+      f.lastArrow = fn.p;
       return;
     }
   }
@@ -3018,6 +3088,7 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
       }
       f.lastOp.reset();
       f.lastMemberCall.reset();
+      f.lastArrow.reset();
       f.lastOperator.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
       // A call no rule reads is the requirement's reason: its result's
@@ -3149,6 +3220,23 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         const Term to = classify(args.back().getArgument().getAsType(), s);
         const auto* call = llvm::dyn_cast<clang::CallExpr>(
             er->getExpr()->IgnoreParenImpCasts());
+        // -> same_as<T> or same_as<carrier_t<B>> on the arrow this
+        // requirement registered: its codomain, a plain parameter or a
+        // carrier.  A second result for one arrow must agree with the first.
+        if (f.lastArrow && to.strip == 0 &&
+            (to.kind == Term::CarrierOf || to.kind == Term::Parameter)) {
+          auto& ab = f.arrow[*f.lastArrow];
+          const bool plain = to.kind == Term::Parameter;
+          if (ab.second != Param{~0u, ~0u} &&
+              (ab.second != to.p || f.arrowToPlain.count(*f.lastArrow) != plain)) {
+            f.undecided = "an arrow with two result types" + f.where();
+            return;
+          }
+          ab.second = to.p;
+          if (plain) f.arrowToPlain.insert(*f.lastArrow);
+          if (converts) f.arrowConverts.insert(*f.lastArrow);
+          continue;
+        }
         if (call && to.kind == Term::CarrierOf && to.strip == 0)
           for (auto& [fp, ab] : f.arrow)
             if (call->getNumArgs() == 1) {
@@ -3599,6 +3687,24 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // the slot is that type.  Only a type written in the template's own
       // constraint, where its parameters are the template's, or one that
       // names no parameter at all.
+      // same_as<X<F>::type, G>, same_as<X<F>::type, Y<G>::type>: an equation
+      // between unknown types, an associated type on a side at least.  Its
+      // two sides are one type, as the translation's unifier makes them.
+      if (n == "same_as" && args.size() == 2) {
+        const auto unknown = [](const Term& t) {
+          return t.kind == Term::Parameter || (t.kind == Term::Associated && t.trait);
+        };
+        if (unknown(args[0]) && unknown(args[1]) && exact(args[0]) && exact(args[1]) &&
+            (args[0].kind == Term::Associated || args[1].kind == Term::Associated)) {
+          const auto node = [](const Term& t) {
+            return t.kind == Term::Associated
+                       ? Term{Term::Parameter, associatedParam(t.trait, t.p), nullptr}
+                       : t;
+          };
+          f.sames.emplace_back(node(args[0]), node(args[1]));
+          return;
+        }
+      }
       if (n == "same_as" && args.size() == 2)
         for (unsigned i = 0; i < 2; ++i) {
           const Term& slot = args[i];
@@ -4424,6 +4530,82 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       left.erase(next);
     }
   }
+  // A constructed parameter read two ways, F{}() and F{}(a), has no one
+  // archetype: the unit's would not take the argument.
+  for (const Param& q : f.arrowConstructed)
+    if (f.unit.count(q)) {
+      why = "a constructed parameter read as a unit and as an arrow";
+      return {};
+    }
+  // The archetype of an arrow, the parameter or the associated type q: a
+  // type of its own between its two ends.  Empty, with `why`, where an end
+  // has no archetype.
+  unsigned arrowTags = 0;
+  const auto arrowArch = [&](Param q) -> std::string {
+    const auto& ab = f.arrow.at(q);
+    if (ab.second == Param{~0u, ~0u}) {
+      why = "a required call without a result type";
+      return {};
+    }
+    // An end that is a parameter itself is that parameter's archetype,
+    // which it has only as a plain carrier: neither a count, nor a name
+    // with a unit, an operation or members of its own.
+    const auto end = [&](Param e, bool plain) -> std::string {
+      if (!plain) return carrierName(e);
+      if (!f.plain.count(e) || f.atoms.count(e) || f.unit.count(e) ||
+          f.op.count(e) || f.carrierOf.count(e) || f.range.count(e) ||
+          f.members.count(e) || f.arrow.count(e))
+        return {};
+      const std::string k =
+          "p" + std::to_string(e.first) + ":" + std::to_string(e.second) + ":";
+      const std::string t = parent.count(k) ? slotType(k) : carrierName(e);
+      return t.empty() || t[0] == '@' ? std::string() : t;
+    };
+    const std::string d = end(ab.first, f.arrowFromPlain.count(q));
+    const std::string r = end(ab.second, f.arrowToPlain.count(q));
+    if (d.empty() || r.empty()) {
+      why = "an arrow at a parameter that is not a plain carrier";
+      return {};
+    }
+    // Each parameter that is an arrow is a type of its own, one unknown
+    // of its hom-set: two parameters F and G with the same ends are two
+    // types, so that the check assumes no equality the signature does not
+    // state, and a law of (F, G) is not found at (G, F).
+    const std::string tag = "ArrowTag" + std::to_string(arrowTags++);
+    types += "struct " + tag + ";\n";
+    return "::jlt::archetype::arrow<" + d + ", " +
+           (f.arrowConverts.count(q) ? "::jlt::archetype::converts_to<" + r + ">"
+                                     : r) +
+           ", " + tag + ">";
+  };
+  // The unknowns an equation joins with q, q among them: a parameter or an
+  // associated type each.
+  const auto classOf = [&](Param q) -> std::vector<Param> {
+    const std::string k =
+        "p" + std::to_string(q.first) + ":" + std::to_string(q.second) + ":";
+    std::vector<Param> out{q};
+    if (parent.count(k))
+      for (const auto& [m, r] : paramOf)
+        if (r != q && find(m) == find(k)) out.push_back(r);
+    return out;
+  };
+  // The arrow of q's class: q where it is one, or an unknown an equation
+  // joins it with.  Two arrows of one class are one type, so they have the
+  // same ends; `why` where they have not.
+  const auto classArrow = [&](Param q) -> std::optional<Param> {
+    std::optional<Param> found;
+    for (const Param& r : classOf(q)) {
+      if (!f.arrow.count(r)) continue;
+      if (found && (f.arrow.at(*found) != f.arrow.at(r) ||
+                    f.arrowFromPlain.count(*found) != f.arrowFromPlain.count(r) ||
+                    f.arrowToPlain.count(*found) != f.arrowToPlain.count(r))) {
+        why = "an equation between two arrows of different ends";
+        return std::nullopt;
+      }
+      if (!found) found = r;
+    }
+    return found;
+  };
   for (const clang::TemplateTypeParmDecl* tp : order) {
     const Param p{tp->getDepth(), tp->getIndex()};
     const std::string pk =
@@ -4527,16 +4709,10 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       if (!f.defaulted.count(p)) body += "  " + name + "() = delete;\n";
       types += "struct " + name + " {\n" + body + "};\n";
       a = name;
-    } else if (auto it = f.arrow.find(p); it != f.arrow.end()) {
-      if (it->second.second == Param{~0u, ~0u}) {
-        why = "a required call without a result type";
-        return {};
-      }
-      const std::string r = carrierName(it->second.second);
-      a = "::jlt::archetype::arrow<" + carrierName(it->second.first) + ", " +
-          (f.arrowConverts.count(p) ? "::jlt::archetype::converts_to<" + r + ">"
-                                    : r) +
-          ">";
+    } else if (const auto ap = classArrow(p); ap || !why.empty()) {
+      if (!ap) return {};
+      a = arrowArch(*ap);
+      if (a.empty()) return {};
     } else if (f.plain.count(p)) {
       // A parameter in a class of same_as equations takes the class's
       // carrier, so that T and U equal through F::Domain are one type.
@@ -4557,6 +4733,73 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     const std::string name = "A" + std::to_string(arch.size());
     types += "using " + name + " = " + a + ";\n";
     arch[p] = ns + "::" + name;
+  }
+  // The associated types read as unknowns: each takes the archetype of its
+  // class, a parameter's where an equation joins it with one, its own arrow
+  // otherwise, and its trait is specialised at the archetype it is read at.
+  {
+    std::set<Param> reach;
+    std::function<void(Param)> reachFrom = [&](Param q) {
+      if (q.first != associatedDepth || !reach.insert(q).second) return;
+      reachFrom(associatedReads[q.second].second);
+    };
+    for (const auto& [q, ab] : f.arrow) reachFrom(q);
+    for (const auto& [x, y] : f.sames) {
+      if (x.kind == Term::Parameter) reachFrom(x.p);
+      if (y.kind == Term::Parameter) reachFrom(y.p);
+    }
+    for (bool progress = true; progress;) {
+      progress = false;
+      for (const Param& q : reach) {
+        if (arch.count(q)) continue;
+        std::string a;
+        for (const Param& r : classOf(q))
+          if (r != q && arch.count(r)) a = arch[r];
+        if (a.empty()) {
+          const auto ap = classArrow(q);
+          if (!why.empty()) return {};
+          if (!ap) continue;
+          a = arrowArch(*ap);
+          if (a.empty()) return {};
+          const std::string name = "A" + std::to_string(arch.size());
+          types += "using " + name + " = " + a + ";\n";
+          a = ns + "::" + name;
+        }
+        if (a == "@ATOM@") {
+          why = "an associated type an equation joins with a count";
+          return {};
+        }
+        arch[q] = a;
+        progress = true;
+      }
+    }
+    std::map<std::string, std::string> declared;
+    for (const Param& q : reach) {
+      const auto& [trait, of] = associatedReads[q.second];
+      if (!arch.count(q) || !arch.count(of) || arch[of] == "@ATOM@") {
+        why = "an associated type that no requirement gives an archetype";
+        return {};
+      }
+      // The same trait read two ways at one parameter: as an operation
+      // (op_of<E>) and as an unknown.
+      if (auto it = f.op.find(of);
+          it != f.op.end() && it->second->getCanonicalDecl() == trait->getCanonicalDecl()) {
+        why = "an associated type read as an operation and as an arrow";
+        return {};
+      }
+      const std::string head = qualifiedNamespace(trait) + "::" +
+                               trait->getName().str() + "<" + arch[of] + ">";
+      if (auto [it, fresh] = declared.try_emplace(head, arch[q]); !fresh) {
+        if (it->second != arch[q]) {
+          why = "an associated type given two types at one archetype";
+          return {};
+        }
+        continue;
+      }
+      entries += "namespace " + qualifiedNamespace(trait) + " {\ntemplate <>\nstruct " +
+                 trait->getName().str() + "<" + arch[of] + "> {\n  using type = " +
+                 arch[q] + ";\n};\n}\n";
+    }
   }
   // A required operator: declared at the fresh carriers of its operands, in
   // their tags' namespace, where argument-dependent lookup finds it.  An

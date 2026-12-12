@@ -1223,6 +1223,203 @@ constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain
   return f(d);  // undecided
 }
 
+
+// ---- An arrow between plain carriers: a required call at a value of a
+// parameter that is a carrier itself (copyable and no more), by a
+// constructed parameter, F{}(a), or by a variable, f(a).  The kernel's own
+// form of a required call.
+template <typename F, typename T>
+concept Endo = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires Endo<F, T>
+constexpr T endo_twice(T x) {
+  return F{}(F{}(x));  // admitted
+}
+// The body compares two values of T, which Endo does not name.
+template <typename F, typename T>
+  requires Endo<F, T>
+constexpr bool endo_fixes(T x) {
+  return F{}(x) == x;  // not admitted
+}
+template <typename F, typename T>
+concept EndoVar = std::copyable<T> && requires(F f, T a) {
+  { f(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoVar<F, T>
+constexpr T endo_var(F f, T x) {
+  return f(f(x));  // admitted
+}
+// Two arrows on one carrier are two types: a law of (F, G) is not a law of
+// (G, F), so the second function, which needs it, is not admitted.
+template <typename F, typename G, typename T>
+constexpr bool undoes_first = false;
+template <typename F, typename G, typename T>
+concept Undo = Endo<F, T> && Endo<G, T> && undoes_first<F, G, T>;
+template <typename F, typename G, typename T>
+  requires Undo<F, G, T>
+constexpr T undo_once(T x) {
+  return G{}(F{}(x));  // admitted
+}
+template <typename F, typename G, typename T>
+  requires Undo<F, G, T>
+constexpr T undo_swapped(T x) {
+  return undo_once<G, F, T>(x);  // not admitted: Undo<G, F, T> is not given
+}
+// Near-misses, each undecided.  No result type: the arrow has no codomain.
+template <typename F, typename T>
+concept EndoBare = std::copyable<T> && requires(T a) { F{}(a); };
+template <typename F, typename T>
+  requires EndoBare<F, T>
+constexpr T endo_bare(T x) {
+  F{}(x);
+  return x;
+}
+// Two arguments: an operation, which this rule does not read.
+template <typename F, typename T>
+concept Binary = std::copyable<T> && requires(T a, T b) {
+  { F{}(a, b) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires Binary<F, T>
+constexpr T binary_once(T x) {
+  return F{}(x, x);
+}
+// Nothing says T is a carrier.
+template <typename F, typename T>
+concept EndoLoose = requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoLoose<F, T>
+constexpr T endo_loose(T x) {
+  return F{}(x);
+}
+// T is a count, not a plain carrier.
+template <typename F, typename T>
+concept EndoCount = std::unsigned_integral<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoCount<F, T>
+constexpr T endo_count(T x) {
+  return F{}(x);
+}
+// One constructed parameter called at two types.
+template <typename F, typename T, typename U>
+concept EndoTwice = std::copyable<T> && std::copyable<U> && requires(T a, U b) {
+  { F{}(a) } -> std::same_as<T>;
+  { F{}(b) } -> std::same_as<U>;
+};
+template <typename F, typename T, typename U>
+  requires EndoTwice<F, T, U>
+constexpr T endo_two_types(T x, U) {
+  return F{}(x);
+}
+// One constructed parameter read as a unit and as an arrow.
+template <typename F, typename T>
+concept UnitAndArrow = std::copyable<T> && requires(T a) {
+  { F{}() } -> std::same_as<T>;
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires UnitAndArrow<F, T>
+constexpr T unit_and_arrow(T x) {
+  return F{}(x);
+}
+
+// ---- An associated type read as an unknown type of its own: called as an
+// arrow, other_of<F>::type{}(a), and a side of an equation with a parameter
+// or with another associated type.  The translation gives it a type
+// parameter, and its equations to the unifier.
+template <typename F>
+struct other_of {};
+template <typename F>
+using other = typename other_of<F>::type;
+// F and its other are arrows on T, and the other of the other is F.
+template <typename F, typename T>
+concept Mated = std::copyable<T> && std::same_as<other<other<F>>, F> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+  { other<F>{}(a) } -> std::same_as<T>;
+};
+// The other is F itself.
+template <typename F, typename T>
+concept SelfMated = Mated<F, T> && std::same_as<other<F>, F>;
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T forth_and_back(T x) {
+  return other<F>{}(F{}(x));  // admitted
+}
+// The other of a mated arrow is mated: its other is F.
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T back_and_forth(T x) {
+  return forth_and_back<other<F>, T>(x);  // admitted
+}
+template <typename F, typename T>
+  requires SelfMated<F, T>
+constexpr T self_twice(T x) {
+  return F{}(F{}(x));  // admitted
+}
+// Under SelfMated the other is F, so it may stand where F is asked.
+template <typename F, typename T>
+  requires SelfMated<F, T>
+constexpr T self_by_other(T x) {
+  return self_twice<other<F>, T>(x);  // admitted
+}
+// Mated does not say that the other is F: SelfMated is not given.
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T assumes_self(T x) {
+  return self_twice<F, T>(x);  // not admitted
+}
+// Near-misses, each undecided.  The other is called, with no result type.
+template <typename F, typename T>
+concept OtherBare = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+  other<F>{}(a);
+};
+template <typename F, typename T>
+  requires OtherBare<F, T>
+constexpr T other_bare(T x) {
+  other<F>{}(x);
+  return x;
+}
+// The other of the other is named, and nothing says what the other is.
+template <typename F, typename T>
+concept OtherUnread = std::copyable<T> && std::same_as<other<other<F>>, F> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires OtherUnread<F, T>
+constexpr T other_unread(T x) {
+  return F{}(x);
+}
+// An equation between two arrows of different ends.
+template <typename F, typename T, typename U>
+concept OtherEnds = std::copyable<T> && std::copyable<U> && std::same_as<other<F>, F> &&
+                    requires(T a, U b) {
+                      { F{}(a) } -> std::same_as<T>;
+                      { other<F>{}(b) } -> std::same_as<U>;
+                    };
+template <typename F, typename T, typename U>
+  requires OtherEnds<F, T, U>
+constexpr T other_ends(T x, U) {
+  return F{}(x);
+}
+// An equation joining the other with a count.
+template <typename F, typename T, typename U>
+concept OtherCount = std::unsigned_integral<T> && std::copyable<U> &&
+                     std::same_as<other<F>, T> && requires(U a) {
+                       { F{}(a) } -> std::same_as<U>;
+                     };
+template <typename F, typename T, typename U>
+  requires OtherCount<F, T, U>
+constexpr T other_count(T x, U) {
+  return x;
+}
 // 12. Required operators (#1224): an operator a shape asks of values of a
 // plain parameter is declared at the parameter's archetype, and no other.
 template <typename T>

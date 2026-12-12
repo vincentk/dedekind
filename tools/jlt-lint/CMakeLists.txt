@@ -111,7 +111,7 @@ add_custom_target(lint
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/jlt_lint.py
             ${CMAKE_BINARY_DIR} ${_jlt_tool} --out ${_jlt_parts}
     COMMAND ${CMAKE_COMMAND} -E copy ${_jlt_parts}/all.txt ${CMAKE_BINARY_DIR}/jlt-lint/report.txt
-    # The paper's table of the listings' levels is the linter's: regenerated
+    # The proofs' table of their listings' levels is the linter's: regenerated
     # and compared, so it cannot drift from the code.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/levels.py
             ${CMAKE_BINARY_DIR} ${_jlt_tool} paper_listings
@@ -132,6 +132,12 @@ add_custom_target(lint
             ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_listing
             tools/jlt-lint/fixtures/sum.cpp
             --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sum.levels
+    # The paper's three listings (#1110): involutions and the successor,
+    # definition by definition.
+    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/levels.py
+            ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_paper
+            tools/jlt-lint/fixtures/involution.cpp
+            --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/involution.levels
     # The fixture's outcome for every template, not only their count.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/outcomes.py
             ${_jlt_tool} ${CMAKE_SOURCE_DIR}/tools/jlt-lint/fixtures/rule2-by-type.cpp

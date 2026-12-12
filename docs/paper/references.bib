@@ -722,7 +722,7 @@
   url     = {https://github.com/vincentk/dedekind},
   urldate = {2026-11-24},
   doi     = {10.5281/zenodo.23697076},
-  note    = {Apache-2.0. The DOI names every release, and resolves to the latest; one is archived about every two days. The listings of this paper are the tests \texttt{jlt\_listings\_test.cpp} and \texttt{tensor\_exhibit\_test.cpp}; the linter of Section~4 is \texttt{tools/jlt-lint}}
+  note    = {Apache-2.0. The DOI names every release, and resolves to the latest; one is archived about every two days. The listing of this paper is in the test \texttt{jlt\_listings\_test.cpp}; the linter of Section~4 is \texttt{tools/jlt-lint}}
 }
 
 @inproceedings{ClaessenHughes2000,
@@ -1679,6 +1679,45 @@
   note         = {Disclosure-of-assistance policy: tools used, tasks, oversight; AI is acknowledged, not co-authored}
 }
 
+@book{leibniz1890schriften,
+  author    = {Leibniz, Gottfried Wilhelm},
+  title     = {Die philosophischen Schriften},
+  editor    = {Gerhardt, Carl Immanuel},
+  volume    = {7},
+  publisher = {Weidmann},
+  address   = {Berlin},
+  year      = {1890},
+  note      = {Substitution \emph{salva veritate} as the definition of sameness: p.~236, Defin.~1; also p.~219}
+}
+
+@book{milner1997definition,
+  author    = {Milner, Robin and Tofte, Mads and Harper, Robert and MacQueen, David},
+  title     = {The Definition of Standard {ML} (Revised)},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {1997}
+}
+
+@article{holzmann2006power,
+  author  = {Holzmann, Gerard J.},
+  title   = {The Power of 10: Rules for Developing Safety-Critical Code},
+  journal = {Computer},
+  volume  = {39},
+  number  = {6},
+  pages   = {95--99},
+  year    = {2006},
+  doi     = {10.1109/MC.2006.212}
+}
+
+@book{aho2006compilers,
+  author    = {Aho, Alfred V. and Lam, Monica S. and Sethi, Ravi and Ullman, Jeffrey D.},
+  title     = {Compilers: Principles, Techniques, and Tools},
+  edition   = {2},
+  publisher = {Addison-Wesley},
+  address   = {Boston},
+  year      = {2006}
+}
+
 @incollection{leibniz1686discourse,
   author    = {Leibniz, Gottfried Wilhelm},
   title     = {Discourse on Metaphysics},
@@ -1712,7 +1751,8 @@
   series       = {Spectrum},
   pages        = {221--242},
   year         = {2008},
-  howpublished = {\url{https://www.math.harvard.edu/~mazur/preprints/when_is_one.pdf}},
+  howpublished = {\url{https://www.cambridge.org/core/books/abs/proof-and-other-dilemmas/when-is-one-thing-equal-to-some-other-thing/176F95DD38B132F9B10747350ADE548B}},
+  note         = {Author's version listed at \url{https://sites.harvard.edu/barry-mazur/expository}},
 }
 
 @book{dantzig1963simplex,
@@ -1934,6 +1974,13 @@
   title        = {C++ Core Guidelines},
   year         = {2026},
   howpublished = {\url{https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines}},
+}
+
+@misc{clangtidy,
+  author       = {{The LLVM Project}},
+  title        = {Clang-Tidy},
+  year         = {2026},
+  howpublished = {\url{https://clang.llvm.org/extra/clang-tidy/}},
 }
 
 @misc{isocpp_concepts_history,
@@ -2417,6 +2464,17 @@
   institution = {ISO/IEC JTC1/SC22/WG21},
   year        = {2025},
   url         = {https://open-std.org/JTC1/SC22/WG21/docs/papers/2025/p3649r0.html}
+}
+
+@article{sabry1998purely,
+  author  = {Sabry, Amr},
+  title   = {What is a Purely Functional Language?},
+  journal = {Journal of Functional Programming},
+  volume  = {8},
+  number  = {1},
+  pages   = {1--22},
+  year    = {1998},
+  doi     = {10.1017/S0956796897002943}
 }
 
 @article{turner2004total,
@@ -3162,4 +3220,84 @@
   publisher = {Springer},
   year      = {1992},
   doi       = {10.1007/3-540-55253-7_17}
+}
+
+@article{mcnamara2004fcpp,
+  author  = {McNamara, Brian and Smaragdakis, Yannis},
+  title   = {Functional programming with the {FC++} library},
+  journal = {Journal of Functional Programming},
+  volume  = {14},
+  number  = {4},
+  pages   = {429--472},
+  year    = {2004},
+  doi     = {10.1017/S0956796803004969}
+}
+
+@misc{carmack2012functional,
+  author       = {Carmack, John},
+  title        = {In-depth: Functional programming in {C++}},
+  year         = {2012},
+  howpublished = {Game Developer},
+  url          = {https://www.gamedeveloper.com/programming/in-depth-functional-programming-in-c-},
+  urldate      = {2026-12-05}
+}
+
+@misc{parent2013seasoning,
+  author       = {Parent, Sean},
+  title        = {{C++} Seasoning},
+  year         = {2013},
+  howpublished = {Talk at GoingNative 2013},
+  url          = {https://learn.microsoft.com/en-us/shows/goingnative-2013/cpp-seasoning},
+  urldate      = {2026-12-05}
+}
+
+@techreport{smith2013relaxing,
+  author      = {Smith, Richard},
+  title       = {Relaxing constraints on constexpr functions},
+  institution = {ISO/IEC JTC1/SC22/WG21},
+  number      = {N3652},
+  year        = {2013},
+  url         = {https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2013/n3652.html}
+}
+
+@article{leroy2009formal,
+  author    = {Leroy, Xavier},
+  title     = {Formal Verification of a Realistic Compiler},
+  journal   = {Communications of the ACM},
+  volume    = {52},
+  number    = {7},
+  pages     = {107--115},
+  year      = {2009},
+  doi       = {10.1145/1538788.1538814}
+}
+
+@inproceedings{yang2011finding,
+  author    = {Yang, Xuejun and Chen, Yang and Eide, Eric and Regehr, John},
+  title     = {Finding and Understanding Bugs in {C} Compilers},
+  booktitle = {Proceedings of the 32nd ACM SIGPLAN Conference on Programming Language Design and Implementation},
+  pages     = {283--294},
+  year      = {2011},
+  publisher = {ACM},
+  doi       = {10.1145/1993498.1993532}
+}
+
+@inproceedings{lopes2021alive2,
+  author    = {Lopes, Nuno P. and Lee, Juneyoung and Hur, Chung-Kil and Liu, Zhengyang and Regehr, John},
+  title     = {Alive2: Bounded Translation Validation for {LLVM}},
+  booktitle = {Proceedings of the 42nd ACM SIGPLAN International Conference on Programming Language Design and Implementation},
+  pages     = {65--79},
+  year      = {2021},
+  publisher = {ACM},
+  doi       = {10.1145/3453483.3454030}
+}
+
+@article{dijkstra1975guarded,
+  author    = {Dijkstra, Edsger W.},
+  title     = {Guarded Commands, Nondeterminacy and Formal Derivation of Programs},
+  journal   = {Communications of the ACM},
+  volume    = {18},
+  number    = {8},
+  pages     = {453--457},
+  year      = {1975},
+  doi       = {10.1145/360933.360975}
 }

@@ -2,23 +2,23 @@
 \section{Featherweight Jlt evaluation}
 \label{app:fjlt:evaluation}
 
-FJlt's evaluation is \Cpp{}'s constant evaluation restricted to the grammar, the calculus's stand-in for \texttt{clang++} and $\mathit{run}$ in Figure~\ref{fig:arrows}, and the relation that Theorem~\ref{thm:simulation} is about.
+FJlt's evaluation is \Cpp{}'s constant evaluation restricted to the grammar, the calculus's stand-in for \texttt{clang++} and $\mathit{run}$ in Figure~\ref{paper:fig:arrows} of the paper, and the relation that Theorem~\ref{thm:simulation} is about.
 Figure~\ref{fig:fjlt-eval} gives the rules; $e \Downarrow v$ abbreviates $e \longrightarrow^{*} v$.
 
 Evaluation is small-step and call-by-value on closed terms, $e \longrightarrow e'$, with values and evaluation contexts,
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{rcl}
 v &::=& c \mid O\texttt{<}\overline{\tau}\texttt{>\{}\overline{v}\texttt{\}} \mid \texttt{std::pair\{}v\texttt{, }v\texttt{\}} \mid \mathit{inl}\,v \mid \mathit{inr}\,v \mid \texttt{views::iota(}c\texttt{, }c\texttt{)} \\
 E &::=& [\,] \mid f\texttt{<}\overline{\sigma}\texttt{>(}\overline{v}\texttt{, }E\texttt{, }\overline{e}\texttt{)} \mid E\texttt{(}\overline{e}\texttt{)} \mid v\texttt{(}\overline{v}\texttt{, }E\texttt{, }\overline{e}\texttt{)} \mid \ominus E \mid E \oplus e \mid v \oplus E \mid E \texttt{ ? } e \texttt{ : } e \\
   &\mid& \tau\texttt{\{}\overline{v}\texttt{, }E\texttt{, }\overline{e}\texttt{\}} \mid E\texttt{.}y \mid \texttt{fold\_left(iota(}c\texttt{, }E\texttt{), }e\texttt{, }e\texttt{)} \mid \texttt{fold\_left(}v\texttt{, }E\texttt{, }e\texttt{)} \mid \texttt{fold\_left(}v\texttt{, }v\texttt{, }E\texttt{)}
 \end{array}
-\]
+$}\end{center}
 with the pair's two positions among the constructions $\tau\texttt{\{}\ldots\texttt{\}}$, each evaluated left to right.
 A value of a function object, as \cppinline{std::plus<size_t>{}} or \cppinline{Squaring<Sum>{n}}, is a construction of its type; a closed term holds no type variable, so $\alpha\texttt{\{\}}$ is such a construction once the types are substituted.
 The context grammar picks one redex per non-value term, so the relation is deterministic; \Cpp{} leaves the order of arguments unspecified, and \RuleOne{} makes every order give the same value.
 
 \begin{figure}[htbp]
-\[
+\begin{center}\fitwidth{$\displaystyle
 \begin{array}{ll}
 \textsc{(S-Call)} & f\texttt{<}\overline{\sigma}\texttt{>(}\overline{v}\texttt{)} \longrightarrow e[\overline{\sigma}/\overline{\alpha}][\overline{v}/\overline{x}] \\
  & \qquad \text{where } f\texttt{<}\overline{\sigma}\texttt{>} \text{ resolves to parameters } \overline{x} \text{ and body } e \\[5pt]
@@ -41,7 +41,7 @@ The context grammar picks one redex per non-value term, so the relation is deter
  & \texttt{fold\_left(iota(}c_k\texttt{, }c_n\texttt{), }v_a\texttt{, }v_f\texttt{)} \longrightarrow v_a \quad \text{if } k = n \\[5pt]
 \textsc{(S-Ctx)} & E[e] \longrightarrow E[e'] \quad \text{if } e \longrightarrow e' \\
 \end{array}
-\]
+$}\end{center}
 \caption{The rules of evaluation, $e \longrightarrow e'$, on closed terms: calls and reads; the values the standard or a declaration assigns; data, sums and iteration; and the rule that steps inside a context.
 $c_k$ is the constant of \texttt{size\_t} whose value is $k$.}
 \label{fig:fjlt-eval-calls}
@@ -54,11 +54,11 @@ A read in a closed term is at concrete types, since \textsc{S-Call} has substitu
 An operator on values whose resolution picks a declared \texttt{operator}$\oplus$ is that call, and steps by \textsc{S-Call}.
 
 \paragraph{Totality.}
-\textsc{S-Prim} and \textsc{S-Std} are total, which is what Lemma~\ref{lem:progress} needs: \textsc{S-Prim} because the admitted operators are, and \textsc{S-Std} because the arrows supplied with a carrier are assumed to end (Section~\ref{sec:translation}; Assumption~\ref{ass:instance}).
-$\Sigma$ is the operators of the atoms that are defined at every argument, as Figure~\ref{fig:fjlt-syntax} admits them, and that totality is a reading: neither \cppinline{constexpr} nor a successful evaluation shows an operator defined on every input.
+\textsc{S-Prim} and \textsc{S-Std} are total, which is what Lemma~\ref{lem:progress} needs: \textsc{S-Prim} because the admitted operators are, and \textsc{S-Std} because the arrows supplied with a carrier are assumed to end (Section~\ref{paper:sec:translation} of the paper; Assumption~\ref{ass:instance}).
+$\Sigma$ is the operators of the atoms that are defined at every argument, as Figure~\ref{paper:fig:fjlt-syntax} of the paper admits them, and that totality is a reading: neither \cppinline{constexpr} nor a successful evaluation shows an operator defined on every input.
 On \cppinline{size_t} they are the comparisons, and addition, subtraction, multiplication and the bitwise operators, which wrap; division and remainder by a constant that is not zero; a shift by a constant below the width; the number of bits, \cppinline{size_t(bit_width(n))}; and a rotation, \cppinline{rotr(n, int(i))}, which is defined at every amount, where a shift by a variable is not (Assumption~\ref{def:standard}).
 On \cppinline{bool} they are the logical operators.
-\texttt{==} at a carrier is the call its shape requires, an arrow supplied with the carrier, and steps by \textsc{S-Std}; a carrier is not in $\Sigma$ (Section~\ref{sec:kernel:fjlt}).
+\texttt{==} at a carrier is the call its shape requires, an arrow supplied with the carrier, and steps by \textsc{S-Std}; a carrier is not in $\Sigma$ (Section~\ref{paper:sec:kernel:fjlt} of the paper).
 
 \paragraph{Data and iteration.}
 The value \texttt{views::iota(}$c_k$\texttt{, }$c_n$\texttt{)} is written by a program only from \texttt{0uz}, and the other lower bounds are what evaluation reaches, typed by \textsc{T-Iter-Run}, which keeps $k \le n$ (Appendix~\ref{app:fjlt:typing}).

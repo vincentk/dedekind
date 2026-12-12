@@ -1,129 +1,98 @@
-% !TEX root = ../jlt.tex
 \section{Introduction}
 \label{sec:intro}
+A \Cpp{} template is not closed: its body may use names that its signature does not bind.
+They are bound only where the template is instantiated, so the body cannot be typed where it is defined.
+Odersky and Wadler described this gap between definition and instantiation in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
+That gap remains for templates constrained by the concepts of \Cpp{20}, which check a template's uses and not its definition~\cite[Section~6.3.1]{stroustrup2020thriving}.
 
-A programmer who knows that string concatenation is associative, with the empty string as its unit, has no way to tell a \Cpp{} compiler so.
-Odersky and Wadler described the cause in 1997: ``\Cpp{} templates are implemented by macro expansion, such that all type checking is performed only on the function instances, not on the template itself''~\cite[\S 1]{odersky1997pizza}.
-The concepts of \Cpp{20} check a template's uses and not its definition~\cite{stroustrup2020thriving}, so a body may use operations its constraints do not name, and a law has nowhere to be written but the documentation.
+Two lines of work have each gone part of the way to bridging it.
+On the one hand, an extension proposed for \Cpp{0x} read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing~\cite{siek2005essential}; it checked a template's definition against its constraints~\cite{gregor2006concepts}, let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}, and was withdrawn in 2009~\cite{stroustrup2009remove}.
+It was remarked of \Cpp{03} that template specialisation corresponds closely to type classes and their instances, and is what remains when the dictionaries of that translation are optimised away~\cite[Section~6.2]{dosreis2006specifying}.
+On the other hand, the language as it is can be restricted to a subset of which more can be guaranteed than of the whole~\cite{stroustrup2005sell}.
+The \Cpp{} Core Guidelines are such a restriction, with clang-tidy to check part of it~\cite{cppcoreguidelines,clangtidy}.
+They promise type and resource safety ``guaranteed by tools''~\cite[P.8]{cppcoreguidelines}.
+Ironclad \Cpp{} by contrast proved memory safety for its subset, on a calculus without templates~\cite{delozier2013ironclad}.
 
-Two lines of work have each gone part of the way.
-The first gives generic code a meaning.
-In 2005 Siek and Lumsdaine read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing, for a language extension they proposed~\cite{siek2005essential}.
-A year later Dos Reis and Stroustrup remarked of \Cpp{} as it stood that a type class and its instances ``correspond closely to \Cpp{}'s notion of template partial or full specialization'', which ``morally is what happens when the dictionaries, in the dictionary passing style translation [\ldots], are optimized away''~\cite[Section~6.2]{dosreis2006specifying}.
-The extension, concepts as proposed for \Cpp{0x}, checked a template's definition against its constraints~\cite{gregor2006concepts} and let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}; it was withdrawn in 2009~\cite{stroustrup2009remove}.
-What shipped in \Cpp{20} checks uses only, and its designer has since written of checking generic code in isolation, ``I now consider that a mistake because isolating templates decreases their usability and can have negative performance implications''~\cite[Section~7.7]{stroustrup2025concept}.
-So the meaning was worked out for a language that does not exist, and remarked of the one that does.
-
-The second line restricts the language as it is, with a tool.
-In 2000 Siek and Lumsdaine's Concept Check Library tested a template's body against archetypes, types with only what a concept requires, written by hand and with no calculus behind them~\cite{siek2000concept}.
-In 2005 Stroustrup argued that a general-purpose language augmented by a library can be subset by a tool that then gives guarantees the full language cannot, the programs remaining standard \Cpp{}~\cite{stroustrup2005sell}.
-In 2010 Dos Reis and Stroustrup introduced \cppinline{constexpr} functions as ``a functional sub-language'', free of side effects, with one value at compile time and at run time~\cite{dosreis2010constexpr}.
-In 2013 Ironclad \Cpp{} put the pieces together for memory safety: a subset of unmodified \Cpp{}, a validator outside the compiler, a core calculus and a theorem, with templates and overloading outside its model~\cite{delozier2013ironclad}.
-So the method exists, and it has not been applied to what generic code means.
-
-This paper sets a keystone between the two.
-For \Cpp{23} as shipped, it delimits a fragment by three stated rules, gives the translation into System~F for the fragment's kernel, and decides membership with a linter outside the compiler, so that a code base can enter one definition at a time.
-We know of no earlier statement of this for the shipped language.
-It makes the remark of 2006 precise for a fragment, to the point where membership is checked mechanically in continuous integration.
-It does not argue the general case.
-Stroustrup's judgement is of the language as a whole, and this paper asks the check only of a fragment inside it, which a team enters by choice and leaves at will.
-Checking every generic definition is what Rust delivers, at the cost of a rewrite~\cite{klabnik2023rust}.
-
-What the programmer is missing is old.
-A function that depends on its arguments alone can be replaced by its value~\cite{backus1978can}.
-A function that is polymorphic in a type cannot inspect that type, so its type alone yields theorems about it~\cite{wadler1989theorems}.
-A class of types with operations and laws lets generic code be written once against the operations and reasoned about by the laws~\cite{wadler1989adhoc}.
-The approach is open to laws of a program's own, since for declared equations the reasoning is complete: an equation follows from them by equational reasoning exactly when it holds in every model of them, with several sorts as here~\cite{birkhoff1935structure,goguen1985completeness,burris1981universalalgebra}.
-A recursion that follows the structure of its data ends, so a program built from such recursions has a value~\cite{turner2004total}.
-Reasoning about a partial language as if it were total is ``morally correct'': for a small Haskell-like language, Danielsson et al.\ prove that two closed terms equal in a total semantics are related in the partial one by a relation on the total values, which gives a bicartesian closed category, with products, sums, functions and recursive types~\cite{danielsson2006fast}.
-Their language is monomorphic and leaves polymorphism to future work; the kernel of this paper is polymorphic but recurses only by iterating over a count, which lets it prove the step from the kernel to System~F on paper (Section~\ref{sec:translation}) and leave the step from \Cpp{} to the kernel assumed, tested against constant evaluation.
-
-These benefits are usually pursued in a language designed for them, and this paper pursues them in \Cpp{23}, a mainstream systems language with a compiler for nearly every machine and abstraction without run-time overhead, its zero-overhead principle~\cite{stroustrup2005abstraction}, which its designer has since called an understatement: ``We can do negative overhead abstraction''~\cite{stroustrup2026peterman} (Figure~\ref{fig:sketch-ir} shows cases).
-\Cpp{23} is the first standard with every ingredient of such a fragment: compile-time evaluation of ordinary functions and of most of the standard library, concepts, and folds over ranges.
-It does not enforce the fragment's boundary, and the three rules of this paper do.
-The rules are a cost paid once, in how a program is written.
-An optimising compiler already reasons about a program, by abstract interpretation~\cite{cousot1977abstract} and by algebraic laws it is told it may assume: the flag \texttt{-ffast-math} lets it assume them of floating point, where they do not hold, and its name says what a law is for.
-Under the discipline, a program declares such laws itself, of the types at which they hold.
-The programmer declares a law, and the compiler does not check it: a law declared falsely is the programmer's error, as the standard has it for a concept (Section~\ref{sec:limits}).
-What the compiler does mechanically is compose: it derives laws of a construction from the laws of its parts, and it selects among the overloads that those laws license (Section~\ref{sec:examples:inference}).
-
-The fragment is the \emph{Juliet Posture}, and the language inside it, the part a linter can show, is Jlt.
-The name refers to structural typing, in the classification of Cardelli and of Pierce~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type may stand where a constraint asks is decided by its structure, not by its name or lineage.\footnote{``A rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.}
-A \cppinline{concept} is such a predicate on the calls a type has; a law is the exception, since no structure shows it, and it is declared for a type by name.
-It is called a posture because it asks only for a style of programming: every ingredient is in the ISO standard~\cite{cpp23standard} and implemented by toolchains in wide use, the compiler holds some of the rules and the programmer the rest, and a linter helps but is not required to compile (Table~\ref{tab:posture}).
-Figure~\ref{fig:arrows} draws it with the languages of the paper and the maps between them, and Table~\ref{tab:support} says of each map how far the paper goes for it.
-The compiler's path on the right is partial: a program may not compile, and may not end or may meet undefined behaviour when run.
-The upper path factors it on a part of the language, and ends in an evaluation that is total; a path is as sure as its weakest arrow.
-Two boundaries matter most.
-The outer one is drawn by the three rules (Section~\ref{sec:posture}): one keeps substitution of equals valid, one keeps generic code to its declared constraints, and one makes every recursion end.
-The inner one is drawn by a translation: the \emph{kernel}, Featherweight Jlt (FJlt), is the part of the posture on which a translation $\llbracket\cdot\rrbracket$ is defined into System~F, extended with truth values, counts and an iterator over a count (Appendix~\ref{app:fjlt:translation}).
-The translation is proved on paper to preserve types and values, under stated assumptions and with the textbook cases omitted, and from its target the kernel inherits termination and, by the cited abstraction theorem, argued to extend to the target's constants, parametricity (Section~\ref{sec:translation}).
-Between the two boundaries lies \emph{sugar}, in Landin's word~\cite{landin1964mechanical}, the arrow $-$sugar of the figure: Jlt is the kernel with sugar, defined by what a form of sugar must meet and not by a list (Definition~\ref{def:sugar}); the linter holds the forms shown so far, and a form it does not hold leaves a definition undecided (Appendix~\ref{app:fjlt:closure}).
-
-\begin{figure}[tb]
+\begin{figure}[!b]
 \centering
-\begin{tikzcd}[column sep=3.6em, row sep=2.4em]
+\begin{tikzcd}[column sep=3.6em, row sep=3.2em]
 \text{FJlt} \arrow[d, "\llbracket\cdot\rrbracket"']
-  & \text{Jlt} \arrow[l, dashed, "{-}\,\text{sugar}"']
-  & \text{Posture} \arrow[l, harpoon', dashed, "{+}\,\text{forms}"']
-  & \text{\Cpp{23}} \arrow[l, harpoon', "{+}\,\text{rules}"'] \arrow[d, harpoon, dotted, "\texttt{clang++}"] \\
-\text{System~F} \arrow[d, "\text{eval}"']
-  &
-  &
-  & \text{LLVM IR} \arrow[d, harpoon, dotted, "\text{run}"] \\
-\text{value} \arrow[rrr, dotted, "\text{hypothesis}"']
-  &
+  & \text{Jlt} \arrow[l, "\text{desugar}"'] \arrow[r, hook, "\text{admitted}"] \arrow[dr, dashed, "\text{std}"']
+  & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
+  & \text{\Cpp{23}} \arrow[d, harpoon, dotted, "\texttt{clang++}"] \arrow[dl, harpoon', "\text{std}"'] \\
+\Fiter \arrow[rr, "\text{eval}"']
   &
   & \text{value}
+  & \text{LLVM IR} \arrow[l, harpoon, dotted, "\text{run}"]
 \end{tikzcd}
-\caption{The factorisation of the paper: the upper path factors the compiler's path on Jlt (Hypothesis~\ref{hyp:adequacy}).
-A full head is a map defined on all of its source, and a half head a partial one.
-A solid line is a map the paper defines, a dashed one is argued and tested, and a dotted one is trusted (Table~\ref{tab:support}).}
+\caption{A program of Jlt is a program of \Cpp{23} that keeps the rules and is admitted.
+The claim is that the diagram commutes: on Jlt the standard, $\mathit{std}$, gives the value that evaluation in \Fiter{} gives.
+A hooked arrow is the inclusion of a subset, labelled by the condition its programs satisfy, and a half head marks a partial map.
+A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a dashed one is claimed; a dotted one is an implementation, assumed to conform and used here for testing.}
 \label{fig:arrows}
 \end{figure}
 
-\begin{table}[tbp]
+This paper joins the two for generic programming with \Cpp{23} templates as shipped.
+It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into \Fiter{}, an extension of System~F, keeping its types and values, and evaluated there.
+The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
+The paper claims that for a program of the fragment the standard computes this meaning: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
+Where the claim holds, what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
+
+The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name.
+Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
+
+\begin{table}[!b]
 \centering
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}l@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.14\linewidth}p{0.11\linewidth}p{0.57\linewidth}@{}}
 \toprule
-arrow & standing & rests on & checked by & \S \\
+Path & Arrow & Node & Program\\
 \midrule
-$+$rules & defined (Definition~\ref{def:posture}) & the three rules & compiler, linter, review, each in part & \ref{sec:examples} \\
-$+$forms & defined (Definition~\ref{def:sugar}); membership argued and tested & the forms shown so far (Table~\ref{tab:derived}) & the linter & \ref{sec:kernel:derived} \\
-$-$sugar & argued and tested, form by form & a test for each form & the tests & \ref{sec:kernel:derived} \\
-$\llbracket\cdot\rrbracket$ & keeps types and values: proved on paper & \ref{wf:shapes} to~\ref{wf:acyclic}; three assumptions & the linter, in part (\ref{wf:stable}, \ref{wf:order}, \ref{wf:acyclic}) & \ref{sec:translation} \\
-$\mathit{eval}$ & total: proved on paper & an assumption on the carriers & --- & \ref{sec:translation} \\
-hypothesis & trusted (Hypothesis~\ref{hyp:adequacy}) & constant evaluation & \texttt{static\_assert} & \ref{sec:translation} \\
-\texttt{clang++}, run & trusted & the standard & --- & \ref{sec:binding} \\
+$\mathit{inclusion}$ & \mbox{}\newline admitted \newline $\models$\,rules & Jlt\newline Posture\newline \Cpp{23} & \cppinline{constexpr byte flip(const byte& x)} \cppinline{{ return ~x; }} \\
 \midrule
-\multicolumn{5}{@{}l}{\emph{not arrows}} \\
-declared laws & listed, not checked & the author & the linter's list & \ref{sec:examples} \\
-the type check & Conjecture~\ref{conj:archetypes} & ten hypotheses & where it decides (Table~\ref{tab:summary}) & \ref{sec:check} \\
+$\mathit{meaning}$ & desugar & FJlt & \cppinline{constexpr byte flip(byte x)} \cppinline{{ return ~x; }} \\
+ & $\llbracket\cdot\rrbracket$ & \Fiter{} & $\mathit{flip} = \lambda x{:}\texttt{byte}.\ {\sim}x$ \\
+ & eval & value & $\mathit{flip}\;0 \longrightarrow {\sim}0 \longrightarrow \top$ \\
+\midrule
+$\mathit{std}$ & translate & image & \cppinline{static_cast<byte>(} \cppinline{~static_cast<unsigned int>(x))} \\
+ & execute & value & \cppinline{flip(0_b)} $=$ \cppinline{static_cast<byte>(~0u)}\newline $=$ \cppinline{byte{UCHAR_MAX}} \\
+\midrule
+$\mathit{compiled}$ & \texttt{clang++} & LLVM IR & \texttt{\%2 = load i8, ptr \%0}\newline \texttt{\%3 = xor i8 \%2, -1} \\
+ & run & value & \cppinline{flip(0_b) == 0xFF_b} \\
 \bottomrule
-\end{tabularx}
-\caption{The standing of each arrow of Figure~\ref{fig:arrows}, and of two things the figure does not draw.}
-\label{tab:support}
+\end{tabular}
+\caption{Figure~\ref{fig:arrows} at one program, \texttt{flip} at the byte \texttt{0\_b}, along the paths of Equations~\eqref{eq:inclusion} to~\eqref{eq:compiled}.
+$\top$ is the byte with every bit set, \texttt{byte\{UCHAR\_MAX\}} in \Cpp{}.}
+\label{tab:example}
 \end{table}
 
-\paragraph{Contributions.}
-Each step from \Cpp{23} to System~F is known.
-What is new is the kernel's theorem, that its translation keeps types and values, and with it an account, for \Cpp{} as shipped, of everything that theorem rests on, each step with its standing (Figure~\ref{fig:arrows}).
-\begin{enumerate}
-\item The posture: three rules on standard \Cpp{23}, drawn from four listings of functions the reader already knows, each rule with what the compiler checks of it and what it leaves to the author (Section~\ref{sec:examples}).
-Among them is an observation about \Cpp{20} concepts: with overlapping constrained overloads, a generic function's behaviour can depend on a constraint it never declared, by default and silently (Listing~\ref{lst:declare}), which GHC's rule for overlapping instances refuses and the posture's second rule forbids.
-\item Featherweight Jlt, the kernel: a subset of \Cpp{23} as written, in a value layer and a resolution layer, with its translation into System~F by dictionary passing, what is proved of it, and the sugar that reduces Jlt to it (Section~\ref{sec:kernel}).
-It differs from Siek and Lumsdaine's $F^G$ in three ways: its syntax is \Cpp{23} as written, a constraint is satisfied structurally and may be negated, and recursion is one iterator over a count.
-\item The linter: a rule book, and for each definition whether it is shown to be in Jlt, not shown to be, or undecided, with the laws a program takes on trust listed, run on the listings, on the library that motivated Jlt and on Catch2 (Section~\ref{sec:check}).
-Every \Cpp{} listing in this paper compiles and runs under a stock compiler, at compile time and at run time, by a test in the accompanying repository~\cite{Krautler_dedekind_2026}; two functions break Rule~2 on purpose, and the linter refuses both.
-Its definition checking is incomplete, and Section~\ref{sec:limits} says what it reads and what it misses.
-\end{enumerate}
+Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
+The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
+\emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
+They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), of which the theorems are proved; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into \Fiter{}; and $\mathit{eval}$ evaluates them there.
+Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}:
+\begin{align}
+\mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{admitted} \label{eq:inclusion} \\
+\mathit{meaning} &\mathrel{:=} \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{desugar} \label{eq:meaning} \\
+\mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
+\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled} \\[4pt]
+\mathit{std} \circ \mathit{inclusion} &= \mathit{meaning} \label{eq:paths} \\
+\mathit{std} &= \mathit{compiled} \label{eq:conforms}
+\end{align}
+Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}.
+The three evaluation paths used are:
+this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
+the standard's, in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
+a stock compiler's (Equation~\eqref{eq:compiled}).
+Equation~\eqref{eq:paths} is the paper's claim, and with~\eqref{eq:meaning} it includes that $\mathit{std}$ is total on Jlt.
+Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
+Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
+Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
+Table~\ref{tab:example} works one program through all three.
 
-\paragraph{How to read this paper.}
-The paper has two readers in mind: the researcher or teacher who wants to see the theory at work in a mainstream language, and the practitioner with an existing code base who wants what the theory offers without leaving it.
-The sections follow the arrows of Figure~\ref{fig:arrows}.
-Section~\ref{sec:examples} carves the posture out of \Cpp{23} by the three rules.
-Section~\ref{sec:kernel} draws FJlt inside Jlt, names the sugar between the two, and gives the translation $\llbracket\cdot\rrbracket$ into System~F and what the image inherits.
-Section~\ref{sec:check} is the linter, Section~\ref{sec:binding} the right-hand path on the listings, and Section~\ref{sec:discussion} the limits, the related work and the conclusion.
-% Should probably go to conclusions or something:
-%For them the repository binds the library's combinators into Python as handles to the compiled core, so the laws declared in \Cpp{} hold in an interactive session: the specialisations they license run there at run time, and only what the compiler evaluates of them is fixed when the bindings are built (Section~\ref{sec:binding}).
+\paragraph{Contributions.}
+Each step from \Cpp{23} to System~F is known; what is new is their assembly for \Cpp{} as shipped, each step with its support.
+The paper defines a fragment of standard \Cpp{} with templates whose programs are total functional programs: three rules (Section~\ref{sec:posture}), a kernel (Appendix~\ref{app:kernel}) with theorems (Section~\ref{sec:meaning}), proved separately~\cite{Krautler_dedekind_2026}, and sugar with a reading for each form (Appendix~\ref{app:sketches:sugar}).
+It claims that the standard computes the $\mathit{meaning}$ of such a program, proves the claim at one point (Appendix~\ref{app:point}) and tests it at others, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
+It contributes a linter that estimates how much of a code base lies in the fragment (Section~\ref{sec:check}), and a measurement of three code bases.
+Kernel and linter are made to grow, the kernel by signatures and forms and the linter by rules kept one to a file.

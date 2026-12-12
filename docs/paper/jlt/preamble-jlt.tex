@@ -9,24 +9,30 @@
 \usepackage{mathtools}
 \usepackage{amsthm}
 
-% A rule cited by number, name and link, where a rule needs citing at all.
-\newcommand{\RuleOne}{\hyperref[def:rule1]{Rule~1 (Substitution)}}
-\newcommand{\RuleTwo}{\hyperref[def:rule2]{Rule~2 (Abstraction)}}
-\newcommand{\RuleThree}{\hyperref[def:rule3]{Rule~3 (Descent)}}
+% A rule cited by number and link, where a rule needs citing at all.
+\newcommand{\RuleOne}{\hyperref[def:rule1]{Rule~1}}
+\newcommand{\RuleTwo}{\hyperref[def:rule2]{Rule~2}}
+\newcommand{\RuleThree}{\hyperref[def:rule3]{Rule~3}}
 \usepackage{longtable}
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}{Corollary}
 \newtheorem{lemma}{Lemma}
 \newtheorem{proposition}{Proposition}
+% A definition's body is upright, so the term it defines stands out in italics.
+\theoremstyle{definition}
 \newtheorem{definition}{Definition}
+\theoremstyle{plain}
 % A theorem of the literature, cited: lettered, to keep it apart from the paper's own numbered results.
 \newtheorem{citedtheorem}{Theorem}
 \renewcommand{\thecitedtheorem}{\Alph{citedtheorem}}
 \newtheorem{assumption}{Assumption}
 \newtheorem{conjecture}{Conjecture}
 \newtheorem{hypothesis}{Hypothesis}
+\newtheorem{claim}{Claim}
 % A result of the main text, restated before its proof: its number and name, then the statement.
 % One case of a case analysis in a proof: the rule(s) it treats, on a line of its own.
+% A display of rules, shrunk to the line where it is wider than the line.
+\newcommand{\fitwidth}[1]{\sbox0{#1}\ifdim\wd0>\linewidth\resizebox{\linewidth}{!}{\usebox0}\else\usebox0\fi}
 \newcommand{\case}[1]{\par\noindent\textit{Case} #1:\ }
 \newenvironment{restated}[1]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
 
@@ -47,6 +53,8 @@
 
 % Code listings: minted (Pygments), UTF-8 native; needs -shell-escape.
 \usepackage{tikz-cd}  % the arrows diagram in the introduction
+% The target of the translation: System F with the atoms, records and an iterator.
+\newcommand{\Fiter}{\ensuremath{\mathrm{F}_{\mathrm{iter}}}}
 \usepackage{minted}
 \usepackage{csquotes}  % after minted/fvextra: load-order warning
 \setminted{

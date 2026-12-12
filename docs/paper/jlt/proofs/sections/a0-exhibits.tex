@@ -1,0 +1,448 @@
+% !TEX root = ../jlt-proofs.tex
+% The exhibits the proofs discuss and the paper does not show: four listings
+% of the repository's listing tests, the two equations of Rule 3, what the
+% kernel leaves out, the listings at their levels, and the conjecture of the
+% linter's type check.  From the long draft (main, 2026-12-01).
+\section{Exhibits}
+\label{app:exhibits}
+
+The paper's listings are of involutions, and are short.
+The rules and proofs below refer to four larger ones, of monoids, each tested in the repository: a fold that names its monoid against one that guesses it (Listing~\ref{lst:motivation}), the power of a monoid (Listing~\ref{lst:power}), a caller that names too little and one that declares its dependency (Listing~\ref{lst:declare}), and a law derived from laws with a theorem that comes for free (Listing~\ref{lst:theorems}).
+
+\begin{listing}[tp]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E>
+constexpr bool associative = false;
+template <typename E>
+constexpr bool unital = false;
+template <typename E> struct op_of {};
+template <typename E>
+using op_t = typename op_of<E>::type;
+template <typename E>
+using carrier_t = cod_t<op_t<E>>;
+template <typename E>
+concept IsMagma =
+  copyable<carrier_t<E>> &&
+  requires(carrier_t<E> a, carrier_t<E> b) {
+    { op_t<E>{}(a, b) }
+      -> same_as<carrier_t<E>>; };
+template <typename E>
+concept IsUnitalMagma = IsMagma<E> &&
+  requires { { E{}() }
+    -> same_as<carrier_t<E>>; } &&
+  unital<E>;
+template <typename E>
+concept IsMonoid =
+  IsUnitalMagma<E> && associative<E>;
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct All { constexpr bool
+  operator()() const { return true; } };
+template <> struct op_of<All> {
+  using type = logical_and<bool>; };
+template <> constexpr bool
+associative<All> = true;
+template <> constexpr bool
+unital<All> = true;
+static_assert(op_t<All>{}(
+    All{}(), All{}()) == All{}());
+struct Bare { constexpr bool
+  operator==(const Bare&) const = default; };
+struct BareOp { constexpr Bare
+  operator()(Bare, Bare) const { return {}; } };
+struct BareMonoid { constexpr Bare
+  operator()() const { return {}; } };
+template <> struct op_of<BareMonoid> {
+  using type = BareOp; };
+template <> constexpr bool
+associative<BareMonoid> = true;
+template <> constexpr bool
+unital<BareMonoid> = true;
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <ranges::range R>
+constexpr ranges::range_value_t<R>
+guessed_concat(R r) {
+  ranges::range_value_t<R> s{};
+  for (auto x : r) s = s + x;
+  return s; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename R>
+concept Accepts =
+    requires(R r) { guessed_concat(r); };
+static_assert(
+guessed_concat(array{1uz, 2uz, 3uz}) == 6 &&
+guessed_concat(array{"ab"s, "c"s}) == "abc"s &&
+guessed_concat(array{true, false}) == true &&
+Accepts<array<Bare, 2>>);
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E,
+          ranges::sized_range R>
+  requires IsMonoid<E> && same_as<
+      ranges::range_value_t<R>,
+      carrier_t<E>>
+constexpr carrier_t<E> concat(R r) {
+  return ranges::fold_left(
+      r, E{}(), op_t<E>{}); }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+static_assert(
+concat<All>(array{true, false})
+    == false &&
+concat<BareMonoid>(
+    array{Bare{}, Bare{}}) == Bare{});
+\end{cpp}
+\end{minipage}
+\vspace{-7pt}
+\begin{sysf}
+Magma T        = { op : T → T → T }
+UnitalMagma T  = { m : Magma T, unit : T, unital : Bool }
+Monoid T       = { um : UnitalMagma T, assoc : Bool }
+concat = ΛE. ΛT. ΛOp. λq : Monoid T. λn. λf.
+  π₂ (iter n (λ(k, s). (k + 1, q.um.m.op s (f k))) (0, q.um.unit))
+guessed_concat : no image
+\end{sysf}
+\caption{What a signature prevents. Left: a monoid as a concept; the two functions. Right: two monoids, the second the smallest; tests. Below: the images.}
+\label{lst:motivation}
+\end{listing}
+
+\begin{listing}[tp]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E>
+struct Squaring { size_t n;
+  using T = carrier_t<E>;
+  constexpr pair<T, T> operator()(
+      pair<T, T> s, size_t i) const
+    requires IsMonoid<E> {
+    return {(rotr(n, int(i)) & 1) == 1
+                ? op_t<E>{}(s.first, s.second)
+                : s.first,
+            op_t<E>{}(s.second, s.second)}; } };
+template <typename E, typename T>
+  requires IsMonoid<E> &&
+           same_as<T, carrier_t<E>>
+constexpr T power(T x, size_t n) {
+  return ranges::fold_left(
+      views::iota(0uz, size_t(bit_width(n))),
+      pair<T, T>{E{}(), x},
+      Squaring<E>{n}).first; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+static_assert(
+power<Sum>(2uz, 10uz) ==
+concat<Sum>(views::repeat(2uz, 10uz)) &&
+power<Sum>(2uz, 10uz) == 20 &&
+power<Product>(2uz, 10uz) == 1024 &&
+power<Concat>("ab"s, 3uz) == "ababab"s &&
+power<Concat>(""s, 1'000'000'000'000uz)
+    == ""s);
+struct Xor { constexpr size_t
+  operator()() const { return 0; } };
+template <> struct op_of<Xor> {
+  using type = bit_xor<size_t>; };
+template <> constexpr bool
+associative<Xor> = true;
+template <> constexpr bool
+unital<Xor> = true;
+static_assert(
+power<Xor>(5uz, 3uz) == 5 &&
+power<Xor>(5uz, 4uz) == 0);
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E>
+constexpr bool idempotent = false;
+template <typename E>
+concept IsIdempotentMonoid =
+  IsMonoid<E> && idempotent<E>;
+template <typename E, typename T>
+  requires IsIdempotentMonoid<E> &&
+           same_as<T, carrier_t<E>>
+constexpr T power(T x, size_t n) {
+  return n == 0 ? E{}() : x; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <> constexpr bool
+idempotent<All> = true;
+static_assert(
+op_t<All>{}(false, false) == false &&
+power<All>(false, 5uz) == false &&
+power<All>(false, 0uz) == true);
+struct Larger { constexpr size_t
+  operator()(size_t a, size_t b) const {
+    return a < b ? b : a; } };
+struct Max { constexpr size_t
+  operator()() const { return 0; } };
+template <> struct op_of<Max> {
+  using type = Larger; };
+template <> constexpr bool
+associative<Max> = true;
+template <> constexpr bool
+unital<Max> = true;
+template <> constexpr bool
+idempotent<Max> = true;
+static_assert(power<Max>(7uz, 10uz) == 7);
+\end{cpp}
+\end{minipage}
+\vspace{-7pt}
+\begin{sysf}
+power₀ = ΛE. ΛT. ΛOp. λq : Monoid T. λx. λn. concat E T Op q n (λk. x)
+power = ΛE. ΛT. ΛOp. λq : Monoid T. λx. λn.
+  π₁ (π₂ (iter (bits n) step (0, (q.um.unit, x))))
+  where step (i, (p, b)) = (i + 1, (if bit i n then p · b else p, b · b))
+power_idem = ΛE. ΛT. ΛOp. λq : IdempotentMonoid T. λx. λn.
+  if n = 0 then q.m.um.unit else x
+\end{sysf}
+\caption{What a law permits: the power of a monoid.
+Left: the power by repeated squaring, and a case of it that a law selects.
+Right: tests. Below: the images, $\cdot$ the monoid's operation.}
+\label{lst:power}
+\end{listing}
+
+\begin{listing}[tp]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename E>
+  requires IsMonoid<E>
+constexpr carrier_t<E> guessed_power(
+    carrier_t<E> x, size_t n) {
+  return power<E>(x, n); }
+
+template <typename E>
+concept HasPower = IsMonoid<E> &&
+  requires(carrier_t<E> x, size_t n) {
+    { power<E>(x, n) }
+      -> same_as<carrier_t<E>>; };
+template <typename E>
+  requires HasPower<E>
+constexpr carrier_t<E> named_power(
+    carrier_t<E> x, size_t n) {
+  return power<E>(x, n); }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct Plus2 { constexpr size_t
+  operator()(size_t a, size_t b) const {
+    return a + b; } };
+struct Sum2 { constexpr size_t
+  operator()() const { return 0; } };
+template <> struct op_of<Sum2> {
+  using type = Plus2; };
+template <> constexpr bool
+associative<Sum2> = true;
+template <> constexpr bool
+unital<Sum2> = true;
+template <> constexpr bool
+idempotent<Sum2> = true;
+
+static_assert(
+guessed_power<Sum>(2, 10) == 20 &&
+guessed_power<Sum2>(2, 10) == 2 &&
+named_power<Sum>(2, 10) == 20 &&
+named_power<Sum2>(2, 10) == 2 &&
+op_t<Sum2>{}(2, 2) != 2);
+\end{cpp}
+\end{minipage}
+\vspace{-7pt}
+\begin{sysf}
+guessed_power : no image
+named_power = ΛE. ΛT. ΛOp. λq : HasPower T. λx. λn. q.power x n
+\end{sysf}
+\caption{What a signature must declare: a caller that names too little, and one that declares its dependency.
+Left: the two callers. Right: a false axiom, planted, and their tests. Below: their images.}
+\label{lst:declare}
+\end{listing}
+
+\begin{listing}[tp]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename H, typename A,
+          typename B>
+constexpr bool homomorphism = false;
+template <typename F, typename A,
+          typename B>
+concept Maps = requires(F f,
+    carrier_t<A> x) {
+  { f(x) } -> same_as<carrier_t<B>>; };
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct Size { constexpr size_t
+  operator()(string s) const {
+    return s.size(); } };
+struct IsEmpty { constexpr bool
+  operator()(string s) const {
+    return s.empty(); } };
+struct Not { constexpr bool
+  operator()(bool b) const { return !b; } };
+template <> constexpr bool
+homomorphism<Size, Concat, Sum> = true;
+template <> constexpr bool
+homomorphism<IsEmpty, Concat, All> = true;
+template <> constexpr bool
+homomorphism<Not, All, Any> = true;
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename A, typename F,
+    typename B, typename G, typename C>
+struct Via { F f; G g;
+  constexpr carrier_t<C> operator()(
+      carrier_t<A> x) const
+    requires Maps<F, A, B> &&
+             Maps<G, B, C> {
+    return g(f(x)); } };
+template <typename A, typename F,
+    typename B, typename G, typename C>
+constexpr bool homomorphism<
+    Via<A, F, B, G, C>, A, C> =
+  homomorphism<F, A, B> &&
+  homomorphism<G, B, C>;
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+using NonEmpty =
+    Via<Concat, IsEmpty, All, Not, Any>;
+static_assert(
+homomorphism<NonEmpty, Concat, Any> &&
+!homomorphism<NonEmpty, Concat, All>);
+template <typename H, typename A,
+          typename B>
+concept IsHomomorphism =
+  IsMonoid<A> && IsMonoid<B> &&
+  homomorphism<H, A, B> &&
+  Maps<H, A, B>;
+\end{cpp}
+\end{minipage}
+
+\vspace{-7pt}
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename A, typename B,
+    typename H, ranges::sized_range R>
+  requires IsHomomorphism<H, A, B> &&
+    equality_comparable<carrier_t<B>> &&
+    same_as<ranges::range_value_t<R>,
+            carrier_t<A>>
+constexpr bool free_theorem(H h, R r) {
+  return h(concat<A>(r)) ==
+      concat<B>(views::transform(r, h)); }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+static_assert(
+free_theorem<Concat, Sum>(Size{},
+    array{"ab"s, ""s, "c"s}) &&
+free_theorem<Concat, All>(IsEmpty{},
+    array{"ab"s, ""s}) &&
+free_theorem<Concat, Any>(NonEmpty{},
+    array{""s, "ab"s}));
+\end{cpp}
+\end{minipage}
+\vspace{-7pt}
+\begin{sysf}
+free_theorem = ΛA. ΛB. ΛT. ΛU. …
+  λq : Monoid T. λq' : Monoid U. λl : Bool.
+  λeq : U → U → Bool. λh : T → U. λn. λf.
+    eq (h (concat q n f)) (concat q' n (λk. h (f k)))
+\end{sysf}
+\caption{What the compiler derives: a law derived from laws, and a theorem that comes for free.
+Left: the law, a conditional law, the theorem. Right: three axioms, the derived law, three instances.}
+\label{lst:theorems}
+\end{listing}
+
+\paragraph{The two forms of descent.}
+\RuleThree{} has two forms.
+Over a value it is a fold:
+\begin{equation}
+\label{eq:fold}
+\begin{aligned}
+\mathit{fold}_h\,(e, \langle\rangle) &= e \\
+\mathit{fold}_h\,(e, s \cdot r) &= \mathit{fold}_h\,(h(e, s), r) \qquad |r| < |s \cdot r|
+\end{aligned}
+\end{equation}
+where $s \cdot r$ is a range with first element $s$ and tail $r$, $h$ the step and $e$ the start.
+Over a type it is the conditional law of Listing~\ref{lst:theorems}:
+\begin{equation}
+\label{eq:cata}
+\begin{aligned}
+g(x) &= d_x \\
+g(t_1 \gg t_2) &= g(t_1) \otimes g(t_2) \qquad t_1, t_2 \triangleleft t_1 \gg t_2
+\end{aligned}
+\end{equation}
+where $x$ is a type with no parts, $d_x$ what is declared for it, $t_1 \gg t_2$ a composite, and $t' \triangleleft t$ says that $t'$ is a proper part of $t$.
+
+\begin{table}[tb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+left out by the grammar & refused by a rule \\
+\midrule
+assignment & a call on a value of a type parameter that no shape names \\
+a loop & a call whose case depends on a law that the declaration does not decide \\
+a reference or a pointer as a value & a value built at a type variable outside a call that a shape requires \\
+inheritance & a function that calls itself, directly or through another \\
+an exception & a trait read at a type variable outside a shape \\
+a value among a template's parameters & an associated type read at a type variable outside a declaration's types \\
+a template on a call operator & an entry of a trait at a form that reads the trait elsewhere than at proper parts \\
+several call operators on one type & an entry that stands below a use that could read it \\
+& two entries, or two cases, of which neither is the more specific \\
+\bottomrule
+\end{tabularx}
+\caption{What FJlt leaves out, and how.}
+\label{tab:excluded}
+\end{table}
+
+\makeatletter\let\lintinput\@@input\makeatother
+\begin{table}[tb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+definition & by type & level \\
+\midrule
+\lintinput ../generated/levels-table.tex 
+\bottomrule
+\end{tabularx}
+\caption{The definitions of Listings~\ref{lst:motivation} to~\ref{lst:theorems} and their levels, as the linter gives them.
+The two rows for \texttt{power} are its general and its idempotent case.}
+\label{tab:levels}
+\end{table}
+
+\begin{conjecture}[Archetypes]
+\label{conj:archetypes}
+A definition admitted at its archetypes is well typed at every type that satisfies its shapes and keeps the rules itself, and resolves every choice its signature makes the same way.
+\end{conjecture}

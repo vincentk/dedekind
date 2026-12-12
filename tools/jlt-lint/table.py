@@ -85,9 +85,9 @@ def table(text):
     lines = sum(len((ROOT / f).read_text().splitlines()) for f in linted)
     print(f"% {len(linted)} of {len(library)} library modules, {lines} lines")
     groups = [
-        ("Refused, outside Jlt: Rule 1, substitution", lambda r: r.startswith("rule1-")),
-        ("Refused, outside Jlt: Rule 2, abstraction", lambda r: r.startswith("rule2-")),
-        ("Refused, outside Jlt: Rule 3, descent", lambda r: r.startswith("rule3-")),
+        ("Refused, outside Jlt: Rule 1, pure functions", lambda r: r.startswith("rule1-")),
+        ("Refused, outside Jlt: Rule 2, parametric polymorphism", lambda r: r.startswith("rule2-")),
+        ("Refused, outside Jlt: Rule 3, structural recursion", lambda r: r.startswith("rule3-")),
         ("Affirmed: the second stage, admission by type", lambda r: r == "admitted"),
         ("Listed, taken on trust", lambda r: r == "axioms"),
     ]

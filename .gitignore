@@ -70,6 +70,8 @@ docs/paper/jlt/*.toc
 docs/paper/jlt/*.run.xml
 docs/paper/jlt/_minted*/
 docs/paper/jlt/jlt.pdf
+docs/paper/jlt/proofs/_minted*/
+docs/paper/jlt/proofs/jlt-proofs.pdf
 **/*.synctex.gz
 
 build_ci/**

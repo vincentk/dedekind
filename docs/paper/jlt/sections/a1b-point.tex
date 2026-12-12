@@ -1,0 +1,96 @@
+% Appendix: Equation (1) proved at one point, along every arrow of Figure 1.
+% CLAIM: at the program of Table 1 with the closed term flip(0_b), every
+% arrow of Figure 1 is exhibited and the two paths end in one value.  The
+% steps in the kernel and in the target are derivations; the step through
+% the standard is an argument from its clauses; the implementations are
+% observed.  Nothing here is about generic code or about iteration.
+\section{A Worked Proof at One Point}
+\label{app:point}
+
+Equation~\eqref{eq:paths} is proved here at one point: the program of Table~\ref{tab:example} with the closed term \cppinline{flip(0_b)}, followed along every arrow of Figure~\ref{fig:arrows}.
+The point has no generic code and no loop, so it shows nothing of concepts or of iteration.
+Figure~\ref{fig:point-rules} restates the rules it uses, from the accompanying proofs~\cite{Krautler_dedekind_2026} and, for a constant and an operator, from the textbook~\cite[Chapters~8, 9 and~11]{pierce2002tapl}.
+The value $\top$ is the byte with every bit set.
+
+\begin{figure}[htbp]
+\centering\fitwidth{$\displaystyle
+\begin{array}{ll}
+\multicolumn{2}{l}{\textit{typing in FJlt}} \\[2pt]
+\textsc{(T-Var)} & x : \tau \in \Gamma \;\Longrightarrow\; \Gamma \vdash x : \tau \\
+\text{(constant)} & c \text{ a constant of the atom } b \;\Longrightarrow\; \Gamma \vdash c : b \\
+\text{(operator)} & (\ominus : b \to b') \in \Sigma \text{ and } \Gamma \vdash e : b \;\Longrightarrow\; \Gamma \vdash \ominus e : b' \\
+\textsc{(T-Call)} & f : \overline{\tau_x} \to \tau \text{ and } \Gamma \vdash \overline{e : \tau_x} \;\Longrightarrow\; \Gamma \vdash f\texttt{(}\overline{e}\texttt{)} : \tau \\[5pt]
+\multicolumn{2}{l}{\textit{translation, for a function with no type parameter and no constraint}} \\[2pt]
+ & \texttt{constexpr } \tau\; f\texttt{(}\overline{\tau_x\; x}\texttt{) \{ return } e\texttt{; \}} \;\mapsto\; f = \lambda\overline{x : \llbracket\tau_x\rrbracket}.\,\llbracket e \rrbracket \\
+ & \llbracket f\texttt{(}\overline{e}\texttt{)} \rrbracket = f\,\overline{\llbracket e \rrbracket} \qquad \llbracket \ominus e \rrbracket = \ominus\,\llbracket e \rrbracket \qquad \llbracket c \rrbracket = c \qquad \llbracket x \rrbracket = x \qquad \llbracket b \rrbracket = b \\[5pt]
+\multicolumn{2}{l}{\textit{evaluation in FJlt}} \\[2pt]
+\textsc{(S-Call)} & f\texttt{(}\overline{v}\texttt{)} \longrightarrow e[\overline{v}/\overline{x}] \quad \text{where } f \text{ has parameters } \overline{x} \text{ and body } e \\
+\textsc{(S-Prim)} & \ominus c \longrightarrow c' \quad \text{where } \ominus \text{ is in } \Sigma \text{ and } c' \text{ is its result at } c \\[5pt]
+\multicolumn{2}{l}{\textit{reduction in \Fiter{}}} \\[2pt]
+(\delta_f) & f \longrightarrow t \quad \text{where } f = t \text{ is a definition} \\
+(\beta) & (\lambda x : \sigma.\, t)\,u \longrightarrow t[u/x] \\
+(\delta) & \ominus\,c \longrightarrow c' \quad \text{as for \textsc{S-Prim}} \\
+\end{array}
+$}
+\caption{The rules that the proof at the point uses.
+$\Sigma$ is the kernel's table of signatures (Table~\ref{tab:kernel}); here it holds ${\sim} : \texttt{byte} \to \texttt{byte}$, which sends $0$ to $\top$.}
+\label{fig:point-rules}
+\end{figure}
+
+\paragraph{The arrow \textit{rules}.}
+The definition has no input but its argument, which it takes by reference to \cppinline{const}, and no effect but its result, so it keeps \RuleOne{}.
+It has no type parameter, so \RuleTwo{} asks nothing of it.
+It calls no function and has no loop, so it keeps \RuleThree{}.
+The program is in the posture.
+
+\paragraph{The arrow \textit{forms}.}
+The program is written in five forms: a function definition, a parameter by reference to \cppinline{const}, the operator \cppinline{~} at a byte, a call, and a constant written with a literal operator.
+The definition, the operator and the call are forms of the kernel (Figure~\ref{fig:fjlt-syntax}): \cppinline{~} at a byte is in $\Sigma$, since the standard defines it at every byte~\cite[{\texttt{support.types.byteops}}]{cpp23standard}.
+The other two are sugar.
+The program is in Jlt.
+
+\paragraph{The arrow \textit{desugar}.}
+A parameter by reference to \cppinline{const} is read as a parameter by value: the body reads \cppinline{x} once, takes no address and returns by value, so nothing in it observes the reference.
+The constant \cppinline{0_b} is read as the constant $0$ of a byte: the literal operator converts the count $0$ to a byte, and that conversion gives $0$.
+The reading is the program of Table~\ref{tab:example}'s second part, \cppinline{constexpr byte flip(byte x) { return ~x; }}, with the term \cppinline{flip(0)}.
+
+\paragraph{Typing in the kernel.}
+From $x : \texttt{byte}$ follows $x : \texttt{byte} \vdash x : \texttt{byte}$ by \textsc{T-Var}, and $x : \texttt{byte} \vdash {\sim}x : \texttt{byte}$ by the rule for an operator.
+So \cppinline{flip} has the type $\texttt{byte} \to \texttt{byte}$ that its declaration states.
+The constant $0$ has type \texttt{byte}, and by \textsc{T-Call} the term \cppinline{flip(0)} has type \texttt{byte}.
+
+\paragraph{The arrow $\llbracket\cdot\rrbracket$.}
+The function has no type parameter and no constraint, so its image takes no type and no record: $\mathit{flip} = \lambda x : \texttt{byte}.\ {\sim}x$.
+The image of the term is $\mathit{flip}\;0$.
+In \Fiter{} $\mathit{flip}$ has type $\texttt{byte} \to \texttt{byte}$ and $\mathit{flip}\;0$ has type \texttt{byte}, which is $\llbracket\texttt{byte}\rrbracket$: the translation keeps the type, as Theorem~\ref{thm:preservation} says in general.
+
+\paragraph{The arrow \textit{eval}.}
+In FJlt the term takes two steps:
+\[
+\texttt{flip(0)} \;\longrightarrow\; {\sim}0 \;\longrightarrow\; \top
+\]
+by \textsc{S-Call} and \textsc{S-Prim}.
+In \Fiter{} its image takes three:
+\[
+\mathit{flip}\;0 \;\longrightarrow\; (\lambda x : \texttt{byte}.\ {\sim}x)\;0 \;\longrightarrow\; {\sim}0 \;\longrightarrow\; \top
+\]
+by $\delta_f$, $\beta$ and $\delta$.
+Each step of the source is one or two steps of the image, and both end in $\top$, as Theorem~\ref{thm:simulation} says in general.
+At every stage the term has one redex, so no other reduction exists: the evaluation ends, and its value is the only one.
+So $\mathit{meaning}$ gives $\top$.
+
+\paragraph{The arrow \textit{std}.}
+By the standard, the call \cppinline{flip(0_b)} binds \cppinline{x} to a temporary byte of value $0$~\cite[{\texttt{dcl.init.ref}}]{cpp23standard} and returns \cppinline{~x}.
+That is \cppinline{static_cast<byte>(~static_cast<unsigned int>(x))}~\cite[{\texttt{support.types.byteops}}]{cpp23standard}.
+The unsigned value $0$ has no bit set, its complement has every bit set, and the conversion to a byte keeps the low bits~\cite[{\texttt{expr.static.cast}}]{cpp23standard}.
+So $\mathit{std}$ gives $\top$.
+This step is an argument from the standard's prose, which is all the standard offers, and not a derivation in a calculus.
+
+\paragraph{The implementations.}
+The assertion \cppinline{static_assert(flip(0_b) == 0xFF_b)} holds under constant evaluation, where a byte has eight bits and $\top$ is written \cppinline{0xFF_b}.
+The same comparison holds at run time, in the repository's test of the listings.
+Table~\ref{tab:example} shows what the compiler emits.
+These two are observed, not proved.
+
+\paragraph{Conclusion.}
+At this point $\mathit{std}$ and $\mathit{meaning}$ both give $\top$, which is Equation~\eqref{eq:paths} there.

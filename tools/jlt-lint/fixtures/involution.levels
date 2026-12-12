@@ -1,0 +1,36 @@
+# The level of every definition of involution.cpp, in order (levels.py --expect).
+# The five function templates are admitted by the type check: the flip whose
+# constraint names its ~, by the rule for a required operator; the others by
+# the rule for an associated type read as an unknown, the loop at Jlt, the
+# fold it is read as at FJlt.  fix is admitted by type and refused all the
+# same: its loop has no stated end.  The case of times for ~ at a byte is no
+# template, and its if is sugar.
+operator""_b Jlt
+flip refused
+flip Jlt
+flip refused
+HasBitFlip FJlt
+flip FJlt
+IsEndomorphism FJlt
+fix refused
+times Jlt
+times Jlt
+Zero FJlt
+inverse_of FJlt
+IsInvolution FJlt
+inverse_of<std::bit_not<std::byte>> FJlt
+inverse_of<std::logical_not<bool>> FJlt
+Flip Jlt
+Not Jlt
+Succ FJlt
+Pred FJlt
+times FJlt
+odd FJlt
+flip_as_read FJlt
+Step FJlt
+times_as_read FJlt
+low Jlt
+HoldsAt Jlt
+top Jlt
+nonzero FJlt
+include FJlt
