@@ -22,17 +22,17 @@ It also prints a list: every specialisation of a trait at one type whose value i
 A finding is a breach, or a gap in the linter's reading, and its silence proves nothing.
 Each rule has a fixture of cases it must refuse and cases it must pass, and on the library each rule is a gate on every file, an exact count, so that no finding is added unseen.
 
-\paragraph{Refused by name, admitted by type.}
+\paragraph{Refused by name, passed by type.}
 Every rule above is a deny-rule: it refuses a construct outside Jlt, and a definition it does not refuse is not thereby inside.
-To admit a template, the linter has a second stage, a type check.
+To admit a template, the linter has a second stage, the type check for admission.
 For every constrained template it builds an \emph{archetype} of each concept in the template's signature, a type with the calls and laws the concept promises~\cite{siek2000concept}.
 The archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have, so their number grows with the grammar of concepts and not with their number.
 The template is instantiated at its archetypes and compiled.
-Each template then has one of three outcomes: refused, with a rule and a line as its witness; admitted, by the type check; or undecided, where neither stage settles it.
+Each template then has one of three outcomes: refused, with a rule and a line as its witness; passed, by the type check; or undecided, where neither stage settles it.
 The second stage approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, restricted to the fragment.
 
-That a template admitted at its archetypes is well typed at every type that satisfies its concepts and keeps the rules itself is conjectured, under hypotheses the accompanying document~\cite{Krautler_dedekind_2026} states, and tested on the listing tests and on the library.
-In the terms of Figure~\ref{fig:arrows} the linter is one more arrow, $\mathit{lint}$, which returns a definition it puts at the level FJlt or Jlt and is undefined on any other, and what it aims at is that every definition it returns is in Jlt: this is conjectured of the templates the type check admits, and claimed of no other definition.
+That a template that passes the type check at its archetypes is well typed at every type that satisfies its concepts and keeps the rules itself is conjectured, under hypotheses the accompanying document~\cite{Krautler_dedekind_2026} states, and tested on the listing tests and on the library.
+In the terms of Figure~\ref{fig:arrows} the linter is one more arrow, $\mathit{lint}$, which returns a definition it puts at the level FJlt or Jlt and is undefined on any other, and what it aims at is that every definition it returns is in Jlt: this is conjectured of the templates that pass the type check, and claimed of no other definition.
 It is a third support that is tested and not proved, after the two of Section~\ref{sec:meaning}, and it is the linter's own: no theorem there rests on it.
 
 \paragraph{Levels.}
@@ -65,7 +65,7 @@ In the author's experience the gate was necessary: the library was written with 
 \begin{tabular}{@{}l rrrrr c@{}}
 \toprule
  & definitions & FJlt & Jlt & refused & undecided & constrained templates \\
- & & \multicolumn{4}{c}{in per cent of the definitions} & admitted / not / undecided \\
+ & & \multicolumn{4}{c}{in per cent of the definitions} & passed / not / undecided \\
 \midrule
 \lintinput generated/summary-table.tex
 \bottomrule

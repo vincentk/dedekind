@@ -32,7 +32,7 @@ A form of a program of Jlt that is not a form of the kernel is \emph{sugar}.
 \end{definition}
 
 \noindent The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) replaces exactly the sugar: it leaves the kernel's forms as they are, and its result is in FJlt.
-So a program is in Jlt exactly when it desugars into FJlt.
+So a program is in Jlt, or \emph{admitted}, exactly when it desugars into FJlt.
 
 \paragraph{The kernel.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}
@@ -64,7 +64,7 @@ A program that uses a form with no reading is outside Jlt, whether or not it kee
 
 \paragraph{The image.}
 \phantomsection\label{sec:meaning:image}\label{sec:translation}
-The meaning of a kernel program is its image in System~F with truth values, bytes, counts and an iterator over a count, the \emph{target}.
+The $\mathit{meaning}$ of a kernel program is its image in \Fiter{}, System~F with truth values, bytes, counts and an iterator over a count, evaluated there.
 The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
 
 \begin{table}[tb]
@@ -85,7 +85,7 @@ a use of a concept, a trait or a function & the record, the specialisation or th
 an associated type read at a type variable & one more type parameter, supplied at each use by the specialisation at the concrete types \\
 \bottomrule
 \end{tabularx}
-\caption{The translation of the kernel into System~F.}
+\caption{The translation of the kernel into \Fiter{}.}
 \label{tab:image}
 \end{table}
 
@@ -102,14 +102,14 @@ Coherence, that two resolutions of the same constraint at the same concrete type
 
 \begin{theorem}[Type preservation]
 \label{thm:preservation}
-If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in the target.
+If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in \Fiter{}.
 \end{theorem}
 \noindent\emph{Idea.}\
 By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its concept.
 
 \begin{theorem}[Simulation]
 \label{thm:simulation}
-If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the target in one or more steps, up to the count of an iteration, which the proofs make precise.
+If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in \Fiter{} in one or more steps, up to the count of an iteration, which the proofs make precise.
 For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if and only if $\llbracket e\rrbracket$ has the normal form $\llbracket v\rrbracket$.
 \end{theorem}
 \noindent\emph{Idea.}\
@@ -118,7 +118,7 @@ The case of a call through a concept rests on a lemma that dictionaries agree wi
 
 \medskip
 \noindent Two consequences are what the rules buy.
-The proofs show the target strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
+The proofs show \Fiter{} strongly normalising and confluent under their assumptions, so every well-formed kernel program ends.
 A well-typed closed program of an atom evaluates to a value: it does not go wrong~\cite{pierce2002tapl}.
 A third, that a generic definition commutes with every homomorphism of the concept it names, is argued and not proved, and is taken up below.
 
@@ -165,7 +165,7 @@ h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
 The argument has three steps.
 By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed term whose type is polymorphic in the carrier and takes the arrow as a record.
 For a term of System~F, the abstraction theorem relates the term to itself under any relation on the carrier~\cite{reynolds1983types}; with the graph of $h$ as that relation, the records of $f$ and $g$ are related exactly when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
-The target is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
+\Fiter{} is more than System~F: each of its constants is related to itself, and its iterator takes related steps and related starts to related results, by induction on the count.
 This third step is argued and nowhere proved, and all three are about the image: they reach \Cpp{} only through Claim~\ref{hyp:adequacy}.
 The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
 

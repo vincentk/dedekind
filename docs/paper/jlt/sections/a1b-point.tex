@@ -26,7 +26,7 @@ The value $\top$ is the byte with every bit set.
 \multicolumn{2}{l}{\textit{evaluation in FJlt}} \\[2pt]
 \textsc{(S-Call)} & f\texttt{(}\overline{v}\texttt{)} \longrightarrow e[\overline{v}/\overline{x}] \quad \text{where } f \text{ has parameters } \overline{x} \text{ and body } e \\
 \textsc{(S-Prim)} & \ominus c \longrightarrow c' \quad \text{where } \ominus \text{ is in } \Sigma \text{ and } c' \text{ is its result at } c \\[5pt]
-\multicolumn{2}{l}{\textit{reduction in the target}} \\[2pt]
+\multicolumn{2}{l}{\textit{reduction in \Fiter{}}} \\[2pt]
 (\delta_f) & f \longrightarrow t \quad \text{where } f = t \text{ is a definition} \\
 (\beta) & (\lambda x : \sigma.\, t)\,u \longrightarrow t[u/x] \\
 (\delta) & \ominus\,c \longrightarrow c' \quad \text{as for \textsc{S-Prim}} \\
@@ -62,7 +62,7 @@ The constant $0$ has type \texttt{byte}, and by \textsc{T-Call} the term \cppinl
 \paragraph{The arrow $\llbracket\cdot\rrbracket$.}
 The function has no type parameter and no constraint, so its image takes no type and no record: $\mathit{flip} = \lambda x : \texttt{byte}.\ {\sim}x$.
 The image of the term is $\mathit{flip}\;0$.
-In the target $\mathit{flip}$ has type $\texttt{byte} \to \texttt{byte}$ and $\mathit{flip}\;0$ has type \texttt{byte}, which is $\llbracket\texttt{byte}\rrbracket$: the translation keeps the type, as Theorem~\ref{thm:preservation} says in general.
+In \Fiter{} $\mathit{flip}$ has type $\texttt{byte} \to \texttt{byte}$ and $\mathit{flip}\;0$ has type \texttt{byte}, which is $\llbracket\texttt{byte}\rrbracket$: the translation keeps the type, as Theorem~\ref{thm:preservation} says in general.
 
 \paragraph{The arrow \textit{eval}.}
 In FJlt the term takes two steps:
@@ -70,7 +70,7 @@ In FJlt the term takes two steps:
 \texttt{flip(0)} \;\longrightarrow\; {\sim}0 \;\longrightarrow\; \top
 \]
 by \textsc{S-Call} and \textsc{S-Prim}.
-In the target its image takes three:
+In \Fiter{} its image takes three:
 \[
 \mathit{flip}\;0 \;\longrightarrow\; (\lambda x : \texttt{byte}.\ {\sim}x)\;0 \;\longrightarrow\; {\sim}0 \;\longrightarrow\; \top
 \]

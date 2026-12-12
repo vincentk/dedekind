@@ -52,7 +52,7 @@ static_assert(flip(flip(0_b)) == 0_b);
 flip = λx : byte. ~x
 \end{sysf}
 \end{minipage}
-\caption{A bit flip, in place (top) and pure (bottom). Right: their $\mathit{meaning}$ in System~F. A bit flip is an involution: flipping twice gives the argument back.}
+\caption{A bit flip, in place (top) and pure (bottom). Right: their $\mathit{meaning}$ in \Fiter{}. A bit flip is an involution: flipping twice gives the argument back.}
 \label{lst:flip}
 \end{listing}
 
@@ -110,7 +110,7 @@ flip = ΛT. λq : HasBitFlip T.
   λx : T. q.compl x
 \end{sysf}
 \end{minipage}
-\caption{A flip for other types, without a constraint (top) and with one (bottom). Right: their $\mathit{meaning}$ in System~F.}
+\caption{A flip for other types, without a constraint (top) and with one (bottom). Right: their $\mathit{meaning}$ in \Fiter{}.}
 \label{lst:guess}
 \end{listing}
 
@@ -180,14 +180,14 @@ times = ΛF. ΛT. λq : IsEndomorphism F T.
   iter n (q.call f) x
 \end{sysf}
 \end{minipage}
-\caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their $\mathit{meaning}$ in System~F.}
+\caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their $\mathit{meaning}$ in \Fiter{}.}
 \label{lst:loop}
 \end{listing}
 
 The \Cpp{} Core Guidelines prefer a loop whose logic is visible up front~\cite[ES.72]{cppcoreguidelines}, and coding standards for safety-critical software ask for a fixed bound on every loop~\cite{holzmann2006power}.
 The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}, and where it is the size of an argument the recursion is structural: a fold over data, which is finite, as opposed to codata~\cite[Sections~3.1 and~4]{turner2004total}\cite{meijer1991functional}.
 Termination cannot be decided in general~\cite{turing1936computable}, and so the rule buys it by asking that the bound be stated.
-Every such fold has a term in System~F~\cite{bohm1985automatic}; for the count of a loop~\cite{meyer1967loop} the paper adds one as a primitive, $\mathit{iter}$, where $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
+Every such fold has a term in System~F~\cite{bohm1985automatic}; for the count of a loop~\cite{meyer1967loop} \Fiter{} has one as a primitive, $\mathit{iter}$, where $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
 So Jlt gives a loop or recursion a $\mathit{meaning}$ only where it can be read as a fold.
 
 In Listing~\ref{lst:loop}, \cppinline{fix} states no bound, so it cannot be read as a fold, and it has no $\mathit{meaning}$.

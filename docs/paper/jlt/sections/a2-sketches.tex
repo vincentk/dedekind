@@ -30,9 +30,9 @@ sugar has the value of its reading (\ref{app:sketches:sugar}) & argued, tested &
 coherence (\ref{app:sketches:coherence}) & argued & W4 to W7 of Table~\ref{tab:wf} \\
 type preservation (\ref{app:sketches:preservation}) & proved on paper & W1 to W8; type substitution in System~F, cited \\
 simulation (\ref{app:sketches:simulation}) & proved on paper & two assumptions, on the standard's functions and on counting \\
-the target ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
+\Fiter{} ends and is confluent (\ref{app:sketches:target}) & proved on paper from a cited theorem & an assumption on the constants of the carriers \\
 termination, type soundness (\ref{app:sketches:target}) & corollaries & the three rows above \\
-parametricity (Section~\ref{sec:meaning}) & argued, tested at one point & the abstraction theorem, cited; its extension to the target, argued \\
+parametricity (Section~\ref{sec:meaning}) & argued, tested at one point & the abstraction theorem, cited; its extension to \Fiter{}, argued \\
 \bottomrule
 \end{tabularx}
 \caption{The results of Section~\ref{sec:meaning}, each with its support and with what it rests on.}
@@ -112,7 +112,7 @@ The paper therefore says of coherence that it is argued (\emph{Translation into 
 \label{app:sketches:preservation}
 
 \paragraph{Statement.}
-Theorem~\ref{thm:preservation}: if a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in the target.
+Theorem~\ref{thm:preservation}: if a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in \Fiter{}.
 \paragraph{Idea.}
 An induction on the typing derivation, one case for each rule, the declarations first.
 It is mutual with a lemma, \emph{Dictionaries are well typed}, that the record built for a constraint has the record type of its concept: a field of a record is a translated expression, which the theorem types, and a call passes records, which the lemma types.
@@ -133,14 +133,14 @@ What a mechanisation has to make precise is the bookkeeping of type parameters: 
 \paragraph{Statement.}
 Theorem~\ref{thm:simulation}: a step of a closed well-typed term in FJlt is one or more steps of its image, and at an atom a term evaluates to $v$ exactly when its image has the normal form $\llbracket v\rrbracket$.
 \paragraph{Idea.}
-FJlt's evaluation is small-step and call-by-value, with eleven rules, and deterministic; reduction in the target is unrestricted.
+FJlt's evaluation is small-step and call-by-value, with eleven rules, and deterministic; reduction in \Fiter{} is unrestricted.
 The proof is a forward simulation, the lemma \emph{Forward simulation}, by cases on the rule that steps.
-The converse at an atom follows from type soundness and from the confluence of the target (\ref{app:sketches:target}), the translation being injective on constants.
+The converse at an atom follows from type soundness and from the confluence of \Fiter{} (\ref{app:sketches:target}), the translation being injective on constants.
 \paragraph{The cases that are not textbook.}
 There are two.
 A call through a concept: a lemma, \emph{Dictionaries agree with resolution}, shows that the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so a projection and $\beta$-steps reach what the source calls directly.
-An iteration: one step of the source's fold is one step of the target's iterator and a fixed number of other steps.
-The target may reduce the count of an iteration before the source does, so the simulation is stated for a relation a little wider than the translation, which lets the count be reduced already.
+An iteration: one step of the source's fold is one step of the iterator of \Fiter{} and a fixed number of other steps.
+Reduction in \Fiter{} may reduce the count of an iteration before the source does, so the simulation is stated for a relation a little wider than the translation, which lets the count be reduced already.
 The iterator takes one step at a time for this reason; a Church numeral, which unfolds at once, would not give an exact simulation.
 \paragraph{Literature.}
 Subject reduction and progress, which the simulation uses along a sequence of steps, are the textbook's~\cite{pierce2002tapl}.
@@ -150,18 +150,18 @@ Two rules here are not among his, a negated constraint and a law, and a lemma, \
 Nothing in it is argued.
 Two assumptions are used: that the standard's functions compute on constants what the standard says, and that the image of an iteration counts as the source does (\emph{Coherence, preservation and simulation}).
 
-\subsection{The target, termination and type soundness}
+\subsection{\texorpdfstring{\Fiter{}}{F-iter}, termination and type soundness}
 \label{app:sketches:target}
 
 \paragraph{Statement.}
-The target is strongly normalising and confluent, granted that the constants supplied with carriers have rules that are ground, terminating and without overlap.
+\Fiter{} is strongly normalising and confluent, granted that the constants supplied with carriers have rules that are ground, terminating and without overlap.
 Hence every well-formed kernel program ends, and a closed well-typed term of an atom evaluates to a value.
 \paragraph{Idea.}
 Confluence is by parallel reduction~\cite{takahashi1995parallel}: the rules are left-linear and do not overlap.
 Strong normalisation is not proved anew.
-The target is mapped, keeping types and sending each step to one step or more, into a calculus for which it is a theorem: the polymorphic $\lambda$-calculus with first-order rewrite rules and recursors under the General Schema~\cite[Theorem~25]{jouannaud1997abstract}.
+\Fiter{} is mapped, keeping types and sending each step to one step or more, into a calculus for which it is a theorem: the polymorphic $\lambda$-calculus with first-order rewrite rules and recursors under the General Schema~\cite[Theorem~25]{jouannaud1997abstract}.
 Products and sums go to their encodings in System~F~\cite{girard1989proofs}, and the iterator to G\"odel's.
-Termination of FJlt follows by the forward simulation, since an infinite reduction in the source would give one in the target, and type soundness by subject reduction, progress and termination.
+Termination of FJlt follows by the forward simulation, since an infinite reduction in the source would give one in \Fiter{}, and type soundness by subject reduction, progress and termination.
 \paragraph{The case that is not textbook.}
 Defined names.
 A program's functions are names with bodies, and unfolding a name is a step that the cited calculus does not have.
