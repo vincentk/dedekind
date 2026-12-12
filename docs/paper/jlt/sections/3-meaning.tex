@@ -23,25 +23,27 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 
 \begin{definition}[\Fiter{}]
 \label{def:fiter}
-\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with the atoms \cppinline{bool}, \cppinline{byte} and \cppinline{size_t} as base types and their operators as constants, with records and sums, and with an iterator over a count, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
+\Fiter{} is System~F~\cite[Chapter~11]{girard1989proofs} with the arithmetic types of \Cpp{} and \cppinline{std::byte} as base types, the \emph{atoms}~\cite[{\texttt{basic.fundamental}}]{cpp23standard}, with their operators as constants where the standard defines the result at every argument (Table~\ref{tab:kernel}), with records and sums, and with an iterator over a count, that of G\"odel's System~T~\cite[Chapter~7]{girard1989proofs}: $\mathit{iter}\;n\;s\;z$ applies the step $s$ to $z$, $n$ times.
 \end{definition}
 
-\begin{proposition}[Normalisation]
+\begin{citedtheorem}[Normalisation]
 \label{prop:fiter}
-\Fiter{} is strongly normalising and confluent, granted that the constants supplied with carriers have rules that are ground, terminating and without overlap.
-So $\mathit{eval}$ is total on its closed well-typed terms, and gives each one value, of the term's type.
-\end{proposition}
-\noindent\emph{Sketch.}\
-\Fiter{} is mapped, keeping types and sending each step to one step or more, into a calculus for which strong normalisation is a theorem~\cite[Theorem~25]{jouannaud1997abstract}; System~F with iterators is older~\cite{matthes1999extensions}.
-Confluence is by parallel reduction (Appendix~\ref{app:sketches:target}).
+The polymorphic $\lambda$-calculus with first-order rewrite rules that terminate, and with recursors under the General Schema, is strongly normalising~\cite[Theorem~25]{jouannaud1997abstract}.
+\end{citedtheorem}
+\noindent\emph{At \Fiter{}.}\
+\Fiter{} is mapped into that calculus, keeping types and sending each step to one step or more, and its iterator is such a recursor; System~F with iterators is older~\cite{matthes1999extensions}.
+An operator of an atom is a total function on a finite set, so its rules are ground and terminate; the constants supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
+Confluence is by parallel reduction, the rules being left-linear and without overlap (Appendix~\ref{app:sketches:target}).
+So $\mathit{eval}$ is total on the closed well-typed terms of \Fiter{}, and gives each one value, of the term's type.
 
-\begin{proposition}[Parametricity]
+\begin{citedtheorem}[Parametricity]
 \label{prop:parametricity}
-The abstraction theorem of System~F~\cite[Section~8]{reynolds1983types} extends to System~F with constants added, once each constant is related to itself~\cite[Section~6]{wadler1989theorems}.
-In \Fiter{} an atom is read as the identity relation, so the operators of the atoms are related to themselves; for $\mathit{iter}$ the condition is that related steps and related starts give related results, by induction on the count.
-\end{proposition}
-\noindent\emph{Status.}\
-The proofs do not yet write out the condition for $\mathit{iter}$, so the proposition is argued; it is applied to one template below.
+Let type constructors and constants be added to System~F, each constructor with a relation and each constant related to itself at its type.
+Then every term built from them is related to itself at its type: it satisfies the abstraction theorem~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}.
+\end{citedtheorem}
+\noindent\emph{At \Fiter{}.}\
+An atom is read as the identity relation and a record as the relation of its fields, so the operators of the atoms are related to themselves; for $\mathit{iter}$ the condition is that related steps and related starts give related results, by induction on the count.
+The proofs do not yet write out that induction, so parametricity of \Fiter{} is argued; it is applied to one template below.
 
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
@@ -138,7 +140,7 @@ How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} es
 The admitted programs are a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: every admitted program has exactly one value, of the type of its image.
 \end{corollary}
 \begin{proof}
-By the three steps above: Proposition~\ref{prop:fiter}, Theorem~\ref{thm:preservation} with W4, and the definition of $\mathit{desugar}$.
+By the three steps above: Theorem~\ref{prop:fiter} at \Fiter{}, Theorem~\ref{thm:preservation} with W4, and the definition of $\mathit{desugar}$.
 The witness is the program of Table~\ref{tab:example}.
 That an admitted program keeps the rules of Section~\ref{sec:posture} is read off the kernel's typing and clause (d) of the list of sugar, rule by rule, since the posture is a discipline and not a formal set.
 \end{proof}
@@ -146,7 +148,7 @@ That an admitted program keeps the rules of Section~\ref{sec:posture} is read of
 \paragraph{An equation from a signature.}
 \phantomsection\label{sec:meaning:free}
 
-Parametricity is what \RuleTwo{} buys, and Proposition~\ref{prop:parametricity} is its support.
+Parametricity is what \RuleTwo{} buys, and Theorem~\ref{prop:parametricity} at \Fiter{} is its support.
 For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
 \begin{equation}
 \label{eq:free}
