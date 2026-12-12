@@ -33,8 +33,14 @@ The polymorphic $\lambda$-calculus with first-order rewrite rules that terminate
 \noindent\emph{At \Fiter{}.}\
 \Fiter{} is mapped into that calculus, keeping types and sending each step to one step or more, and its iterator is such a recursor, on the counts, whose constructors take no functional arguments; System~F with iterators is older~\cite{matthes1999extensions}.
 An operator of an atom is a total function on a finite set, so its rules are ground, hence conservative, and terminate; the constants supplied with carriers are assumed to have rules that are ground, terminating and without overlap.
-Confluence is by parallel reduction, the rules being left-linear and without overlap (Appendix~\ref{app:sketches:target}).
-So $\mathit{eval}$ is total on the closed well-typed terms of \Fiter{}, and gives each one value, of the term's type.
+
+\begin{citedtheorem}[Confluence]
+\label{thm:confluence}
+With higher-order rules under the General Schema added, conservative reductions without $\eta$ are confluent, provided that the first-order rules are confluent and that no critical pair arises between the higher-order rules, or between them and the first-order rules~\cite[Proposition~28]{jouannaud1997abstract}.
+\end{citedtheorem}
+\noindent\emph{At \Fiter{}.}\
+The rules of the atoms' operators are ground, one for each argument, so they are confluent; the rules of $\mathit{iter}$ overlap with none of them, so no critical pair arises; and the reduction of \Fiter{} has no $\eta$.
+By Theorems~\ref{prop:fiter} and~\ref{thm:confluence}, every closed well-typed term of \Fiter{} has exactly one normal form, so $\mathit{eval}$ is total on these terms and gives each one value, of the term's type (Appendix~\ref{app:sketches:target}).
 
 \begin{citedtheorem}[Parametricity]
 \label{prop:parametricity}
