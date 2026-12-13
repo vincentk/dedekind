@@ -14,7 +14,7 @@ It parses a file with the compiler's front end, so what it reads is the program 
 \label{def:definition}
 A \emph{definition} of a program is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one; a test counts as a definition.
 Its image is one definition of Figure~\ref{fig:fiter}: a named closed term, or a named type.
-A definition is in FJlt when each of its forms has a clause and its image is well typed, given the types of the definitions it uses; it is in Jlt when its fixed point under $\mathit{desugar}$ is in FJlt.
+A definition is in FJlt when an adequate translation gives each of its forms a clause and its image is well typed, given the types of the definitions it uses; it is in Jlt when its fixed point under an adequate list of readings is in FJlt.
 \end{definition}
 
 \begin{proposition}[By definitions]
@@ -37,6 +37,7 @@ Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or no
 \label{def:linter}
 A \emph{kind} is a kind of node of Clang's syntax tree, such as \texttt{CallExpr} or \texttt{FieldDecl}~\cite{clangast}, and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
 The \emph{admission table} is a map $\mathit{class}$ from kinds to the classes kernel, sugar, scaffolding, refused and open, which gives open to a kind it does not list.
+It names for each kernel kind a clause and for each sugar kind a reading: one of Appendices~\ref{app:kernel} and~\ref{app:jlt}, or one of the linter's own, stated and argued at its entry in the repository~\cite{Krautler_dedekind_2026}.
 A \emph{deny-rule} $r$ is a pattern over the tree that states a condition which every definition of Jlt shows, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
 An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others, besides the copy that every value has~\cite{siek2000concept}.
 The three \emph{factors} of the linter are
@@ -116,7 +117,7 @@ The verdict shares its name with the arrow because it is meant to establish it: 
 
 \begin{theorem}[Certified]
 \label{thm:certified}
-If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in FJlt.
+If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in \FJltlist{}.
 \end{theorem}
 \begin{proof}
 By recursion on the tree (\SThree{}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
@@ -124,7 +125,7 @@ By recursion on the tree (\SThree{}): each clause gives the type of its image fr
 
 \begin{conjecture}[Sound]
 \label{conj:sound}
-Equation~\eqref{eq:approx} holds: an admitted definition is in Jlt, and a refused one is not.
+The linter's own clauses and readings are adequate, and Equation~\eqref{eq:approx} holds: an admitted definition is in Jlt, and a refused one is not.
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}

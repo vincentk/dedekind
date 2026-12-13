@@ -46,7 +46,7 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} &
 \begin{lemma}[Clauses on bits]
 \label{lem:bits}
 Let a form have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
-Then the clause whose term is that function, read on bit sequences, meets \SOne{} to \SFive{} and is argued.
+Then the clause whose term is that function, read on bit sequences, meets \SOne{} to \SFive{} and is adequate.
 \end{lemma}
 \begin{proof}
 The function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$ (Appendix~\ref{app:fiter}), and the clause applies it to the images of the parts, which is well typed when they are (\SOne{}).
@@ -54,7 +54,7 @@ It introduces no type (\STwo{}).
 The form is recognised by its operator and the atoms of its parts, which resolution has decided, its image is built from its parts' images alone, and there are finitely many atoms and operators (\SThree{}).
 It has no type parameter (\SFour{}).
 It has no effect, no type parameter and no loop, and a value at every value of its parts by hypothesis (\SFive{}).
-It is argued because its term is the standard's function.
+It is adequate because its term is the standard's function.
 \end{proof}
 
 \noindent Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
@@ -126,7 +126,7 @@ This is the third link of the chain~\eqref{eq:chain} at this form, argued here a
 Let a template over $T$ carry a constraint whose requirements are calls $e_1, \dots, e_k$, each to yield a value of its type.
 Let its image be $\Lambda T.\,\lambda q^{\{f_1 : \sigma_1, \dots, f_k : \sigma_k\}}.\,t$, where $t$ is the image of the body with each call $e_i$ read as $q.f_i$ applied.
 If the other forms of the body meet \SOne{} to \SFive{}, so does this clause.
-At a use at concrete types, the image is $t$ at those types and at the record of the functions the instantiated calls select; it is argued when the clauses of those functions are.
+At a use at concrete types, the image is $t$ at those types and at the record of the functions the instantiated calls select; it is adequate when the clauses of those functions are.
 \end{lemma}
 \begin{proof}
 \SOne{} and \SFour{} by Girard's rules for abstraction over a type and for records as products; \STwo{} as no atom is introduced; \SThree{} as each part's image is built from its own parts; and \SFive{} as a call through the record has a value wherever the function it holds has one.

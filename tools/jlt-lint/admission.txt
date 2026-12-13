@@ -10,17 +10,21 @@
 #   scaffolding  organisation without meaning (modules, namespaces, tests)
 #   refused      outside Jlt
 #   open         not yet decided; counted as not admitted
-# The paper defines the clauses and the readings; this file maps each
-# kind to one of them, and a wrong entry here is a fault of the linter
-# (the paper's Conjecture Sound), not a change of FJlt.  A kind whose form
-# has no clause or reading in the paper is refused, or open while that is
-# undecided.
+# A kernel kind names a clause of the paper (Table 6, Lemma Parameters,
+# Appendix B) or carries one of the linter's own, stated and argued in its
+# entry below; a sugar kind names a reading of Appendix C or carries its
+# own (Section 4, Definition Linter).  Jlt is fixed by the standard, through
+# adequate clauses and readings (Section 3), and does not depend on this
+# file: a wrong entry is a fault of the linter (Conjecture Sound).  A kind
+# with no clause or reading, the paper's or its own, is refused, or open
+# while that is undecided.
 # The comment above a kernel or sugar kind, or a group of them, says:
 #   clause:      its image in System F, in the notation of Appendix A
 #                ([[e]] the image of e), and where the paper gives it:
 #                Table 6 (Lemma Clauses on bits), Lemma Parameters, or a
-#                section of Appendix B; for sugar, reading: what it is
-#                read as, and its row of Appendix C
+#                section of Appendix B; with no reference, the linter's
+#                own; for sugar, reading: what it is read as, and its row
+#                of Appendix C, or none for the linter's own
 #   condition:   when that clause or reading holds
 #   enforced by: the deny-rule, the tool's check or the split of kinds
 #                that keeps out the rest; none marks a hole to decide

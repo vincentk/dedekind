@@ -1,10 +1,11 @@
 % CLAIM (T): Figure 1 walked backwards.  System F is the anchor (Theorems A
 % to C, cited).  A translation is any list of clauses meeting S1 to S5; FJlt is
 % its domain, decidable on the resolved tree, inside the posture, and the
-% theorems carry over.  Desugar is a map to a fixed point; Jlt is the set of
-% programs whose fixed point is in FJlt.  A template commutes with every
+% theorems carry over.  Desugar is a map to a fixed point.  FJlt and Jlt are
+% fixed by the standard, through adequate clauses and readings; the paper's
+% lists give the decidable witnesses FJlt_list and Jlt_list inside them.  A template commutes with every
 % homomorphism of its concept.  The claim is a chain of three links, proved at
-% proved for programs built from argued clauses, tested beyond them.
+% proved for Jlt by composition; that given clauses are adequate is argued.
 % BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
 \section{The Meaning in System~F}
@@ -86,10 +87,20 @@ Every such function is a closed term of System~F, by cases on its bits (Appendix
 The converse does not hold: \cppinline{int + int} is a total function on bits, which the standard leaves undefined.
 System~F cannot inspect a type, so the body of a template's image uses a value of a type parameter only by passing it, pairing it, or through a field of the record: this is \RuleTwo{} read in the image.
 
+\begin{definition}[Adequate]
+\label{def:adequate}
+The image of a value of an atom is its bit sequence, and that of an object of a class the record of the images of its fields.
+A clause of a form with value parts is \emph{adequate} when, at any values of those parts, the standard gives the form the value whose image is the normal form of the clause's term at the images of those values.
+A reading (Definition~\ref{def:desugar}) is \emph{adequate} when the standard gives its form and its reading the same value.
+A translation or a list of readings is adequate when each of its clauses or readings is.
+\end{definition}
+
+\noindent Adequacy is a property of a clause, fixed by the standard; an \emph{argument} reads the standard's text, form by form, and is our evidence for it, the one place where prose enters.
+
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is its domain: the programs on which $\mathit{clauses}$ and $\mathit{check}$ are defined.
-FJlt (Figure~\ref{fig:arrows}) is the kernel of the paper's translation, whose clauses Table~\ref{tab:clauses} lists.
+FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Table~\ref{tab:clauses} lists.
 \end{definition}
 
 
@@ -98,7 +109,7 @@ It is not injective: a type and its alias have the same image.
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
-Given its resolved tree, whether a program is in FJlt is decidable.
+Given its resolved tree, whether a program is in the kernel of a given translation, \FJltlist{} among them, is decidable.
 \end{proposition}
 \begin{proof}
 A form is recognised on the tree, the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (\SThree{}).
@@ -134,9 +145,9 @@ Let $d$ be a definition of a program of FJlt.
 The image is well typed (Definition~\ref{def:kernel}); then by Theorem~\ref{thm:sn}; by \STwo{} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}; and by Theorem~\ref{thm:param}.
 \end{proof}
 
-\noindent The posture is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}; FJlt is a decidable part of it.
-The results above are stated for FJlt and hold for the kernel of every translation, since their proofs use only \SOne{} to \SFive{}; another clause gives another translation once it meets them.
-FJlt is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
+\noindent The posture is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}; \FJltlist{} is a decidable part of it.
+The results above hold for the kernel of every translation, since their proofs use only \SOne{} to \SFive{}, and so for FJlt and \FJltlist{}; another clause gives another translation once it meets them.
+\FJltlist{} is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
@@ -166,8 +177,13 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: the programs whose fixed point is in FJlt.
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: the programs whose fixed point under some adequate list of readings is in the kernel of some adequate translation, the two taken together.
+\Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
 \end{definition}
+
+\noindent By Corollary~\ref{cor:adequacy} below, every such pair gives a test the value the standard gives it, so $\mathit{meaning}$ does not depend on the choice.
+A clause may be recognised by any condition decidable on the tree (\SThree{}), so Jlt is fixed by the standard and not by a list; the paper's lists show that it is not empty, and how to add forms to it.
+Jlt is not shown decidable, and need not be: Section~\ref{sec:check} approximates it soundly, in Kleene's three values, as admitted, refused or undecided (Equation~\eqref{eq:approx}).
 
 \begin{definition}[Kernel form, sugar]
 \label{def:kernelform}\label{def:sugar}
@@ -175,25 +191,28 @@ A form is a \emph{kernel form} when it has a clause.
 A form is \emph{sugar} when it has no clause and has a reading.
 \end{definition}
 
-\noindent No form is both, and a program with a form that is neither is outside Jlt.
-To add a form to the kernel is to give it a clause and check that clause; to add it as sugar is to give it a reading and check that reading.
+\noindent Both are relative to given lists, and no form is both.
+A form that is neither may still be in Jlt under other lists.
+To add a form to the kernel is to give it a clause and argue that the clause is adequate; to add it as sugar is to give it a reading and argue the same of it.
 Neither touches the proofs of this section.
 To check a clause or a reading is to read the sections of the standard that define its form, with those they refer to for conversions and preconditions; Appendix~\ref{app:kernel} cites them for each clause.
 
 \begin{proposition}[Chain]
 \label{prop:chain}
-(a) Iterated to its fixed point, $\mathit{desugar}$ is the identity on FJlt, and idempotent.
-(b) FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
+(a) Iterated to its fixed point, $\mathit{desugar}$ is the identity on the kernel, and idempotent.
+(b) \FJltlist{} $\subseteq$ \Jltlist{}, and FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
+(c) \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt, when the paper's clauses and readings are adequate (Claim~\ref{hyp:adequacy}).
 \end{proposition}
 \begin{proof}
-(a) A program of FJlt has a clause for every form, so no reading applies to it; and the fixed point of a program is a fixed point, so taking it twice gives it once.
-(b) By (a), a program of FJlt is its own fixed point, so it is in Jlt.
+(a) A program of the kernel has a clause for every form, so no reading applies to it; and the fixed point of a program is a fixed point, so taking it twice gives it once.
+(b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, so it is in \Jltlist{} or in Jlt.
 A form of a program of Jlt has a clause or a reading, and keeps the rules by \SFive{} or by (d), so the program is in the posture by induction on its definitions, in the order of their dependencies, and on their trees.
 The last inclusion holds by the definition of the posture.
+(c) By Definitions~\ref{def:kernel} and~\ref{def:jlt}.
 \end{proof}
 
 \noindent Table~\ref{tab:sugar} lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop in full.
-A program is in Jlt, or \emph{admitted}, exactly when it desugars into FJlt, and $\mathit{meaning}$ is total on Jlt.
+A program is in Jlt, or \emph{admitted}, exactly when some adequate lists carry it into their kernel, and $\mathit{meaning}$ is total on Jlt.
 How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} estimates it.
 
 \paragraph{The admitted programs.}
@@ -204,10 +223,10 @@ How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} es
 Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: the image of each definition of a program of Jlt has exactly one normal form, a value where its type is a data type, and that of a test has the value $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
-A program of Jlt has one fixed point under $\mathit{desugar}$ (Proposition~\ref{prop:fixedpoint}), and it is in FJlt (Definition~\ref{def:jlt}).
+A program of Jlt has, under the lists of Definition~\ref{def:jlt}, one fixed point (Proposition~\ref{prop:fixedpoint}), and it is in their kernel.
 Its image has one normal form, $\mathit{true}$ or $\mathit{false}$ at a test (Corollary~\ref{cor:inherited}), and a value at a data type (Theorem~\ref{thm:canonical}).
 Jlt lies in the posture by Proposition~\ref{prop:chain}.
-The witness is the program of \cppinline{flip} by value shown above to be in FJlt, which is in Jlt by Proposition~\ref{prop:chain}.
+A witness is a program whose one definition is a test, \cppinline{static_assert(flip(byte{0}) == byte{255})} with \cppinline{flip} written inside it as a lambda's body, or any closed test: a clause that recognises that tree alone (\SThree{}) has no value parts, and is adequate when the standard gives the test \cppinline{true}, which the compiler confirms (Equation~\eqref{eq:conforms}).
 \end{proof}
 
 \paragraph{An equation from a signature.}
@@ -235,7 +254,7 @@ h\,(\mathit{times}_f\;x\;n) \;=_{\beta\eta}\; \mathit{times}_g\;(h\,x)\;n ,
 \end{equation}
 a free theorem in Wadler's sense~\cite{wadler1989theorems}.
 At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise; what parametricity adds is that it holds for every body of that signature.
-All of this is about the image: it reaches \Cpp{} only through Claim~\ref{hyp:adequacy}.
+All of this is about the image: it reaches \Cpp{} only through Corollary~\ref{cor:adequacy}.
 The listings' test program checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
 
 \begin{listing}[htb]
@@ -281,20 +300,47 @@ By induction on the definitions, which use one another without a cycle, and on t
 \paragraph{The claim.}
 \phantomsection\label{sec:meaning:claim}
 
-\begin{claim}[Adequacy]
-\label{hyp:adequacy}
-Let $p$ be a test of a program of Jlt, and $p'$ that test in the program's fixed point under $\mathit{desugar}$ (Definition~\ref{def:desugar}).
-Write $\mathit{std}\,p$ for $\mathit{true}$ or $\mathit{false}$, as the standard gives its operand the value \cppinline{true} or \cppinline{false} (Corollary~\ref{cor:stddefined}).
-Then $\mathit{std}\,p$ is the $\mathit{meaning}$ of $p$:
+Write $\mathit{std}\,p$ for $\mathit{true}$ or $\mathit{false}$, as the standard gives the operand of a test $p$ the value \cppinline{true} or \cppinline{false}, and $p'$ for that test in the program's fixed point under $\mathit{desugar}$.
+
+\begin{theorem}[Adequacy by composition]
+\label{thm:composition}
+Let $C$ be an adequate translation and $R$ an adequate list of readings.
+For every test $p$ of every program whose fixed point under $R$ is in the kernel of $C$, $\mathit{std}\,p = \mathit{eval}\,\llbracket p' \rrbracket$.
+\end{theorem}
+\begin{proof}
+First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which has the same value, and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
+Then the fixed point, by induction on its definitions, in the order of their dependencies, and within each on its tree.
+The statement carried is: at any values $\eta$ of the parameters of the enclosing definition, the value the standard gives a form has as image the normal form of the form's image at the images of $\eta$.
+By \RuleOne{} that value is a function of $\eta$ and of the values of the form's value parts: no state is read or written, so the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
+A parameter has its value in $\eta$.
+At a form with a clause in $C$, the value has as image the normal form of the clause's term at the images of the parts' values; by the induction these are the normal forms of the parts' images, and by \SThree{} and Theorem~\ref{thm:sn} the result is the normal form of the form's image.
+At a call of a definition, the standard initialises the parameters with the arguments' values~\cite[{\texttt{expr.call}}]{cpp23standard}, and the induction applies to the definition's body at them.
+At a call that a constraint names, the image is the record's field (\SFour{}), and at the use the record holds the function the instantiated call selects (Lemma~\ref{lem:parameters}), whose clause is in $C$.
+A test's operand is a \cppinline{bool}, so its image is $\mathit{true}$ or $\mathit{false}$ (\STwo{}).
+\end{proof}
+
+\begin{corollary}[Adequacy]
+\label{cor:adequacy}
+The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$:
 \begin{equation}
 \label{eq:adequacy}
 \mathit{std}\,p \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
 \end{equation}
+\end{corollary}
+\begin{proof}
+By Definition~\ref{def:jlt} and Theorem~\ref{thm:composition}.
+\end{proof}
+
+\noindent So Jlt lies in the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
+What is not proved is that given clauses and readings are adequate, which is a claim about the standard's text.
+
+\begin{claim}[Adequate]
+\label{hyp:adequacy}
+The clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:jlt} are adequate.
 \end{claim}
 
-\noindent The programs at which the claim holds form the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
-It is proved of every program built from argued clauses and readings (Theorem~\ref{thm:composition} below), tested by the assertions of the listings, and conjectured of the rest of Jlt.
-Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the claim compares the execution of a program with the evaluation of its image, and not their resolutions.
+\noindent Appendix~\ref{app:kernel} gives the paper's clauses: one for each operator and signature of Table~\ref{tab:bits}, by Lemma~\ref{lem:bits}, those of templates, by Lemma~\ref{lem:parameters}, and the clauses spelled out there, each argued; Appendix~\ref{app:jlt} argues the reading of the counted loop.
+Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Equation~\eqref{eq:adequacy} compares the execution of a program with the evaluation of its image, and not their resolutions.
 Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link with its own standing:
 \begin{equation}
 \label{eq:chain}
@@ -310,32 +356,4 @@ The second and third links are set against the text of the standard by hand, and
 The listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
 To argue and test a link so is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
 
-\begin{definition}[Argued]
-\label{def:argued}
-The image of a value of an atom is its bit sequence, and that of an object of a class the record of the images of its fields.
-A clause of a form with value parts is \emph{argued} when, at any values of those parts, the standard gives the form the value whose image is the normal form of the clause's term at the images of those values.
-A reading is \emph{argued} when the standard gives its form and its reading the same value.
-\end{definition}
-
-\noindent An argument reads the text of the standard, form by form; it is the one place where prose enters.
-
-\begin{theorem}[Adequacy by composition]
-\label{thm:composition}
-Let $C$ be a set of argued clauses and $R$ a set of argued readings.
-Claim~\ref{hyp:adequacy} holds of every test of every program of Jlt whose desugaring applies readings in $R$ only and whose fixed point has clauses in $C$ only.
-\end{theorem}
-\begin{proof}
-First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which has the same value, and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
-Then the fixed point, by induction on its definitions, in the order of their dependencies, and within each on its tree.
-The statement carried is: at any values $\eta$ of the parameters of the enclosing definition, the value the standard gives a form has as image the normal form of the form's image at the images of $\eta$.
-By \RuleOne{} that value is a function of $\eta$ and of the values of the form's value parts: no state is read or written, so the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
-A parameter has its value in $\eta$.
-At a form with a clause in $C$, the value has as image the normal form of the clause's term at the images of the parts' values; by the induction these are the normal forms of the parts' images, and by \SThree{} and Theorem~\ref{thm:sn} the result is the normal form of the form's image.
-At a call of a definition, the standard initialises the parameters with the arguments' values~\cite[{\texttt{expr.call}}]{cpp23standard}, and the induction applies to the definition's body at them.
-At a call that a constraint names, the image is the record's field (\SFour{}), and at the use the record holds the function the instantiated call selects (Lemma~\ref{lem:parameters}), whose clause is in $C$.
-A test's operand is a \cppinline{bool}, so its image is $\mathit{true}$ or $\mathit{false}$ (\STwo{}).
-\end{proof}
-
-\noindent Appendix~\ref{app:kernel} gives the paper's clauses: one for each operator and signature of Table~\ref{tab:bits}, by Lemma~\ref{lem:bits}, those of templates, by Lemma~\ref{lem:parameters}, and the clauses spelled out there.
-Each is argued, so by Theorem~\ref{thm:composition} the claim holds of every program built from them and from the reading of the counted loop (Appendix~\ref{app:jlt}).
-The linter maps each syntax kind to one of these clauses; a wrong entry is a fault of the linter (Conjecture~\ref{conj:sound}), not a change of FJlt.
+The linter maps each kind to one of these clauses or to one of its own, argued at its entry; a wrong entry is a fault of the linter (Conjecture~\ref{conj:sound}), not a change of Jlt.
