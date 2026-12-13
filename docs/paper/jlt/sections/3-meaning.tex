@@ -256,13 +256,29 @@ The standard gives the operand of $p$ a value, and that value is $\mathit{true}$
 It has at least one point, the program of Table~\ref{tab:example}, where Appendix~\ref{app:point} proves Equation~\eqref{eq:adequacy}.
 The assertions of the listings test further points, and that it is all of Jlt is conjectured.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the claim compares the execution of a program with the evaluation of its image, and not their resolutions.
-It rests on comparisons with the text of the standard, each argued and tested, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: that a clause gives a form the value the standard gives it, and that a form of sugar has the value of its reading, by a \cppinline{static_assert} that sets the two side by side.
+Equation~\eqref{eq:adequacy} is the last link of a chain, each link with its own standing:
+\begin{equation}
+\label{eq:chain}
+\mathit{compiled}\,p
+\;\underset{\text{assumed}}{\doteq}\; \mathit{std}\,p
+\;\underset{\text{argued, tested}}{\approx}\; \mathit{std}\,p'
+\;\underset{\text{argued, tested}}{\approx}\; \mathit{eval}\,\llbracket p' \rrbracket .
+\end{equation}
+The first link is Equation~\eqref{eq:conforms}.
+The second is the sugar: a form has the value of its reading.
+The third is the clauses: a clause gives a form the value the standard gives it, and it is proved at one point (Appendix~\ref{app:point}).
+To argue and test a link, by a \cppinline{static_assert} that sets its two sides side by side, is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
 That the claim, once proved of a clause, extends to every program built with it is a candidate theorem (Appendix~\ref{app:candidates}).
 
 \paragraph{What is not proved.}
 \phantomsection\label{sec:meaning:assumed}
 The standard is prose.
-Parts of the language have a formal semantics: templates and their specialisation~\cite{siek2006templates}, multiple inheritance~\cite{wasserrab2006operational}, and the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
-The author knows of none for \Cpp{23} that covers concepts, specialisation and constant evaluation together, so the kernel's rules follow the standard's clauses, which the proofs cite where a rule rests on one.
-What tests the assumption is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the value its author expects by the rules, at a point someone wrote down.
+Parts of the language have a formal semantics.
+Norrish gives the dynamic semantics of much of it, templates included, in higher-order logic~\cite{norrish2008formal}.
+Dos~Reis and Stroustrup give a formalism for its types, templates and overloading~\cite{dosreis2005formalism}, and Siek and Taha a semantics of templates and their specialisation~\cite{siek2006templates}.
+There are semantics of multiple inheritance~\cite{wasserrab2006operational}, and of the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
+BRiCk is a program logic for a large part of the language; it reasons about a template only after its instantiation~\cite{brick2026}, which is the cut this paper makes (Definition~\ref{def:translation}).
+The author found none that covers concepts, specialisation and constant evaluation together; the search was bounded, and there may be one.
+So the second and third links of the chain~\eqref{eq:chain} are set against the text of the standard by hand.
+What tests them is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
 No theorem here repairs \Cpp{}: outside constant evaluation a program can meet undefined behaviour that no rule of the paper sees (Section~\ref{sec:limits}).
