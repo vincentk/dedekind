@@ -7,6 +7,7 @@
 The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Lemma~\ref{lem:parameters}, and the clauses spelled out below.
 Table~\ref{tab:clauses} lists those that the listings use.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
+The width of a floating type is the number of bits of its value representation; a type with padding bits, as an extended \cppinline{long double}, has no unsigned type of its width, and so no clause for \cppinline{std::bit_cast}.
 
 \begin{table}[htbp]
 \centering
@@ -57,7 +58,8 @@ It has no effect, no type parameter and no loop, and a value at every value of i
 It is adequate because its term is the standard's function.
 \end{proof}
 
-\noindent Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
+\noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists; where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
+Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
 The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard leaves a result that is not mathematically defined or not representable undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
@@ -135,6 +137,7 @@ At a use at concrete types, the image is $t$ at those types and at the record of
 \begin{proof}
 \SOne{} and \SFour{} by Girard's rules for abstraction over a type and for records as products; \STwo{} as no atom is introduced; \SThree{} as each part's image is built from its own parts; and \SFive{} as a call through the record has a value wherever the function it holds has one.
 At the use, the dependent calls are resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the functions the record holds.
+A form of the body that does not depend on $T$ has the same clause before and after instantiation, and a call that the constraint names has the record's field before and the selected function after, which the record holds; so the image of the body at the types and the record reduces to the image of the instantiated body, as \SFour{} asks.
 \end{proof}
 
 \noindent A use whose selected function has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.

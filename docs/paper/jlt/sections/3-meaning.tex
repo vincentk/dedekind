@@ -69,8 +69,12 @@ in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause
 \begin{description}
 \item[\phantomsection\label{spec:s1}S1, typing ($\mathit{clauses}$).] The term of a clause, in the notation of Figure~\ref{fig:fiter}, is well typed when the terms of its parts are.
 \item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom is a data type, and the image of a test has type $\mathit{Bool}$.
-\item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] A form is recognised on the tree by its shape and a condition decidable there, which a reading of one of its parts does not change, no two clauses' forms are recognised on the same tree, the list of clauses is finite, and the image of a form is built, computably, from the images of its parts and of the definitions its resolved names refer to, and from nothing else of the program.
-\item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type, the image of a constraint is one more parameter, a record, and the image of a call that depends on a type parameter and that a constraint names is that field of the record, applied; at a use at concrete types, the record holds for each such call the function that the instantiated call selects.
+\item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] A form is recognised on the tree by its shape and a condition decidable there, which replacing one of its parts does not change.
+No two clauses' forms are recognised on the same tree, and the list of clauses is finite.
+The term of a clause has a place for the image of each part and of each definition its resolved names refer to; the image of the form is that term with the places filled, and uses nothing else of the program.
+\item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type, and the image of a constraint is one more parameter, a record.
+A constraint \emph{names} a call in the body that is the expression of one of its requirements, up to the names of the requirement's parameters; the image of such a call is that field of the record, applied.
+At a use at concrete types, the record holds for each such call the function that the instantiated call selects, and the image of the body at those types and that record has the normal form of the image of the instantiated body.
 \item[\phantomsection\label{spec:s5}S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts and the definitions its resolved names refer to do, and the standard gives it a value at every value of its value parts whenever those definitions give one.
 \end{description}
 \end{definition}
@@ -93,7 +97,9 @@ System~F cannot inspect a type, so the body of a template's image uses a value o
 \label{def:adequate}
 The image of a value of an atom is its bit sequence, and that of an object of a class the record of the images of its fields.
 A clause of a form with value parts is \emph{adequate} when, at any values of those parts, the standard gives the form the value whose image is the normal form of the clause's term at the images of those values.
-A reading (Definition~\ref{def:desugar}) is \emph{adequate} when the standard gives its form and its reading the same value.
+The clause of a parameter is adequate when its image, at any values of the parameters, is the image of its value there, and that of a function definition when a call has the value of its body at the arguments.
+Where a clause gives a class another image, as that of \cppinline{strong_ordering} (Appendix~\ref{app:kernel}), a value has that one.
+A reading (Definition~\ref{def:desugar}) is \emph{adequate}, with a translation, when replacing its form by its reading, in a program whose fixed point is in the kernel of that translation, changes the value the standard gives to no test of the program.
 A translation or a list of readings is adequate when each of its clauses or readings is.
 \end{definition}
 
@@ -156,9 +162,9 @@ The results above hold for the kernel of every translation, since their proofs u
 
 \begin{definition}[Desugar]
 \label{def:desugar}
-A \emph{reading} replaces one form that has no clause by other forms.
+A \emph{reading}, with a translation, replaces one form that has no clause by other forms.
 The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings, each of which
-(a) is recognised on the tree, by the shape of its form and a condition decidable there, which a reading of one of its parts does not change;
+(a) is recognised on the tree, by the shape of its form and a condition decidable there, and no step of $\mathit{desugar}$ at another form changes whether it is recognised;
 (b) replaces the form by forms that have a clause, or a reading earlier on the list, and uses each part of the form exactly once;
 (c) is the only reading of its form;
 (d) is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts and the definitions its resolved names refer to do;
@@ -173,7 +179,7 @@ Iterated, $\mathit{desugar}$ ends, and every program has exactly one fixed point
 \end{proposition}
 \begin{proof}
 Give a form whose reading applies its place on the list, counted from one, and every other form the place $0$.
-A step removes one form, adds forms of smaller places, and keeps each part exactly once (b); by (a) it changes the form of no ancestor, so the multiset of the places of the program's forms decreases~\cite{dershowitz1979multiset}.
+A step removes one form, adds forms of smaller places, and keeps each part exactly once (b); by (a) it changes the place of no other form, so the multiset of the places of the program's forms decreases~\cite{dershowitz1979multiset}.
 The step is determined, by (c) and the choice of the leftmost innermost form.
 \end{proof}
 
@@ -183,7 +189,7 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 \Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
 \end{definition}
 
-\noindent By Corollary~\ref{cor:adequacy} below, every such pair gives a test the value the standard gives it, so $\mathit{meaning}$ does not depend on the choice.
+\noindent By Corollary~\ref{cor:adequacy} below, every such pair gives a test the value the standard gives it, so the $\mathit{meaning}$ of a test does not depend on the choice.
 A clause may be recognised by any condition decidable on the tree (\SThree{}), so Jlt is fixed by the standard and not by a list.
 \SOne{} to \SFive{} constrain a translation, so that the theorems of System~F carry over and adequacy composes; they do not bound Jlt.
 The paper's lists show how to add forms to it.
@@ -312,14 +318,14 @@ Let $C$ be an adequate translation and $R$ an adequate list of readings.
 For every test $p$ of every program whose fixed point under $R$ is in the kernel of $C$, $\mathit{std}\,p = \mathit{eval}\,\llbracket p' \rrbracket$.
 \end{theorem}
 \begin{proof}
-First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which has the same value, and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
+First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which changes the value of no test (Definition~\ref{def:adequate}), and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
 Then the fixed point, by induction on its definitions, in the order of their dependencies, and within each on its tree.
 The statement carried is: at any values $\eta$ of the parameters of the enclosing definition, the value the standard gives a form has as image the normal form of the form's image at the images of $\eta$.
 By \RuleOne{} that value is a function of $\eta$ and of the values of the form's value parts: no state is read or written, so the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
 A parameter has its value in $\eta$.
 At a form with a clause in $C$, the value has as image the normal form of the clause's term at the images of the parts' values; by the induction these are the normal forms of the parts' images, and by \SThree{} and Theorem~\ref{thm:sn} the result is the normal form of the form's image.
 At a call of a definition, the standard initialises the parameters with the arguments' values~\cite[{\texttt{expr.call}}]{cpp23standard}, and the induction applies to the definition's body at them.
-At a call that a constraint names, the image is the record's field (\SFour{}), and at the use the record holds the function the instantiated call selects (Lemma~\ref{lem:parameters}), whose clause is in $C$.
+At a use of a template at concrete types, the image has the normal form of the image of the instantiated body (\SFour{}), to which the induction applies.
 A test's operand is a \cppinline{bool}, so its image is $\mathit{true}$ or $\mathit{false}$ (\STwo{}).
 \end{proof}
 
