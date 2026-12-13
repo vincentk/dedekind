@@ -98,31 +98,8 @@ The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$ (Figure~\r
 \noindent A translation is a function by S3: resolution is done before it starts, so a program has one image.
 It is not injective: a type and its alias have the same image.
 
-The paper's translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
-A program is instantiated in full before it runs, and after instantiation nothing in it is polymorphic, so System~F is not needed to say what a kernel program computes.
-It is needed for what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
-
-\begin{table}[htb]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-in the kernel & in the image \\
-\midrule
-the value layer & itself \\
-a template over a type & an abstraction over a type, $\Lambda T$ \\
-a concept & a type of records, with a field for each law, each required call and each concept it names \\
-a \texttt{requires} clause & one more parameter, a record of the concept's type \\
-a law & a field of type $\mathit{Bool}$, which holds $\mathit{true}$ and proves nothing \\
-a trait & a definition for its default and one for each specialisation \\
-a function with several cases & a definition for each case \\
-a use of a concept, a trait or a function & the record, the specialisation or the case that the compiler selected, applied \\
-an associated type read at a type variable & one more type parameter, supplied at each use by the specialisation at the concrete types \\
-\bottomrule
-\end{tabularx}
-\caption{The translation of the kernel into System~F.}
-\label{tab:image}
-\end{table}
+The paper's translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:clauses} in Appendix~\ref{app:kernel} lists its clauses.
+The image says what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
@@ -198,12 +175,13 @@ How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} es
 
 \begin{corollary}[Meaning]
 \label{cor:meaning}
-The admitted programs are a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: every admitted program has exactly one value, of the type of its image.
+Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: every admitted program has exactly one value, and a test has the value $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
-By the three steps above: Theorems~\ref{thm:sn} and~\ref{thm:canonical}, Corollary~\ref{cor:inherited}, and the definition of $\mathit{desugar}$.
-The witness is the program of Table~\ref{tab:example}.
-That an admitted program keeps the rules of Section~\ref{sec:posture} is read off the kernel's typing and clause (d) of the list of sugar, rule by rule, since the posture is a discipline and not a formal set.
+A program of Jlt has one fixed point under $\mathit{desugar}$ (Proposition~\ref{prop:fixedpoint}), and it is in FJlt (Definition~\ref{def:jlt}).
+Its image has one normal form, $\mathit{true}$ or $\mathit{false}$ at a test (Corollary~\ref{cor:inherited}).
+Jlt lies in the posture by Theorem~\ref{thm:inclusion} and condition (d).
+The witness is the program of Table~\ref{tab:example} (Appendix~\ref{app:point}).
 \end{proof}
 
 \paragraph{An equation from a signature.}
