@@ -27,37 +27,62 @@ Its definitions use one another without a cycle (\RuleThree{}), resolution fixes
 \end{proof}
 
 \noindent So, given the resolved program, whether a definition is in Jlt depends on the types of the definitions it uses and not on their bodies, and a linter may judge it alone.
+Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or not; for a program $p$ that keeps \RuleThree{}, Proposition~\ref{prop:bydefinitions} reads
+\begin{equation}
+\label{eq:conjunction}
+\chi(p) \;=\; \textstyle\bigwedge_{d \in p} \chi(d) .
+\end{equation}
 
 \begin{definition}[Linter]
 \label{def:linter}
-A \emph{kind} is a kind of node of the compiler's tree, and the \emph{admission table} gives each kind one class: kernel, sugar, scaffolding, refused or open.
-A \emph{deny-rule} is a pattern over the tree that states a condition which every definition of Jlt shows; a match is a \emph{finding}, with a line as its witness.
-An \emph{archetype} of a concept is a type with the calls the concept names and no others, besides the copy that every value has~\cite{siek2000concept}.
-For a definition,
+A \emph{kind} is a kind of node of the compiler's tree, and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
+The \emph{admission table} is a map $\mathit{class}$ from kinds to the classes kernel, sugar, scaffolding, refused and open, which gives open to a kind it does not list.
+A \emph{deny-rule} $r$ is a pattern over the tree that states a condition which every definition of Jlt shows, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
+An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others, besides the copy that every value has~\cite{siek2000concept}.
+The three \emph{factors} of the linter are
+\begin{align}
+\mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} , \label{eq:kinds} \\
+\mathit{deny}(d) &\mathrel{:=} \textstyle\bigcup_{r \in R}\, r(d) , \label{eq:deny} \\
+\mathit{admit}(d) &\mathrel{:=}
+\begin{cases}
+\text{passes,} & \text{if } d[T_i \mathrel{:=} \mathit{arch}(C_i)]_i \text{ compiles,} \\
+\text{fails,} & \text{if it does not,} \\
+\text{unjudged,} & \text{if the linter cannot form it,}
+\end{cases} \label{eq:admit}
+\end{align}
+where $R$ is the rule book and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
+For a definition without type parameters the substitution changes nothing, and it passes, since the front end accepted it.
+The verdict is
 \begin{equation}
 \label{eq:lint}
 \mathit{lint} \mathrel{:=} \mathit{level} \circ \langle \mathit{kinds}, \mathit{deny}, \mathit{admit} \rangle ,
 \end{equation}
-where $\mathit{kinds}$ gives the classes of the kinds the definition uses, $\mathit{deny}$ its findings, and $\mathit{admit}$, for a function template under concepts, whether it compiles at their archetypes.
-The verdict $\mathit{level}$ is one of three.
-A definition is \emph{refused}, if it has a finding, a refused kind or a failure at the archetypes.
-Else it is \emph{undecided}, if a kind is open or $\mathit{admit}$ cannot judge it.
-Else it is \emph{admitted}: at the level Jlt if a kind is sugar, and at the level FJlt otherwise.
+where
+\begin{equation}
+\label{eq:level}
+\mathit{level}(K, F, J) \mathrel{:=}
+\begin{cases}
+\text{refused,} & \text{if } F \neq \emptyset, \text{ or refused} \in K, \text{ or } J = \text{fails,} \\
+\text{undecided,} & \text{else if open} \in K, \text{ or } J = \text{unjudged,} \\
+\text{admitted at Jlt,} & \text{else if sugar} \in K, \\
+\text{admitted at FJlt,} & \text{otherwise.}
+\end{cases}
+\end{equation}
 \end{definition}
 
 \begin{table}[htb]
 \centering
 \small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-factor & given by & limit \\
+factor & to & limit \\
 \midrule
-$\mathit{kinds}$ & a table over the compiler's kinds of node & a kind is coarser than a form: a call is one kind, whatever it calls \\
-$\mathit{deny}$ & a rule book, one rule to a file & most rules see one definition, and a callee by its declaration \\
-$\mathit{admit}$ & the compiler, at the archetypes & it reads function templates, and not the members of class templates \\
+$\mathit{kinds}$ & a set of classes & a kind is coarser than a form: a call is one kind, whatever it calls \\
+$\mathit{deny}$ & a set of findings, each a rule and a line & most rules see one definition, and a callee by its declaration \\
+$\mathit{admit}$ & passes, fails or unjudged & it forms the substitution for function templates, and not for the members of class templates \\
 \bottomrule
 \end{tabularx}
-\caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), and the limit of each.}
+\caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), what each gives a definition, and the limit of each.}
 \label{tab:factors}
 \end{table}
 
@@ -76,14 +101,15 @@ What the linter aims at is that $\mathit{shown}$ factors through the arrow $\mat
 \label{eq:shown}
 \mathit{shown} \;=\; \mathit{admitted} \circ j .
 \end{equation}
-More fully, let $\chi$ send a definition to \emph{in} or \emph{out}, as it is in Jlt or not.
-Then $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where undecided lies below the other two:
+More fully, let $c$ send the verdicts admitted at FJlt and at Jlt to \emph{in}, refused to \emph{out}, and undecided to $\bot$.
+Then $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where $\bot$ lies below the other two:
 \begin{equation}
 \label{eq:approx}
-\mathit{lint} \;\sqsubseteq\; \chi .
+c \circ \mathit{lint} \;\sqsubseteq\; \chi .
 \end{equation}
-The verdicts admitted at FJlt and at Jlt both count as \emph{in}.
 An admitted definition is in Jlt, which is Equation~\eqref{eq:shown}; a refused one is not; and an undecided one may be either.
+Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program: $\bigwedge_{d \in p} c(\mathit{lint}(d)) \sqsubseteq \chi(p)$.
+A program whose definitions are all admitted is then in Jlt, and one with a refused definition is not, though the linter never classifies a program.
 The verdict shares its name with the arrow because it is meant to establish it: a definition is admitted only where all three factors affirm, so the linter may leave a definition of Jlt undecided, or refuse it by a rule stricter than the posture.
 
 \begin{theorem}[Certified]
