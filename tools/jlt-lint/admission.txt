@@ -1,149 +1,627 @@
-# Admission by syntax kind: the admit side of jlt-lint, a first cut.
+# Admission by syntax kind: the admit side of jlt-lint.
 #
-# One line per AST node kind the inventory prints: <kind> <class>.  Classes:
-#   kernel       a form of FJlt (the grammar of the paper's Figure 2)
-#   sugar        Jlt, rewritten into the kernel
+# One line per AST node kind the inventory prints:
+#   <kind> <class> [<status>]
+# Classes:
+#   kernel       a form of FJlt, with a clause of the translation
+#                (the paper's Definition Translation, Appendix B)
+#   sugar        a form of Jlt, with a reading into the kernel
+#                (Definition Desugar, Appendix C)
 #   scaffolding  organisation without meaning (modules, namespaces, tests)
 #   refused      outside Jlt
 #   open         not yet decided; counted as not admitted
-# A kind is coarser than the grammar: a CallExpr is kernel whatever it calls,
+# Status, a third column for a kernel or a sugar kind only:
+#   proved       Appendix B or C spells out the clause or the reading with
+#                its checks, and its condition holds at every node of the
+#                kind or a rule enforces it
+#   candidate    any other (the default)
+# The comment above a kernel or sugar kind, or a group of them, says:
+#   clause:      its image in System F, in the notation of Appendix A
+#                ([[e]] the image of e); for sugar, reading: what it is
+#                read as
+#   condition:   when that clause or reading holds
+#   enforced by: the deny-rule, the tool's check or the split of kinds
+#                that keeps out the rest; none marks a hole to decide
+#   standard:    the clauses of C++23 (N4950) it rests on
+# A kind is coarser than a form: a CallExpr is kernel whatever it calls,
 # and the deny-rules judge what the kind cannot (a call whose overload its
-# signature leaves undecided).  So "admitted" is "admitted by kind", and inside
-# Jlt is admitted and refused by no deny-rule.  A kind not listed here is open.
+# signature leaves undecided).  So "admitted" is "admitted by kind", and
+# inside Jlt is admitted and refused by no deny-rule.  A kind not listed
+# here is open.
 
 # ---- kernel: value layer
-Stmt:DeclRefExpr kernel
-Stmt:CallExpr kernel
-Stmt:CXXOperatorCallExpr kernel
-Stmt:BinaryOperator kernel
-Stmt:IntegerLiteral kernel
-Stmt:CXXBoolLiteralExpr kernel
-Stmt:ConditionalOperator kernel
-Stmt:ReturnStmt kernel
-Stmt:CompoundStmt kernel
-Stmt:MemberExpr kernel
-Stmt:InitListExpr kernel
-Stmt:CXXTemporaryObjectExpr kernel
-Decl:Function kernel
-Decl:ParmVar kernel
-Decl:CXXMethod kernel
-Decl:CXXRecord kernel
-Decl:Field kernel
-Type:Builtin kernel
-Type:Record kernel
-Type:FunctionProto kernel
+
+# A name: a parameter, a local, a constant or a function.
+# clause: the variable x, or the term of the definition it names
+#   (Appendix B, proved for a variable)
+# condition: it names a parameter, a local (a state of the fold), a
+#   constant or a definition of the program, no state that outlives a
+#   call, and no entity of the standard library outside a form whose
+#   clause is argued for it
+# enforced by: rule1-no-mutable-globals, rule1-no-static-locals,
+#   rule1-no-volatile, rule1-local-state (state); none (a name of the
+#   standard library)
+# standard: [expr.prim.id.unqual]
+Stmt:DeclRefExpr kernel candidate
+# A call, f(e).
+# clause: f [[e1]] ... [[en]], the definition applied; at a template, to
+#   the types and records resolution selected (Appendix B, proved for a
+#   call of a defined function and for the fold over the counts)
+# condition: the callee is a definition of the program, or a function of
+#   the standard library whose clause is argued (fold_left over iota is
+#   proved); no call back into a caller
+# enforced by: rule3-no-self-recursion, rule3-no-mutual-recursion,
+#   Call:NotConstexpr (a callee not constexpr), rule3-bounded-fold (a
+#   fold); none (any other function of the standard library, with a
+#   precondition or a throw)
+# standard: [expr.call]
+Stmt:CallExpr kernel candidate
+# An operator, overloaded or built in.  In a definition its spelling is
+# its kind (Op:<spelling> below), which carries the clause; these two
+# are the file inventory's.
+# clause: that of its spelling; an overloaded one, a call of its
+#   operator function
+# condition: that of its spelling
+# enforced by: that of its spelling
+# standard: [over.oper], [over.built]
+Stmt:CXXOperatorCallExpr kernel candidate
+Stmt:BinaryOperator kernel candidate
+# clause: the constructor term of Bits^w, bit by bit (Appendix B, proved
+#   for 2uz)
+# condition: of an unsigned type, or converted to an atom that holds it
+# enforced by: Conversion:narrowing (a conversion that does not hold
+#   it); none (a literal of a signed type used at that type, 2 at int)
+# standard: [lex.icon], [conv.integral]
+Stmt:IntegerLiteral kernel candidate
+# clause: true or false of Bool (Appendix B, proved)
+# condition: none
+# enforced by: nothing to enforce
+# standard: [lex.bool]
+Stmt:CXXBoolLiteralExpr kernel proved
+# clause: if_rho [[c]] [[t]] [[u]] (Appendix B, a candidate)
+# condition: c a bool, both branches of one type rho after conversions
+#   that hold every value
+# enforced by: Conversion:narrowing (an integer test converted to bool,
+#   a branch converted with loss)
+# standard: [expr.cond]
+Stmt:ConditionalOperator kernel candidate
+# The body of a function definition, T f(U x) { return e; }.
+# clause: [[e]], the body of f = lambda x:[[U]]. [[e]] (Appendix B, proved
+#   for a body of one return); statements before the return are read by
+#   their own kinds (Decl:Var, Stmt:DeclStmt, Stmt:IfStmt)
+# condition: a return at a tail (the end of the body, of both branches
+#   of a last if, or of a guard), with an operand
+# enforced by: Stmt:EarlyReturn (any other return, refused); none (a
+#   return without an operand, or a body that ends without one, in a
+#   function returning void, which is Type:Builtin, kernel)
+# standard: [stmt.return], [stmt.block]
+Stmt:ReturnStmt kernel candidate
+Stmt:CompoundStmt kernel candidate
+# A field read, o.f, or f inside a member function.
+# clause: r.l, the projection of the record (Appendix B, proved as the
+#   field read through the object in call_S)
+# condition: a field of a class whose clause holds (Decl:CXXRecord,
+#   Decl:Field), or a member of a standard class with an argued reading
+#   (pair's first and second); not a bit-field, not through a pointer
+# enforced by: Type:Pointer and Op:-> (refused, open); none (a member of
+#   another standard class; a bit-field)
+# standard: [expr.ref]
+Stmt:MemberExpr kernel candidate
+# A braced list, {a, b}: a record's components, or an atom's value.
+# clause: the record {l1 = [[a]], ..., lk = [[b]]} of an aggregate, or the
+#   atom's value, byte{0} (Appendix B, proved for a literal of byte)
+# condition: an aggregate class whose clause holds; each element
+#   converted without narrowing; each field given, or by its default
+#   member initialiser
+# enforced by: the compiler (narrowing in braces is ill-formed);
+#   Stmt:ImplicitValueInitExpr (a field not given, open); none (the
+#   class's own condition, see Decl:Field)
+# standard: [dcl.init.list], [dcl.init.aggr]
+Stmt:InitListExpr kernel candidate
+# T(a, b) or T{} through a constructor, T a class.
+# clause: the record of T's fields, as the constructor sets them; T() the
+#   value-initialised record
+# condition: an implicit or defaulted constructor, or a constexpr one of
+#   the standard library with an argued reading; the program's own are
+#   Decl:CXXConstructor
+# enforced by: Call:NotConstexpr (not constexpr), Decl:CXXConstructor
+#   (open); none (a constexpr constructor of the standard library that
+#   throws or has a precondition)
+# standard: [expr.type.conv], [class.ctor]
+Stmt:CXXTemporaryObjectExpr kernel candidate
+# A function definition by value, T f(U x) { return e; }.
+# clause: f = lambda x:[[U]]. [[e]], a named abstraction (Appendix B,
+#   proved)
+# condition: parameters by value (by const reference is the reading of
+#   Type:LValueReference), a result by value, no input but its arguments
+#   and no effect but its result (Rule 1), no call back into itself
+#   (Rule 3); its parts, types, parameters and body, are judged by their
+#   own kinds
+# enforced by: rule1-lvalue-reference-params,
+#   rule1-rvalue-reference-params, rule1-forwarding-reference-params,
+#   rule1-no-reference-returns, rule1-no-mutable-globals,
+#   rule1-no-static-locals, rule1-no-volatile, rule1-no-throw,
+#   Call:NotConstexpr, rule3-no-self-recursion, rule3-no-mutual-recursion
+# standard: [dcl.fct.def.general], [expr.call]
+Decl:Function kernel proved
+# clause: the bound variable x:[[U]] of the abstraction (Appendix B)
+# condition: by value, or by const reference (Type:LValueReference's
+#   reading); no default argument, whose call has no clause
+# enforced by: rule1-lvalue-reference-params,
+#   rule1-rvalue-reference-params, rule1-forwarding-reference-params;
+#   none (a default argument)
+# standard: [dcl.fct], [dcl.fct.default]
+Decl:ParmVar kernel candidate
+# A member function: the call operator of a function object, or another
+# const member.
+# clause: call_S = lambda o:{f : [[F]]}. lambda a:[[U]]. [[e]][o.f/f], the
+#   object first (Appendix B, proved for a const operator())
+# condition: const or static, not virtual, a result by value; its
+#   class's fields as Decl:Field asks
+# enforced by: rule1-const-call-operator, rule1-const-member-functions,
+#   rule1-no-inheritance (virtual), rule1-no-reference-returns (the const
+#   accessor is its reading); none (a mutable field, see Decl:Field)
+# standard: [over.call], [expr.prim.this], [class.mfct.non.static]
+Decl:CXXMethod kernel candidate
+# clause: the record type {f1 : [[F1]], ..., fk : [[Fk]]} of its fields,
+#   Unit with none (Appendix B, proved for a class with fields and a
+#   const call operator)
+# condition: a class, not a union; no base but an empty one, no virtual
+#   function; its fields as Decl:Field asks
+# enforced by: rule1-no-inheritance (a base not empty, a virtual
+#   function); none (a union, whose inactive member has no value)
+# standard: [class.mem], [class.union]
+Decl:CXXRecord kernel candidate
+# clause: a component f : [[F]] of the record (Appendix B)
+# condition: not mutable, not a reference, not a pointer, not a
+#   bit-field
+# enforced by: Type:Pointer (refused); none (mutable: no matcher, the
+#   README's blind spot; a reference field, whose Type:LValueReference is
+#   sugar read for parameters only; a bit-field)
+# standard: [class.mem], [dcl.stc], [class.bit]
+Decl:Field kernel candidate
+# clause: Bool for bool, Bits^w for an unsigned integer type of width w
+#   (Appendix B, proved)
+# condition: bool or an unsigned integer type, the paper's atoms (byte is
+#   Type:Enum); a signed or character type, a floating type and void have
+#   no clause in the paper
+# enforced by: none
+# standard: [basic.fundamental]
+Type:Builtin kernel candidate
+# clause: the record type of the class (Decl:CXXRecord), or the argued
+#   image of a standard class
+# condition: a class whose clause holds, or a standard class with an
+#   argued image
+# enforced by: rule1-boxed-mutable-pointee, rule1-boxed-identity
+#   (shared_ptr); none (another standard class, std::string,
+#   std::function)
+# standard: [class.mem]
+Type:Record kernel candidate
+# clause: [[U1]] -> ... -> [[Un]] -> [[V]], the type of the abstraction
+# condition: no ellipsis parameter; its types as their own kinds ask
+# enforced by: none (an ellipsis)
+# standard: [dcl.fct]
+Type:FunctionProto kernel candidate
 
 # ---- kernel: resolution layer
-Decl:FunctionTemplate kernel
-Decl:TemplateTypeParm kernel
-Type:TemplateTypeParm kernel
-Type:TemplateSpecialization kernel
-Decl:ClassTemplate kernel
-Decl:ClassTemplateSpecialization kernel
-Decl:ClassTemplatePartialSpecialization kernel
-Decl:VarTemplate kernel
-Decl:VarTemplateSpecialization kernel
-Decl:VarTemplatePartialSpecialization kernel
-Decl:Concept kernel
-Decl:RequiresExprBody kernel
-Stmt:RequiresExpr kernel
-Stmt:ConceptSpecializationExpr kernel
-Stmt:UnresolvedLookupExpr kernel
-Stmt:UnresolvedMemberExpr kernel
-Stmt:CXXDependentScopeMemberExpr kernel
-Stmt:DependentScopeDeclRefExpr kernel
-Stmt:CXXUnresolvedConstructExpr kernel
-Type:DependentName kernel
-Type:Decltype kernel
+
+# A function template, its constraints and its body.
+# clause: Lambda T. lambda q:{...}. [[body]], one record parameter q for
+#   each constraint (Appendix B, proved; S4)
+# condition: Decl:Function's; a value of type T used only by passing,
+#   pairing, or through a call a constraint names (Rule 2); one
+#   resolution of each call at every instance
+# enforced by: Decl:Function's rules; rule2-definition, rule2-by-type
+#   (admitted at its archetypes: Section 4's conjecture),
+#   rule2-no-type-observation, rule2-no-inline-requires,
+#   rule2-decided-resolution, rule2-context-order
+# standard: [temp.pre], [temp.point], [temp.dep.candidate]
+Decl:FunctionTemplate kernel proved
+# A type parameter T.
+# clause: the type variable T (Appendix B, proved); a pack, at each arity
+#   N, N type variables (Type:PackExpansion's reading)
+# condition: instantiated only at Jlt's types, neither references nor
+#   cv-qualified; a pack only expanded
+# enforced by: rule1-qualified-template-args,
+#   rule1-forwarding-reference-params; the compiler (a pack not expanded
+#   is ill-formed)
+# standard: [temp.param], [temp.variadic]
+Decl:TemplateTypeParm kernel proved
+Type:TemplateTypeParm kernel proved
+# A use of a class template at arguments, S<A>, or of a standard one.
+# clause: the record type of S's instance, A for T; of a standard class
+#   template its argued image (pair<A, B>: A x B; variant<A, B>: A + B)
+# condition: a class template whose clause holds, or a standard one with
+#   an argued image
+# enforced by: Sugar:variant (a variant not of two types, open),
+#   Sum:expected, Sum:expected-void, rule1-boxed-mutable-pointee; none
+#   (another standard class template)
+# standard: [temp.names]
+Type:TemplateSpecialization kernel candidate
+# A class template, template <class T> struct S { ... };
+# clause: no term of its own (System F has no type operators): a use
+#   S<A> is the record type with A for T, and a member is read with the
+#   enclosing template's parameters and records (Appendix B, the function
+#   object inside a template)
+# condition: Decl:CXXRecord's at every instance; its members' uses of T
+#   named by its constraints (Rule 2)
+# enforced by: rule1-no-inheritance (a dependent base, by the primary);
+#   rule2-definition (member templates); none (its ordinary members,
+#   which rule2-definition does not see)
+# standard: [temp.class]
+Decl:ClassTemplate kernel candidate
+# An entry of a trait, or a class for some arguments.
+# clause: at an instance, the record type, or for a trait the value, of
+#   the entry that resolution selects
+# condition: reachable from every use it matches (else ill-formed, no
+#   diagnostic required), and above the first read it matches (the
+#   README's order of declarations)
+# enforced by: rule2-context-order (a context that depends on itself);
+#   none (the order of entries and reads, the README's TODO)
+# standard: [temp.spec.partial], [temp.expl.spec]
+Decl:ClassTemplateSpecialization kernel candidate
+Decl:ClassTemplatePartialSpecialization kernel candidate
+# A variable template, a trait in variable spelling, and its entries.
+# clause: Lambda T. t, a constant at each type; at an instance, the term
+#   of the entry resolution selects (a law: true or false of Bool)
+# condition: a constant; entries as for a class template's
+# enforced by: rule1-no-mutable-globals (not const), rule2-context-order;
+#   none (the order of entries and reads)
+# standard: [temp.pre], [temp.spec.partial], [temp.expl.spec]
+Decl:VarTemplate kernel candidate
+Decl:VarTemplateSpecialization kernel candidate
+Decl:VarTemplatePartialSpecialization kernel candidate
+# A concept and its requirements.
+# clause: the record type with a field for each required call,
+#   {compl : T -> T} for HasBitFlip (Appendix B, proved for compound
+#   requirements whose result is same_as a type)
+# condition: each requirement a call whose result is a value of a named
+#   type (same_as, or convertible_to used at that type only); a
+#   requires-expression is a constraint, not a test in a body
+# enforced by: rule2-converted-result (convertible_to), undecided-by-type
+#   (a requirement the generator does not read leaves its users
+#   undecided), rule2-no-inline-requires (in an if); none (the concept
+#   itself; a requires-expression as a value in a body outside an if)
+# standard: [temp.concept], [expr.prim.req], [expr.prim.req.compound]
+Decl:Concept kernel candidate
+Decl:RequiresExprBody kernel candidate
+Stmt:RequiresExpr kernel candidate
+# A concept at its arguments, C<T>.
+# clause: in a requires clause or a type constraint, one more parameter
+#   q, a record (Appendix B, proved); as a value, true or false as
+#   resolved (Appendix B, a candidate)
+# condition: as a value, at concrete types only
+# enforced by: rule2-no-type-observation (a standard concept as a value
+#   at a dependent type), rule2-no-inline-requires (in an if),
+#   Stmt:IfConstexpr (open); none (a concept of the program as a value at
+#   a dependent type, outside an if)
+# standard: [temp.names]
+Stmt:ConceptSpecializationExpr kernel candidate
+# In a template, a call, member or construction resolved only at an
+# instance.
+# clause: the field of the record that names the call, applied, q.l x
+#   (Appendix B, proved for ~x at T); a call of the program's function
+#   template, its image applied to the types and records the caller
+#   holds; a construction T(x), the field constructible_from names
+# condition: a call a constraint names, or of a function every instance
+#   resolves alike (Rule 2); one resolution at every instance
+# enforced by: rule2-definition, rule2-by-type, rule2-decided-resolution,
+#   rule2-converted-result
+# standard: [temp.dep], [temp.dep.candidate], [temp.point]
+Stmt:UnresolvedLookupExpr kernel candidate
+Stmt:UnresolvedMemberExpr kernel candidate
+Stmt:CXXDependentScopeMemberExpr kernel candidate
+Stmt:CXXUnresolvedConstructExpr kernel candidate
+# T::value, trait<T>::value, typename T::type: a read of a trait or of an
+# associated type at a type variable.
+# clause: the record's field that the shape naming the trait holds; an
+#   associated type, one more type parameter that resolution fixes at an
+#   instance
+# condition: read only inside a shape, an entry's initialiser or the
+#   parts of the entry's own head (the README's reads of a trait)
+# enforced by: rule2-no-type-observation (a standard trait),
+#   rule2-definition (in part); none (a trait of the program read in a
+#   body outside a shape)
+# standard: [temp.dep.expr], [temp.dep.type]
+Stmt:DependentScopeDeclRefExpr kernel candidate
+Type:DependentName kernel candidate
+# decltype(e): the type it denotes, resolved.
+# clause: the image of that type
+# condition: a value type, not the reference decltype((x)) gives
+# enforced by: rule1-qualified-template-args (a reference as a template
+#   argument), rule1-no-reference-returns (a reference result); none (a
+#   reference type observed otherwise, which the author holds)
+# standard: [dcl.type.decltype]
+Type:Decltype kernel candidate
 
 # ---- sugar
-# an alias, its declaration and a use of an alias template of the program
-# (Table 7: the standard defines it as the type it stands for, [temp.alias])
-Decl:TypeAlias sugar
-# the member using type = T; of a struct: Figure 2's entry of an associated type
-Decl:AssociatedTypeEntry kernel
-Decl:TypeAliasTemplate sugar
-Type:AliasTemplateSpecialization sugar
+# An alias, its declaration and a use of an alias template of the program.
+# reading: the type it stands for, the arguments substituted (Appendix C)
+# condition: none: the standard defines it as a synonym
+# enforced by: nothing to enforce
+# standard: [dcl.typedef], [temp.alias]
+Decl:TypeAlias sugar candidate
+# The member using type = T; of a struct: an associated type's entry.
+# clause: the type [[T]], the associated type's value at that instance
+# condition: none: an alias names the type it stands for
+# enforced by: nothing to enforce
+# standard: [dcl.typedef]
+Decl:AssociatedTypeEntry kernel candidate
+Decl:TypeAliasTemplate sugar candidate
+Type:AliasTemplateSpecialization sugar candidate
 Type:Typedef scaffolding
 Type:Using scaffolding
-Type:Auto sugar
-Type:DeducedTemplateSpecialization sugar
-Type:InjectedClassName sugar
-Type:LValueReference sugar
+# reading: the type deduction gives, written out
+# condition: deduced to a value type (not auto& to a mutable object, not
+#   decltype(auto) giving a reference)
+# enforced by: rule1-no-reference-returns, rule1-local-state (a second
+#   name), rule1-forwarding-reference-params (auto&&); none
+#   (decltype(auto) in a template pattern, the README's blind spot)
+# standard: [dcl.spec.auto], [dcl.type.auto.deduct]
+Type:Auto sugar candidate
+# Class template argument deduction, pair{a, b}.
+# reading: the class template at the arguments deduction gives, written
+#   out, pair<A, B>{a, b}
+# condition: none: the compiler fixes them
+# enforced by: nothing to enforce
+# standard: [over.match.class.deduct]
+Type:DeducedTemplateSpecialization sugar candidate
+# reading: S<T...>, the class template at its own parameters
+# condition: none
+# enforced by: nothing to enforce
+# standard: [temp.local]
+Type:InjectedClassName sugar candidate
+# A parameter by constant reference, const T&.
+# reading: a parameter by value (Appendix C)
+# condition: const; T not deduced from the argument (an array deduces
+#   otherwise); a parameter, or a const accessor's result (its own
+#   reading); not a field, not a local bound to local state
+# enforced by: rule1-lvalue-reference-params (not const),
+#   rule1-no-reference-returns (a result), rule1-local-state (a local);
+#   none (T deduced; a reference field)
+# standard: [dcl.ref], [dcl.init.ref], [temp.deduct.call]
+Type:LValueReference sugar candidate
 Type:Paren scaffolding
 Stmt:ParenExpr scaffolding
-Decl:Var sugar
-Stmt:DeclStmt sugar
-Stmt:IfStmt sugar
-# A structured binding has no row in the table of sugar, and
+# A local, T x = e; rest.
+# reading: (lambda x:[[T]]. [[rest]]) [[e]], a let; a local that is
+#   assigned is a state of the fold or the call it is in (Appendix C)
+# condition: initialised, not static, not volatile, reached through its
+#   own name only; at namespace scope, a constant, a definition
+# enforced by: rule1-local-state, rule1-no-static-locals,
+#   rule1-no-volatile, rule1-no-mutable-globals
+# standard: [stmt.dcl], [dcl.init.general]
+Decl:Var sugar candidate
+Stmt:DeclStmt sugar candidate
+# reading: the conditional of its branches; in a loop the choice of the
+#   next state, a missing else the state unchanged (Appendix C); a guard,
+#   if (c) return e; rest, is if (c) return e; else { rest }
+# condition: no break or goto in a branch; a return only at a tail or a
+#   guard; neither if consteval nor if constexpr
+# enforced by: Stmt:BreakStmt (refused), Stmt:EarlyReturn (refused),
+#   Stmt:GotoStmt (not listed, open), Stmt:IfConsteval and
+#   Stmt:IfConstexpr (open)
+# standard: [stmt.if]
+Stmt:IfStmt sugar candidate
+# A structured binding has no row in Appendix C's table, and
 # rule1-local-state does not yet read a binding as the local it names.
 Decl:Decomposition open
 Decl:Binding open
-Stmt:DesignatedInitExpr sugar
-Stmt:ParenListExpr sugar
-Type:PackExpansion sugar
-Stmt:PackExpansionExpr sugar
-Stmt:SizeOfPackExpr sugar
-Stmt:CXXFoldExpr sugar
-Stmt:CXXRewrittenBinaryOperator sugar
-Stmt:UserDefinedLiteral sugar
-Decl:CXXDeductionGuide sugar
+# S{.a = 1, .b = 2}.
+# reading: S{1, 2}, the fields in order, one not named given by its
+#   default member initialiser
+# condition: designators in declaration order; a field not named has an
+#   initialiser or is value-initialised
+# enforced by: the compiler (order); Stmt:ImplicitValueInitExpr (open)
+# standard: [dcl.init.aggr]
+Stmt:DesignatedInitExpr sugar candidate
+# In a template, T x(a, b) or T(a, b) at a dependent T.
+# reading: the braces, as Stmt:ParenValue
+# condition: as Stmt:ParenValue: no initializer_list constructor, no
+#   narrowing
+# enforced by: none (the type is dependent, no check reads it)
+# standard: [dcl.init.general]
+Stmt:ParenListExpr sugar candidate
+# A pack expansion, sizeof... and a fold over a pack.
+# reading: at each instance, the list E1, ..., EN; sizeof... the constant
+#   N; a fold, E1 op (... op EN), at N = 0 the value of its operator
+#   (&&, ||, ,) or ill-formed
+# condition: read at each arity, so the template's image is a family of
+#   terms, one for each N; a fold's operator under its own condition
+# enforced by: the compiler (an empty fold); none (a fold's operator is
+#   recorded as no Op kind, so its condition is not judged)
+# standard: [temp.variadic], [expr.prim.fold]
+Type:PackExpansion sugar candidate
+Stmt:PackExpansionExpr sugar candidate
+Stmt:SizeOfPackExpr sugar candidate
+Stmt:CXXFoldExpr sugar candidate
+# a != b from ==, a < b from <=>, either reversed.
+# reading: !(a == b), (a <=> b) < 0, with the operands as the standard
+#   orders them
+# condition: none; the operator it calls is recorded by its spelling
+# enforced by: nothing to enforce
+# standard: [over.match.oper]
+Stmt:CXXRewrittenBinaryOperator sugar candidate
+# reading: a call of its literal operator; 0_b as byte{0} (Appendix C)
+# condition: the operator is static_cast<byte>(n), and the number fits
+#   the width
+# enforced by: the literal operator, judged as a definition; none (the
+#   number fits)
+# standard: [lex.ext], [over.literal]
+Stmt:UserDefinedLiteral sugar candidate
+# reading: nothing of its own: it chooses the arguments that
+#   Type:DeducedTemplateSpecialization's reading writes out
+# condition: none
+# enforced by: nothing to enforce
+# standard: [temp.deduct.guide]
+Decl:CXXDeductionGuide sugar candidate
 
 # ---- operators by spelling (definitions only; the file inventory still
 # counts Stmt:BinaryOperator and Stmt:UnaryOperator as a whole)
-Op:+ kernel
-Op:- kernel
-Op:* kernel
-Op:/ kernel
-Op:% kernel
-Op:& kernel
-Op:| kernel
-Op:^ kernel
-Op:<< kernel
-Op:>> kernel
-Op:== kernel
-Op:!= kernel
-Op:< kernel
-Op:> kernel
-Op:<= kernel
-Op:>= kernel
-Op:<=> kernel
-Op:&& kernel
-Op:|| kernel
-Op:+= sugar
-Op:-= sugar
-Op:*= sugar
-Op:/= sugar
-Op:= sugar
+# clause: add_w, sub_w, mul_w : Bits^w -> Bits^w -> Bits^w, modulo 2^w, by
+#   recursion on w as compl_w is; at a class type, a call of its operator
+# condition: both operands of one unsigned type that is not promoted (of
+#   at least the rank of unsigned int): at a signed type overflow is
+#   undefined, a smaller unsigned type is promoted to int where * can
+#   overflow, and a floating type is no atom
+# enforced by: Conversion:narrowing (operands of mixed signs); none (a
+#   signed, promoted or floating operand)
+# standard: [expr.add], [expr.mul], [expr.pre], [conv.prom],
+#   [basic.fundamental]
+Op:+ kernel candidate
+Op:- kernel candidate
+Op:* kernel candidate
+# clause: the quotient and the remainder on Bits^w
+# condition: the divisor a constant other than 0, and other than -1 at a
+#   signed type; operands of an atom type
+# enforced by: Op:division-by-value (any other divisor, open); none (a
+#   signed or floating operand, see Type:Builtin)
+# standard: [expr.mul]
+Op:/ kernel candidate
+Op:% kernel candidate
+# clause: the operation on each bit of Bits^w (Appendix B, a candidate
+#   for &)
+# condition: operands of one atom type not promoted; the standard gives a
+#   value at every integer value, so only the image asks it
+# enforced by: Conversion:narrowing (mixed signs); none (a signed or
+#   promoted operand)
+# standard: [expr.bit.and], [expr.xor], [expr.or]
+Op:& kernel candidate
+Op:| kernel candidate
+Op:^ kernel candidate
+# clause: the shift on Bits^w, zeros shifted in
+# condition: the shift a constant from 0 to below the width; the left
+#   operand of an unsigned type not promoted
+# enforced by: Op:shift-by-value (any other shift, open; it takes the
+#   width before promotion, no larger); none (the left operand's type)
+# standard: [expr.shift], [conv.prom]
+Op:<< kernel candidate
+Op:>> kernel candidate
+# clause: eq_w : Bits^w -> Bits^w -> Bool (Appendix B, proved at a bit
+#   sequence), != its negation; < and its kin by recursion on w from the
+#   highest bit; <=> the image of strong_ordering from these
+# condition: both operands of one atom type, not converted; a floating
+#   pair has NaN, and <=> on it gives partial_ordering
+# enforced by: Conversion:narrowing (mixed signs); none (a signed or
+#   floating pair)
+# standard: [expr.eq], [expr.rel], [expr.spaceship], [expr.arith.conv]
+Op:== kernel candidate
+Op:!= kernel candidate
+Op:< kernel candidate
+Op:> kernel candidate
+Op:<= kernel candidate
+Op:>= kernel candidate
+Op:<=> kernel candidate
+# clause: if_Bool a b false, if_Bool a true b (Appendix B, a candidate
+#   for &&)
+# condition: bool operands; the standard gives a value at every value
+# enforced by: Conversion:narrowing (an integer converted to bool)
+# standard: [expr.log.and], [expr.log.or]
+Op:&& kernel candidate
+Op:|| kernel candidate
+# A compound assignment, x op= e.
+# reading: x = x op e, then the assignment's reading
+# condition: as Op:= asks; the value stored back held by x's type; op's
+#   own condition
+# enforced by: rule1-local-state, Conversion:narrowing (the value stored
+#   back), Op:division-by-value (/=); none (the operand types of +, -, *,
+#   whose kind is not recorded apart)
+# standard: [expr.ass]
+Op:+= sugar candidate
+Op:-= sugar candidate
+Op:*= sugar candidate
+Op:/= sugar candidate
+# reading: the next state of the fold or the call it is in (Appendix C)
+# condition: a statement of its own; the local reached through its own
+#   name only
+# enforced by: rule1-local-state, rule1-no-mutable-globals
+# standard: [expr.ass]
+Op:= sugar candidate
 Op:, open
-Op:() kernel
-# operator[]: an operator like any other, a member operator call (Table 7);
-# the reference it returns is how a write or an alias reaches local state, and
+# The call of a function object, s(a, j).
+# clause: call_S [[s]] [[a]] [[j]] (Appendix B, proved for a class with
+#   fields, none mutable or of pointer or reference type, and a const
+#   call operator)
+# condition: such a class
+# enforced by: rule1-const-call-operator, rule1-local-state (a lambda's),
+#   Type:Pointer; none (a mutable or reference field)
+# standard: [over.call], [expr.call]
+Op:() kernel candidate
+# operator[]: an operator like any other, a member operator call; the
+# reference it returns is how a write or an alias reaches local state, and
 # rule1-local-state refuses every such use it does not show to be safe.
-Op:[] sugar
+# reading: a call of the member operator[]; on a standard sequence,
+#   *(a.begin() + n)
+# condition: the index lies in range
+# enforced by: rule1-local-state (on a mutable local std::array); none
+#   (on a parameter, a constant or any other object)
+# standard: [over.sub], [sequence.reqmts]
+Op:[] sugar candidate
 Op:-> open
-Op:u! kernel
-Op:u- kernel
-Op:u~ kernel
-Op:u+ kernel
+# clause: if_Bool b false true (Appendix B, a candidate)
+# condition: a bool operand
+# enforced by: Conversion:narrowing (an integer converted to bool)
+# standard: [expr.unary.op]
+Op:u! kernel candidate
+# clause: the negation modulo 2^w on Bits^w
+# condition: an unsigned operand not promoted: at a signed type the least
+#   value overflows
+# enforced by: none
+# standard: [expr.unary.op], [expr.pre], [conv.prom]
+Op:u- kernel candidate
+# clause: compl_w (Appendix B, proved at byte and at an unsigned type of
+#   at least the rank of unsigned int; at T, the record's field, when a
+#   constraint names ~)
+# condition: the operand of such a type, or of a type parameter whose
+#   constraint names ~; a smaller type is promoted, and the result is int
+# enforced by: rule2-definition, rule2-by-type (at a type parameter);
+#   none (the operand's type otherwise)
+# standard: [expr.unary.op], [conv.prom], [support.types.byteops]
+Op:u~ kernel candidate
+# clause: the identity on Bits^w
+# condition: an unsigned operand not promoted, or its type changes to int
+# enforced by: none
+# standard: [expr.unary.op], [conv.prom]
+Op:u+ kernel candidate
 Op:u& refused
 Op:u* refused
-Op:u++ sugar
-Op:u-- sugar
-Op:u++post sugar
-Op:u--post sugar
+# reading: x += 1 and x -= 1; as a statement of its own, the fold's next
+#   state
+# condition: x a local, the write a statement of its own or a counted
+#   for's increment; at a signed type, not past its greatest or least
+#   value
+# enforced by: rule1-local-state, rule3-no-loops (a counter stays below
+#   its bound); none (a signed local outside a counted for)
+# standard: [expr.pre.incr], [expr.post.incr]
+Op:u++ sugar candidate
+Op:u-- sugar candidate
+Op:u++post sugar candidate
+Op:u--post sugar candidate
 
 # ---- the sugar no syntax kind shows (definitions only)
-Sugar:range sugar
-Sugar:view sugar
-# a conversion between integer types written as a call (decided 2026-11-22)
-Cast:integer kernel
-# Decided 2026-11-22 (user), Appendix A's table: a lambda (not generic, or
+# A parameter constrained by a standard range concept, a standard view
+# other than iota.
+# reading: a bounded sequence, folded over; a view, its function composed
+#   into the fold's step
+# condition: finite, its size known before the first step
+# enforced by: rule3-bounded-fold
+# standard: [range.sized], [range.adaptors]
+Sugar:range sugar candidate
+Sugar:view sugar candidate
+# A conversion between integer types written as a call (decided
+# 2026-11-22).
+# clause: the low w bits of [[k]], extended by zero (Appendix B, a
+#   candidate for a narrower unsigned type); to bool, a test against zero
+# condition: both types atoms; the standard gives a value at every value
+# enforced by: none (a signed type: see Type:Builtin)
+# standard: [expr.type.conv], [conv.integral], [conv.bool]
+Cast:integer kernel candidate
+# Decided 2026-11-22 (user), Appendix C's table: a lambda (not generic, or
 # constrained) is its closure class; a counted for and a range-for over a
 # sized range are a fold; an assignment and ++ on a local are the fold's
 # state (runST: the local never leaves the call; Rule 1's deny-rules close
-# every channel).  The deny-rule rule3-no-loops recognises the counted shape
-# and refuses the rest.
+# every channel).  The deny-rule rule3-no-loops recognises the counted
+# shape and refuses the rest.
 # Decided 2026-11-22, to be counted with the library run: an implicit
 # conversion between atoms (int to bool, bool promoted to int) and a result
 # required only convertible_to<T> are sugar, the call followed by
@@ -164,11 +642,17 @@ Stmt:CXXThrowExpr refused
 Stmt:WhileStmt refused
 Stmt:BreakStmt refused
 Stmt:ContinueStmt refused
-Stmt:CompoundAssignOperator sugar
+# The file inventory's kind of x op= e; in a definition, Op:+= and its kin.
+Stmt:CompoundAssignOperator sugar candidate
 Stmt:CStyleCastExpr refused
-# (void)x; as a statement of its own, x a name not volatile: it computes nothing and is
-# dropped, the mark of an unused parameter.
-Cast:discard sugar
+# (void)x; as a statement of its own, x a name not volatile: it computes
+# nothing and is dropped, the mark of an unused parameter.
+# reading: nothing, dropped
+# condition: a name, not volatile, a statement of its own
+# enforced by: the kind's recognition (any other C cast is
+#   Stmt:CStyleCastExpr, refused)
+# standard: [expr.cast], [expr.static.cast]
+Cast:discard sugar candidate
 Stmt:CXXNullPtrLiteralExpr refused
 Type:Pointer refused
 Type:MemberPointer refused
@@ -182,54 +666,108 @@ Stmt:CXXReinterpretCastExpr refused
 Stmt:DoStmt refused
 
 # ---- open: to be decided
-Stmt:ForStmt sugar
-Stmt:CXXForRangeStmt sugar
-Stmt:LambdaExpr sugar
+# A counted for.
+# reading: ranges::fold_left(views::iota(0uz, n), x, Step{f}), the loop's
+#   locals the state (Appendix C, spelled out with its checks for a size_t
+#   counter from 0 and one local x)
+# condition: one integer counter initialised in the head, compared by <
+#   with a bound known at entry, incremented by ++, the body writing
+#   neither and with no break, continue, return or goto; a start not
+#   above the bound, which iota asks
+# enforced by: rule3-no-loops, Stmt:BreakStmt, Stmt:ContinueStmt,
+#   Stmt:EarlyReturn; none (a start above the bound; and rule3-no-loops
+#   lets through more than the proved reading: a counter of any integer
+#   type, from any value, several locals)
+# standard: [stmt.for], [stmt.while], [alg.fold], [range.iota.view]
+Stmt:ForStmt sugar candidate
+# reading: ranges::fold_left over the range, its locals the state
+# condition: over an array or a std::array; no break, continue, return or
+#   goto in the body
+# enforced by: rule3-no-loops, Stmt:BreakStmt, Stmt:ContinueStmt,
+#   Stmt:EarlyReturn
+# standard: [stmt.ranged], [alg.fold]
+Stmt:CXXForRangeStmt sugar candidate
+# reading: an object of a class with a field for each capture and a const
+#   call operator (Appendix C)
+# condition: not mutable, not generic, no implicit this; captures by
+#   copy, or by reference to what nothing writes and that does not escape
+# enforced by: rule1-local-state (mutable, a by-reference capture of a
+#   mutable local, a parameter by non-const reference), Stmt:GenericLambda
+#   (open), rule1-no-escaping-reference-captures (an approximation); none
+#   (an implicit this, which the kinds skip)
+# standard: [expr.prim.lambda.closure], [expr.prim.lambda.capture]
+Stmt:LambdaExpr sugar candidate
 Stmt:SwitchStmt open
 Stmt:CaseStmt open
 Stmt:DefaultStmt open
 Stmt:UnaryOperator open
 Stmt:CXXFunctionalCastExpr open
-# a conversion to an arithmetic type written as a call, size_t(e), int(i):
-# the kernel's written conversion (Figure 2, Table 7)
-Stmt:ArithmeticConversion kernel
-# static_cast<T>(e) between arithmetic types: the written conversion T(e) in
-# the other spelling, read as it is and under its conditions (a floating
-# value to an integer is open, Op:float-to-integer).
-Cast:static sugar
-# A value of a declared type from values for its fields, written with braces
-# (Figure 2's own form; in a template the same spelling is an unresolved
-# construction, kernel above).
-Stmt:BracedValue kernel
-# T(x) to a class type, with parentheses, and T(a, b) to an aggregate: the
-# construction T{x} or T{a, b}, its arguments' conversions read by the
-# narrowing check.
-Stmt:ParenValue sugar
-# Conditions of Table 7's rows that the kinds show (the audit of 2026-11-25).
-# A return where the reading of statements has no place for it: in a loop, or
-# in a branch that only sometimes returns.  At the end of the function, of
-# both branches of a last if, or of a guard (if (c) return e; rest) it is the
-# kernel's return.
+# A conversion to an arithmetic type written as a call, T(e), from a value
+# that is not an integer (between integers: Cast:integer).
+# clause: from a scoped enumeration, its field (Decl:Enum's reading); to
+#   or from a floating type none, a floating type being no atom
+# condition: a scoped enumeration to an integer type
+# enforced by: Op:float-to-integer (a floating value to an integer,
+#   open); none (an integer to a floating type, one floating type to
+#   another)
+# standard: [expr.type.conv], [expr.static.cast], [conv.fpint]
+Stmt:ArithmeticConversion kernel candidate
+# static_cast<T>(e) between arithmetic types: the written conversion T(e)
+# in the other spelling.
+# reading: T(e), Cast:integer or Stmt:ArithmeticConversion
+# condition: theirs
+# enforced by: Op:float-to-integer (open); theirs
+# standard: [expr.static.cast]
+Cast:static sugar candidate
+# A value of a class type from values for its fields, written with
+# braces (in a template the same spelling is
+# Stmt:CXXUnresolvedConstructExpr).
+# clause: the record {f1 = [[a]], ..., fk = [[b]]}, the object S{f}
+#   (Appendix B, proved for a class with fields and a const call operator)
+# condition: an aggregate whose clause holds (Decl:CXXRecord,
+#   Decl:Field), each element without narrowing
+# enforced by: the compiler (narrowing in braces), Decl:CXXConstructor (a
+#   constructor of the program, open); none (the class's fields, see
+#   Decl:Field; a constructor of a standard class)
+# standard: [expr.type.conv], [dcl.init.list], [dcl.init.aggr]
+Stmt:BracedValue kernel candidate
+# T(x) to a class type, with parentheses, and T(a, b) to an aggregate.
+# reading: the construction T{x} or T{a, b}
+# condition: no initializer_list constructor, which braces would prefer;
+#   no narrowing, which parentheses allow
+# enforced by: the kind's recognition, Conversion:narrowing
+# standard: [expr.type.conv], [dcl.init.general]
+Stmt:ParenValue sugar candidate
+# Conditions of readings that the kinds show (the audit of 2026-11-25).
+# A return where the reading of statements has no place for it: in a loop,
+# or in a branch that only sometimes returns.  At the end of the function,
+# of both branches of a last if, or of a guard (if (c) return e; rest) it
+# is the kernel's return.
 Stmt:EarlyReturn refused
 # An implicit conversion between integer types that does not hold every
-# value ([dcl.init.list]): Table 7's row asks that it does not narrow.
+# value ([dcl.init.list]): Appendix C's row asks that it does not narrow.
 Conversion:narrowing refused
-# if consteval, and std::is_constant_evaluated() wherever it is called: its
-# row trusts that both branches compute one value, and no tool lists that
-# trust yet.
+# if consteval, and std::is_constant_evaluated() wherever it is called: a
+# reading would trust that both branches compute one value, and no tool
+# lists that trust yet.
 Stmt:IfConsteval open
-# if constexpr: its two rows ask that both branches have one type, or that
-# the test is a shape the signature names, and no check shows either yet; the
-# type check leaves a body with one undecided for the same reason.
+# if constexpr: a reading would ask that both branches have one type, or
+# that the test is a shape the signature names, and no check shows either
+# yet; the type check leaves a body with one undecided for the same reason.
 Stmt:IfConstexpr open
 # The binary sum, std::variant<A, B> of exactly two types, is in the kernel
 # (#1222), read as Pierce's coproduct: built by the named injections inl and
 # inr and read by the copairing [f, g], arrows given to the kernel with dom
 # and cod, as a pair is built by pair{a, b} and read by .first and .second.
 # The positional spellings are sugar: variant<A, B>(in_place_index<k>, a)
-# and std::expected's {in_place, a} and {unexpect, b}, the payload of exactly
-# its alternative's type.
-Sum:inj-sugar sugar
+# and std::expected's {in_place, a} and {unexpect, b}, the payload of
+# exactly its alternative's type.
+# reading: inl [[a]], inr [[b]]
+# condition: the payload of exactly its alternative's type
+# enforced by: Sum:payload-converted (refused), Sum:payload-dependent
+#   (open)
+# standard: [variant.ctor], [expected.object.cons]
+Sum:inj-sugar sugar candidate
 # A payload of another type, converted inside the standard's constructor
 # (narrowing or widening): not the row's form.
 Sum:payload-converted refused
@@ -237,8 +775,9 @@ Sum:payload-converted refused
 # alternative's: only an instance tells whether it converts (T = int and -1
 # give SIZE_MAX).  Undecided until instances are read.
 Sum:payload-dependent open
-# a choice on index() in a template whose branches differ in type as written,
-# one of them dependent: they agree, or one converts, only at an instance
+# a choice on index() in a template whose branches differ in type as
+# written, one of them dependent: they agree, or one converts, only at an
+# instance
 Sum:case-dependent open
 # The copairing written as a choice on the index, x.index() == 0 ? e1 : e2
 # (or by if, negated, joined by && or ||, or as an early exit), with x a
@@ -254,7 +793,13 @@ Sum:case-dependent open
 # integer constant 0 or 1,
 # or is x.has_value() or x as a truth value on an expected, negated or
 # joined by && or ||.  A payload has exactly its alternative's type.
-Sum:case-sugar sugar
+# reading: case_rho [[x]] (lambda a. [[e1]]) (lambda b. [[e2]])
+# condition: as above
+# enforced by: Sum:not-const, Sum:case-converted, Sum:other (refused),
+#   Sum:case-dependent (open), rule1-no-throw (a variant without a value)
+# standard: [variant.get], [variant.status], [optional.observe],
+#   [expected.object.obs]
+Sum:case-sugar sugar candidate
 # The same choice with branches of different types, one converted.
 Sum:case-converted refused
 # A reading of an alternative of a tested variable that is not const, or of a
@@ -280,7 +825,11 @@ Sugar:variant open
 # (Sum:case-sugar), x as a truth value among the tests.  value() and writes
 # are Sum:other; the rest of its interface (value_or, transform, the untagged
 # conversions, ==) is open, sugar not yet written.
-Sum:expected sugar
+# reading: A + B
+# condition: A not void; its uses under their own kinds
+# enforced by: Sum:expected-void (open), Sugar:expected (open), Sum:other
+# standard: [expected]
+Sum:expected sugar candidate
 # std::expected<void, B>: its reading, variant<void, B>, is ill-formed; open
 # until it has a row of its own (optional<B> turned around).
 Sum:expected-void open
@@ -307,13 +856,34 @@ Call:NotConstexpr refused
 Op:division-by-value open
 Op:shift-by-value open
 Op:float-to-integer open
-# A generic lambda is a template with no constraint; its row covers a lambda
-# that is not generic.
+# A generic lambda is a template with no constraint; the reading of a
+# lambda covers one that is not generic.
 Stmt:GenericLambda open
 Stmt:CXXStaticCastExpr open
 Stmt:CXXThisExpr open
-Stmt:CXXConstructExpr kernel
-Stmt:CXXMemberCallExpr sugar
+# A construction the compiler makes or the code names: a copy, a default,
+# or a constructor's call.
+# clause: a copy is the value itself; any other, the record its
+#   constructor makes
+# condition: an implicit or defaulted constructor, or a constexpr one of
+#   the standard library with an argued reading
+# enforced by: Call:NotConstexpr (not constexpr), Decl:CXXConstructor
+#   (the program's own, open); none (a constexpr constructor of the
+#   standard library that throws or has a precondition)
+# standard: [class.copy.ctor], [dcl.init.general]
+Stmt:CXXConstructExpr kernel candidate
+# A member call, o.f(a).
+# reading: call_C [[o]] [[a]], the object first; a container's update on
+#   a local, the assignment of the container updated (the tool's \sugar)
+# condition: a const member of the program, or a member of a standard
+#   class with an argued reading, total at its arguments
+# enforced by: rule1-const-member-functions, rule1-local-state (a
+#   mutating call on a local), Call:NotConstexpr, Sum:other and
+#   Sugar:sum-value (a sum's members); none (a member of another standard
+#   class with a precondition or a throw: front() on an empty vector,
+#   substr, at)
+# standard: [expr.call], [class.mfct.non.static]
+Stmt:CXXMemberCallExpr sugar candidate
 Stmt:ArraySubscriptExpr open
 Stmt:StringLiteral open
 Stmt:FloatingLiteral open
@@ -321,22 +891,34 @@ Stmt:CharacterLiteral open
 Stmt:CXXStdInitializerListExpr open
 Stmt:CXXNoexceptExpr open
 Stmt:UnaryExprOrTypeTraitExpr open
-# sizeof and alignof of a type that is not dependent: a constant of size_t.
-Stmt:SizeConstant sugar
+# sizeof and alignof of a type that is not dependent.
+# reading: the constant of size_t the implementation gives
+# condition: a type that is not dependent
+# enforced by: the kind's recognition; rule2-no-type-observation (at a
+#   dependent type)
+# standard: [expr.sizeof], [expr.alignof]
+Stmt:SizeConstant sugar candidate
 # A value among a template's parameters (#1232): used only as a number, or
 # named inside a type; both open, counted apart.
 Value:number open
 Value:size open
 Decl:CXXConstructor open
 Decl:Friend open
-# A scoped enumeration, its enumerators and its type: a record of one field of
-# its underlying type (#1233; the reading is documented at typeKind in
-# tool/jlt_lint.cpp).  An unscoped one is open.
-Decl:Enum sugar
-Decl:EnumConstant sugar
-Type:Enum sugar
+# A scoped enumeration, its enumerators and its type (#1233; the reading
+# is documented at typeKind in tool/jlt_lint.cpp).  An unscoped one is
+# open.
+# reading: a record of one field of its underlying type, struct E { U i; },
+#   its enumerators constants of it; static_cast between E and an integer
+#   type, the field written out or read (Cast:enum)
+# condition: scoped, so its underlying type is fixed and its values are
+#   that type's
+# enforced by: Enum:unscoped (open), the kind's recognition (Cast:enum)
+# standard: [dcl.enum], [expr.static.cast], [conv.prom]
+Decl:Enum sugar candidate
+Decl:EnumConstant sugar candidate
+Type:Enum sugar candidate
 Enum:unscoped open
-Cast:enum sugar
+Cast:enum sugar candidate
 Type:ConstantArray open
 Type:IncompleteArray open
 Type:DependentSizedArray open
