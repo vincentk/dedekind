@@ -102,6 +102,9 @@ So the image of \cppinline{flip<byte>} is the term
 \SFour{}: the template is an abstraction over $T$, the constraint the parameter $q$, and $T$ and $x$ are used only through $q.\mathit{compl}$.
 \SFive{}: \RuleOne{} as for \cppinline{~}; \RuleTwo{} is \SFour{}; no loop (\RuleThree{}); and a call through the record has a value wherever the field it applies has one.
 
+\paragraph{The standard.}
+At the use \cppinline{flip<byte>}, the dependent call \cppinline{~x} is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the operator \cppinline{~} of \cppinline{byte}, the function the record holds, as \SFour{} asks of a use.
+
 \subsection{The other proved clauses}
 \label{app:clause:other}
 

@@ -65,7 +65,7 @@ A \emph{translation} is a composite
 in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause}, a term of System~F with its types written out, and $\mathit{check}$ is the typing of System~F, such that:
 \begin{description}
 \item[\phantomsection\label{spec:s1}S1, typing ($\mathit{clauses}$).] The term of a clause, in the notation of Figure~\ref{fig:fiter}, is well typed when the terms of its parts are.
-\item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom's type is a data type, and the image of a test has type $\mathit{Bool}$.
+\item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom is a data type, and the image of a test has type $\mathit{Bool}$.
 \item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] A form is recognised on the tree by its shape and a condition decidable there, the list of clauses is finite, and the image of a form is built, computably, from the images of its parts and of the definitions its resolved names refer to, and from nothing else of the program.
 \item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type, the image of a constraint is one more parameter, a record, and the image of a call that depends on a type parameter and that a constraint names is that field of the record, applied; at a use at concrete types, the record holds for each such call the function that the instantiated call selects.
 \item[\phantomsection\label{spec:s5}S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts and the definitions its resolved names refer to do, and the standard gives it a value at every value of its value parts whenever those definitions give one.
@@ -78,10 +78,10 @@ System~F cannot inspect a type, so the body of a template's image uses a value o
 
 \begin{definition}[Kernel]
 \label{def:kernel}
-The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$ (Figure~\ref{fig:arrows}): the programs every form of which has a clause, and whose image is well typed.
+The \emph{kernel} of a translation is its domain: the programs every form of which has a clause, and whose image is well typed.
+FJlt (Figure~\ref{fig:arrows}) is the kernel of the paper's translation, whose clauses Table~\ref{tab:clauses} lists.
 \end{definition}
 
-\noindent Table~\ref{tab:clauses} in Appendix~\ref{app:kernel} lists the clauses of the paper's translation.
 
 \noindent A translation is a function: a form has at most one clause, and resolution is done before it starts, so a program has one image.
 It is not injective: a type and its alias have the same image.
@@ -121,12 +121,12 @@ Let $d$ be a definition of a program of FJlt.
 (c) $\llbracket d\rrbracket$ is related to itself by the logical relation at its type, for every choice of relations closed under $\beta\eta$-conversion; if $d$ is a template, its type quantifies over a type (\SFour{}), and the relation there may be chosen freely.
 \end{corollary}
 \begin{proof}
-By \SOne{} and Theorem~\ref{thm:sn}; by \STwo{} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}; by \SOne{} and Theorem~\ref{thm:param}.
+The image is well typed (Definition~\ref{def:kernel}); then by Theorem~\ref{thm:sn}; by \STwo{} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}; and by Theorem~\ref{thm:param}.
 \end{proof}
 
 \noindent The posture is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}; FJlt is a decidable part of it.
 Another clause gives another translation, of which the propositions, the theorem and the corollary hold as they stand, once the clause meets \SOne{} to \SFive{} and its form is recognised on no tree where another clause's is.
-FJlt is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, are built from the proved clauses of Appendix~\ref{app:kernel}, which are the paper's translation; the other rows there are candidate clauses.
+FJlt is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the proved clauses of Appendix~\ref{app:kernel}, which are the paper's translation; the other rows there are candidate clauses.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
@@ -135,7 +135,7 @@ FJlt is not empty: the program of \cppinline{flip} by value with the test \cppin
 \label{def:desugar}
 A \emph{reading} replaces one form that has no clause by other forms.
 The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings, each of which
-(a) is recognised on the tree, by the shape of its form and a condition decidable there;
+(a) is recognised on the tree, by the shape of its form and a condition decidable there, which a reading of one of its parts does not change;
 (b) replaces the form by forms that have a clause, or a reading earlier on the list, and uses each part of the form exactly once;
 (c) is the only reading of its form;
 (d) is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts and the definitions its resolved names refer to do;
@@ -149,8 +149,8 @@ Applied to a program, $\mathit{desugar}$ replaces the leftmost innermost form wh
 Iterated, $\mathit{desugar}$ ends, and every program has exactly one fixed point.
 \end{proposition}
 \begin{proof}
-Give a form whose reading applies its place on the list, and every other form the place $0$.
-A step removes one form, adds forms of smaller places, and keeps each part at most once (b), so the multiset of the places of the program's forms decreases~\cite{dershowitz1979multiset}.
+Give a form whose reading applies its place on the list, counted from one, and every other form the place $0$.
+A step removes one form, adds forms of smaller places, and keeps each part exactly once (b); by (a) it changes the form of no ancestor, so the multiset of the places of the program's forms decreases~\cite{dershowitz1979multiset}.
 The step is determined, by (c) and the choice of the leftmost innermost form.
 \end{proof}
 
@@ -162,7 +162,7 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 \begin{definition}[Kernel form, sugar]
 \label{def:kernelform}\label{def:sugar}
 A form is a \emph{kernel form} when it has a clause.
-A form is \emph{sugar} when it has no clause and has a reading that meets (a) to (f).
+A form is \emph{sugar} when it has no clause and has a reading.
 \end{definition}
 
 \noindent No form is both, and a program with a form that is neither is outside Jlt.
@@ -178,7 +178,7 @@ To check a clause or a reading is to read the sections of the standard that defi
 \begin{proof}
 (a) A program of FJlt has a clause for every form, so no reading applies to it; and the fixed point of a program is a fixed point, so taking it twice gives it once.
 (b) By (a), a program of FJlt is its own fixed point, so it is in Jlt.
-A form of a program of Jlt has a clause or a reading, and keeps the rules by \SFive{} or by (d), so the program is in the posture by induction on its tree.
+A form of a program of Jlt has a clause or a reading, and keeps the rules by \SFive{} or by (d), so the program is in the posture by induction on its definitions, in the order of their dependencies, and on their trees.
 The last inclusion holds by the definition of the posture.
 \end{proof}
 
@@ -191,7 +191,7 @@ How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} es
 
 \begin{corollary}[Meaning]
 \label{cor:meaning}
-Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: every program of Jlt has exactly one normal form, a value where its type is a data type, and a test has the value $\mathit{true}$ or $\mathit{false}$.
+Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: the image of each definition of a program of Jlt has exactly one normal form, a value where its type is a data type, and that of a test has the value $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
 A program of Jlt has one fixed point under $\mathit{desugar}$ (Proposition~\ref{prop:fixedpoint}), and it is in FJlt (Definition~\ref{def:jlt}).
@@ -210,18 +210,18 @@ Parametricity is what \RuleTwo{} buys: a template of the kernel commutes with ev
 \label{thm:homomorphism}
 Let $d$ be a definition of a program of FJlt, a template over types $T_1, \ldots, T_k$ under a concept $C$, with records $r$ and $r'$ of $C$ at types $A_1, \ldots, A_k$ and $B_1, \ldots, B_k$, and let $R_i$ be a relation between $A_i$ and $B_i$, closed under $\beta\eta$-conversion.
 If $r$ and $r'$ are related at $C$, then the image of $d$ at the $A_i$ with $r$ and its image at the $B_i$ with $r'$ are related at the type of $d$.
-In particular, let each $R_i$ be the graph of a function $h_i$ from $A_i$ to $B_i$, restricted to terms $\beta\eta$-equal to closed ones, and let $d$ take arguments of the types $T_i$ and of closed types and return a $T_j$.
+In particular, let each $R_i$ be the graph of a closed term $h_i : A_i \to B_i$, restricted to terms $\beta\eta$-equal to closed ones, and let $d$ take arguments of the types $T_i$ and of closed types and return a $T_j$.
 Then, at closed arguments, $h_j$ of the result at the $A_i$ is $\beta\eta$-equal to the result at the $B_i$, at the arguments carried by the $h_i$.
 \end{theorem}
 \begin{proof}
 By part~(c) of Corollary~\ref{cor:inherited}, with $R_i$ at $T_i$; an argument of a closed type is related to itself by Theorem~\ref{thm:param}.
 \end{proof}
 
-\noindent For \cppinline{times} of Listing~\ref{lst:loop}, take an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
+\noindent For the fixed point of \cppinline{times} of Listing~\ref{lst:loop} under $\mathit{desugar}$ (Appendix~\ref{app:reading:loop}), a definition of FJlt, take an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
 Relate the types of the arrows by the terms $\beta\eta$-equal to $f$ and to $g$, and the carriers by the graph of $h$: the records are then related, and the theorem gives, for closed $x$ and $n$,
 \begin{equation}
 \label{eq:free}
-h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n ,
+h\,(\mathit{times}_f\;x\;n) \;=_{\beta\eta}\; \mathit{times}_g\;(h\,x)\;n ,
 \end{equation}
 a free theorem in Wadler's sense~\cite{wadler1989theorems}.
 At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise; what parametricity adds is that it holds for every body of that signature.
@@ -246,7 +246,7 @@ times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
 \end{sysf}
 \end{minipage}
 \caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
-Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}; the clause of $\mathit{and}$ is conjectured (Table~\ref{tab:clauses}).}
+Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}; the clauses of $\mathit{and}$, of the conditional and of \texttt{bit\_not<byte>} are candidate clauses (Table~\ref{tab:clauses}).}
 \label{lst:branch}
 \end{listing}
 
@@ -256,7 +256,7 @@ Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinli
 Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Section~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop, as \Cpp{} lets the order of declarations choose.
-Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value, given the clause of $\mathit{and}$, a candidate clause.
+Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value, given the clauses of $\mathit{and}$, of the conditional and of \cppinline{bit_not<byte>}, candidate clauses.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record; the theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
 
@@ -265,7 +265,7 @@ An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axio
 The standard's abstract machine, without the limits of an implementation, gives the operand of every test of a program of Jlt a value.
 \end{corollary}
 \begin{proof}
-By induction on the definitions, which use one another without a cycle, and on their trees: a kernel form has a value by Proposition~\ref{prop:defined}, and a form of sugar by condition (f).
+By induction on the definitions, which use one another without a cycle, and on their trees: a kernel form has a value by \SFive{}, and a form of sugar by condition (f).
 \end{proof}
 
 \paragraph{The claim.}
@@ -274,7 +274,7 @@ By induction on the definitions, which use one another without a cycle, and on t
 \begin{claim}[Adequacy]
 \label{hyp:adequacy}
 Let $p$ be a test of a program of Jlt, and $p'$ its fixed point under $\mathit{desugar}$ (Definition~\ref{def:desugar}).
-Write $\mathit{std}\,p$ for the normal form, $\mathit{true}$ or $\mathit{false}$, of the value the standard gives its operand (Corollary~\ref{cor:stddefined}).
+Write $\mathit{std}\,p$ for $\mathit{true}$ or $\mathit{false}$, as the standard gives its operand the value \cppinline{true} or \cppinline{false} (Corollary~\ref{cor:stddefined}).
 Then $\mathit{std}\,p$ is the $\mathit{meaning}$ of $p$:
 \begin{equation}
 \label{eq:adequacy}
