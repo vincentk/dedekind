@@ -41,7 +41,7 @@ Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}.
 A concept is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of the two.
 Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
 FJlt takes the strict side, by taking a program as resolved, so that it has one image.
-Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, is what recovering it by hand costs.
+Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, recovers it outside the compiler.
 
 \paragraph{The calculus next door.}
 The nearest neighbour of \FJltlist{} is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
@@ -68,7 +68,7 @@ Norrish gives the dynamic semantics of much of it, templates included, in higher
 Dos~Reis and Stroustrup give a formalism for its types, templates and overloading~\cite{dosreis2005formalism}, and Siek and Taha a semantics of templates and their specialisation before concepts existed~\cite{siek2006templates}.
 There are semantics of multiple inheritance~\cite{wasserrab2006operational}, and of the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
 BRiCk is a program logic for a large part of the language, which reasons about a template only after its instantiation~\cite{brick2026}.
-The author found none that covers concepts, specialisation and constant evaluation together; the search was bounded, and there may be one.
+The author found none that covers concepts, specialisation and constant evaluation together.
 
 \paragraph{The nearest tool.}
 Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.

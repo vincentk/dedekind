@@ -54,7 +54,8 @@ Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harp
 
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument that does not depend on a template parameter is decided, the cut at which a program logic for \Cpp{} reasons about a template's uses, after its instantiation~\cite{brick2026}.
+A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument not dependent on a template parameter is decided.
+A program logic for \Cpp{} reasons at the same cut, about a template's uses after its instantiation~\cite{brick2026}.
 A \emph{form} is a shape of that tree, a \emph{part} of a form is a subtree in a place the shape leaves open, and a \emph{value part} is a part that is an expression.
 An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, and its values are the bit sequences of its width; a signed value has the bits of the unsigned value congruent to it~\cite[{\texttt{basic.fundamental}}]{cpp23standard}.
 A form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
@@ -168,7 +169,7 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: the programs whose fixed point under some adequate list of readings is in the kernel of some adequate translation, the two taken together.
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: a program is in Jlt when, for some adequate list of readings and some adequate translation, its fixed point under the readings lies in the translation's kernel.
 \Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
 \end{definition}
 
@@ -291,7 +292,7 @@ By induction on the definitions, which use one another without a cycle, and on t
 \paragraph{The claim.}
 \phantomsection\label{sec:meaning:claim}
 
-Write $\mathit{std}\,p$ for $\mathit{true}$ or $\mathit{false}$, as the standard gives the operand of a test $p$ the value \cppinline{true} or \cppinline{false}, and $p'$ for that test in the program's fixed point under $\mathit{desugar}$.
+For a test $p$, let $\mathit{std}\,p$ be the value, $\mathit{true}$ or $\mathit{false}$, that the standard gives its operand, and $p'$ that test in the program's fixed point under $\mathit{desugar}$.
 
 \begin{theorem}[Adequacy by composition]
 \label{thm:composition}

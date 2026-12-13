@@ -7,6 +7,7 @@ The author is a single human person, named in the byline, who bears full respons
 \emph{Tools, and how each was gated.}
 Anthropic's Claude, the Opus and Fable models through the Claude Code CLI, was used throughout, including for cold reads of the draft in sessions without the writing session's context.
 It worked in issues, pull requests, slices and commits, in an environment constrained by strong type checking, substantial test coverage, formatters, Doxygen and the linter of Section~\ref{sec:check}; every pull request was gated by continuous integration and by review, usually one by the author and several by Copilot, and merged by hand.
+In the author's experience the linter's gate was necessary: without it the assistant reverted to idiomatic \Cpp{} outside the posture.
 GitHub Copilot's reviewer was used for pull-request review only, in the deepest mode available, with the draft paper as context.
 Google's Gemini answered quick questions of the research kind, proofread, and read the drafts; its reviews were fed back to Claude with the author's opinion of them.
 The bibliography was given to the assistants as context and as the authority for claims, and builds were offloaded to continuous integration to keep them reproducible, visible and on the record.
