@@ -398,9 +398,8 @@ doxygen: $(BUILD_DIR)/CMakeCache.txt ## The Doxygen API docs in build/docs
 doxygen-jlt-lint: ## The linter's reference in build/docs-jlt-lint
 	doxygen tools/jlt-lint/Doxyfile
 
-papers: ## The paper and its proofs, each with its bibliography, as CI builds them
+papers: ## The paper with its bibliography, as CI builds it
 	$(MAKE) paper-jlt
-	$(MAKE) -C docs/paper jlt-proofs
 
 # The Jlt paper, full build with bibliography: docs/paper/jlt/jlt.pdf.
 paper-jlt: ## The Jlt paper with its bibliography

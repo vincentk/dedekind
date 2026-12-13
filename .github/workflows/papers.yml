@@ -46,5 +46,4 @@ jobs:
         name: papers
         path: |
           docs/paper/jlt/jlt.pdf
-          docs/paper/jlt/proofs/jlt-proofs.pdf
         retention-days: 7  # to read a PR's papers; main's are on Pages
