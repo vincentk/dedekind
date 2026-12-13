@@ -68,9 +68,8 @@ Stmt:CXXOperatorCallExpr kernel candidate
 Stmt:BinaryOperator kernel candidate
 # clause: the constructor term of Bits^w, bit by bit (Appendix B, proved
 #   for 2uz)
-# condition: of an unsigned type, or converted to an atom that holds it
-# enforced by: Conversion:narrowing (a conversion that does not hold
-#   it); none (a literal of a signed type used at that type, 2 at int)
+# condition: of an atom's type, or converted to an atom that holds it
+# enforced by: Conversion:narrowing (a conversion that does not hold it)
 # standard: [lex.icon], [conv.integral]
 Stmt:IntegerLiteral kernel candidate
 # clause: true or false of Bool (Appendix B, proved)
@@ -180,12 +179,14 @@ Decl:CXXRecord kernel candidate
 #   sugar read for parameters only; a bit-field)
 # standard: [class.mem], [dcl.stc], [class.bit]
 Decl:Field kernel candidate
-# clause: Bool for bool, Bits^w for an unsigned integer type of width w
-#   (Appendix B, proved)
-# condition: bool or an unsigned integer type, the paper's atoms (byte is
-#   Type:Enum); a signed or character type, a floating type and void have
-#   no clause in the paper
-# enforced by: none
+# clause: Bool for bool, Bits^w for any other atom of width w: an integer
+#   or character type, a signed value with the bits of the unsigned value
+#   congruent to it, and a floating type by its bit pattern (Appendix B;
+#   Section 3, Definition Translation)
+# condition: an atom; a type is never out as a whole, only operators at it
+#   (Op:signed-overflow, Op:at-floating, Op:division-by-value); a function
+#   that returns void is Decl:VoidFunction
+# enforced by: the operator kinds named
 # standard: [basic.fundamental]
 Type:Builtin kernel candidate
 # clause: the record type of the class (Decl:CXXRecord), or the argued
@@ -341,12 +342,13 @@ Type:Decltype kernel candidate
 # enforced by: nothing to enforce
 # standard: [dcl.typedef], [temp.alias]
 Decl:TypeAlias sugar candidate
-# The member using type = T; of a struct: an associated type's entry.
-# clause: the type [[T]], the associated type's value at that instance
+# The member using type = T; of a struct: an associated type's entry, an
+# alias by [dcl.typedef], so sugar as Decl:TypeAlias is.
+# reading: the type T, the associated type's value at that instance
 # condition: none: an alias names the type it stands for
 # enforced by: nothing to enforce
 # standard: [dcl.typedef]
-Decl:AssociatedTypeEntry kernel candidate
+Decl:AssociatedTypeEntry sugar candidate
 Decl:TypeAliasTemplate sugar candidate
 Type:AliasTemplateSpecialization sugar candidate
 Type:Typedef scaffolding
@@ -431,10 +433,12 @@ Stmt:ParenListExpr sugar candidate
 # enforced by: the compiler (an empty fold); none (a fold's operator is
 #   recorded as no Op kind, so its condition is not judged)
 # standard: [temp.variadic], [expr.prim.fold]
-Type:PackExpansion sugar candidate
-Stmt:PackExpansionExpr sugar candidate
-Stmt:SizeOfPackExpr sugar candidate
-Stmt:CXXFoldExpr sugar candidate
+# Open: a pack's template has a family of images, one per arity, where S4
+# asks for one abstraction; the paper does not yet say how a pack meets S4.
+Type:PackExpansion open
+Stmt:PackExpansionExpr open
+Stmt:SizeOfPackExpr open
+Stmt:CXXFoldExpr open
 # a != b from ==, a < b from <=>, either reversed.
 # reading: !(a == b), (a <=> b) < 0, with the operands as the standard
 #   orders them
@@ -454,18 +458,17 @@ Stmt:UserDefinedLiteral sugar candidate
 # condition: none
 # enforced by: nothing to enforce
 # standard: [temp.deduct.guide]
-Decl:CXXDeductionGuide sugar candidate
+Decl:CXXDeductionGuide scaffolding
 
 # ---- operators by spelling (definitions only; the file inventory still
 # counts Stmt:BinaryOperator and Stmt:UnaryOperator as a whole)
 # clause: add_w, sub_w, mul_w : Bits^w -> Bits^w -> Bits^w, modulo 2^w, by
 #   recursion on w as compl_w is; at a class type, a call of its operator
-# condition: both operands of one unsigned type that is not promoted (of
-#   at least the rank of unsigned int): at a signed type overflow is
-#   undefined, a smaller unsigned type is promoted to int where * can
-#   overflow, and a floating type is no atom
-# enforced by: Conversion:narrowing (operands of mixed signs); none (a
-#   signed, promoted or floating operand)
+# condition: computed at an unsigned type: at a signed type overflow is
+#   undefined, and a smaller unsigned type is promoted to int where it can
+#   overflow; at a floating type no operator of the language is a term
+# enforced by: Op:signed-overflow, Op:at-floating (both open);
+#   Conversion:narrowing (operands of mixed signs)
 # standard: [expr.add], [expr.mul], [expr.pre], [conv.prom],
 #   [basic.fundamental]
 Op:+ kernel candidate
@@ -627,6 +630,13 @@ Cast:integer kernel candidate
 # required only convertible_to<T> are sugar, the call followed by
 # T(...), conditional on rule2-converted-result (the result used at T only).
 
+# A test, static_assert(e): its image is the image of e, of type Bool
+# (Section 3, Definition Translation; Appendix B, proved).
+# condition: e converted to bool
+# enforced by: the compiler ([dcl.pre])
+# standard: [dcl.pre]
+Decl:StaticAssert kernel proved
+
 # ---- scaffolding
 Decl:Export scaffolding
 Decl:Namespace scaffolding
@@ -634,7 +644,6 @@ Decl:UsingDirective scaffolding
 Decl:Using scaffolding
 Decl:UnresolvedUsingValue scaffolding
 Decl:AccessSpec scaffolding
-Decl:StaticAssert scaffolding
 Stmt:NullStmt scaffolding
 
 # ---- refused
@@ -843,9 +852,16 @@ Sugar:expected open
 # value() of a std::optional: it throws where no value is held, which Rule 1
 # keeps out.  Open until optional has its row.
 Sugar:sum-value open
-# A call to a function not declared constexpr: since C++23 the keyword on
-# the caller does not require it of the callee, so the linter looks.
-Call:NotConstexpr refused
+# A call to a function not declared constexpr: a call of a defined function
+# (Appendix B, proved) whatever its keywords; the paper's Rule 1 asks for
+# no constexpr.  Kernel, as Stmt:CallExpr.
+Call:NotConstexpr kernel candidate
+# A call of the standard library's function that is not constexpr
+# (std::rand): no argued clause, and it keeps state or meets the world.
+Call:StdNotConstexpr refused
+# A call that ends the program or has no defined behaviour when reached
+# (__builtin_trap, __builtin_unreachable, exit): no value at any argument.
+Call:Ends refused
 # Integer division and remainder by a value, and a shift by a value: the
 # kernel has each by a constant only (not zero, and not -1 on a signed type,
 # where the least value divided by it overflows; below the width), where it
@@ -856,6 +872,16 @@ Call:NotConstexpr refused
 Op:division-by-value open
 Op:shift-by-value open
 Op:float-to-integer open
+# Arithmetic that can overflow, computed at a signed type, which a small
+# unsigned type is promoted to ([expr.arith.conv], [basic.fundamental]):
+# undefined on overflow, so no clause.  Open, as division by a value is.
+Op:signed-overflow open
+# Any operator of the language at a floating type: + may overflow, and ==
+# and < are no equivalence and no total order at a NaN, so none is a term;
+# std::strong_order is ([cmp.alg]).  Open.
+Op:at-floating open
+# A function that returns void has no value: refused.
+Decl:VoidFunction refused
 # A generic lambda is a template with no constraint; the reading of a
 # lambda covers one that is not generic.
 Stmt:GenericLambda open

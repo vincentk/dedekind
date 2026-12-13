@@ -643,6 +643,13 @@ std::string declKind(const clang::Decl* d) {
       return "Decl:AssociatedTypeEntry";
   if (const auto* e = llvm::dyn_cast<clang::EnumDecl>(d))
     if (!e->isScoped()) return "Enum:unscoped";
+  // A function that returns void has no value: the paper has no clause for
+  // it, and Rule 1's function has no effect but its result.  Constructors,
+  // destructors and conversions are not such functions.
+  if (const auto* f = llvm::dyn_cast<clang::FunctionDecl>(d))
+    if (f->getReturnType()->isVoidType() && !llvm::isa<clang::CXXConstructorDecl>(f) &&
+        !llvm::isa<clang::CXXDestructorDecl>(f) && !llvm::isa<clang::CXXDeductionGuideDecl>(f))
+      return "Decl:VoidFunction";
   if (const auto* c = llvm::dyn_cast<clang::EnumConstantDecl>(d))
     if (const auto* e = llvm::dyn_cast<clang::EnumDecl>(c->getDeclContext()); e && !e->isScoped())
       return "Enum:unscoped";
@@ -6600,9 +6607,16 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     const clang::FunctionDecl* callee = nullptr;
     if (const auto* c = llvm::dyn_cast<clang::CallExpr>(st)) callee = c->getDirectCallee();
     if (const auto* c = llvm::dyn_cast<clang::CXXConstructExpr>(st)) callee = c->getConstructor();
+    // A call of a function that is not constexpr: the program's own is judged
+    // by its own definition (Call:NotConstexpr, kernel); the standard
+    // library's has no argued clause, and keeps state or meets the world
+    // (Call:StdNotConstexpr, refused).
     if (callee && !callee->isConstexpr() && !callee->getBuiltinID() && !callee->isImplicit() &&
         !clang::isLambdaCallOperator(callee) && !callee->isDeleted())
-      kinds.insert("Call:NotConstexpr");
+      kinds.insert(inStd(callee) || callee->getASTContext().getSourceManager().isInSystemHeader(
+                                         callee->getLocation())
+                       ? "Call:StdNotConstexpr"
+                       : "Call:NotConstexpr");
     // A builtin is exempt, being the compiler's own, except those that end
     // the program or have no defined behaviour when reached: they give no
     // value at any argument (__builtin_trap, __builtin_unreachable).
@@ -6611,7 +6625,7 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
                                               "__builtin_verbose_trap", "__builtin_unreachable",
                                               "__builtin_abort", "abort", "__builtin_exit",
                                               "exit", "_Exit", "quick_exit"};
-      if (ends.count(callee->getName().str())) kinds.insert("Call:NotConstexpr");
+      if (ends.count(callee->getName().str())) kinds.insert("Call:Ends");
     }
     // Integer division and remainder by a value, and a shift by a value:
     // the kernel has them by a constant only, where they are defined at
@@ -6664,16 +6678,43 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       kinds.insert("Op:" + std::string(unary ? "u" : "") + sp);
       return true;
     }
-    // An operator by its spelling: + is not =, ! is not ++.
+    // An operator by its spelling: + is not =, ! is not ++.  Beside it, its
+    // signature where the standard does not define it at every argument
+    // (the paper's S5): arithmetic that can overflow, computed at a signed
+    // type, which a small unsigned type is promoted to ([expr.arith.conv],
+    // [basic.fundamental]); and any operator of the language at a floating
+    // type, whose only terms are std::strong_order and the bit conversions.
     if (const auto* o = llvm::dyn_cast<clang::BinaryOperator>(st)) {
       kinds.insert("Op:" +
                    clang::BinaryOperator::getOpcodeStr(o->getOpcode()).str());
+      const auto op = o->getOpcode();
+      if (!o->isTypeDependent() && !o->isValueDependent()) {
+        const clang::QualType l = o->getLHS()->IgnoreParenImpCasts()->getType();
+        const clang::QualType r = o->getRHS()->IgnoreParenImpCasts()->getType();
+        if (l->isRealFloatingType() || r->isRealFloatingType()) kinds.insert("Op:at-floating");
+        const bool overflows = op == clang::BO_Add || op == clang::BO_Sub || op == clang::BO_Mul ||
+                               op == clang::BO_AddAssign || op == clang::BO_SubAssign ||
+                               op == clang::BO_MulAssign;
+        const clang::QualType at = llvm::isa<clang::CompoundAssignOperator>(o)
+                                       ? llvm::cast<clang::CompoundAssignOperator>(o)->getComputationResultType()
+                                       : o->getType();
+        if (overflows && at->isSignedIntegerType()) kinds.insert("Op:signed-overflow");
+      }
       return true;
     }
     if (const auto* o = llvm::dyn_cast<clang::UnaryOperator>(st)) {
       kinds.insert("Op:u" +
                    clang::UnaryOperator::getOpcodeStr(o->getOpcode()).str() +
                    (o->isPostfix() ? "post" : ""));
+      if (!o->isTypeDependent() && !o->isValueDependent()) {
+        const clang::QualType t = o->getSubExpr()->IgnoreParenImpCasts()->getType();
+        if (t->isRealFloatingType()) kinds.insert("Op:at-floating");
+        const auto op = o->getOpcode();
+        const bool overflows = op == clang::UO_Minus || op == clang::UO_PreInc || op == clang::UO_PostInc ||
+                               op == clang::UO_PreDec || op == clang::UO_PostDec;
+        if (overflows && (op == clang::UO_Minus ? o->getType() : t)->isSignedIntegerType())
+          kinds.insert("Op:signed-overflow");
+      }
       return true;
     }
     if (const auto* r = llvm::dyn_cast<clang::ReturnStmt>(st))
