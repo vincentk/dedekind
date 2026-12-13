@@ -27,7 +27,7 @@ Pred FJlt
 times FJlt
 odd FJlt
 flip_as_read FJlt
-Step FJlt
+Step undecided
 times_as_read FJlt
 sum_below Jlt
 AddIndex FJlt

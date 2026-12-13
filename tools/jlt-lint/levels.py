@@ -37,7 +37,11 @@ import admission  # noqa: E402
 LOCATION = re.compile(r"^(?P<path>\S+?):(?P<line>\d+):(?P<col>\d+)(?:: (?P<rest>.*))?$")
 # Reports, not deny-rules: rule2-constrained-templates is a proxy that only
 # reports (README), so it refuses nothing.
-NOT_DENY = {"axioms", "inventory", "definitions", "admitted", "undecided-by-type", "rule2-constrained-templates"}
+# rule1-constexpr reports and does not refuse: Rule 1 asks for no
+# constexpr, and the paper's clause of a function definition has none
+# (docs/paper/jlt, Appendix B).
+NOT_DENY = {"axioms", "inventory", "definitions", "admitted", "undecided-by-type", "rule2-constrained-templates",
+            "rule1-constexpr"}
 
 
 def classify(where, classes):
@@ -76,6 +80,11 @@ def classify(where, classes):
     for name, a, b, kinds in defs:
         cls = {k: classes.get(k, "open") for k in kinds}
         by_type = next((v for pos, v in admitted.items() if a <= pos <= b), None)
+        # A class template under a concept: the archetype check forms no
+        # substitution for it yet, so it is unjudged, and the definition
+        # undecided (the paper's Equation for admit, Section 4).
+        if by_type is None and "Decl:ClassTemplate" in kinds and "Stmt:ConceptSpecializationExpr" in kinds:
+            by_type = "undecided"
         cause = next((v for pos, v in causes.items() if a <= pos <= b), None) if by_type == "undecided" else None
         deny = sorted({r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"})
         if deny:
@@ -85,7 +94,8 @@ def classify(where, classes):
         elif "refused" in cls.values():
             level, why = "refused", ", ".join(k for k, c in cls.items() if c == "refused")
         elif "open" in cls.values() or by_type == "undecided":
-            level, why = "undecided", ", ".join(k for k, c in cls.items() if c == "open") or "by type"
+            level, why = "undecided", ", ".join(k for k, c in cls.items() if c == "open") or (
+                "class template under a concept" if cause is None and "Decl:ClassTemplate" in kinds else "by type")
         elif "sugar" in cls.values():
             level, why = "Jlt", ", ".join(k.split(":")[1] for k, c in cls.items() if c == "sugar")
         else:
