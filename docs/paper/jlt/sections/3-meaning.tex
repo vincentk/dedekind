@@ -67,46 +67,33 @@ A \emph{translation} is a composite
 \end{equation}
 in which $\mathit{clauses}$ is a list, each clause giving one form a term of System~F with its types written out, and $\mathit{check}$ is the typing of System~F, such that:
 \begin{description}
-\item[S1, target ($\mathit{check}$).] The image of a program is a closed, well-typed term, in the notation of Figure~\ref{fig:fiter}.
-\item[S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom's type is a data type, and the image of a test, the operand of a \cppinline{static_assert}, has type $\mathit{Bool}$.
-\item[S3, composition ($\mathit{clauses}$).] The image of a form is built from the images of its parts, and from nothing else of the program.
-\item[S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type; the image of a constraint is one more parameter, a record; and a clause uses a type parameter, or a value of that type, only through a field of such a record.
-\item[S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts do.
+\item[\phantomsection\label{spec:s1}S1, target ($\mathit{check}$).] The image of a program is a closed, well-typed term, in the notation of Figure~\ref{fig:fiter}.
+\item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom's type is a data type, and the image of a test, the operand of a \cppinline{static_assert}, has type $\mathit{Bool}$.
+\item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] The image of a form is built from the images of its parts, and from nothing else of the program.
+\item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type; the image of a constraint is one more parameter, a record; and a clause uses a type parameter, or a value of that type, only through a field of such a record: the translation of type classes by dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, given for concepts by Siek and Lumsdaine~\cite{siek2005essential}.
+\item[\phantomsection\label{spec:s5}S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts do.
 \end{description}
 \end{definition}
 
-\begin{table}[htb]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-step & from, to & defined when & property \\
-\midrule
-$\mathit{clauses}$ & a program, to a term with its types written out & every form of the program has a clause & recursion on the tree: it ends, and gives one term \\
-$\mathit{check}$ & that term, to a term of System~F & the term is closed and well typed & decidable \\
-\bottomrule
-\end{tabularx}
-\caption{The two steps of a translation (Equation~\eqref{eq:translation}).}
-\label{tab:steps}
-\end{table}
+\noindent The step $\mathit{clauses}$ is defined when every form of the program has a clause; it is a recursion on the tree, so it ends and gives one term.
+The step $\mathit{check}$ is defined when that term is closed and well typed, which is decidable.
 
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$ (Figure~\ref{fig:arrows}): the programs every form of which has a clause, and whose image is well typed.
 \end{definition}
 
-\noindent A translation is a function by S3: resolution is done before it starts, so a program has one image.
-It is not injective: a type and its alias have the same image.
+\noindent Table~\ref{tab:clauses} in Appendix~\ref{app:kernel} lists the clauses of the paper's translation.
 
-The paper's translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:clauses} in Appendix~\ref{app:kernel} lists its clauses.
-The image says what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
+\noindent A translation is a function by \SThree{}: resolution is done before it starts, so a program has one image.
+It is not injective: a type and its alias have the same image.
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
 Whether a program is in FJlt is decidable.
 \end{proposition}
 \begin{proof}
-By the two steps of Table~\ref{tab:steps}: a form is recognised on the tree, and the clauses are applied by recursion on the tree (S3).
+A form is recognised on the tree, and the clauses are applied by recursion on the tree (\SThree{}).
 A term with its types written out determines its derivation, and to check it is to check that derivation~\cite[Section~1]{wells1999typability}; for a term without them, whether it has a given type is undecidable~\cite{wells1999typability}.
 \end{proof}
 
@@ -115,7 +102,7 @@ A term with its types written out determines its derivation, and to check it is 
 FJlt lies inside the posture.
 \end{theorem}
 \begin{proof}
-By induction on the tree of a program (S3), with S5 at each clause.
+By induction on the tree of a program (\SThree{}), with \SFive{} at each clause.
 \end{proof}
 
 \begin{corollary}[Inherited]
@@ -123,14 +110,14 @@ By induction on the tree of a program (S3), with S5 at each clause.
 Let $p$ be a program of FJlt.
 (a) The evaluation of $\llbracket p\rrbracket$ ends, in exactly one normal form.
 (b) If $p$ is a test, that normal form is $\mathit{true}$ or $\mathit{false}$.
-(c) $\llbracket p\rrbracket$ is related to itself by the logical relation at its type, for every choice of relations closed under $\beta\eta$-conversion; if $p$ is a template, its type quantifies over a type (S4), and the relation there may be chosen freely.
+(c) $\llbracket p\rrbracket$ is related to itself by the logical relation at its type, for every choice of relations closed under $\beta\eta$-conversion; if $p$ is a template, its type quantifies over a type (\SFour{}), and the relation there may be chosen freely.
 \end{corollary}
 \begin{proof}
-By S1 and Theorem~\ref{thm:sn}; by S2 and Theorem~\ref{thm:canonical}; by S1 and Theorem~\ref{thm:param}.
+By \SOne{} and Theorem~\ref{thm:sn}; by \STwo{} and Theorem~\ref{thm:canonical}; by \SOne{} and Theorem~\ref{thm:param}.
 \end{proof}
 
 \noindent The posture is not decidable, as \RuleOne{} speaks of every effect of a function; FJlt is a decidable part of it.
-Another clause gives another translation, of which the proposition, the theorem and the corollary hold as they stand, once the clause meets S1 to S5.
+Another clause gives another translation, of which the proposition, the theorem and the corollary hold as they stand, once the clause meets \SOne{} to \SFive{}.
 FJlt is not empty: the reading of the program of Table~\ref{tab:example} is in it (Appendix~\ref{app:point}).
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
@@ -163,9 +150,19 @@ The step is determined, by (c) and the choice of the innermost form.
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: the programs whose fixed point is in FJlt.
 \end{definition}
 
-\noindent A program of FJlt has no sugar and is its own fixed point, so FJlt lies in Jlt, and $\mathit{desugar}$ is a retraction of Jlt onto it.
-With Theorem~\ref{thm:inclusion} and condition (d), FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
-So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is that fold (Listing~\ref{lst:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
+\begin{proposition}[Chain]
+\label{prop:chain}
+(a) Iterated to its fixed point, $\mathit{desugar}$ is the identity on FJlt, and idempotent.
+(b) FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
+\end{proposition}
+\begin{proof}
+(a) A program of FJlt has a clause for every form, so no reading applies to it.
+(b) By (a), a program of FJlt is its own fixed point, so it is in Jlt.
+A form of a program of Jlt has a clause or a reading, and keeps the rules by \SFive{} or by (d), so the program is in the posture by induction on its tree.
+The last inclusion is (e).
+\end{proof}
+
+\noindent So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is that fold (Listing~\ref{lst:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
 A program is in Jlt, or \emph{admitted}, exactly when it desugars into FJlt, and $\mathit{meaning}$ is total on Jlt.
 Jlt is not empty: the program of Table~\ref{tab:example} is in it.
 How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} estimates it.
@@ -180,7 +177,7 @@ Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is tot
 \begin{proof}
 A program of Jlt has one fixed point under $\mathit{desugar}$ (Proposition~\ref{prop:fixedpoint}), and it is in FJlt (Definition~\ref{def:jlt}).
 Its image has one normal form, $\mathit{true}$ or $\mathit{false}$ at a test (Corollary~\ref{cor:inherited}).
-Jlt lies in the posture by Theorem~\ref{thm:inclusion} and condition (d).
+Jlt lies in the posture by Proposition~\ref{prop:chain}.
 The witness is the program of Table~\ref{tab:example} (Appendix~\ref{app:point}).
 \end{proof}
 
@@ -193,7 +190,7 @@ For \cppinline{times} of Listing~\ref{lst:loop}, part~(c) of Corollary~\ref{cor:
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
 \end{equation}
-By S1 and S4 (Definition~\ref{def:translation}) the image of \cppinline{times} is a closed term, polymorphic in the type of the arrow and in the carrier, that takes the arrow as a record.
+By \SOne{} and \SFour{} (Definition~\ref{def:translation}) the image of \cppinline{times} is a closed term, polymorphic in the type of the arrow and in the carrier, that takes the arrow as a record.
 Choose the relation at the types of the arrows as $f$ and $g$ alone, and at the carriers as the graph of $h$, restricted to terms $\beta\eta$-equal to closed ones.
 The records of $f$ and $g$ are then related, because $h$ carries the one to the other; $x$ is related to $h\,x$, and $n$ to itself; so the results are related, which is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
 At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise; what parametricity adds is that it holds for every body of that signature.
@@ -247,18 +244,7 @@ It has at least one point, the program of Table~\ref{tab:example}, where Appendi
 The assertions of the listings test further points, and that it is all of Jlt is conjectured.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the claim compares the execution of a program with the evaluation of its image, and not their resolutions.
 
-The claim rests on two comparisons, each argued and tested, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: that a form of sugar has the value of its reading, form by form, by a \cppinline{static_assert} that sets the two side by side; and that \Cpp{} resolves and evaluates a kernel program as the kernel's rules say.
-For the second the proofs give the kernel an evaluation of its own, whose rules restate the standard's clauses, and prove that System~F simulates it, so that what remains is to compare each rule with its clause.
-The simulation is stated for a variant of System~F in which the constants of the atoms and the iterator are primitive, so that each step of the kernel is a fixed number of steps of the image; the two reach the same normal forms.
-
-\begin{theorem}[Simulation]
-\label{thm:simulation}
-If a closed well-typed term $e$ of a well-formed program takes a step to $e'$ in FJlt, then $\llbracket e\rrbracket$ reduces to $\llbracket e'\rrbracket$ in the variant in one or more steps, up to the count of an iteration, which the proofs make precise.
-For a closed well-typed term of an atom, $e$ evaluates to a value $v$ in FJlt if and only if $\llbracket e\rrbracket$ has the normal form $\llbracket v\rrbracket$.
-\end{theorem}
-\noindent\emph{Idea.}\
-A forward simulation, one case per evaluation rule.
-The case of a call through a concept rests on a lemma that dictionaries agree with resolution: the field of a concept's record for a required call is that call's expression at the concrete types with every call resolved, so projecting the field and applying it reduces to what the source calls directly.
+The claim rests on comparisons with the text of the standard, each argued and tested, the standard of evidence of the work on JavaScript~\cite{guha2010essence}: that a clause gives a form the value the standard gives it, and that a form of sugar has the value of its reading, by a \cppinline{static_assert} that sets the two side by side.
 
 \paragraph{What is not proved.}
 \phantomsection\label{sec:meaning:assumed}
