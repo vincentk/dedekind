@@ -40,7 +40,7 @@ def shown(text):
         if not line.strip() or line.startswith("#"):
             continue
         body, numbers = line.split("\t")
-        _n, fjlt, jlt, _refused, _undecided = (int(x) for x in numbers.split())
+        _n, fjlt, jlt, _refused, _undecided, *_certified = (int(x) for x in numbers.split())
         out[body] = fjlt + jlt
     return out
 

@@ -76,6 +76,11 @@ def classify(where, classes):
         m = LOCATION.match(l)
         admitted[(int(m["line"]), int(m["col"]))] = "undecided"
         causes[(int(m["line"]), int(m["col"]))] = (m["rest"] or "").partition(" undecided: ")[2]
+    # The kinds whose clause or reading the paper proves (admission.txt's
+    # third column): a definition admitted at FJlt that uses only those, and
+    # scaffolding, and that no archetype check judged (which rests on the
+    # paper's conjecture on archetypes), is certified, Theorem Certified.
+    proved = {k for k, (_c, st) in admission.entries().items() if st == "proved"}
     out = []
     for name, a, b, kinds in defs:
         cls = {k: classes.get(k, "open") for k in kinds}
@@ -105,7 +110,9 @@ def classify(where, classes):
         # refused by one rule "alone" has none.
         said = {w.strip() for w in why.split(",")}
         also = sorted(k for k, c in cls.items() if c in ("refused", "open") and k not in said)
-        out.append((name, a[0], level, why, by_type, also, cause))
+        certified = level == "FJlt" and by_type is None and all(
+            k in proved or classes.get(k) == "scaffolding" for k in kinds)
+        out.append((name, a[0], level, why, by_type, also, cause, certified))
     return out
 
 
