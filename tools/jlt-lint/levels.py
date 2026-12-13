@@ -44,6 +44,19 @@ NOT_DENY = {"axioms", "inventory", "definitions", "admitted", "undecided-by-type
             "rule1-constexpr"}
 
 
+def undeciding():
+    """The rules whose finding leaves a definition undecided, not refused:
+    graded ⊥ in their own files.  A refusal needs a proof that the
+    definition is outside Jlt: a rule of the posture broken, or a form with
+    no value at some value of its parts (the paper's Section 4)."""
+    out = set()
+    for f in (pathlib.Path(__file__).resolve().parent / "rules").glob("*.query"):
+        first = f.read_text().split("\n", 1)[0]
+        if first.startswith("# grade: ⊥"):
+            out.add(f.stem)
+    return out
+
+
 def classify(where, classes):
     """{definition: (level, why, by_type)} from the tool's findings."""
     defs = []
@@ -76,6 +89,7 @@ def classify(where, classes):
         m = LOCATION.match(l)
         admitted[(int(m["line"]), int(m["col"]))] = "undecided"
         causes[(int(m["line"]), int(m["col"]))] = (m["rest"] or "").partition(" undecided: ")[2]
+    soft = undeciding()
     out = []
     for name, a, b, kinds in defs:
         cls = {k: classes.get(k, "open") for k in kinds}
@@ -86,15 +100,17 @@ def classify(where, classes):
         if by_type is None and "Decl:ClassTemplate" in kinds and "Stmt:ConceptSpecializationExpr" in kinds:
             by_type = "undecided"
         cause = next((v for pos, v in causes.items() if a <= pos <= b), None) if by_type == "undecided" else None
-        deny = sorted({r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"})
+        found = {r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"}
+        deny = sorted(found - soft)
+        doubt = sorted(found & soft)
         if deny:
             level, why = "refused", ", ".join(deny)
         elif by_type == "not admitted":
             level, why = "refused", "not admitted by type"
         elif "refused" in cls.values():
             level, why = "refused", ", ".join(k for k, c in cls.items() if c == "refused")
-        elif "open" in cls.values() or by_type == "undecided":
-            level, why = "undecided", ", ".join(k for k, c in cls.items() if c == "open") or (
+        elif "open" in cls.values() or by_type == "undecided" or doubt:
+            level, why = "undecided", ", ".join(doubt + [k for k, c in cls.items() if c == "open"]) or (
                 "class template under a concept" if cause is None and "Decl:ClassTemplate" in kinds else "by type")
         elif "sugar" in cls.values():
             level, why = "Jlt", ", ".join(k.split(":")[1] for k, c in cls.items() if c == "sugar")

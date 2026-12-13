@@ -5834,7 +5834,7 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
   }
   void atUse(const clang::FunctionDecl* f) {
     static const std::set<std::string> bySignature{
-        "Op:signed-overflow", "Op:at-floating",   "Op:division-by-value", "Op:shift-by-value",
+        "Op:signed-overflow", "Op:floating-arithmetic", "Op:division-by-value", "Op:shift-by-value",
         "Op:float-to-integer", "Op:floating-conversion", "Call:StdNotConstexpr", "Call:Ends",
         "Conversion:narrowing"};
     if (!f || !ctx || !f->isTemplateInstantiation() || inStd(f) ||
@@ -6720,8 +6720,12 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     // implementation chooses ([conv.fpint], [conv.double]).
     if (const auto* c = llvm::dyn_cast<clang::CastExpr>(st)) {
       const auto k = c->getCastKind();
-      if (k == clang::CK_IntegralToFloating || k == clang::CK_FloatingToIntegral ||
-          k == clang::CK_FloatingCast || k == clang::CK_FloatingToBoolean)
+      // From a floating value to an integer, written or not: no value where
+      // it does not fit ([conv.fpint]), refused; any other, open.
+      if (k == clang::CK_FloatingToIntegral)
+        kinds.insert("Op:float-to-integer");
+      else if (k == clang::CK_IntegralToFloating || k == clang::CK_FloatingCast ||
+               k == clang::CK_FloatingToBoolean)
         kinds.insert("Op:floating-conversion");
     }
     // A conversion between integer types written as a call, size_t(k): the
@@ -6754,14 +6758,23 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       if (!o->isTypeDependent() && !o->isValueDependent()) {
         const clang::QualType l = o->getLHS()->IgnoreParenImpCasts()->getType();
         const clang::QualType r = o->getRHS()->IgnoreParenImpCasts()->getType();
-        if (l->isRealFloatingType() || r->isRealFloatingType()) kinds.insert("Op:at-floating");
         const bool overflows = op == clang::BO_Add || op == clang::BO_Sub || op == clang::BO_Mul ||
                                op == clang::BO_AddAssign || op == clang::BO_SubAssign ||
                                op == clang::BO_MulAssign;
+        const bool arithmetic = overflows || op == clang::BO_Div || op == clang::BO_DivAssign;
+        // Floating arithmetic has no value out of range ([expr.pre]):
+        // refused; any other operator at a floating type is open.
+        if (l->isRealFloatingType() || r->isRealFloatingType())
+          kinds.insert(arithmetic ? "Op:floating-arithmetic" : "Op:at-floating");
+        // Two constants: the compiler evaluates them, and rejects an
+        // overflow, so a value is shown; no refusal.
+        const bool constant = ctx && o->getLHS()->isIntegerConstantExpr(*ctx) &&
+                              o->getRHS()->isIntegerConstantExpr(*ctx) &&
+                              !llvm::isa<clang::CompoundAssignOperator>(o);
         const clang::QualType at = llvm::isa<clang::CompoundAssignOperator>(o)
                                        ? llvm::cast<clang::CompoundAssignOperator>(o)->getComputationResultType()
                                        : o->getType();
-        if (overflows && at->isSignedIntegerType()) kinds.insert("Op:signed-overflow");
+        if (overflows && !constant && at->isSignedIntegerType()) kinds.insert("Op:signed-overflow");
       }
       return true;
     }
@@ -6775,7 +6788,8 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
         const auto op = o->getOpcode();
         const bool overflows = op == clang::UO_Minus || op == clang::UO_PreInc || op == clang::UO_PostInc ||
                                op == clang::UO_PreDec || op == clang::UO_PostDec;
-        if (overflows && (op == clang::UO_Minus ? o->getType() : t)->isSignedIntegerType())
+        const bool constant = ctx && o->getSubExpr()->isIntegerConstantExpr(*ctx) && op == clang::UO_Minus;
+        if (overflows && !constant && (op == clang::UO_Minus ? o->getType() : t)->isSignedIntegerType())
           kinds.insert("Op:signed-overflow");
       }
       return true;

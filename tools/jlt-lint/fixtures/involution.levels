@@ -12,7 +12,7 @@ flip refused
 HasBitFlip FJlt
 flip FJlt
 IsEndomorphism FJlt
-fix refused
+fix undecided
 times Jlt
 times Jlt
 Zero FJlt

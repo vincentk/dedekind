@@ -38,7 +38,8 @@ Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or no
 A \emph{kind} is a kind of node of Clang's syntax tree, such as \texttt{CallExpr} or \texttt{FieldDecl}~\cite{clangast}, and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
 The \emph{admission table} is a map $\mathit{class}$ from kinds to the classes kernel, sugar, scaffolding, refused and open, which gives open to a kind it does not list.
 It names for each kernel kind a clause and for each sugar kind a reading: one of Appendices~\ref{app:kernel} and~\ref{app:jlt}, or one of the linter's own, stated and argued at its entry in the repository~\cite{Krautler_dedekind_2026}.
-A \emph{deny-rule} $r$ is a pattern over the tree that states a condition which every definition of Jlt shows, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
+A \emph{deny-rule} $r$ is a pattern over the tree, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
+A rule is \emph{refusing} when each finding proves $d$ outside Jlt, by a rule of the posture broken or a form with no value at some value of its parts, and \emph{undeciding} otherwise; a kind is refused on the same proof.
 An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others, besides the copy that every value has~\cite{siek2000concept}.
 The three \emph{factors} of the linter are
 \begin{align}
@@ -51,7 +52,7 @@ The three \emph{factors} of the linter are
 \text{unjudged,} & \text{if the linter cannot form it,}
 \end{cases} \label{eq:admit}
 \end{align}
-where $R$ is the rule book and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
+where $R$ is the rule book's refusing rules, a finding of an undeciding rule adds open to $\mathit{kinds}(d)$, and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
 For a definition without type parameters the substitution changes nothing, and it passes, since the front end accepted it.
 The verdict is
 \begin{equation}
@@ -113,7 +114,7 @@ c \circ \mathit{lint} \;\sqsubseteq\; \chi .
 Equation~\eqref{eq:approx} says that an admitted definition is in Jlt, which is Equation~\eqref{eq:shown}, that a refused one is not, and that an undecided one may be either.
 Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program: $\bigwedge_{d \in p} c(\mathit{lint}(d)) \sqsubseteq \chi(p)$.
 A program whose definitions are all admitted would then be in Jlt, and one with a refused definition would not, though the linter never classifies a program.
-The verdict shares its name with the arrow because it is meant to establish it: a definition is admitted only where all three factors affirm, so the linter may leave a definition of Jlt undecided, or refuse it by a rule stricter than the posture.
+The verdict shares its name with the arrow because it is meant to establish it: a definition is admitted only where all three factors affirm, so the linter may leave a definition of Jlt undecided, but refuses one only on a proof that it is outside Jlt.
 
 \begin{theorem}[Certified]
 \label{thm:certified}
@@ -139,7 +140,7 @@ The share of a code base that $\mathit{lint}$ admits is a lower bound on its sha
 
 \noindent Conjecture~\ref{conj:reach} follows from the first half of Conjecture~\ref{conj:sound}.
 Theorem~\ref{thm:certified} proves that half on the definitions built from forms with clauses, which the linter does not single out, since a kind is coarser than a form.
-The second half holds of a deny-rule that restates the condition of a clause or of a reading, as the rule for a call operator that is not \cppinline{const} restates the condition of Appendix~\ref{app:clause:object}; what the linter cannot read is undecided, and not refused.
+The second half holds of a refusing rule that shows a rule of the posture broken, as the rule that nothing is thrown, and of a kind that shows a form with no value, as signed overflow; what the linter cannot prove is undecided, and not refused.
 Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
 
 \begin{table}[htb]
@@ -163,11 +164,11 @@ The repository pins the verdict of every definition of the listings.}
 \paragraph{The rule book.}
 For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
 For \RuleTwo{} they ask that a generic body calls on its type parameters only what its constraints name, and observes no type except through a concept.
-For \RuleThree{} they refuse a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
+For \RuleThree{} they find a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
 Most are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
-A rule may refuse more than the posture does, as the rule that a function does not call itself: \RuleThree{} allows a bounded recursion, but no clause or reading has one, so such a function is outside Jlt, which is what Definition~\ref{def:linter} asks of a deny-rule.
+A rule that finds more than it can prove leaves a definition undecided: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
-Each rule has a fixture of cases it must refuse and cases it must pass.
+Each rule has a fixture of cases it must find and cases it must pass.
 
 \paragraph{Setup.}
 \label{sec:check:setup}

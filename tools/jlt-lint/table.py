@@ -35,11 +35,12 @@ def scope():
 
 def grade(rule):
     """The rule's grade, from its own file: Π rejecting, Σ affirming, Δ both,
+    ⊥ undeciding,
     "—" not a test (README, Choices the linter makes)."""
     for line in (ROOT / "tools/jlt-lint/rules" / f"{rule}.query").read_text().splitlines():
         if line.startswith("# grade: "):
             g = line.split()[2].rstrip(",")
-            return "$\\" + {"Π": "Pi", "Σ": "Sigma", "Δ": "Delta"}[g] + "$" if g in "ΠΣΔ" else "---"
+            return "$\\" + {"Π": "Pi", "Σ": "Sigma", "Δ": "Delta", "⊥": "bot"}[g] + "$" if g in "ΠΣΔ⊥" else "---"
     sys.exit(f"table.py: {rule}.query states no grade")
 
 

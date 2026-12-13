@@ -8,8 +8,10 @@
 #   sugar        a form of Jlt, with a reading into the kernel
 #                (Definition Desugar, Appendix C)
 #   scaffolding  organisation without meaning (modules, namespaces, tests)
-#   refused      outside Jlt
-#   open         not yet decided; counted as not admitted
+#   refused      provably outside Jlt: a rule of the posture broken, or a
+#                form with no value at some value of its parts (Section 4)
+#   open         not yet decided, or outside the lists without a proof
+#                that it is outside Jlt; counted as not admitted
 # A kernel kind names a clause of the paper (Table 6, Lemma Parameters,
 # Appendix B) or carries one of the linter's own, stated and argued in its
 # entry below; a sugar kind names a reading of Appendix C or carries its
@@ -152,7 +154,7 @@ Decl:Function kernel
 #   reading); no default argument, whose call has no clause
 # enforced by: rule1-lvalue-reference-params,
 #   rule1-rvalue-reference-params, rule1-forwarding-reference-params,
-#   Decl:DefaultArgument (refused)
+#   Decl:DefaultArgument (open)
 # standard: [dcl.fct], [dcl.fct.default]
 Decl:ParmVar kernel
 # A member function: the call operator of a function object, or another
@@ -163,7 +165,7 @@ Decl:ParmVar kernel
 #   class's fields as Decl:Field asks
 # enforced by: rule1-const-call-operator, rule1-const-member-functions,
 #   rule1-no-inheritance (virtual), rule1-no-reference-returns (the const
-#   accessor is its reading), Decl:MutableField (refused)
+#   accessor is its reading), Decl:MutableField (open)
 # standard: [over.call], [expr.prim.this], [class.mfct.non.static]
 Decl:CXXMethod kernel
 # clause: the record type {f1 : [[F1]], ..., fk : [[Fk]]} of its fields,
@@ -172,14 +174,14 @@ Decl:CXXMethod kernel
 # condition: a class, not a union; no base but an empty one, no virtual
 #   function; its fields as Decl:Field asks
 # enforced by: rule1-no-inheritance (a base not empty, a virtual
-#   function), Decl:Union (refused)
+#   function), Decl:Union (open)
 # standard: [class.mem], [class.union]
 Decl:CXXRecord kernel
 # clause: a component f : [[F]] of the record (Appendix B)
 # condition: not mutable, not a reference, not a pointer, not a
 #   bit-field
 # enforced by: Type:Pointer, Decl:MutableField, Decl:ReferenceField,
-#   Decl:BitField (all refused)
+#   Decl:BitField (all open)
 # standard: [class.mem], [dcl.stc], [class.bit]
 Decl:Field kernel
 # clause: Bool for bool, Bits^w for any other atom of width w: an integer
@@ -203,7 +205,7 @@ Type:Builtin kernel
 Type:Record kernel
 # clause: [[U1]] -> ... -> [[Un]] -> [[V]], the type of the abstraction
 # condition: no ellipsis parameter; its types as their own kinds ask
-# enforced by: Type:Variadic (refused)
+# enforced by: Type:Variadic (open)
 # standard: [dcl.fct]
 Type:FunctionProto kernel
 
@@ -480,14 +482,15 @@ Op:* kernel
 # clause: the quotient and the remainder on Bits^w
 # condition: the divisor a constant other than 0, and other than -1 at a
 #   signed type; integer operands (Table 6)
-# enforced by: Op:division-by-value, Op:at-floating (both refused)
+# enforced by: Op:division-by-value, Op:floating-arithmetic (both
+#   refused)
 # standard: [expr.mul]
 Op:/ kernel
 Op:% kernel
 # clause: the operation on each bit of Bits^w (Table 6)
 # condition: integer or byte operands; the standard gives a value at
 #   every value, a promoted one included (Table 6)
-# enforced by: Op:at-floating (refused)
+# enforced by: Op:at-floating (open)
 # standard: [expr.bit.and], [expr.xor], [expr.or]
 Op:& kernel
 Op:| kernel
@@ -505,7 +508,7 @@ Op:>> kernel
 #   highest bit; <=> the image of strong_ordering from these
 # condition: integer, character or bool operands (Table 6); a floating
 #   pair has NaN, and <=> on it gives partial_ordering
-# enforced by: Op:at-floating (refused), Conversion:narrowing (mixed
+# enforced by: Op:at-floating (open), Conversion:narrowing (mixed
 #   signs)
 # standard: [expr.eq], [expr.rel], [expr.spaceship], [expr.arith.conv]
 Op:== kernel
@@ -568,7 +571,7 @@ Op:u! kernel
 # clause: the negation modulo 2^w on Bits^w (Table 6)
 # condition: computed at an unsigned type: at a signed type the least
 #   value overflows
-# enforced by: Op:signed-overflow, Op:at-floating (both refused)
+# enforced by: Op:signed-overflow (refused), Op:at-floating (open)
 # standard: [expr.unary.op], [expr.pre], [conv.prom]
 Op:u- kernel
 # clause: compl_w (Appendix B, at byte and at an unsigned type of
@@ -577,17 +580,17 @@ Op:u- kernel
 # condition: the operand of such a type, or of a type parameter whose
 #   constraint names ~; a smaller type is promoted, and the result is int
 # enforced by: rule2-definition, rule2-by-type (at a type parameter);
-#   Op:at-floating (refused); any integer operand has a clause (Table 6)
+#   Op:at-floating (open); any integer operand has a clause (Table 6)
 # standard: [expr.unary.op], [conv.prom], [support.types.byteops]
 Op:u~ kernel
 # clause: the identity on Bits^w
 # condition: an integer operand; a smaller one is promoted to int, its
 #   value unchanged (Table 6)
-# enforced by: Op:at-floating (refused)
+# enforced by: Op:at-floating (open)
 # standard: [expr.unary.op], [conv.prom]
 Op:u+ kernel
-Op:u& refused
-Op:u* refused
+Op:u& open
+Op:u* open
 # reading: x += 1 and x -= 1; as a statement of its own, the fold's next
 #   state
 # condition: x a local, the write a statement of its own or a counted
@@ -649,12 +652,12 @@ Stmt:NullStmt scaffolding
 
 # ---- refused
 Stmt:CXXThrowExpr refused
-Stmt:WhileStmt refused
-Stmt:BreakStmt refused
-Stmt:ContinueStmt refused
+Stmt:WhileStmt open
+Stmt:BreakStmt open
+Stmt:ContinueStmt open
 # The file inventory's kind of x op= e; in a definition, Op:+= and its kin.
 Stmt:CompoundAssignOperator sugar
-Stmt:CStyleCastExpr refused
+Stmt:CStyleCastExpr open
 # (void)x; as a statement of its own, x a name not volatile: it computes
 # nothing and is dropped, the mark of an unused parameter.
 # reading: nothing, dropped
@@ -663,17 +666,17 @@ Stmt:CStyleCastExpr refused
 #   Stmt:CStyleCastExpr, refused)
 # standard: [expr.cast], [expr.static.cast]
 Cast:discard sugar
-Stmt:CXXNullPtrLiteralExpr refused
-Type:Pointer refused
-Type:MemberPointer refused
-Type:RValueReference refused
-Decl:CXXConversion refused
+Stmt:CXXNullPtrLiteralExpr open
+Type:Pointer open
+Type:MemberPointer open
+Type:RValueReference open
+Decl:CXXConversion open
 Stmt:CXXTryStmt refused
 Stmt:CXXCatchStmt refused
-Stmt:CXXNewExpr refused
-Stmt:CXXDeleteExpr refused
-Stmt:CXXReinterpretCastExpr refused
-Stmt:DoStmt refused
+Stmt:CXXNewExpr open
+Stmt:CXXDeleteExpr open
+Stmt:CXXReinterpretCastExpr open
+Stmt:DoStmt open
 
 # ---- open: to be decided
 # A counted for.
@@ -752,10 +755,10 @@ Stmt:ParenValue sugar
 # or in a branch that only sometimes returns.  At the end of the function,
 # of both branches of a last if, or of a guard (if (c) return e; rest) it
 # is the kernel's return.
-Stmt:EarlyReturn refused
+Stmt:EarlyReturn open
 # An implicit conversion between integer types that does not hold every
 # value ([dcl.init.list]): Appendix C's row asks that it does not narrow.
-Conversion:narrowing refused
+Conversion:narrowing open
 # if consteval, and std::is_constant_evaluated() wherever it is called: a
 # reading would trust that both branches compute one value, and no tool
 # lists that trust yet.
@@ -779,7 +782,7 @@ Stmt:IfConstexpr open
 Sum:inj-sugar sugar
 # A payload of another type, converted inside the standard's constructor
 # (narrowing or widening): not the row's form.
-Sum:payload-converted refused
+Sum:payload-converted open
 # In a template, a payload whose type differs as written from its
 # alternative's: only an instance tells whether it converts (T = int and -1
 # give SIZE_MAX).  Undecided until instances are read.
@@ -810,16 +813,16 @@ Sum:case-dependent open
 #   [expected.object.obs]
 Sum:case-sugar sugar
 # The same choice with branches of different types, one converted.
-Sum:case-converted refused
+Sum:case-converted open
 # A reading of an alternative of a tested variable that is not const, or of a
 # reference outside the expression that tests it: make the variable a const
 # local, so that no write can stand between the test and the reading, and the
 # reading is sugar.
-Sum:not-const refused
+Sum:not-const open
 # Any other use of a variant that may fail or changes it: std::get by type,
 # or by index outside the branch that knows the side (inside a switch on the
 # index: Sugar:variant), emplace, assignment, swap.
-Sum:other refused
+Sum:other open
 # The other uses of a variant, each total, and any use of a variant of more
 # than two types: sugar not yet written (visit on two distinct
 # alternatives is a copairing, index and holds_alternative a copairing into
@@ -858,7 +861,7 @@ Sugar:sum-value open
 Call:NotConstexpr kernel
 # A call of the standard library's function that is not constexpr
 # (std::rand): no argued clause, and it keeps state or meets the world.
-Call:StdNotConstexpr refused
+Call:StdNotConstexpr open
 # A call that ends the program or has no defined behaviour when reached
 # (__builtin_trap, __builtin_unreachable, exit): no value at any argument.
 Call:Ends refused
@@ -875,29 +878,33 @@ Op:float-to-integer refused
 # Any conversion to, from or between floating types, written or implicit:
 # out of range undefined, and between representable values rounded as the
 # implementation chooses ([conv.fpint], [conv.double]); no row of Table 6.
-Op:floating-conversion refused
+Op:floating-conversion open
 # Arithmetic that can overflow, computed at a signed type, which a small
 # unsigned type is promoted to ([expr.arith.conv], [basic.fundamental]):
 # undefined on overflow, so no clause (Table 6).
 Op:signed-overflow refused
-# Any operator of the language at a floating type: + may overflow, and ==
-# and < are no equivalence and no total order at a NaN, so none is a term;
-# std::strong_order is ([cmp.alg]; Table 6).
-Op:at-floating refused
+# Arithmetic at a floating type, + - * / and their compound forms: a
+# result out of range, or not mathematically defined, has no value
+# ([expr.pre]), so refused.
+Op:floating-arithmetic refused
+# Any other operator at a floating type, == < - !: defined at every
+# value, but no equivalence and no total order at a NaN, and no clause of
+# Table 6 (std::strong_order is one, [cmp.alg]).  Open.
+Op:at-floating open
 # A function that returns void has no value: refused.
 Decl:VoidFunction refused
 # A class the function object's clause does not cover (Appendix B): a
 # union, whose inactive member has no value; a mutable field, state a
 # const call changes; a reference field, no value; a bit-field, whose
 # width is not its type's.
-Decl:Union refused
-Decl:MutableField refused
-Decl:ReferenceField refused
-Decl:BitField refused
+Decl:Union open
+Decl:MutableField open
+Decl:ReferenceField open
+Decl:BitField open
 # A default argument: a call that leaves it out has no clause.
-Decl:DefaultArgument refused
+Decl:DefaultArgument open
 # An ellipsis parameter: its arguments have no type.
-Type:Variadic refused
+Type:Variadic open
 # A generic lambda is a template with no constraint; the reading of a
 # lambda covers one that is not generic.
 Stmt:GenericLambda open
@@ -930,7 +937,7 @@ Stmt:ArraySubscriptExpr open
 Stmt:StringLiteral open
 # A floating literal: rounded as the implementation chooses ([lex.fcon]);
 # a floating value is built from its bits (std::bit_cast, Table 6).
-Stmt:FloatingLiteral refused
+Stmt:FloatingLiteral open
 Stmt:CharacterLiteral open
 Stmt:CXXStdInitializerListExpr open
 Stmt:CXXNoexceptExpr open
