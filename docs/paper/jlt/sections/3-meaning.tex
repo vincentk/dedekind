@@ -178,7 +178,7 @@ A form is \emph{sugar} when it has no clause and has a reading.
 \noindent No form is both, and a program with a form that is neither is outside Jlt.
 To add a form to the kernel is to give it a clause and check that clause; to add it as sugar is to give it a reading and check that reading.
 Neither touches the proofs of this section.
-To check a clause or a reading is to read the sections of the standard that define its form, with those they refer to for conversions and preconditions; Appendix~\ref{app:kernel} cites them for each proved clause.
+To check a clause or a reading is to read the sections of the standard that define its form, with those they refer to for conversions and preconditions; Appendix~\ref{app:kernel} cites them for each clause.
 
 \begin{proposition}[Chain]
 \label{prop:chain}
@@ -305,7 +305,7 @@ Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link w
 \end{equation}
 The first link is Equation~\eqref{eq:conforms}.
 The second is the sugar: a form has the value of its reading, argued for each reading (Appendix~\ref{app:jlt}).
-The third is the clauses: a clause gives a form the value the standard gives it, argued for each proved clause (Appendix~\ref{app:kernel}).
+The third is the clauses: a clause gives a form the value the standard gives it, argued for each clause (Appendix~\ref{app:kernel}).
 The second and third links are set against the text of the standard by hand, and constant evaluation tests them; an argument from the text can be strengthened by reading an implementation of it, the compiler's constant evaluator or the library's \cppinline{fold_left}, which this paper does not do.
 The listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
 To argue and test a link so is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.

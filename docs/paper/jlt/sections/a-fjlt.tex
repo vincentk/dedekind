@@ -61,7 +61,7 @@ It is argued because its term is the standard's function.
 The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard leaves a result that is not mathematically defined or not representable undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
-A shift is undefined at a count of the width or more~\cite[{\texttt{expr.shift}}]{cpp23standard}, a condition on a value that the signature does not decide.
+Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant, part of the form and not a value part.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
 
 \begin{table}[htbp]
@@ -72,7 +72,8 @@ The result of \cppinline{std::strong_order} at a floating type is a \cppinline{s
 atoms & operators & the standard \\
 \midrule
 integer and character types, \texttt{bool} & \texttt{== != < <= > >= <=>} & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{expr.spaceship} \\
-integer and character types & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
+integer and character types & unary \texttt{+}, \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
+integer types & \texttt{/ \%} by a constant other than $0$, and $-1$ at a signed type; \texttt{<\kern0pt< >\kern0pt>} by a constant below the width & \texttt{expr.mul}, \texttt{expr.shift} \\
 \texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
 unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *}, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
 \texttt{bool} & \texttt{! \&\& ||}, the conditional & \texttt{expr.unary.op}, \texttt{expr.log.and}, \texttt{expr.log.or}, \texttt{expr.cond} \\
@@ -80,8 +81,8 @@ between integer types and \texttt{byte} & conversion, modulo $2^w$ & \texttt{con
 floating types with \texttt{is\_iec559} & \texttt{std::strong\_order}; \texttt{std::bit\_cast} to and from an unsigned type of its width & \texttt{cmp.alg}, \texttt{bit.cast} \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{no clause}} \\
-integer types & \texttt{/ \%}; \texttt{<\kern0pt< >\kern0pt>}; \texttt{+ - *} at a signed or promoted type & \texttt{expr.mul}, \texttt{expr.shift}, \texttt{expr.pre} \\
-floating types & the language's operators; conversions to and from integer types & \texttt{expr.pre}, \texttt{conv.fpint} \\
+integer types & \texttt{/ \%} and \texttt{<\kern0pt< >\kern0pt>} by a value; \texttt{+ - *} at a signed or promoted type & \texttt{expr.mul}, \texttt{expr.shift}, \texttt{expr.pre} \\
+floating types & the language's operators; conversions to, from and between floating types & \texttt{expr.pre}, \texttt{conv.fpint}, \texttt{conv.double} \\
 \bottomrule
 \end{tabularx}
 \caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom.}
@@ -161,7 +162,7 @@ So the image of \cppinline{flip<byte>} is the term
 \paragraph{The standard.}
 At the use \cppinline{flip<byte>}, the dependent call \cppinline{~x} is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the operator \cppinline{~} of \cppinline{byte}, the function the record holds, as \SFour{} asks of a use.
 
-\subsection{The other proved clauses}
+\subsection{The other clauses}
 \label{app:clause:other}
 
 An atom gives a data type, $\mathit{Bool}$ or $\mathit{Bits}^w$ (\STwo{}).

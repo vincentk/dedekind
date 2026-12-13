@@ -1,6 +1,6 @@
 % CLAIM (L): lint is a total map on definitions with three verdicts,
 % factored into kinds, deny and admit; it approximates membership in Jlt
-% (lint below chi); proved on the certified definitions, conjectured beyond.
+% (lint below chi); proved on definitions built from clauses, conjectured beyond.
 % EVIDENCE: four worked cases; the runs on the listings, the library and
 % Catch2 (generated tables); the artefact.
 \section{The Check}
@@ -116,7 +116,7 @@ The verdict shares its name with the arrow because it is meant to establish it: 
 
 \begin{theorem}[Certified]
 \label{thm:certified}
-If every form of a definition is a proved form of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in FJlt.
+If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in FJlt.
 \end{theorem}
 \begin{proof}
 By recursion on the tree (\SThree{}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
@@ -137,7 +137,7 @@ The share of a code base that $\mathit{lint}$ admits is a lower bound on its sha
 \end{conjecture}
 
 \noindent Conjecture~\ref{conj:reach} follows from the first half of Conjecture~\ref{conj:sound}.
-Theorem~\ref{thm:certified} proves that half on the definitions built from proved forms, which the linter does not single out, since a kind is coarser than a form.
+Theorem~\ref{thm:certified} proves that half on the definitions built from forms with clauses, which the linter does not single out, since a kind is coarser than a form.
 The second half holds of a deny-rule that restates the condition of a clause or of a reading, as the rule for a call operator that is not \cppinline{const} restates the condition of Appendix~\ref{app:clause:object}; what the linter cannot read is undecided, and not refused.
 Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
 
