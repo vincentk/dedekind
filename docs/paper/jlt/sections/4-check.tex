@@ -12,22 +12,22 @@ It parses a file with the compiler's front end, so what it reads is the program 
 
 \begin{definition}[Definition]
 \label{def:definition}
-A \emph{definition} of a program is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one.
+A \emph{definition} of a program is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one; a test counts as a definition.
 Its image is one definition of Figure~\ref{fig:fiter}: a named closed term, or a named type.
 A definition is in FJlt when each of its forms has a clause and its image is well typed, given the types of the definitions it uses; it is in Jlt when its fixed point under $\mathit{desugar}$ is in FJlt.
 \end{definition}
 
 \begin{proposition}[By definitions]
 \label{prop:bydefinitions}
-A program that keeps \RuleThree{} is in FJlt exactly when each of its definitions is, and likewise for Jlt.
+A program whose definitions use one another without a cycle is in FJlt exactly when each of its definitions is, and likewise for Jlt.
 \end{proposition}
 \begin{proof}
 The image of a program is built from the images of its parts (\SThree{}).
-Its definitions use one another without a cycle (\RuleThree{}), resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
+Its definitions use one another without a cycle, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 \end{proof}
 
 \noindent So, given the resolved program, whether a definition is in Jlt depends on the types of the definitions it uses and not on their bodies, and a linter may judge it alone.
-Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or not; for a program $p$ that keeps \RuleThree{}, Proposition~\ref{prop:bydefinitions} reads
+Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or not; for such a program $p$, Proposition~\ref{prop:bydefinitions} reads
 \begin{equation}
 \label{eq:conjunction}
 \chi(p) \;=\; \textstyle\bigwedge_{d \in p} \chi(d) .
@@ -81,7 +81,7 @@ $\mathit{kinds}$ & a set of classes & a kind is coarser than a form: a call is o
 $\mathit{deny}$ & a set of findings, each a rule and a line & most rules see one definition, and a callee by its declaration \\
 $\mathit{admit}$ & passes, fails or unjudged & it forms the substitution for function templates.
 A member of a class template uses the class's parameters, so judging it needs the whole class at the archetypes, with its other members.
-The linter does not do this yet. \\
+The linter does not do this yet, and until it does such a template is unjudged, and so undecided. \\
 \bottomrule
 \end{tabularx}
 \caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), what each gives a definition, and the limit of each.}
@@ -109,14 +109,14 @@ Then $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth va
 \label{eq:approx}
 c \circ \mathit{lint} \;\sqsubseteq\; \chi .
 \end{equation}
-An admitted definition is in Jlt, which is Equation~\eqref{eq:shown}; a refused one is not; and an undecided one may be either.
+Equation~\eqref{eq:approx} says that an admitted definition is in Jlt, which is Equation~\eqref{eq:shown}, that a refused one is not, and that an undecided one may be either.
 Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program: $\bigwedge_{d \in p} c(\mathit{lint}(d)) \sqsubseteq \chi(p)$.
-A program whose definitions are all admitted is then in Jlt, and one with a refused definition is not, though the linter never classifies a program.
+A program whose definitions are all admitted would then be in Jlt, and one with a refused definition would not, though the linter never classifies a program.
 The verdict shares its name with the arrow because it is meant to establish it: a definition is admitted only where all three factors affirm, so the linter may leave a definition of Jlt undecided, or refuse it by a rule stricter than the posture.
 
 \begin{theorem}[Certified]
 \label{thm:certified}
-If every node of a definition is a proved form of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in FJlt.
+If every form of a definition is a proved form of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in FJlt.
 \end{theorem}
 \begin{proof}
 By recursion on the tree (\SThree{}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
@@ -124,7 +124,7 @@ By recursion on the tree (\SThree{}): each clause gives the type of its image fr
 
 \begin{conjecture}[Sound]
 \label{conj:sound}
-An admitted definition is in Jlt, and a definition refused by a rule that restates the condition of a clause or of a reading is not.
+Equation~\eqref{eq:approx} holds: an admitted definition is in Jlt, and a refused one is not.
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}
@@ -147,7 +147,7 @@ Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of 
 \toprule
 definition & deciding factor & verdict \\
 \midrule
-\texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: all kernel; $\mathit{admit}$: passes; its forms are those of Appendix~\ref{app:clause:template} & admitted, FJlt \\
+\texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Appendix~\ref{app:clause:template} & admitted, FJlt \\
 \texttt{flip} by \texttt{const byte\&} (Table~\ref{tab:example}) & $\mathit{kinds}$: the reference parameter is sugar & admitted, Jlt \\
 \texttt{times} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: its loop is sugar; $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism} & admitted, Jlt \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
@@ -159,11 +159,11 @@ The repository pins the verdict of every definition of the listings.}
 \end{table}
 
 \paragraph{The rule book.}
-For \RuleOne{} the deny-rules ask that functions are \cppinline{constexpr}, that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
+For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
 For \RuleTwo{} they ask that a generic body calls on its type parameters only what its constraints name, and observes no type except through a concept.
 For \RuleThree{} they refuse a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
 Most are patterns in the matcher language of \texttt{clang-query}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
-Some rules are stricter than the posture: they refuse every function that calls itself, where \RuleThree{} allows a bounded recursion, and every function that is not \cppinline{constexpr}; Conjecture~\ref{conj:sound} does not speak of their refusals.
+A rule may refuse more than the posture does, as the rule that a function does not call itself: \RuleThree{} allows a bounded recursion, but no clause or reading has one, so such a function is outside Jlt, which is what Definition~\ref{def:linter} asks of a deny-rule.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
 Each rule has a fixture of cases it must refuse and cases it must pass.
 
@@ -172,7 +172,7 @@ Each rule has a fixture of cases it must refuse and cases it must pass.
 The code of the paper is built and tested in the repository's continuous integration, with Clang~23 at \texttt{-O2}, on Linux and on macOS; the repository holds the configuration in full.
 
 \paragraph{At scale.}
-Table~\ref{tab:summary} counts the levels over four bodies of code: the listings of the paper with the linter's fixture for them, dedekind, written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
+Table~\ref{tab:summary} counts the verdicts over four bodies of code: the listings of the paper with the linter's fixture for them, dedekind, written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
 Every build checks the whole library and compares this table with the one it computes; the findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
 Of the \JltCatchHeadersDefinitions{} definitions in Catch2's headers, \JltCatchHeadersShown{} are admitted, and of the \JltCatchSourcesDefinitions{} in its sources, \JltCatchSourcesShown{}.
 The ranges library is the opposite case, constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
@@ -191,7 +191,7 @@ In the author's experience the gate was necessary: the library was written with 
 \begin{tabular}{@{}l rrrrr c@{}}
 \toprule
  & definitions & FJlt & Jlt & refused & undecided & constrained templates \\
- & & \multicolumn{4}{c}{in per cent of the definitions} & passed / not / undecided \\
+ & & \multicolumn{4}{c}{in per cent of the definitions} & passes / fails / unjudged \\
 \midrule
 \lintinput generated/summary-table.tex
 \bottomrule

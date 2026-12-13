@@ -8,8 +8,7 @@
 \section{The Admitted Programs: A Worked Proof at One Point}
 \label{app:point}
 
-This appendix shows that the program of Table~\ref{tab:example} is admitted.
-Equation~\eqref{eq:paths} is proved here at one point: the program of Table~\ref{tab:example} with the closed term \cppinline{flip(0_b)}, followed along every arrow of Figure~\ref{fig:arrows}.
+This appendix proves Equation~\eqref{eq:paths} at one point: the program of Table~\ref{tab:example} with the closed term \cppinline{flip(0_b)}, followed along every arrow of Figure~\ref{fig:arrows}.
 The point has no generic code and no loop, so it shows nothing of concepts or of iteration.
 Its kernel forms are those of Appendix~\ref{app:kernel}.
 The value $\top$ is the byte with every bit set.
@@ -21,10 +20,10 @@ It calls only the operator \cppinline{~} of \cppinline{byte}, which calls nothin
 The program is in the posture.
 
 \paragraph{The arrow \textit{admitted}.}
-The program is written in five forms: a function definition, a parameter by reference to \cppinline{const}, the operator \cppinline{~} at a byte, a call, and a constant written with a literal operator.
-The definition, the operator and the call are kernel forms, with proved clauses (Table~\ref{tab:clauses}).
+The program is written in six forms: a function definition, a parameter by reference to \cppinline{const}, a variable, the operator \cppinline{~} at a byte, a call, and a constant written with a literal operator, \cppinline{0_b}, whose operator converts its number by \cppinline{static_cast}~\cite[{\texttt{lex.ext}}]{cpp23standard}.
+The definition, the variable, the operator and the call are kernel forms, with proved clauses (Table~\ref{tab:clauses}); the conversion in the literal operator has a candidate clause.
 The other two are sugar.
-The program is in Jlt.
+So the program is in Jlt once its reading is in FJlt, which the arrow $\llbracket\cdot\rrbracket$ below shows for the term, and up to the candidate clause for the literal operator.
 
 \paragraph{The arrow \textit{desugar}.}
 A parameter by reference to \cppinline{const} is read as a parameter by value: the body reads \cppinline{x} once, takes no address and returns by value, so nothing in it observes the reference.

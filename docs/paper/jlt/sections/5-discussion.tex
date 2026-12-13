@@ -26,12 +26,12 @@ Where a trait chooses a case of a function, that the case agrees with the genera
 More is outside the paper.
 
 \paragraph{Undefined behaviour.}
-A program of FJlt meets no undefined behaviour in its forms (Proposition~\ref{prop:defined}): addition on \cppinline{int} has no clause, as the standard leaves it undefined on overflow, while addition on an unsigned type, which wraps, could have one.
+A program of FJlt meets no undefined behaviour of the core language in its forms (Proposition~\ref{prop:defined}): addition on \cppinline{int} has no clause, as the standard leaves it undefined on overflow, while addition on an unsigned type, which wraps, could have one.
 What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.
-Outside FJlt, a well-typed \Cpp{} program can meet undefined behaviour that no rule of the paper sees, and constant evaluation refuses some of it where run time does not.
+Outside Jlt, a well-typed \Cpp{} program can meet undefined behaviour that no rule of the paper sees, and constant evaluation refuses some of it where run time does not.
 
 \paragraph{The linter judges definitions, not programs.}
-Membership in Jlt is decided one definition at a time (Proposition~\ref{prop:bydefinitions}), and the linter's verdicts are per definition; what stays open is that they are right (Conjecture~\ref{conj:sound}).
+Membership in Jlt is determined one definition at a time (Proposition~\ref{prop:bydefinitions}), and the linter's verdicts are per definition; what stays open is that they are right (Conjecture~\ref{conj:sound}).
 Table~\ref{tab:summary} counts what the linter refuses or leaves undecided, in the library and in code not written under the rules, and $\mathit{admit}$ judges few templates outside the listings.
 The compiler and the standard library are trusted, as every \Cpp{} program trusts them~\cite{thompson1984reflections}.
 
@@ -82,8 +82,8 @@ It runs the other way from this paper's linter: from a body to the constraints i
 
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
 For the kernel, the image is well typed by definition, and termination, one normal form and parametricity carry over from System~F.
-For the sugar around the kernel, the reading is argued and tested, not proved.
+For the sugar around the kernel, that a reading keeps its form's value is argued and tested, not proved.
 That the standard computes this meaning is the claim, proved at one point and tested; only that the compiler conforms is assumed.
 The compiler holds no rule in full; the rest is held by the author, a linter and a reviewer.
-The linter refuses what breaks a rule, and what it cannot settle it names.
+The linter refuses what it sees outside Jlt, and what it cannot settle it names.
 Nothing was added to the language, the compiler or the library: what was added is a boundary.

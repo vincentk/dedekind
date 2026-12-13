@@ -4,9 +4,9 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-Table~\ref{tab:clauses} lists the kernel forms of the paper's translation (Definition~\ref{def:translation}) that the listings use.
+Table~\ref{tab:clauses} lists the forms that the listings use, with their clauses: the proved clauses are the paper's translation (Definition~\ref{def:translation}), and the others are candidate clauses.
 A clause is \emph{proved} when its checks against \SOne{} to \SFive{} are written out below.
-The other clauses have the shape of a proved one, and the listings test them; that they pass their checks is conjectured.
+A candidate clause has the shape of a proved one, and the listings test it; that it passes its checks is conjectured.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 
 \begin{table}[htbp]
@@ -18,7 +18,7 @@ form & image \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{proved}} \\
 \texttt{bool} & $\mathit{Bool}$ \\
-an unsigned type of width $w$, such as \texttt{byte} or \texttt{size\_t} & $\mathit{Bits}^w$ \\
+an unsigned integer type of width $w$, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ \\
 a type parameter \texttt{T} & the type variable $T$ \\
 a concept at its arguments, \texttt{HasBitFlip<T>} & a record type, with a field for each required call \\
 a literal, \texttt{true}, \texttt{2uz}, \texttt{byte\{0\}} & its constructor term, bit by bit \\
@@ -27,7 +27,7 @@ a function definition, by value & a named abstraction \\
 \texttt{\textasciitilde} at \texttt{byte}, or at an unsigned type of at least the rank of \texttt{unsigned int} & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) \\
 \texttt{==} at a bit sequence & $\mathit{eq}_w$ \\
 a template over \texttt{T} & an abstraction over a type, $\Lambda T$ \\
-a \texttt{requires} clause & one more parameter, a record $q$ \\
+a \texttt{requires} clause, or a constrained parameter \texttt{template <C T>} & one more parameter, a record $q$ \\
 a call that a constraint names, \texttt{\textasciitilde x} at \texttt{T} & the record's field, applied: $q.\mathit{compl}\;x$ \\
 a use at concrete types, \texttt{flip<byte>} & the type and the record that resolution selected, applied \\
 a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ \\
@@ -35,8 +35,8 @@ a class with fields and a \texttt{const} call operator; its object; its call & a
 a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{conjectured}} \\
-the type of a function object without state, \texttt{bit\_not<byte>} & $\mathit{Unit}$ \\
-a function object without state, \texttt{bit\_not<byte>\{\}} & $()$ \\
+the library's function object \texttt{bit\_not<byte>}: its type, its object, its call & $\mathit{Unit}$; $()$; $\mathit{compl}_8$ \\
+a conversion to a narrower unsigned type, \texttt{static\_cast<byte>(n)} & the low $w$ bits \\
 \texttt{\&} at a bit sequence & the same on each bit \\
 \texttt{\&\&} and \texttt{!} at \texttt{bool} & their terms on $\mathit{Bool}$ \\
 a conditional & $\mathit{if}_\rho$ \\
@@ -70,7 +70,7 @@ $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$, by induction on $w$, w
 \STwo{}: $\mathit{Bits}^w$ is a data type.
 \SThree{}: the image is built from $\llbracket e\rrbracket$ alone.
 \SFour{}: there is no type parameter.
-\SFive{}: the operator has no input but its operand and no effect but its result (\RuleOne{}); it has no type parameter (\RuleTwo{}); and it has no loop, since the recursion on $w$ is outside the program (\RuleThree{}).
+\SFive{}: the operator has no input but its operand and no effect but its result (\RuleOne{}); it has no type parameter (\RuleTwo{}); it has no loop, since the recursion on $w$ is outside the program (\RuleThree{}); and the standard gives it a value at every value of its operand (below).
 
 \paragraph{The standard.}
 The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
@@ -100,14 +100,14 @@ So the image of \cppinline{flip<byte>} is the term
 \STwo{}: no atom's type is introduced.
 \SThree{}: each part's image is built from its own parts.
 \SFour{}: the template is an abstraction over $T$, the constraint the parameter $q$, and $T$ and $x$ are used only through $q.\mathit{compl}$.
-\SFive{}: \RuleOne{} as for \cppinline{~}; \RuleTwo{} is \SFour{}; no loop (\RuleThree{}).
+\SFive{}: \RuleOne{} as for \cppinline{~}; \RuleTwo{} is \SFour{}; no loop (\RuleThree{}); and a call through the record has a value wherever the field it applies has one.
 
 \subsection{The other proved clauses}
 \label{app:clause:other}
 
 A type \cppinline{bool} or an unsigned type gives a data type (\STwo{}).
 A literal gives its constructor term, closed and of that type; \cppinline{byte{n}}, with \cppinline{n} a literal, has the value \cppinline{n}, as a narrowing conversion would make it ill-formed~\cite[{\texttt{dcl.init.list}}]{cpp23standard}.
-A variable gives itself; a call \cppinline{f(e)} gives $f\;\llbracket e\rrbracket$, typed by application; and a definition \cppinline{T f(U x) { return e; }} gives $f = \lambda x^{\llbracket U\rrbracket}.\,\llbracket e\rrbracket$, typed by abstraction, with no input but its argument and no effect but its result (\RuleOne{}), and acyclic (\RuleThree{}).
+A variable gives itself; a call \cppinline{f(e)} gives $f\;\llbracket e\rrbracket$, typed by application; and a definition \cppinline{T f(U x) { return e; }} gives $f = \lambda x^{\llbracket U\rrbracket}.\,\llbracket e\rrbracket$, typed by abstraction, with no input but its argument and no effect but its result (\RuleOne{}), and calling no definition that calls it back (\RuleThree{}).
 At a bit sequence \cppinline{==} compares values; a \cppinline{byte}, as a scoped enumeration, is not converted first~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}.
 It gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$, defined by recursion on $w$ as $\mathit{compl}_w$ is:
 \begin{gather*}
@@ -116,6 +116,7 @@ It gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$
 \mathit{eq}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\lambda r^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
 \end{gather*}
 A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).
+Each of these clauses meets \SOne{} by its typing, \STwo{} at its atoms and \SThree{} by its parts, \SFour{} has nothing to ask of it, and it meets \SFive{}: it has no effect and no type parameter, calls back nothing, and has a value at every value of its parts.
 
 \subsection{A clause with a function: the function object}
 \label{app:clause:lambda}\label{app:clause:object}
@@ -138,13 +139,14 @@ $\mathit{call}_S : \{f : \llbracket F\rrbracket\} \to \llbracket U\rrbracket \to
 
 \paragraph{Checks.}
 \SOne{}: well typed when $\llbracket e\rrbracket$ is.
+\STwo{}: no atom's type is introduced.
 \SThree{}: built from $\llbracket e\rrbracket$ and the images of the fields.
 \SFour{}: a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
-\SFive{}: the call operator is \cppinline{const}, so a call reads the object and writes nothing (\RuleOne{}), and it does not call itself (\RuleThree{}).
+\SFive{}: the call operator is \cppinline{const}, so a call reads the object and writes nothing (\RuleOne{}); a type parameter in \cppinline{e} is used as its clauses allow (\RuleTwo{}); it does not call itself (\RuleThree{}); and the call has a value wherever \cppinline{e} has one.
 
 \paragraph{The standard.}
 A call \cppinline{s(a, j)} of an object of class type is interpreted as \cppinline{s.operator()(a, j)}~\cite[{\texttt{over.call}}]{cpp23standard}.
-In a \cppinline{const} member function the object is reached through a pointer to \cppinline{const}~\cite[{\texttt{expr.prim.this}}]{cpp23standard}, through which its fields cannot be modified, except a \cppinline{mutable} one~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}; a field of pointer type could still reach other storage, and the form excludes both.
+In a \cppinline{const} member function the object is reached through a pointer to \cppinline{const}~\cite[{\texttt{expr.prim.this}}]{cpp23standard}, through which its fields cannot be modified, except a \cppinline{mutable} one~\cite[{\texttt{dcl.stc}}, {\texttt{dcl.type.cv}}]{cpp23standard}; a field of pointer type could still reach other storage, and the form excludes both.
 
 \subsection{A clause with a bound: the fold over the counts}
 \label{app:clause:fold}
@@ -182,9 +184,9 @@ $\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of proje
 \SOne{} and \SThree{}: as for the function object.
 \STwo{}: \cppinline{size_t} gives $\mathit{Bits}^w$.
 \SFour{}: a value of \cppinline{T} is passed, paired and projected, and otherwise used only through $\hat{s}$.
-\SFive{}: there is no effect (\RuleOne{}); the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (\RuleThree{}).
+\SFive{}: there is no effect (\RuleOne{}); \cppinline{T} is used only through the step (\RuleTwo{}); the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (\RuleThree{}); and the fold has a value at every value of \cppinline{n} and \cppinline{x} wherever the step has one (below).
 
 \paragraph{The standard.}
 \cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
-\cppinline{views::iota(0uz, n)} is \cppinline{iota_view(0uz, n)}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition $0 \le n$ holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
+\cppinline{views::iota(0uz, n)} is \cppinline{iota_view(0uz, n)}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition, $0 \le n$ with $n$ reachable from $0$, holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
 The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order.
