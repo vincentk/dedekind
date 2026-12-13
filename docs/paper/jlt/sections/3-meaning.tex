@@ -22,7 +22,7 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 \phantomsection\label{sec:meaning:fiter}\label{def:fiter}
 The $\mathit{meaning}$ of a program is the normal form of its image in System~F~\cite[Chapter~11]{girard1989proofs}, and $\mathit{eval}$ is reduction to that normal form, by $\beta$ for terms and for types, without $\eta$.
 The image is written with the notation of Figure~\ref{fig:fiter}.
-The notation has booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit, $\Pi X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
+The notation has booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit, $\forall X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
 It has bit sequences of a fixed length, products of booleans.
 And it has a program's definitions, which are acyclic, so each abbreviates a closed term and is unfolded before reduction.
 None of these adds to System~F, so its theorems apply as they stand.
@@ -32,21 +32,22 @@ A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a pro
 \label{thm:sn}
 All terms of System~F are strongly normalisable, and the normal form is unique~\cite[Chapter~14]{girard1989proofs}.
 \end{citedtheorem}
-\noindent The uniqueness, Girard notes, comes from an extension of the Church--Rosser theorem.
+\noindent The uniqueness, Girard notes, comes from an extension of the Church--Rosser theorem, which he does not prove; Czajka proves $\beta\eta$-confluence and notes that the same proof gives $\beta$-confluence~\cite[Section~5.1]{czajka2022parametricity}.
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
 Any closed normal term of type $\mathit{Nat}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
 A closed term of type $\mathit{Unit}$ or $\mathit{Bool}$, or of a product or sum of data types, is $\beta$-equal to one built from constructors, of terms of data type~\cite[Propositions~8.14 and~8.15, Corollary~8.19]{krivine1993lambda}.
 \end{citedtheorem}
-\noindent Krivine proves this for terms with their types erased; the step back to typed terms is not written out (Appendix~\ref{app:fiter}).
+\noindent Krivine proves this for terms with their types erased, and $\mathit{Nat}$ in Girard's order is a data type in his sense by his Corollary~8.19, so it may occur in products and sums; the step back to typed terms is not written out (Appendix~\ref{app:fiter}).
 In Girard's order of arguments these constructor terms are $\eta$-normal; in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}.
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
-Every closed term of System~F is related to itself at its type~\cite[Section~8]{reynolds1983types}; Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}, and Czajka proves it for the terms themselves~\cite[Theorem~3.7]{czajka2022parametricity}.
+Every closed term of System~F is related to itself by the logical relation at its type, as stated by Reynolds~\cite[Section~8]{reynolds1983types}; Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}, and Czajka proves it for the terms themselves~\cite[Theorem~3.7]{czajka2022parametricity}.
 \end{citedtheorem}
-\noindent With the graph of a function as the relation, a free theorem is a $\beta\eta$-equation of terms~\cite[Theorem~3.7 and Lemma~5.11]{czajka2022parametricity}; with $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} and Theorem~\ref{thm:canonical}, at a data type its two sides have the same normal form.
+\noindent With the graph of a function as the relation, on the terms $\beta\eta$-equal to closed ones, a free theorem is a $\beta\eta$-equation of terms whose premise is needed only at closed terms, as in Czajka's Lemma~5.11~\cite{czajka2022parametricity}.
+At a data type its two sides then have the same normal form: by Theorem~\ref{thm:canonical} and the remark above these are $\eta$-normal, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes them equal.
 Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
 
 \noindent By Theorems~\ref{thm:sn} and~\ref{thm:canonical}, $\mathit{eval}$ is total on the closed well-typed terms of System~F and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
@@ -160,8 +161,8 @@ For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ o
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
 \end{equation}
-By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed term whose type is polymorphic in the carrier and takes the arrow as a record.
-With the graph of $h$ as the relation on the carrier, the records of $f$ and $g$ are related exactly when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
+By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed term, polymorphic in the type of the arrow and in the carrier, that takes the arrow as a record.
+Relate the types of the arrows by $f$ and $g$ alone and the carriers by the graph of $h$: the records of $f$ and $g$ are then related when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
 All of this is about the image: it reaches \Cpp{} only through Claim~\ref{hyp:adequacy}.
 The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
 
@@ -188,7 +189,7 @@ times = λ_ : bit_not<byte>. λx : byte.
 
 Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
 Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, let $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
-Then $h$ carries $f$ to $g$ because \cppinline{~} is an involution, which the test of the listings checks at every byte.
+Then $h$ carries $f$ to $g$ because \cppinline{~} is an involution: in the image, ${\sim}{\sim}x$ reduces to $x$ at each of the 256 bytes (Theorem~\ref{thm:sn}), and the test of the listings checks the same in \Cpp{}.
 Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the listing's last line at once, where the loop would take more steps than the compiler allows while compiling.
 Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop: \Cpp{} lets the order of declarations choose, and FJlt admits only programs in which it does not change the selection (W6 in Table~\ref{tab:wf}).
