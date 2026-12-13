@@ -55,7 +55,8 @@ Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harp
 \label{def:translation}
 A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument that does not depend on a template parameter is decided, the cut at which a program logic for \Cpp{} reasons about a template's uses, after its instantiation~\cite{brick2026}.
 A \emph{form} is a shape of that tree, a \emph{part} of a form is a subtree in a place the shape leaves open, and a \emph{value part} is a part that is an expression.
-An \emph{atom} is \cppinline{bool}, \cppinline{byte} or an unsigned integer type, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
+An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, and its values are the bit sequences of its width; a signed value has the bits of the unsigned value congruent to it~\cite[{\texttt{basic.fundamental}}]{cpp23standard}.
+A form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
 The standard library's entities are no definitions of a program: a name of one occurs only inside a form, and the clause of that form is argued against the standard's text for it.
 A \emph{test} is a \cppinline{static_assert}, and its image is the image of its operand; the image of a definition is its named term, with the definitions it uses unfolded, and the image of a program is the image of each of its definitions.
 A \emph{translation} is a composite
@@ -75,6 +76,14 @@ in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause
 
 \noindent The step $\mathit{clauses}$ is defined when every form of the program has a clause and its definitions use one another without a cycle, which is decidable on the tree; it is a recursion on the tree, so it ends and gives one term for each definition.
 The step $\mathit{check}$ is defined when that term is closed and well typed, which is decidable.
+By \SFive{} a type is never in or out of the kernel as a whole; an operator at given types is.
+So \cppinline{int <= int} has a clause and \cppinline{int + int} has none, as signed overflow is undefined.
+At a floating type \cppinline{+} may overflow, and \cppinline{==} and \cppinline{<} are no equivalence and no total order at a NaN, so none of the language's operators is a term of the kernel; \cppinline{std::strong_order} is, a total order that, where the type follows IEEE~754, is its \emph{totalOrder}~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
+A function that returns \cppinline{void} has no value, so it has no clause, as the first \cppinline{flip} of Listing~\ref{lst:flip} shows.
+Here the standard and System~F meet.
+An operation the standard defines at every value of its atoms is a function on bit sequences.
+Every such function is a closed term of System~F, by cases on its bits (Appendix~\ref{app:fiter}).
+The converse does not hold: \cppinline{int + int} is a total function on bits, which the standard leaves undefined.
 System~F cannot inspect a type, so the body of a template's image uses a value of a type parameter only by passing it, pairing it, or through a field of the record: this is \RuleTwo{} read in the image.
 
 \begin{definition}[Kernel]

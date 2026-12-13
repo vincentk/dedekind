@@ -18,7 +18,7 @@ form & image \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{proved}} \\
 \texttt{bool} & $\mathit{Bool}$ \\
-an unsigned integer type of width $w$, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ \\
+another atom of width $w$: an integer, character or floating type, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ \\
 a type parameter \texttt{T} & the type variable $T$ \\
 a concept at its arguments, \texttt{HasBitFlip<T>} & a record type, with a field for each required call \\
 a literal, \texttt{true}, \texttt{2uz}, \texttt{byte\{0\}} & its constructor term, bit by bit \\
@@ -109,7 +109,7 @@ At the use \cppinline{flip<byte>}, the dependent call \cppinline{~x} is resolved
 \subsection{The other proved clauses}
 \label{app:clause:other}
 
-A type \cppinline{bool} or an unsigned type gives a data type (\STwo{}).
+An atom gives a data type, $\mathit{Bool}$ or $\mathit{Bits}^w$ (\STwo{}).
 A literal gives its constructor term, closed and of that type; \cppinline{byte{n}}, with \cppinline{n} a literal, has the value \cppinline{n}, as a narrowing conversion would make it ill-formed~\cite[{\texttt{dcl.init.list}}]{cpp23standard}.
 A variable gives itself; a call \cppinline{f(e)} gives $f\;\llbracket e\rrbracket$, typed by application; and a definition \cppinline{T f(U x) { return e; }} gives $f = \lambda x^{\llbracket U\rrbracket}.\,\llbracket e\rrbracket$, typed by abstraction, with no input but its argument and no effect but its result (\RuleOne{}), and calling no definition that calls it back (\RuleThree{}).
 At a bit sequence \cppinline{==} compares values; a \cppinline{byte}, as a scoped enumeration, is not converted first~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}.

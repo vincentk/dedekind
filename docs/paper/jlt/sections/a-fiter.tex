@@ -36,7 +36,13 @@ A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}
 
+\paragraph{Functions on bit sequences.}
+Let $f$ be a function from $\mathit{Bits}^w$ to a type $\rho$ whose values are closed terms, as those of a data type are by Theorem~\ref{thm:canonical}.
+Then $f$ is a closed term, by induction on $w$.
+At $w = 1$ it is $\lambda b^{\mathit{Bool}}.\,\mathit{if}_\rho\;b\;u\;v$, where $u$ and $v$ are its values at $\mathit{true}$ and $\mathit{false}$.
+At $w + 1$ it is $\lambda p.\,\mathit{if}_\rho\;(\pi_1\,p)\;(f_t\,(\pi_2\,p))\;(f_f\,(\pi_2\,p))$, where $f_t$ and $f_f$ are $f$ with its first bit fixed, functions of $w$ bits and so terms.
+A function of several bit sequences is a function of the first, whose values are functions of the rest and so closed terms by the same argument.
+
 \paragraph{Gaps.}
 Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$, on typed terms, and Krivine's for the other data types, on erased terms; the step back to typed terms, through erasure and the Church--Rosser theorem, is not written out; a $\mathit{Nat}$ inside a product or sum needs Girard's result once the types are restored, as Krivine's integers take their arguments in the other order.
 Equation~\eqref{eq:free} is an instance of Theorem~\ref{thm:param} at the two relations of Section~\ref{sec:meaning:free}, as in Czajka's Lemmas~5.11 and~5.22 and Wadler's Proposition~14~\cite{czajka2022parametricity,wadler2007girard}; that the two relations are closed under $\beta\eta$-conversion is immediate and not written out.
-That every function on bit sequences is definable by cases is elementary, by a tree of tests of depth $w$, and is not written out either.
