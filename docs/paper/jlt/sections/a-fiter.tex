@@ -32,6 +32,6 @@ A definition $f = t$ of a program abbreviates the closed term $t$.}
 \end{figure}
 
 \paragraph{Gaps.}
-Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$; for the other data types the same argument should apply, and is not written out.
+Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$ and Krivine's for the other data types, on terms with their types erased; that the normal form keeps its constructors once the types are restored is not written out.
 That every function on bit sequences is definable by cases is elementary, by a tree of tests of depth $w$, and is not written out either.
-That an equation Theorem~\ref{thm:param} gives in Wadler's models holds of normal forms at a data type needs a model sound for reduction that tells constructors apart; the paper does not establish it, and tests such equations at points.
+That a free theorem holds of normal forms at a data type Czajka proves at $\mathit{Bool}$~\cite[Lemma~5.12]{czajka2022parametricity}; for the other data types the same method should apply, and is not written out.

@@ -37,8 +37,10 @@ All terms of System~F are strongly normalisable, and the normal form is unique~\
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
 Any closed normal term of type $\mathit{Nat}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
+A closed term of type $\mathit{Unit}$ or $\mathit{Bool}$, or of a product or sum of data types, is $\beta$-equal to one built from constructors, of terms of data type~\cite[Propositions~8.14 and~8.15]{krivine1993lambda}.
 \end{citedtheorem}
-\noindent The same argument should show that a closed normal term of any data type is built from constructors: a numeral, $\mathit{true}$ or $\mathit{false}$, the unit, a pair, or an injection, of terms of data type; this is not written out (Appendix~\ref{app:fiter}).
+\noindent Krivine proves this for terms with their types erased; since the normal form is unique (Theorem~\ref{thm:sn}), at a data type it is built from constructors.
+The general case is a theorem for positive types~\cite[Section~8.4]{krivine1993lambda}.
 A product of higher-order types is no data type, and its closed normal terms are, in Girard's word, only ``almost'' built from constructors~\cite[Section~15.1.1]{girard1989proofs}.
 
 \begin{citedtheorem}[Parametricity]
@@ -46,6 +48,7 @@ A product of higher-order types is no data type, and its closed normal terms are
 Every closed term of System~F is related to itself at its type~\cite[Section~8]{reynolds1983types}; at a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
 Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}.
 \end{citedtheorem}
+\noindent A free theorem then holds as $\beta\eta$-equality of System~F terms~\cite[Section~5]{czajka2022parametricity}, and at a data type, $\beta\eta$-equal closed terms have the same normal form; Harper states the same up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
 
 \noindent By Theorems~\ref{thm:sn} and~\ref{thm:canonical}, $\mathit{eval}$ is total on the closed well-typed terms of System~F and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
 
