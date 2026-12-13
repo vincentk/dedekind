@@ -5,28 +5,31 @@
 \label{app:sketches}
 
 Figure~\ref{fig:fiter} gives the notation of Section~\ref{sec:meaning}.
-Each line abbreviates a closed term of System~F, as Girard defines it~\cite[Sections~11.3 and~11.5]{girard1989proofs}, so the notation adds no term, no type and no rule.
+Each line abbreviates a closed term of System~F, or a type of it, as Girard defines them~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}, so the notation adds no term, no type and no rule.
 \phantomsection\label{app:sketches:target}
 
 \begin{figure}[htbp]
 \centering
 $\begin{array}{@{}l@{\;:=\;}l@{}}
-\mathit{Bool} & \forall X.\,X \to X \to X \\
-\mathit{true} & \Lambda X.\,\lambda x.\,\lambda y.\,x \qquad \mathit{false} := \Lambda X.\,\lambda x.\,\lambda y.\,y \\
-\mathit{if}\;b\;t\;u & b\;\sigma\;t\;u \\[4pt]
+\mathit{Bool} & \forall X.\,X \to X \to X \qquad 1 := \forall X.\,X \to X \\
 \sigma \times \tau & \forall X.\,(\sigma \to \tau \to X) \to X \\
-(t, u) & \Lambda X.\,\lambda p.\,p\;t\;u \qquad \pi_1\;t := t\;\sigma\;(\lambda x.\,\lambda y.\,x) \\[4pt]
 \sigma + \tau & \forall X.\,(\sigma \to X) \to (\tau \to X) \to X \\
-\mathit{inl}\;t & \Lambda X.\,\lambda f.\,\lambda g.\,f\;t \qquad \mathit{case}\;t\;f\;g := t\;\rho\;f\;g \\[4pt]
-1 & \forall X.\,X \to X \qquad () := \Lambda X.\,\lambda x.\,x \\[4pt]
-\mathit{Int} & \forall X.\,X \to (X \to X) \to X \\
-n & \Lambda X.\,\lambda x.\,\lambda y.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
-\mathit{iter}\;n\;s\;z & n\;\sigma\;z\;s \\
+\mathit{Nat} & \forall X.\,X \to (X \to X) \to X \\
+\mathit{Bits}^{w} & \mathit{Bool} \times \cdots \times \mathit{Bool}, \text{ with } w \text{ factors} \\[6pt]
+\mathit{true} & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X}.\,x \qquad \mathit{false} \text{ alike} \\
+\mathit{if}_{\rho}\;b\;t\;u & b\;\rho\;t\;u \\
+(t, u) & \Lambda X.\,\lambda p^{\sigma \to \tau \to X}.\,p\;t\;u \\
+\pi_1\;t & t\;\sigma\;(\lambda x^{\sigma}.\,\lambda y^{\tau}.\,x) \qquad \pi_2 \text{ alike} \\
+\mathit{inl}\;t & \Lambda X.\,\lambda f^{\sigma \to X}.\,\lambda g^{\tau \to X}.\,f\;t \qquad \mathit{inr} \text{ alike} \\
+\mathit{case}_{\rho}\;t\;f\;g & t\;\rho\;f\;g \\
+() & \Lambda X.\,\lambda x^{X}.\,x \\
+n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
+\mathit{iter}_{\rho}\;n\;s\;z & n\;\rho\;z\;s \\
 \end{array}$
-\caption{The notation of the meaning, each line a closed term of System~F~\cite[Sections~11.3 and~11.5.1]{girard1989proofs}; $\pi_2$ and $\mathit{inr}$ are alike.
-A definition $f = t$ of a program abbreviates its closed term $t$.}
+\caption{The notation of the meaning, from Girard~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, and $\rho$ is the type of the result.
+A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}
 
 \paragraph{Gaps.}
-Theorem~\ref{thm:canonical} is Girard's for $\mathit{Int}$; for $\mathit{Bool}$ and for products the same argument applies, and is not written out.
+Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$; for the other data types the same argument applies, and is not written out.

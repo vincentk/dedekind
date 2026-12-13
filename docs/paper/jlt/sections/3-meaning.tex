@@ -14,33 +14,39 @@
 \label{sec:meaning}
 
 This section follows Figure~\ref{fig:arrows} backwards, from System~F to the posture.
-Each step states what is defined, what is proved of it, that it is not empty, and what is conjectured.
+Each step states what is defined and what is proved of it; from the kernel on, also that it is not empty and what is conjectured.
 The witness throughout is the program of Table~\ref{tab:example}, which Appendix~\ref{app:point} follows along every arrow.
-The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appendices~\ref{app:fiter} to~\ref{app:claim} sketch them, one for each step, and say where each stops.
+The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appendices~\ref{app:fiter} to~\ref{app:claim} give the details, one for each step, and say where each proof stops.
 
 \paragraph{System~F.}
 \phantomsection\label{sec:meaning:fiter}\label{def:fiter}
-The $\mathit{meaning}$ of a program is a term of System~F~\cite[Chapter~11]{girard1989proofs}, evaluated there.
-It is written with the notation of Figure~\ref{fig:fiter}: booleans, products, sums and the unit, as Girard defines them in System~F~\cite[Section~11.3]{girard1989proofs}; the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}; and definitions, each an abbreviation of a closed term.
+The $\mathit{meaning}$ of a program is the normal form of its image in System~F~\cite[Chapter~11]{girard1989proofs}, and $\mathit{eval}$ is reduction to that normal form.
+The image is written with the notation of Figure~\ref{fig:fiter}.
+That is booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit~\cite[Section~11.4.1]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
+It is also bit sequences of a fixed length, products of booleans, on which every function is definable by cases.
+And it is definitions, each an abbreviation of a closed term, the definitions of a program being acyclic.
 None of these adds to System~F, so its theorems apply as they stand.
 
 \begin{citedtheorem}[Normalisation]
-\label{thm:sn}\label{prop:fiter}
+\label{thm:sn}
 All terms of System~F are strongly normalisable, and the normal form is unique~\cite[Chapter~14]{girard1989proofs}.
 \end{citedtheorem}
 
+\noindent A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, the unit, or a product or sum of data types; a bit sequence is one.
+
 \begin{citedtheorem}[Canonical forms]
-\label{thm:canonical}\label{thm:confluence}
-Any closed normal term of type $\mathit{Int}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
+\label{thm:canonical}
+Any closed normal term of type $\mathit{Nat}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
 \end{citedtheorem}
-\noindent The same argument shows that a closed normal term of type $\mathit{Bool}$ is $\mathit{true}$ or $\mathit{false}$, and that one of a product is a pair.
+\noindent The same argument shows that a closed normal term of a data type is built from its constructors: $\mathit{true}$ or $\mathit{false}$, the unit, a pair, or an injection, of terms of data type.
+This is not written out (Appendix~\ref{app:fiter}), and it fails for a product of higher-order types, where the normal forms are, in Girard's word, only ``almost'' built from constructors~\cite[Section~15.1.1]{girard1989proofs}.
 
 \begin{citedtheorem}[Parametricity]
-\label{thm:param}\label{prop:parametricity}
-Every term of System~F is related to itself at its type~\cite[Section~8]{reynolds1983types}\cite[Section~6]{wadler1989theorems}; at a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
+\label{thm:param}
+Every closed term of System~F is related to itself at its type, in the frame models Wadler uses~\cite[Section~8]{reynolds1983types}\cite[Sections~5 and~6]{wadler1989theorems}; at a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
 \end{citedtheorem}
 
-\noindent So $\mathit{eval}$ is total on the closed well-typed terms of System~F, and gives each exactly one normal form; at a type of data, such as the booleans or the numerals, that normal form is a value of the type.
+\noindent So $\mathit{eval}$ is total on the closed well-typed terms of System~F, and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
 
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
