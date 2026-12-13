@@ -136,6 +136,7 @@ The class gives the record type of its fields, $\{f : \llbracket F\rrbracket\}$,
 \]
 The object \cppinline{S{f}} gives the record $\{f = \llbracket f\rrbracket\}$, and the call \cppinline{s(a, j)} gives $\mathit{call}_S\;\llbracket s\rrbracket\;\llbracket a\rrbracket\;\llbracket j\rrbracket$.
 A class without fields gives $\mathit{Unit}$, and its object $()$.
+A class inside a template, such as the step of a fold, is read with the template's type parameters and records, so that $\mathit{call}_S$ begins with $\Lambda T$ and $\lambda q$ as the template's image does (\SFour{}), and is closed.
 
 \paragraph{Type.}
 $\mathit{call}_S : \{f : \llbracket F\rrbracket\} \to \llbracket U\rrbracket \to \mathit{Bits}^w \to \llbracket V\rrbracket$.
@@ -144,7 +145,7 @@ $\mathit{call}_S : \{f : \llbracket F\rrbracket\} \to \llbracket U\rrbracket \to
 \SOne{}: well typed when $\llbracket e\rrbracket$ is.
 \STwo{}: no atom's type is introduced.
 \SThree{}: built from $\llbracket e\rrbracket$ and the images of the fields.
-\SFour{}: a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
+\SFour{}: inside a template, $\mathit{call}_S$ abstracts the template's type parameters and records, and a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
 \SFive{}: the call operator is \cppinline{const}, so a call reads the object and writes nothing (\RuleOne{}); a type parameter in \cppinline{e} is used as its clauses allow (\RuleTwo{}); it does not call itself (\RuleThree{}); and the call has a value wherever \cppinline{e} has one.
 
 \paragraph{The standard.}

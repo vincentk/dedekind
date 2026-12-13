@@ -56,6 +56,7 @@ Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harp
 A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument that does not depend on a template parameter is decided, the cut at which a program logic for \Cpp{} reasons about a template's uses, after its instantiation~\cite{brick2026}.
 A \emph{form} is a shape of that tree, a \emph{part} of a form is a subtree in a place the shape leaves open, and a \emph{value part} is a part that is an expression.
 An \emph{atom} is \cppinline{bool}, \cppinline{byte} or an unsigned integer type, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
+The standard library's entities are no definitions of a program: a name of one occurs only inside a form, and the clause of that form is argued against the standard's text for it.
 A \emph{test} is a \cppinline{static_assert}, and its image is the image of its operand; the image of a definition is its named term, with the definitions it uses unfolded, and the image of a program is the image of each of its definitions.
 A \emph{translation} is a composite
 \begin{equation}
@@ -66,7 +67,7 @@ in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause
 \begin{description}
 \item[\phantomsection\label{spec:s1}S1, typing ($\mathit{clauses}$).] The term of a clause, in the notation of Figure~\ref{fig:fiter}, is well typed when the terms of its parts are.
 \item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom is a data type, and the image of a test has type $\mathit{Bool}$.
-\item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] A form is recognised on the tree by its shape and a condition decidable there, the list of clauses is finite, and the image of a form is built, computably, from the images of its parts and of the definitions its resolved names refer to, and from nothing else of the program.
+\item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] A form is recognised on the tree by its shape and a condition decidable there, which a reading of one of its parts does not change, no two clauses' forms are recognised on the same tree, the list of clauses is finite, and the image of a form is built, computably, from the images of its parts and of the definitions its resolved names refer to, and from nothing else of the program.
 \item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type, the image of a constraint is one more parameter, a record, and the image of a call that depends on a type parameter and that a constraint names is that field of the record, applied; at a use at concrete types, the record holds for each such call the function that the instantiated call selects.
 \item[\phantomsection\label{spec:s5}S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts and the definitions its resolved names refer to do, and the standard gives it a value at every value of its value parts whenever those definitions give one.
 \end{description}
@@ -78,7 +79,7 @@ System~F cannot inspect a type, so the body of a template's image uses a value o
 
 \begin{definition}[Kernel]
 \label{def:kernel}
-The \emph{kernel} of a translation is its domain: the programs every form of which has a clause, and whose image is well typed.
+The \emph{kernel} of a translation is its domain: the programs on which $\mathit{clauses}$ and $\mathit{check}$ are defined.
 FJlt (Figure~\ref{fig:arrows}) is the kernel of the paper's translation, whose clauses Table~\ref{tab:clauses} lists.
 \end{definition}
 
@@ -92,7 +93,7 @@ Given its resolved tree, whether a program is in FJlt is decidable.
 \end{proposition}
 \begin{proof}
 A form is recognised on the tree, the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (\SThree{}).
-A term with its types written out determines a derivation, and to check it is to check that derivation~\cite[Section~1]{wells1999typability}.
+A term with its types written out is checked by rules directed by its syntax~\cite[Section~1]{wells1999typability}.
 \end{proof}
 
 \noindent For a term without its types, whether it has a given type is undecidable~\cite{wells1999typability}.
@@ -125,7 +126,7 @@ The image is well typed (Definition~\ref{def:kernel}); then by Theorem~\ref{thm:
 \end{proof}
 
 \noindent The posture is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}; FJlt is a decidable part of it.
-Another clause gives another translation, of which the propositions, the theorem and the corollary hold as they stand, once the clause meets \SOne{} to \SFive{} and its form is recognised on no tree where another clause's is.
+The results above are stated for FJlt and hold for the kernel of every translation, since their proofs use only \SOne{} to \SFive{}; another clause gives another translation once it meets them.
 FJlt is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the proved clauses of Appendix~\ref{app:kernel}, which are the paper's translation; the other rows there are candidate clauses.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
@@ -197,7 +198,7 @@ Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is tot
 A program of Jlt has one fixed point under $\mathit{desugar}$ (Proposition~\ref{prop:fixedpoint}), and it is in FJlt (Definition~\ref{def:jlt}).
 Its image has one normal form, $\mathit{true}$ or $\mathit{false}$ at a test (Corollary~\ref{cor:inherited}), and a value at a data type (Theorem~\ref{thm:canonical}).
 Jlt lies in the posture by Proposition~\ref{prop:chain}.
-The witness is the program of Table~\ref{tab:example} with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, whose fixed point is the program shown above to be in FJlt.
+The witness is the program of \cppinline{flip} by value shown above to be in FJlt, which is in Jlt by Proposition~\ref{prop:chain}.
 \end{proof}
 
 \paragraph{An equation from a signature.}
@@ -273,7 +274,7 @@ By induction on the definitions, which use one another without a cycle, and on t
 
 \begin{claim}[Adequacy]
 \label{hyp:adequacy}
-Let $p$ be a test of a program of Jlt, and $p'$ its fixed point under $\mathit{desugar}$ (Definition~\ref{def:desugar}).
+Let $p$ be a test of a program of Jlt, and $p'$ that test in the program's fixed point under $\mathit{desugar}$ (Definition~\ref{def:desugar}).
 Write $\mathit{std}\,p$ for $\mathit{true}$ or $\mathit{false}$, as the standard gives its operand the value \cppinline{true} or \cppinline{false} (Corollary~\ref{cor:stddefined}).
 Then $\mathit{std}\,p$ is the $\mathit{meaning}$ of $p$:
 \begin{equation}
@@ -294,7 +295,7 @@ Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link w
 \;\underset{\text{argued, tested}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket .
 \end{equation}
 The first link is Equation~\eqref{eq:conforms}.
-The second is the sugar: a form has the value of its reading.
+The second is the sugar: a form has the value of its reading, argued for each reading (Appendix~\ref{app:jlt}).
 The third is the clauses: a clause gives a form the value the standard gives it, argued for each proved clause (Appendix~\ref{app:kernel}).
 The second and third links are set against the text of the standard by hand, and constant evaluation tests them; an argument from the text can be strengthened by reading an implementation of it, the compiler's constant evaluator or the library's \cppinline{fold_left}, which this paper does not do.
 The listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
