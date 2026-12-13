@@ -1,11 +1,12 @@
-% Appendix B: the second step, the kernel and its translation: the grammar
-% and the constructs, the conditions of a well-formed program, coherence and
-% type preservation.
+% Appendix B: the second step, the kernel: its forms with their clauses,
+% proved rows first, and three clauses spelled out with their checks.
 \section{FJlt and the Translation}
 \label{app:kernel}
 \label{app:fjlt}
 
-Table~\ref{tab:clauses} lists the clauses of the paper's translation (Definition~\ref{def:translation}), for the forms of the listings.
+Table~\ref{tab:clauses} lists the kernel forms of the paper's translation (Definition~\ref{def:translation}) that the listings use.
+A clause is \emph{proved} when its checks are written out below: its term is well typed when its parts' terms are, and it meets \SOne{} to \SFive{} as far as they speak of a form.
+The other clauses have the shape of a proved one, and the listings test them; that they pass their checks is conjectured.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{basic.fundamental}, \texttt{support.types.layout}}]{cpp23standard}.
 
 \begin{table}[htbp]
@@ -15,177 +16,96 @@ The width $w$ of a type is the implementation's, within the bounds the standard 
 \toprule
 form & image \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{types}} \\
+\multicolumn{2}{@{}l}{\emph{proved}} \\
 \texttt{bool} & $\mathit{Bool}$ \\
 an unsigned type of width $w$, such as \texttt{byte} or \texttt{size\_t} & $\mathit{Bits}^w$ \\
 a type parameter \texttt{T} & the type variable $T$ \\
-the type of a function object without state, \texttt{bit\_not<byte>} & $\mathit{Unit}$ \\
-a concept at its arguments, \texttt{HasBitFlip<T>} & a type of records, with a field for each required call \\
-\midrule
-\multicolumn{2}{@{}l}{\emph{terms}} \\
+a concept at its arguments, \texttt{HasBitFlip<T>} & a record type, with a field for each required call \\
 a literal, \texttt{true}, \texttt{0\_b}, \texttt{2uz} & its constructor term, bit by bit \\
 a variable; a call of a defined function & the variable; the definition, applied \\
 a function definition, by value & a named abstraction \\
-\texttt{\textasciitilde} and \texttt{\&} at a bit sequence & the same on each bit \\
-\texttt{==} at a bit sequence & the conjunction of the bits' equalities \\
-\texttt{\&\&} and \texttt{!} at \texttt{bool} & their terms on $\mathit{Bool}$ \\
-a conditional & $\mathit{if}_\rho$ \\
-a fold over a count $n$ & $\mathit{iter}_\rho\,(\mathit{nat}\;n)\;s\;z$, with $\mathit{nat}$ from $\mathit{Bits}^w$ to $\mathit{Nat}$ \\
-a function object without state, \texttt{bit\_not<byte>\{\}} & $()$ \\
+\texttt{\textasciitilde} at a bit sequence & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) \\
+\texttt{==} at a bit sequence & $\mathit{eq}_w$ \\
 a template over \texttt{T} & an abstraction over a type, $\Lambda T$ \\
 a \texttt{requires} clause & one more parameter, a record $q$ \\
 a call that a constraint names, \texttt{\textasciitilde x} at \texttt{T} & the record's field, applied: $q.\mathit{compl}\;x$ \\
 a use at concrete types, \texttt{flip<byte>} & the type and the record that resolution selected, applied \\
+a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{conjectured}} \\
+the type of a function object without state, \texttt{bit\_not<byte>} & $\mathit{Unit}$ \\
+a function object without state, \texttt{bit\_not<byte>\{\}} & $()$ \\
+\texttt{\&} at a bit sequence & the same on each bit \\
+\texttt{\&\&} and \texttt{!} at \texttt{bool} & their terms on $\mathit{Bool}$ \\
+a conditional & $\mathit{if}_\rho$ \\
+a fold over a count $n$ & $\mathit{iter}_\rho\,(\mathit{nat}\;n)\;s\;z$, with $\mathit{nat}$ from $\mathit{Bits}^w$ to $\mathit{Nat}$ \\
 a concept as a value, \texttt{HasBitFlip<bool>} & $\mathit{true}$ or $\mathit{false}$, as resolved \\
 a call with several candidates & the definition that resolution selected \\
-a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ \\
 \bottomrule
 \end{tabularx}
-\caption{The clauses of the paper's translation.}
+\caption{The kernel forms of the paper's translation that the listings use, and their clauses: proved first, then conjectured.}
 \label{tab:clauses}
 \end{table}
 
+\subsection{A clause in full: \texttt{\textasciitilde} at a bit sequence}
+\label{app:clause:compl}
 
-\begin{figure}[htbp]
-\centering\fitwidth{$\displaystyle
-\begin{array}{lcl@{\hspace{0.6em}}l}
-P &::=& \overline{D}\; e & \text{program} \\[3pt]
-D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{A}\texttt{;} & \text{concept} \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> constexpr } b\; f \texttt{ = } e\texttt{;} & \text{trait, its default} \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{specialisation of a trait} \\
-  &   & \qquad \texttt{constexpr } b\; f\texttt{<}\overline{\tau}\texttt{>} \texttt{ = } e\texttt{;} & \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{case of a function} \\
-  &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{\tau\; x}\texttt{) \{ return } e\texttt{; \}} & \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> struct } O \texttt{ \{ } \overline{\tau\; y\texttt{;}}\ \ M \texttt{ \};} & \text{named type} \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> struct } g \texttt{ \{\};} & \text{associated type, its default} \\
-  & \mid & \texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q} & \text{specialisation of an associated type} \\
-  &   & \qquad \texttt{struct } g\texttt{<}\overline{\tau}\texttt{> \{ using type = } \tau \texttt{; \};} & \\[3pt]
-M &::=& \varepsilon \;\mid\; \texttt{constexpr } \tau \texttt{ operator()(}\overline{\tau\; x}\texttt{) const} & \text{its call} \\
-  &   & \qquad\quad \texttt{requires } \overline{Q} \texttt{ \{ return } e\texttt{; \}} & \\[3pt]
-A &::=& Q \;\mid\; e & \text{concept, law} \\
-  & \mid & \texttt{requires (}\overline{\tau\; x}\texttt{) \{ } \overline{\texttt{\{ }e\texttt{ \} -> same\_as<}\tau\texttt{>;}} \texttt{ \}} & \text{required calls} \\[3pt]
-Q &::=& C\texttt{<}\overline{\tau}\texttt{>} \;\mid\; \texttt{!}C\texttt{<}\overline{\tau}\texttt{>} & \text{constraint} \\[3pt]
-\tau &::=& \alpha \;\mid\; b \;\mid\; T\texttt{<}\overline{\tau}\texttt{>} \;\mid\; g\texttt{<}\overline{\tau}\texttt{>::type} & \text{type} \\[3pt]
-b &::=& \text{an arithmetic type} \;\mid\; \texttt{byte} & \text{atom} \\[3pt]
-e &::=& x \;\mid\; c \;\mid\; f\texttt{<}\overline{\tau}\texttt{>} \;\mid\; f\texttt{<}\overline{\tau}\texttt{>(}\overline{e}\texttt{)} \;\mid\; \tau\texttt{\{}\overline{e}\texttt{\}} \;\mid\; e\texttt{(}\overline{e}\texttt{)} \;\mid\; e\texttt{.}y & \text{term} \\
-  & \mid & \ominus e \;\mid\; e \oplus e \;\mid\; e \texttt{ ? } e \texttt{ : } e & \text{operators, choice} \\
-  & \mid & \texttt{ranges::fold\_left(views::iota(0uz, }e\texttt{), }e\texttt{, }e\texttt{)} & \text{iteration} \\
-\end{array}
-$}
-\caption{The grammar of FJlt, a subset of \Cpp{23}, with namespace qualifiers elided.
-Terminals are in monospace and an overbar is a sequence, possibly empty.
-The requirements $\overline{A}$ of a concept and the constraints $\overline{Q}$ of a clause are joined by \texttt{\&\&}, and a negated constraint is written in parentheses.
-$\alpha$ are type variables, $g$ names of associated types, \texttt{dom} and \texttt{cod} among them, the domain and codomain of a function object, given to the kernel, $C$ names of concepts, the standard's \texttt{copyable}, \texttt{equality\_comparable} and \texttt{same\_as} among them, $f$ names of traits and functions, $O$ of declared types, $x$ of variables and $y$ of fields.
-$T$ is a declared type $O$, \texttt{std::pair}, \texttt{std::variant} of two types, a carrier, a function object supplied with a carrier, as the standard's \texttt{std::plus} is.
-$c$ is a constant of an atom, a byte being written with a literal operator, \texttt{5\_b}, or a value of a carrier that its type provides.
-$\ominus$ and $\oplus$ are the operators of the atoms that are defined at every argument, and an operator at a carrier whose concept asks for it.}
-\label{fig:fjlt-syntax}
-\end{figure}
+\paragraph{Form.}
+\cppinline{~e}, with \cppinline{e} of an unsigned type of width $w$, \cppinline{byte} among them.
 
-\begin{table}[tb]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-construct & written in \Cpp{} as \\
-\midrule
-\multicolumn{2}{@{}l}{\textit{value layer}} \\
-atom & an arithmetic type, as \texttt{bool} and \texttt{size\_t}, a count whose arithmetic wraps; or \texttt{byte} \\
-carrier & any type of values, known only by the calls a concept names \\
-pair, record & \texttt{std::pair}, or a \texttt{struct} of fields \\
-function object & a \texttt{struct} with a \texttt{constexpr}, \texttt{const} call operator, or one of the standard's \\
-choice & the conditional \texttt{?:} on a truth value \\
-iteration & the standard's fold over the counts below a bound \\
-abstraction & a template over types \\
-\midrule
-\multicolumn{2}{@{}l}{\textit{resolution layer}} \\
-named type & a \texttt{struct}, or a \texttt{struct} template over types \\
-concept & other concepts, laws and required calls, joined by \texttt{\&\&}; its negation \\
-trait & a variable template with a default and specialisations \\
-case & function templates of one name under \texttt{requires} clauses, the most specific chosen \\
-associated type & a \texttt{struct} template whose specialisations each name one type, read as \texttt{g<T>::type} \\
-\bottomrule
-\end{tabularx}
-\caption{The kernel, FJlt.
-The atoms are the value types of the machine as the standard names them: its arithmetic types, and the byte, its unit of storage~\cite[{\texttt{intro.memory}}]{cpp23standard}, written \texttt{std::byte}.
-The kernel types an operator by a table of \emph{signatures}, each an operator at given operand types with its result type, and a signature is in the table only where the standard defines the result at every argument: \texttt{int <= int} is in the kernel, and \texttt{int + int}, undefined on overflow, is not.
-At a type of $w$ bits narrower than \texttt{int} an operator is arithmetic modulo $2^w$, written \texttt{std::plus<T>}: the operands are widened, the operation is made at \texttt{int} and the result is converted back, and each step is defined at every argument except where the operation overflows \texttt{int}, as the product of two \texttt{unsigned short} values can.
-The floating types are atoms, and no operator of the language is in the table at them: under \texttt{==} one of their values is unequal to itself, and two that are equal are not interchangeable.
-The table has their total order, \texttt{std::strong\_order}, whose equality is identity of bits, and their conversions to and from bit patterns.
-So \texttt{double x} declares a value of the kernel, and \texttt{x + x} is not a term of it.
-The listings use three atoms, \texttt{bool}, \texttt{byte} and \texttt{size\_t}.}
-\label{tab:kernel}
-\end{table}
+\paragraph{Image.}
+$\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term:
+\[
+\mathit{compl}_1 := \lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;b\;\mathit{false}\;\mathit{true}
+\qquad
+\mathit{compl}_{w+1} := \lambda p^{\mathit{Bool} \times \mathit{Bits}^w}.\,(\mathit{compl}_1\,(\pi_1\,p),\; \mathit{compl}_w\,(\pi_2\,p)) .
+\]
 
-\subsection{Well-formed programs}
-\label{app:sketches:wf}
+\paragraph{Type.}
+$\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$, by induction on $w$, with Girard's typing of the conditional, of pairs and of projections~\cite[Section~11.3]{girard1989proofs}.
 
-Every result below is about a \emph{well-formed} program: one that the kernel's rules type and that meets eight conditions which the rules do not state (Table~\ref{tab:wf}).
-The conditions are where the kernel differs from \Cpp{}, which accepts programs that break them.
-The sharpest case is W6: a specialisation declared after the first use that it would have changed makes a \Cpp{} program ill formed with no diagnostic required~\cite[{\texttt{temp.expl.spec}}]{cpp23standard}, so the compiler may accept the program and choose either way.
-Four of the eight are the author's alone to keep and a fifth is in part; the linter checks three, two of them in part.
-A mechanisation would carry each as a hypothesis of the theorems, or decide it.
+\paragraph{Checks.}
+\SOne{}: the term is closed, and from $\llbracket e\rrbracket : \mathit{Bits}^w$ follows $\mathit{compl}_w\;\llbracket e\rrbracket : \mathit{Bits}^w$.
+\STwo{}: $\mathit{Bits}^w$ is a data type.
+\SThree{}: the image is built from $\llbracket e\rrbracket$ alone.
+\SFour{}: there is no type parameter.
+\SFive{}: the operator has no input but its operand and no effect but its result (\RuleOne{}); it has no type parameter (\RuleTwo{}); and it has no loop, since the recursion on $w$ is outside the program (\RuleThree{}).
 
-\begin{table}[htbp]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
-\toprule
- & condition & held by \\
-\midrule
-W1 & in a concept, each law is a closed truth value at concrete types, and each required call is typed there & the author \\
-W2 & the \texttt{same\_as} constraints of every declaration have a unifier & the author \\
-W3 & every named type that a declaration's types name is well formed in the declaration's context & the author \\
-W4 & at concrete types every use resolves to one declaration & the compiler, for an ambiguous call; the author \\
-W5 & in a body, a call resolves only where its choice survives every instantiation of the body & the linter, in part \\
-W6 & a declaration stands above every use that could read it & the linter, in part \\
-W7 & the dependence between declarations, at their type arguments, is well founded & the author \\
-W8 & no body calls itself at the same type arguments, directly or through another & the linter \\
-\bottomrule
-\end{tabularx}
-\caption{The eight conditions of a well-formed program, and who holds each.}
-\label{tab:wf}
-\end{table}
+\paragraph{The standard.}
+At an unsigned type \cppinline{~} gives the ones' complement~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; at \cppinline{byte} the standard defines it through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}]{cpp23standard}.
+This is the third link of the chain~\eqref{eq:chain} at this form, argued here and tested by the listings.
 
-\subsection{The translation is a function}
-\label{app:sketches:coherence}
+\subsection{A clause with a parameter: \texttt{flip} under \texttt{HasBitFlip}}
+\label{app:clause:template}
 
-\paragraph{Statement (coherence).}
-Two resolutions of the same constraint at the same concrete types yield the same record, so the translation is a function of a well-formed program.
-\paragraph{Idea.}
-The translation is dictionary passing~\cite{wadler1989adhoc,jones1994qualified}: a concept becomes a type of records, a derivation that a constraint holds becomes a record, and a generic function becomes a function of those records.
-An associated type read at a type variable becomes one more type parameter, as for Haskell and for the concepts of \Cpp{0x}~\cite{chakravarty2005class,siek2005essential}.
-Coherence then follows because nothing in the derivations makes a choice: for each constraint one rule of entailment applies, and for each term one typing rule.
-At concrete types a use resolves to one declaration (W4), a call in a body resolves the same at every instantiation (W5), and the same wherever it stands (W6).
-\paragraph{The case that is not textbook.}
-A \cppinline{same_as} constraint is not passed as a record.
-It is solved before the translation, by unification on the source types, with a read of an associated type treated as an uninterpreted function of its arguments.
-A lemma, \emph{Factoring}, shows that every substitution that satisfies the constraints factors through that unifier, so no instance is lost and the parameters of the image are determined by the declaration.
-It is the correctness of unification by transformation~\cite{martelli1982efficient,baader1998term}, with two equations added for the reads.
-\paragraph{Where it stops.}
-Haskell obtains coherence from a global condition on instances; here it is W4 to W6, which \Cpp{} does not enforce and the linter checks in part.
-The paper therefore says of coherence that it is argued (\emph{Translation into System~F}; \emph{Coherence, preservation and simulation}).
+\paragraph{Forms.}
+The concept \cppinline{HasBitFlip} of Listing~\ref{lst:guess}, whose one requirement is \cppinline{{ ~a } -> same_as<T>}; a template over \cppinline{T} under it; and, in the body, the call \cppinline{~x} at \cppinline{T}.
 
-\subsection{Type preservation}
-\label{app:sketches:preservation}
+\paragraph{Image.}
+The concept at \cppinline{T} is the record type $\{\mathit{compl} : T \to T\}$, the \cppinline{requires} clause one more parameter $q$ of that type, and the call the field applied:
+\[
+\mathit{flip} = \Lambda T.\,\lambda q^{\{\mathit{compl} : T \to T\}}.\,\lambda x^{T}.\,q.\mathit{compl}\;x
+\;:\; \forall T.\,\{\mathit{compl} : T \to T\} \to T \to T .
+\]
+At \cppinline{byte} resolution selects the record $\{\mathit{compl} = \mathit{compl}_8\}$, and \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
 
-\paragraph{Statement.}
-If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in System~F.
-\paragraph{Idea.}
-An induction on the typing derivation, one case for each rule, the declarations first.
-It is mutual with a lemma, \emph{Dictionaries are well typed}, that the record built for a constraint has the record type of its concept: a field of a record is a translated expression, which the theorem types, and a call passes records, which the lemma types.
-A second lemma, \emph{Translation commutes with substitution}, carries a generic function's type to the type of each use.
-\paragraph{The case that is not textbook.}
-The measure of the mutual induction.
-The order of declarations does not serve, because a specialisation may be declared after a concept whose record reaches it.
-The induction is on the relation \emph{depends on} between declarations at their type arguments, which W7 asks to be well founded, and then on the size of the derivation.
-\paragraph{Literature.}
-The cases for pairs, conditionals and sums are the textbook's~\cite{pierce2002tapl}, substitution of types in System~F is cited~\cite{girard1989proofs}, and the typing of dictionaries follows the theory of qualified types~\cite{jones1994qualified}.
-\paragraph{Where it stops.}
-Nothing in it is argued.
-What a mechanisation has to make precise is the bookkeeping of type parameters: which type variables the unifier keeps, one parameter for each distinct read of an associated type, and their order (\emph{Coherence, preservation and simulation}).
+\paragraph{Checks.}
+\SOne{}: the term is closed, and its type follows by Girard's rules for abstraction over a type and for records as products.
+\STwo{}: no atom's type is introduced.
+\SThree{}: each part's image is built from its own parts.
+\SFour{}: the template is an abstraction over $T$, the constraint the parameter $q$, and $T$ and $x$ are used only through $q.\mathit{compl}$.
+\SFive{}: \RuleOne{} as for \cppinline{~}; \RuleTwo{} is \SFour{}; no loop (\RuleThree{}).
 
-\paragraph{Gaps.}
-The typing and entailment rules are printed in the proofs and not here, so a reader cannot check from the paper alone that a program is well formed.
-Four of the eight conditions are the author's alone to keep, and the linter checks W5 and W6 in part.
-Coherence is argued.
+\subsection{The other proved clauses}
+\label{app:clause:other}
+
+A type \cppinline{bool} or an unsigned type gives a data type (\STwo{}).
+A literal gives its constructor term, closed and of that type.
+A variable gives itself; a call \cppinline{f(e)} gives $f\;\llbracket e\rrbracket$, typed by application; and a definition \cppinline{T f(U x) { return e; }} gives $f = \lambda x^{\llbracket U\rrbracket}.\,\llbracket e\rrbracket$, typed by abstraction, with no input but its argument and no effect but its result (\RuleOne{}), and acyclic (\RuleThree{}).
+At a bit sequence \cppinline{==} gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$, defined by recursion on $w$ as $\mathit{compl}_w$ is:
+\begin{gather*}
+\mathit{eq}_1 := \lambda a^{\mathit{Bool}}.\,\lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;a\;b\;(\mathit{compl}_1\,b)
+\\
+\mathit{eq}_{w+1} := \lambda p.\,\lambda r.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
+\end{gather*}
+A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).

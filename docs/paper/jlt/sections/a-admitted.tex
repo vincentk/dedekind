@@ -4,40 +4,15 @@
 % arrow of Figure 1 is exhibited and the two paths end in one value.  The
 % steps in the kernel and in System F are derivations; the step through
 % the standard is an argument from its clauses; the implementations are
-% observed.  Nothing here is about generic code or about iteration.
+% observed.
 \section{The Admitted Programs: A Worked Proof at One Point}
 \label{app:point}
 
 This appendix shows that the program of Table~\ref{tab:example} is admitted, so that no set of Section~\ref{sec:meaning} is empty.
 Equation~\eqref{eq:paths} is proved here at one point: the program of Table~\ref{tab:example} with the closed term \cppinline{flip(0_b)}, followed along every arrow of Figure~\ref{fig:arrows}.
 The point has no generic code and no loop, so it shows nothing of concepts or of iteration.
-Figure~\ref{fig:point-rules} restates the rules it uses, from the accompanying proofs~\cite{Krautler_dedekind_2026} and, for a constant and an operator, from the textbook~\cite[Chapters~8, 9 and~11]{pierce2002tapl}.
+Its kernel forms are those of Appendix~\ref{app:kernel}.
 The value $\top$ is the byte with every bit set.
-
-\begin{figure}[htbp]
-\centering\fitwidth{$\displaystyle
-\begin{array}{ll}
-\multicolumn{2}{l}{\textit{typing in FJlt}} \\[2pt]
-\textsc{(T-Var)} & x : \tau \in \Gamma \;\Longrightarrow\; \Gamma \vdash x : \tau \\
-\text{(constant)} & c \text{ a constant of the atom } b \;\Longrightarrow\; \Gamma \vdash c : b \\
-\text{(operator)} & (\ominus : b \to b') \in \Sigma \text{ and } \Gamma \vdash e : b \;\Longrightarrow\; \Gamma \vdash \ominus e : b' \\
-\textsc{(T-Call)} & f : \overline{\tau_x} \to \tau \text{ and } \Gamma \vdash \overline{e : \tau_x} \;\Longrightarrow\; \Gamma \vdash f\texttt{(}\overline{e}\texttt{)} : \tau \\[5pt]
-\multicolumn{2}{l}{\textit{translation, for a function with no type parameter and no constraint}} \\[2pt]
- & \texttt{constexpr } \tau\; f\texttt{(}\overline{\tau_x\; x}\texttt{) \{ return } e\texttt{; \}} \;\mapsto\; f = \lambda\overline{x : \llbracket\tau_x\rrbracket}.\,\llbracket e \rrbracket \\
- & \llbracket f\texttt{(}\overline{e}\texttt{)} \rrbracket = f\,\overline{\llbracket e \rrbracket} \qquad \llbracket \ominus e \rrbracket = \ominus\,\llbracket e \rrbracket \qquad \llbracket c \rrbracket = c \qquad \llbracket x \rrbracket = x \qquad \llbracket b \rrbracket = b \\[5pt]
-\multicolumn{2}{l}{\textit{evaluation in FJlt}} \\[2pt]
-\textsc{(S-Call)} & f\texttt{(}\overline{v}\texttt{)} \longrightarrow e[\overline{v}/\overline{x}] \quad \text{where } f \text{ has parameters } \overline{x} \text{ and body } e \\
-\textsc{(S-Prim)} & \ominus c \longrightarrow c' \quad \text{where } \ominus \text{ is in } \Sigma \text{ and } c' \text{ is its result at } c \\[5pt]
-\multicolumn{2}{l}{\textit{reduction in System~F}} \\[2pt]
-(\delta_f) & f \longrightarrow t \quad \text{where } f = t \text{ is a definition} \\
-(\beta) & (\lambda x : \sigma.\, t)\,u \longrightarrow t[u/x] \\
-(\delta) & \ominus\,c \longrightarrow^{+} c' \quad \text{as for \textsc{S-Prim}, by the definition of } \ominus \text{ in System~F} \\
-\end{array}
-$}
-\caption{The rules that the proof at the point uses.
-$\Sigma$ is the kernel's table of signatures (Table~\ref{tab:kernel}); here it holds ${\sim} : \texttt{byte} \to \texttt{byte}$, which sends $0$ to $\top$.}
-\label{fig:point-rules}
-\end{figure}
 
 \paragraph{The arrow \textit{rules}.}
 The definition has no input but its argument, which it takes by reference to \cppinline{const}, and no effect but its result, so it keeps \RuleOne{}.
@@ -47,7 +22,7 @@ The program is in the posture.
 
 \paragraph{The arrow \textit{forms}.}
 The program is written in five forms: a function definition, a parameter by reference to \cppinline{const}, the operator \cppinline{~} at a byte, a call, and a constant written with a literal operator.
-The definition, the operator and the call are forms of the kernel (Figure~\ref{fig:fjlt-syntax}): \cppinline{~} at a byte is in $\Sigma$, since the standard defines it at every byte~\cite[{\texttt{support.types.byteops}}]{cpp23standard}.
+The definition, the operator and the call are kernel forms, with proved clauses (Table~\ref{tab:clauses}).
 The other two are sugar.
 The program is in Jlt.
 
@@ -56,29 +31,18 @@ A parameter by reference to \cppinline{const} is read as a parameter by value: t
 The constant \cppinline{0_b} is read as the constant $0$ of a byte: the literal operator converts the count $0$ to a byte, and that conversion gives $0$.
 The reading is the program of Table~\ref{tab:example}'s second part, \cppinline{constexpr byte flip(byte x) { return ~x; }}, with the term \cppinline{flip(0)}.
 
-\paragraph{Typing in the kernel.}
-From $x : \texttt{byte}$ follows $x : \texttt{byte} \vdash x : \texttt{byte}$ by \textsc{T-Var}, and $x : \texttt{byte} \vdash {\sim}x : \texttt{byte}$ by the rule for an operator.
-So \cppinline{flip} has the type $\texttt{byte} \to \texttt{byte}$ that its declaration states.
-The constant $0$ has type \texttt{byte}, and by \textsc{T-Call} the term \cppinline{flip(0)} has type \texttt{byte}.
-
 \paragraph{The arrow $\llbracket\cdot\rrbracket$.}
-The function has no type parameter and no constraint, so its image takes no type and no record: $\mathit{flip} = \lambda x : \texttt{byte}.\ {\sim}x$.
-The image of the term is $\mathit{flip}\;0$.
-In System~F $\mathit{flip}$ has type $\texttt{byte} \to \texttt{byte}$ and $\mathit{flip}\;0$ has type \texttt{byte}, which is $\llbracket\texttt{byte}\rrbracket$: the image is well typed, as Definition~\ref{def:translation} requires.
+By the clauses of Appendix~\ref{app:kernel}, the definition gives $\mathit{flip} = \lambda x^{\mathit{Bits}^8}.\,\mathit{compl}_8\;x$, and the term gives $\mathit{flip}\;0$, with $0$ the byte with no bit set.
+The step $\mathit{check}$: $\mathit{compl}_8 : \mathit{Bits}^8 \to \mathit{Bits}^8$ (Section~\ref{app:clause:compl}), so $\mathit{flip} : \mathit{Bits}^8 \to \mathit{Bits}^8$ and $\mathit{flip}\;0 : \mathit{Bits}^8$.
+The image is closed and well typed, so the reading is in FJlt.
 
 \paragraph{The arrow \textit{eval}.}
-In FJlt the term takes two steps:
+With its definition unfolded, $\mathit{flip}\;0$ is $(\lambda x^{\mathit{Bits}^8}.\,\mathit{compl}_8\;x)\;0$:
 \[
-\texttt{flip(0)} \;\longrightarrow\; {\sim}0 \;\longrightarrow\; \top
+(\lambda x^{\mathit{Bits}^8}.\,\mathit{compl}_8\;x)\;0 \;\longrightarrow_{\beta}\; \mathit{compl}_8\;0 \;\longrightarrow^{+}\; \top ,
 \]
-by \textsc{S-Call} and \textsc{S-Prim}.
-In System~F its image takes three stages:
-\[
-\mathit{flip}\;0 \;\longrightarrow\; (\lambda x : \texttt{byte}.\ {\sim}x)\;0 \;\longrightarrow\; {\sim}0 \;\longrightarrow^{+}\; \top
-\]
-by $\delta_f$, $\beta$ and $\delta$, the last the $\beta$-steps of the definition of ${\sim}$ at a byte.
-Both end in $\top$.
-By Theorems~\ref{thm:sn} and~\ref{thm:canonical} the evaluation ends, its normal form is the only one, and it is a value of the byte.
+the last by the $\beta$-steps of $\mathit{compl}_8$, which give each bit its complement.
+By Theorems~\ref{thm:sn} and~\ref{thm:canonical} the evaluation ends, its normal form is the only one, and it is a value of $\mathit{Bits}^8$.
 So $\mathit{meaning}$ gives $\top$.
 
 \paragraph{The arrow \textit{std}.}
@@ -98,5 +62,5 @@ These two are observed, not proved.
 At this point $\mathit{std}$ and $\mathit{meaning}$ both give $\top$, which is Equation~\eqref{eq:paths} there.
 
 \paragraph{Gaps.}
-The point has no generic code and no loop, so it is no witness for a concept's record or for the iterator.
+The point has no generic code and no loop; Appendix~\ref{app:kernel} gives the clause for a concept's record, and the clause of the fold is conjectured there.
 The step through the standard is an argument from its prose.

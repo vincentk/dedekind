@@ -118,7 +118,7 @@ By \SOne{} and Theorem~\ref{thm:sn}; by \STwo{} and Theorem~\ref{thm:canonical};
 
 \noindent The posture is not decidable, as \RuleOne{} speaks of every effect of a function; FJlt is a decidable part of it.
 Another clause gives another translation, of which the proposition, the theorem and the corollary hold as they stand, once the clause meets \SOne{} to \SFive{}.
-FJlt is not empty: the reading of the program of Table~\ref{tab:example} is in it (Appendix~\ref{app:point}).
+FJlt is not empty: the fixed point of the program of Table~\ref{tab:example}, and the template of Listing~\ref{lst:guess}, are built from the proved clauses of Appendix~\ref{app:kernel}.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
@@ -149,6 +149,16 @@ The step is determined, by (c) and the choice of the innermost form.
 \label{def:jlt}
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: the programs whose fixed point is in FJlt.
 \end{definition}
+
+\begin{definition}[Kernel form, sugar]
+\label{def:kernelform}
+A form is a \emph{kernel form} when it has a clause, and the clause meets those of \SOne{} to \SFive{} that speak of a form: its term is well typed when its parts' terms are (\SOne{}), it gives an atom's type a data type (\STwo{}), and it meets \SThree{} to \SFive{}.
+A form is \emph{sugar} when it has no clause and has a reading that meets (a) to (e).
+\end{definition}
+
+\noindent No form is both, and a program with a form that is neither is outside Jlt.
+To add a form to the kernel is to give it a clause and check that clause; to add it as sugar is to give it a reading and check that reading.
+Neither touches the proofs of this section.
 
 \begin{proposition}[Chain]
 \label{prop:chain}
@@ -235,7 +245,7 @@ Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, 
 Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the test of the listings checks in \Cpp{} as well.
 Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop: \Cpp{} lets the order of declarations choose, and FJlt admits only programs in which it does not change the selection (W6 in Table~\ref{tab:wf}).
+Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop: \Cpp{} lets the order of declarations choose, both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record; the theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
 

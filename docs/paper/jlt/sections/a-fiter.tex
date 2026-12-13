@@ -16,11 +16,13 @@ $\begin{array}{@{}l@{\;:=\;}l@{}}
 \sigma \times \tau & \forall X.\,(\sigma \to \tau \to X) \to X \\
 \sigma + \tau & \forall X.\,(\sigma \to X) \to (\tau \to X) \to X \\
 \mathit{Nat} & \forall X.\,X \to (X \to X) \to X \\
-\mathit{Bits}^{w} & \mathit{Bool} \times (\mathit{Bool} \times (\cdots \times \mathit{Bool})), \text{ with } w \ge 1 \text{ factors} \\[6pt]
+\mathit{Bits}^{w} & \mathit{Bool} \times (\mathit{Bool} \times (\cdots \times \mathit{Bool})), \text{ with } w \ge 1 \text{ factors} \\
+\{\ell_1 : \sigma_1, \ldots, \ell_k : \sigma_k\} & \sigma_1 \times (\cdots \times \sigma_k) \\[6pt]
 \mathit{true} & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X}.\,x \qquad \mathit{false} \text{ alike} \\
 \mathit{if}_{\rho}\;b\;t\;u & b\;\rho\;t\;u \\
 (t, u) & \Lambda X.\,\lambda p^{\sigma \to \tau \to X}.\,p\;t\;u \\
 \pi_1\;t & t\;\sigma\;(\lambda x^{\sigma}.\,\lambda y^{\tau}.\,x) \qquad \pi_2 \text{ alike} \\
+r.\ell_i & \text{the } i\text{-th projection of } r, \text{ and } \{\ell_1 = t_1, \ldots\} \text{ its pairs} \\
 \mathit{inl}\;t & \Lambda X.\,\lambda f^{\sigma \to X}.\,\lambda g^{\tau \to X}.\,f\;t \qquad \mathit{inr} \text{ alike} \\
 \mathit{case}_{\rho}\;t\;f\;g & t\;\rho\;f\;g \\
 () & \Lambda X.\,\lambda x^{X}.\,x \\
@@ -28,6 +30,7 @@ n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), 
 \mathit{iter}_{\rho}\;n\;s\;z & n\;\rho\;z\;s \\
 \end{array}$
 \caption{The notation of the meaning, from Girard~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
+A record is a product whose components are reached by name, where a pair's are reached by position.
 A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}
