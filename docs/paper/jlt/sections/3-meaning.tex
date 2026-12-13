@@ -199,7 +199,8 @@ Parametricity is what \RuleTwo{} buys: a template of the kernel commutes with ev
 \label{thm:homomorphism}
 Let $p$ be a template of FJlt over types $T_1, \ldots, T_k$ under a concept $C$, with records $r$ and $r'$ of $C$ at types $A_1, \ldots, A_k$ and $B_1, \ldots, B_k$, and let $R_i$ be a relation between $A_i$ and $B_i$, closed under $\beta\eta$-conversion.
 If $r$ and $r'$ are related at $C$, then the image of $p$ at the $A_i$ with $r$ and its image at the $B_i$ with $r'$ are related at the type of $p$.
-In particular, let each $R_i$ be the graph of a function $h_i$ from $A_i$ to $B_i$, restricted to terms $\beta\eta$-equal to closed ones, and let $p$ take arguments of the types $T_i$ and of closed types and return a $T_j$: then, at closed arguments, $h_j$ of the result at the $A_i$ is $\beta\eta$-equal to the result at the $B_i$, at the arguments carried by the $h_i$.
+In particular, let each $R_i$ be the graph of a function $h_i$ from $A_i$ to $B_i$, restricted to terms $\beta\eta$-equal to closed ones, and let $p$ take arguments of the types $T_i$ and of closed types and return a $T_j$.
+Then, at closed arguments, $h_j$ of the result at the $A_i$ is $\beta\eta$-equal to the result at the $B_i$, at the arguments carried by the $h_i$.
 \end{theorem}
 \begin{proof}
 By part~(c) of Corollary~\ref{cor:inherited}, with $R_i$ at $T_i$; an argument of a closed type is related to itself by Theorem~\ref{thm:param}.
