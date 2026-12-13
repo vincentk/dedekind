@@ -230,11 +230,11 @@ static_assert(times(bit_not<byte>{},
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
 times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
-  if (eqʷ (andʷ n 1ʷ) 1ʷ) (compl₈ x) x
+  if (eq (and n 1) 1) (compl₈ x) x
 \end{sysf}
 \end{minipage}
 \caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
-Right: its image, the \texttt{if} statement read as a conditional.}
+Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}; the clause of $\mathit{and}$ is conjectured (Table~\ref{tab:clauses}).}
 \label{lst:branch}
 \end{listing}
 

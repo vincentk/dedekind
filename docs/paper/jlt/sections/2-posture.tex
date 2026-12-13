@@ -52,7 +52,9 @@ static_assert(flip(flip(0_b)) == 0_b);
 flip = λx : Bits⁸. compl₈ x
 \end{sysf}
 \end{minipage}
-\caption{A bit flip, in place (top) and pure (bottom). Right: their $\mathit{meaning}$ in System~F. A bit flip is an involution: flipping twice gives the argument back.}
+\caption{A bit flip, in place (top) and pure (bottom).
+Right: their $\mathit{meaning}$ in System~F.
+A bit flip is an involution: flipping twice gives the argument back.}
 \label{lst:flip}
 \end{listing}
 
@@ -110,7 +112,8 @@ flip = ΛT. λq : HasBitFlip T.
   λx : T. q.compl x
 \end{sysf}
 \end{minipage}
-\caption{A flip for other types, without a constraint (top) and with one (bottom). Right: their $\mathit{meaning}$ in System~F.}
+\caption{A flip for other types, without a constraint (top) and with one (bottom).
+Right: their $\mathit{meaning}$ in System~F.}
 \label{lst:guess}
 \end{listing}
 
@@ -177,11 +180,12 @@ static_assert(
 \begin{sysf}
 times = ΛF. ΛT. λq : IsEndomorphism F T.
   λf : F. λx : T. λn : Bitsʷ.
-  π₁ (iter (natʷ n) (λp. (q.call f (π₁ p),
-                         incʷ (π₂ p))) (x, 0ʷ))
+  π₁ (iter (nat n) (λp. (q.call f (π₁ p),
+                        inc (π₂ p))) (x, 0))
 \end{sysf}
 \end{minipage}
-\caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their $\mathit{meaning}$ in System~F.}
+\caption{A function applied until nothing changes (top) and $n$ times (bottom).
+Right: their $\mathit{meaning}$ in System~F, with $\mathit{nat}$, $\mathit{inc}$ and $0$ at the width $w$ of \texttt{size\_t} (Appendix~\ref{app:clause:fold}).}
 \label{lst:loop}
 \end{listing}
 
