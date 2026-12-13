@@ -1,0 +1,29 @@
+% Appendix F: statements that the definitions of Section 3 suggest and the
+% paper does not prove, each with what its proof would need.
+\section{Candidate Theorems}
+\label{app:candidates}
+
+The definitions of Section~\ref{sec:meaning} suggest further statements, which this paper does not prove.
+Table~\ref{tab:candidates} states each with what its proof would need.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+candidate & statement & needs \\
+\midrule
+a template in the kernel & \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) is in FJlt, so part~(c) of Corollary~\ref{cor:inherited} is not vacuous & the checks of the clauses for templates (Table~\ref{tab:clauses}) \\
+extension & a list of clauses that meets S1 to S5, with one more clause that passes its own checks, meets them still & nothing further; a sentence of Section~\ref{sec:meaning} now \\
+retraction & $\mathit{desugar}$, iterated, is idempotent, and is the identity on FJlt & nothing further; stated after Definition~\ref{def:jlt} \\
+one type & the image of a program has exactly one type & a citation for System~F with its types written out \\
+parity of a count & the lowest bit of $n$ is the parity of $\mathit{nat}\;n$ & the clause of the fold; the argument after Listing~\ref{lst:branch} uses it \\
+coherence & a program has one image, because its resolution is given & where the standard leaves a resolution to the order of declarations \\
+the claim along proved clauses & where Claim~\ref{hyp:adequacy} is proved of a clause, the set of programs on which it holds is closed under that clause & the claim proved of one clause beyond the program of Table~\ref{tab:example} \\
+\bottomrule
+\end{tabularx}
+\caption{Statements that the definitions suggest and the paper does not prove.}
+\label{tab:candidates}
+\end{table}
+
+\noindent The last would turn a claim proved at one point into a claim proved on every program built from the proved clauses.
