@@ -97,7 +97,7 @@ Stmt:ConditionalOperator kernel
 #   their own kinds (Decl:Var, Stmt:DeclStmt, Stmt:IfStmt)
 # condition: a return at a tail (the end of the body, of both branches
 #   of a last if, or of a guard), with an operand
-# enforced by: Stmt:EarlyReturn (any other return, refused); none (a
+# enforced by: Stmt:EarlyReturn (any other return, open); none (a
 #   return without an operand, or a body that ends without one, in a
 #   function returning void, which is Type:Builtin, kernel)
 # standard: [stmt.return], [stmt.block]
@@ -109,7 +109,7 @@ Stmt:CompoundStmt kernel
 # condition: a field of a class whose clause holds (Decl:CXXRecord,
 #   Decl:Field), or a member of a standard class with an argued reading
 #   (pair's first and second); not a bit-field, not through a pointer
-# enforced by: Type:Pointer and Op:-> (refused, open); none (a member of
+# enforced by: Type:Pointer and Op:-> (both open); none (a member of
 #   another standard class; a bit-field)
 # standard: [expr.ref]
 Stmt:MemberExpr kernel
@@ -405,7 +405,7 @@ Stmt:DeclStmt sugar
 #   if (c) return e; rest, is if (c) return e; else { rest }
 # condition: no break or goto in a branch; a return only at a tail or a
 #   guard; neither if consteval nor if constexpr
-# enforced by: Stmt:BreakStmt (refused), Stmt:EarlyReturn (refused),
+# enforced by: Stmt:BreakStmt (open), Stmt:EarlyReturn (open),
 #   Stmt:GotoStmt (not listed, open), Stmt:IfConsteval and
 #   Stmt:IfConstexpr (open)
 # standard: [stmt.if]
@@ -472,7 +472,7 @@ Decl:CXXDeductionGuide scaffolding
 # condition: computed at an unsigned type: at a signed type overflow is
 #   undefined, and a smaller unsigned type is promoted to int where it can
 #   overflow; at a floating type no operator of the language is a term
-# enforced by: Op:signed-overflow, Op:at-floating (both open);
+# enforced by: Op:signed-overflow (refused), Op:at-floating (open);
 #   Conversion:narrowing (operands of mixed signs)
 # standard: [expr.add], [expr.mul], [expr.pre], [conv.prom],
 #   [basic.fundamental]
@@ -650,7 +650,7 @@ Decl:UnresolvedUsingValue scaffolding
 Decl:AccessSpec scaffolding
 Stmt:NullStmt scaffolding
 
-# ---- refused
+# ---- refused and open: outside the lists
 Stmt:CXXThrowExpr refused
 Stmt:WhileStmt open
 Stmt:BreakStmt open
@@ -663,7 +663,7 @@ Stmt:CStyleCastExpr open
 # reading: nothing, dropped
 # condition: a name, not volatile, a statement of its own
 # enforced by: the kind's recognition (any other C cast is
-#   Stmt:CStyleCastExpr, refused)
+#   Stmt:CStyleCastExpr, open)
 # standard: [expr.cast], [expr.static.cast]
 Cast:discard sugar
 Stmt:CXXNullPtrLiteralExpr open
@@ -671,8 +671,10 @@ Type:Pointer open
 Type:MemberPointer open
 Type:RValueReference open
 Decl:CXXConversion open
-Stmt:CXXTryStmt refused
-Stmt:CXXCatchStmt refused
+# try and catch: a value at every value where nothing is thrown, and a throw
+# is refused on its own (Stmt:CXXThrowExpr); no proof of an obstacle.
+Stmt:CXXTryStmt open
+Stmt:CXXCatchStmt open
 Stmt:CXXNewExpr open
 Stmt:CXXDeleteExpr open
 Stmt:CXXReinterpretCastExpr open
@@ -720,8 +722,8 @@ Stmt:CXXFunctionalCastExpr open
 # clause: from a scoped enumeration, its field (Decl:Enum's reading); to
 #   or from a floating type none, a floating type being no atom
 # condition: a scoped enumeration to an integer type
-# enforced by: Op:float-to-integer, Op:floating-conversion (both
-#   refused)
+# enforced by: Op:float-to-integer (refused), Op:floating-conversion
+#   (open)
 # standard: [expr.type.conv], [expr.static.cast], [conv.fpint]
 Stmt:ArithmeticConversion kernel
 # static_cast<T>(e) between arithmetic types: the written conversion T(e)
@@ -776,7 +778,7 @@ Stmt:IfConstexpr open
 # exactly its alternative's type.
 # reading: inl [[a]], inr [[b]]
 # condition: the payload of exactly its alternative's type
-# enforced by: Sum:payload-converted (refused), Sum:payload-dependent
+# enforced by: Sum:payload-converted (open), Sum:payload-dependent
 #   (open)
 # standard: [variant.ctor], [expected.object.cons]
 Sum:inj-sugar sugar
@@ -807,7 +809,7 @@ Sum:case-dependent open
 # joined by && or ||.  A payload has exactly its alternative's type.
 # reading: case_rho [[x]] (lambda a. [[e1]]) (lambda b. [[e2]])
 # condition: as above
-# enforced by: Sum:not-const, Sum:case-converted, Sum:other (refused),
+# enforced by: Sum:not-const, Sum:case-converted, Sum:other (open),
 #   Sum:case-dependent (open), rule1-no-throw (a variant without a value)
 # standard: [variant.get], [variant.status], [optional.observe],
 #   [expected.object.obs]
@@ -851,7 +853,7 @@ Sugar:expected open
 # alternative 0 known are its reading, Sum:case-sugar, under that row's
 # conditions, written out (o.operator*()) or not, resolved or in a template;
 # unguarded or on the empty side Sum:other, on a variable not const
-# Sum:not-const, both refused.
+# Sum:not-const, both open.
 # value() of a std::optional: it throws where no value is held, which Rule 1
 # keeps out.  Open until optional has its row.
 Sugar:sum-value open

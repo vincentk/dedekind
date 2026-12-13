@@ -1,6 +1,6 @@
 # The level of every definition of sum.cpp, in order (levels.py --expect).
-Inl Jlt
-Inr Jlt
+Inl undecided
+Inr undecided
 Copairing undecided
 Short FJlt
 minus FJlt

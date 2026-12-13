@@ -456,4 +456,15 @@ constexpr unsigned twice_unsigned(const unsigned x) { return twice(x); }  // sou
 constexpr int twice_int(const int x) { return twice(x); }                 // refused
 static_assert(twice_unsigned(2u) == 4u && twice_int(2) == 4);
 
+// Narrow operands promote to int, where a sum or a product of two of them
+// cannot overflow ([conv.prom]); a static const local is a constant, no
+// state ([stmt.dcl]).
+constexpr int narrow_sum(const unsigned char a, const unsigned char b) { return a + b; }       // sound
+constexpr int narrow_product(const unsigned char a, const unsigned char b) { return a * b; }   // sound
+constexpr unsigned offset_by_constant(const unsigned x) {
+  static const unsigned offset = 3u;
+  return x + offset;
+}  // sound
+static_assert(narrow_sum(255, 255) == 510 && narrow_product(255, 255) == 65025 && offset_by_constant(1u) == 4u);
+
 }  // namespace jlt_listing

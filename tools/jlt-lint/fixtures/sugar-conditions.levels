@@ -28,7 +28,7 @@ unguarded_arrow undecided
 guarded_arrow_generic undecided
 unguarded_arrow_generic undecided
 dependent_branches undecided
-nested_test Jlt
+nested_test undecided
 guarded_explicit_arrow Jlt
 explicit_read_generic undecided
 explicit_arrow_generic undecided
@@ -75,7 +75,7 @@ by_evaluation undecided
 by_observer undecided
 generic_lambda undecided
 plain_lambda Jlt
-is_small FJlt
+is_small undecided
 two_types undecided
 unnamed_shape undecided
 truncated_float refused
@@ -113,3 +113,6 @@ Addable FJlt
 twice FJlt
 twice_unsigned FJlt
 twice_int refused
+narrow_sum FJlt
+narrow_product FJlt
+offset_by_constant Jlt

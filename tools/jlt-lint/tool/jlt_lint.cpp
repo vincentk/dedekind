@@ -647,7 +647,7 @@ std::string declKind(const clang::Decl* d) {
   // it, and Rule 1's function has no effect but its result.  Constructors,
   // destructors and conversions are not such functions.
   if (const auto* f = llvm::dyn_cast<clang::FunctionDecl>(d))
-    if (f->getReturnType()->isVoidType() && !llvm::isa<clang::CXXConstructorDecl>(f) &&
+    if (f->getReturnType()->isVoidType() && !f->isDeleted() && !llvm::isa<clang::CXXConstructorDecl>(f) &&
         !llvm::isa<clang::CXXDestructorDecl>(f) && !llvm::isa<clang::CXXDeductionGuideDecl>(f))
       return "Decl:VoidFunction";
   if (const auto* c = llvm::dyn_cast<clang::EnumConstantDecl>(d))
@@ -748,6 +748,10 @@ void gatherConcept(const clang::ConceptDecl* c, Vocabulary& v) {
     const Permits p = permitsOfStd(c->getName());
     v.everything |= p.everything;
     v.names.insert(p.names.begin(), p.names.end());
+    // A standard concept the list grants nothing may name calls the list
+    // does not know (incrementable names ++): the check cannot read it, and
+    // is silent, so that a finding stays a proof (the paper's Section 4).
+    if (!p.everything && p.names.empty()) v.opaque = true;
     return;
   }
   if (const clang::Expr* body = c->getConstraintExpr())
@@ -5855,6 +5859,13 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
   }
   std::set<const clang::FunctionDecl*>* seen = nullptr;
   const clang::ASTContext* ctx = nullptr;
+  /// The width of an integer type narrower than int, which integral
+  /// promotion takes to int; 0 for any other type.
+  unsigned narrowWidth(clang::QualType t) const {
+    if (!ctx || t.isNull() || !t->isIntegerType() || t->isDependentType()) return 0;
+    const unsigned w = ctx->getIntWidth(t);
+    return w < ctx->getIntWidth(ctx->IntTy) ? w : 0;
+  }
   /// \sugar{an implicit conversion of an arithmetic value} A conversion
   /// between integer types that the destination cannot hold at every value
   /// of the source ([dcl.init.list]) is Conversion:narrowing, refused; a
@@ -6693,7 +6704,9 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       if ((divides || shifts) && ctx && !o->isTypeDependent() && !r->isValueDependent() &&
           o->getLHS()->getType()->isIntegerType() && r->getType()->isIntegerType()) {
         const auto v = r->getIntegerConstantExpr(*ctx);
-        const unsigned width = ctx->getIntWidth(o->getLHS()->IgnoreParenImpCasts()->getType());
+        // The width the shift is computed at, after promotion ([expr.shift]).
+        const auto* ca = llvm::dyn_cast<clang::CompoundAssignOperator>(o);
+        const unsigned width = ctx->getIntWidth(ca ? ca->getComputationLHSType() : o->getLHS()->getType());
         if (!v || (divides && *v == 0) || (divides && o->getType()->isSignedIntegerType() && *v == -1) ||
             (shifts && (v->isNegative() || *v >= width)))
           kinds.insert(divides ? "Op:division-by-value" : "Op:shift-by-value");
@@ -6774,7 +6787,13 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
         const clang::QualType at = llvm::isa<clang::CompoundAssignOperator>(o)
                                        ? llvm::cast<clang::CompoundAssignOperator>(o)->getComputationResultType()
                                        : o->getType();
-        if (overflows && !constant && at->isSignedIntegerType()) kinds.insert("Op:signed-overflow");
+        // Operands promoted from narrower types cannot overflow int where
+        // the bits of the result fit: a sum or difference of two, or a
+        // product whose widths add up to less than int's ([conv.prom]).
+        const unsigned lw = narrowWidth(l), rw = narrowWidth(r);
+        const bool fits = ctx && lw && rw && !llvm::isa<clang::CompoundAssignOperator>(o) &&
+                          ((op == clang::BO_Mul ? lw + rw : std::max(lw, rw) + 1) < ctx->getIntWidth(ctx->IntTy));
+        if (overflows && !constant && !fits && at->isSignedIntegerType()) kinds.insert("Op:signed-overflow");
       }
       return true;
     }
@@ -6789,7 +6808,11 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
         const bool overflows = op == clang::UO_Minus || op == clang::UO_PreInc || op == clang::UO_PostInc ||
                                op == clang::UO_PreDec || op == clang::UO_PostDec;
         const bool constant = ctx && o->getSubExpr()->isIntegerConstantExpr(*ctx) && op == clang::UO_Minus;
-        if (overflows && !constant && (op == clang::UO_Minus ? o->getType() : t)->isSignedIntegerType())
+        // ++ and -- on a type narrower than int are computed at int and
+        // converted back, modulo 2^w; the negative of a promoted narrow
+        // value fits.
+        if (overflows && !constant && !narrowWidth(t) &&
+            (op == clang::UO_Minus ? o->getType() : t)->isSignedIntegerType())
           kinds.insert("Op:signed-overflow");
       }
       return true;

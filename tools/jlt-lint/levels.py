@@ -44,15 +44,16 @@ NOT_DENY = {"axioms", "inventory", "definitions", "admitted", "undecided-by-type
             "rule1-constexpr"}
 
 
-def undeciding():
-    """The rules whose finding leaves a definition undecided, not refused:
-    graded ⊥ in their own files.  A refusal needs a proof that the
-    definition is outside Jlt: a rule of the posture broken, or a form with
-    no value at some value of its parts (the paper's Section 4)."""
+def refusing():
+    """The rules whose finding refuses a definition: graded Π or Δ in their
+    own files.  A refusal needs a proof of an obstacle: a rule of the
+    posture broken, or a form that on its own has an effect or no value
+    (the paper's Section 4).  A finding of any other rule, graded ⊥ or not
+    graded, leaves the definition undecided."""
     out = set()
     for f in (pathlib.Path(__file__).resolve().parent / "rules").glob("*.query"):
         first = f.read_text().split("\n", 1)[0]
-        if first.startswith("# grade: ⊥"):
+        if first.startswith(("# grade: Π", "# grade: Δ")):
             out.add(f.stem)
     return out
 
@@ -89,20 +90,25 @@ def classify(where, classes):
         m = LOCATION.match(l)
         admitted[(int(m["line"]), int(m["col"]))] = "undecided"
         causes[(int(m["line"]), int(m["col"]))] = (m["rest"] or "").partition(" undecided: ")[2]
-    soft = undeciding()
+    hard = refusing()
     out = []
     for name, a, b, kinds in defs:
         cls = {k: classes.get(k, "open") for k in kinds}
         by_type = next((v for pos, v in admitted.items() if a <= pos <= b), None)
-        # A class template under a concept: the archetype check forms no
-        # substitution for it yet, so it is unjudged, and the definition
-        # undecided (the paper's Equation for admit, Section 4).
-        if by_type is None and "Decl:ClassTemplate" in kinds and "Stmt:ConceptSpecializationExpr" in kinds:
+        # A template the archetype check gives no outcome, a class template,
+        # a member template, an unconstrained or a variable template: it
+        # forms no substitution for it, so the definition is unjudged and
+        # undecided, not passed (the paper's Equation for admit, Section 4).
+        # A concept is no such template: its definition is a constant, the
+        # concept-id's clause (Appendix B), judged at each use.
+        unjudged = by_type is None and "Decl:Concept" not in kinds and (
+            "Decl:TemplateTypeParm" in kinds or "Decl:ClassTemplate" in kinds)
+        if unjudged:
             by_type = "undecided"
         cause = next((v for pos, v in causes.items() if a <= pos <= b), None) if by_type == "undecided" else None
         found = {r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"}
-        deny = sorted(found - soft)
-        doubt = sorted(found & soft)
+        deny = sorted(found & hard)
+        doubt = sorted(found - hard)
         if deny:
             level, why = "refused", ", ".join(deny)
         elif by_type == "not admitted":
@@ -111,7 +117,7 @@ def classify(where, classes):
             level, why = "refused", ", ".join(k for k, c in cls.items() if c == "refused")
         elif "open" in cls.values() or by_type == "undecided" or doubt:
             level, why = "undecided", ", ".join(doubt + [k for k, c in cls.items() if c == "open"]) or (
-                "class template under a concept" if cause is None and "Decl:ClassTemplate" in kinds else "by type")
+                "a template the archetype check does not judge" if cause is None and unjudged else "by type")
         elif "sugar" in cls.values():
             level, why = "Jlt", ", ".join(k.split(":")[1] for k, c in cls.items() if c == "sugar")
         else:

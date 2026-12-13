@@ -25,7 +25,7 @@ member_element Jlt
 counted_over undecided
 aliased_through_iterator undecided
 read_through_iterator undecided
-built Jlt
+built undecided
 comma_sequenced undecided
 Slot undecided
 by_enumerator Jlt
@@ -51,7 +51,7 @@ swapped_by_ranges undecided
 swapped_elements Jlt
 emplaced_and_read undecided
 optional_read Jlt
-box FJlt
+box undecided
 unboxed undecided
 aliased_through_tie_generic undecided
 smallest undecided
@@ -74,7 +74,7 @@ passed_view refused
 dangling_in_pair undecided
 at_out_of_range undecided
 at_in_range Jlt
-keep FJlt
+keep undecided
 dangling_through_keep undecided
 huge_product undecided
 Boxed Jlt
@@ -118,7 +118,7 @@ pushed_address undecided
 Pile refused
 pushed_on_own_type undecided
 pushed_in_condition undecided
-appended_generic Jlt
+appended_generic undecided
 popped_generic undecided
 pushed_in_return_generic refused
 emplaced_generic undecided
