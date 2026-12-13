@@ -39,16 +39,16 @@ All terms of System~F are strongly normalisable, and the normal form is unique~\
 Any closed normal term of type $\mathit{Nat}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
 A closed term of type $\mathit{Unit}$ or $\mathit{Bool}$, or of a product or sum of data types, is $\beta$-equal to one built from constructors, of terms of data type~\cite[Propositions~8.14 and~8.15, Corollary~8.19]{krivine1993lambda}.
 \end{citedtheorem}
-\noindent Krivine proves this for terms with their types erased, and $\mathit{Nat}$ in Girard's order is a data type in his sense by his Corollary~8.19, so it may occur in products and sums; the step back to typed terms is not written out (Appendix~\ref{app:fiter}).
+\noindent Krivine proves this for terms with their types erased, and $\mathit{Nat}$ in Girard's order is a data type in his sense of the word by his Corollary~8.19, so it may occur in products and sums; the step back to typed terms is not written out (Appendix~\ref{app:fiter}).
 In Girard's order of arguments these constructor terms are $\eta$-normal; in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}.
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
 Every closed term of System~F is related to itself by the logical relation at its type, as stated by Reynolds~\cite[Section~8]{reynolds1983types}; Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}, and Czajka proves it for the terms themselves~\cite[Theorem~3.7]{czajka2022parametricity}.
 \end{citedtheorem}
-\noindent With the graph of a function as the relation, on the terms $\beta\eta$-equal to closed ones, a free theorem is a $\beta\eta$-equation of terms whose premise is needed only at closed terms, as in Czajka's Lemma~5.11~\cite{czajka2022parametricity}.
+\noindent Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
+With the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones, and relations closed under $\beta\eta$-conversion, a free theorem is a $\beta\eta$-equation of terms whose premise is needed only at closed terms, as in Czajka's Lemmas~5.11 and~5.22~\cite{czajka2022parametricity}.
 At a data type its two sides then have the same normal form: by Theorem~\ref{thm:canonical} and the remark above these are $\eta$-normal, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes them equal.
-Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
 
 \noindent By Theorems~\ref{thm:sn} and~\ref{thm:canonical}, $\mathit{eval}$ is total on the closed well-typed terms of System~F and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
 
@@ -156,7 +156,7 @@ That an admitted program keeps the rules of Section~\ref{sec:posture} is read of
 \phantomsection\label{sec:meaning:free}
 
 Parametricity is what \RuleTwo{} buys, and Theorem~\ref{thm:param} is its support.
-For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every closed $x$,
+For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every closed $x$, the following is an equation of terms for closed $x$ and $n$:
 \begin{equation}
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
@@ -183,15 +183,16 @@ times = λ_ : bit_not<byte>. λx : byte.
   λn : size_t. if ((n & 1) == 1) (~x) x
 \end{sysf}
 \end{minipage}
-\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}. Right: its image, the \texttt{if} statement read as a conditional.}
+\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
+Right: its image, the \texttt{if} statement read as a conditional.}
 \label{lst:branch}
 \end{listing}
 
 Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
 Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, let $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
-Then $h$ carries $f$ to $g$ because \cppinline{~} is an involution: in the image, ${\sim}{\sim}x$ reduces to $x$ at each of the 256 bytes (Theorem~\ref{thm:sn}), and the test of the listings checks the same in \Cpp{}.
+Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the test of the listings checks in \Cpp{} as well.
 Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
-The branch answers the listing's last line at once, where the loop would take more steps than the compiler allows while compiling.
+The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop: \Cpp{} lets the order of declarations choose, and FJlt admits only programs in which it does not change the selection (W6 in Table~\ref{tab:wf}).
 
 \paragraph{The claim.}

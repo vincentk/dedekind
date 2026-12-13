@@ -5,7 +5,7 @@
 \label{app:sketches}
 
 Figure~\ref{fig:fiter} gives the notation of Section~\ref{sec:meaning}.
-Each line abbreviates a type of System~F or a scheme of its terms, closed when its arguments are, as Girard defines them~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}; bit sequences and definitions are ours.
+Each line abbreviates a type of System~F or a scheme of its terms, closed when its arguments are, as Girard defines them~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}; bit sequences and definitions are ours.
 The notation adds no term, no type and no rule.
 \phantomsection\label{app:sketches:target}
 
@@ -27,12 +27,12 @@ $\begin{array}{@{}l@{\;:=\;}l@{}}
 n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
 \mathit{iter}_{\rho}\;n\;s\;z & n\;\rho\;z\;s \\
 \end{array}$
-\caption{The notation of the meaning, from Girard~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
+\caption{The notation of the meaning, from Girard~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
 A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}
 
 \paragraph{Gaps.}
-Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$, on typed terms, and Krivine's for the other data types, on erased terms; the step back to typed terms, through erasure and the Church--Rosser theorem, is not written out.
-That Czajka's theorem, with the relations of Section~\ref{sec:meaning:free}, gives Equation~\eqref{eq:free} is argued as in his Lemma~5.11 and not written out.
+Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$, on typed terms, and Krivine's for the other data types, on erased terms; the step back to typed terms, through erasure and the Church--Rosser theorem, is not written out; a $\mathit{Nat}$ inside a product or sum needs Girard's result once the types are restored, as Krivine's integers take their arguments in the other order.
+That Czajka's theorem, with the relations of Section~\ref{sec:meaning:free}, gives Equation~\eqref{eq:free} is argued as in his Lemmas~5.11 and~5.22 and not written out.
 That every function on bit sequences is definable by cases is elementary, by a tree of tests of depth $w$, and is not written out either.
