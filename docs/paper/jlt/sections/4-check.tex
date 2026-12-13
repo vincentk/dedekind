@@ -1,43 +1,139 @@
-% CLAIM (L): the linter classifies each definition (shown, not shown,
-% undecided, with its reason) and lists the laws taken on trust; a code base
-% enters the fragment one definition at a time.
-% EVIDENCE: the rule book as one table; the runs on the listings, the
-% library and Catch2 (generated tables); the artefact.
-% BUDGET: 2.5 pages.  QUARRY: main's 4-check.tex, a9-lint.tex,
-% a5-evaluation.tex, generated/*.tex.
+% CLAIM (L): lint is a total map on definitions with three verdicts,
+% factored into kinds, deny and admit; it approximates membership in Jlt
+% (lint below chi); proved on the certified definitions, conjectured beyond.
+% EVIDENCE: four worked cases; the runs on the listings, the library and
+% Catch2 (generated tables); the artefact.
 \section{The Check}
 \label{sec:check}
 
 \Cpp{} holds a program to part of the three rules, and a tool holds it to more.
 The repository of this paper has such a tool: a linter built, like clang-tidy~\cite{clangtidy,cppcoreguidelines}, on Clang's own libraries, and run in continuous integration.
-It reads a source file as the compiler does and applies a rule book to a named part of it.
-Most rules are patterns over Clang's syntax tree, written in the matcher language of \texttt{clang-query} and kept one to a file.
-The rest, which follow calls or compile a definition again, are checks written in \Cpp{} against Clang's libraries.
-For \RuleOne{} it checks that functions are \cppinline{constexpr}, that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
-For \RuleTwo{} it checks that a template is constrained, that a generic body calls on its type parameters only what its constraints name, and that the body observes no type except through a concept.
-For \RuleThree{} it refuses a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
-It also prints a list: every specialisation of a trait at one type whose value is \cppinline{true} is an axiom, and the build compares the list with one kept under version control, so a law cannot be added without the change being seen.
+It parses a file with the compiler's front end, so what it reads is the program of Definition~\ref{def:translation}, and it classifies one definition at a time, never a program.
 
-\paragraph{A check, not a proof.}
-A finding is a breach, or a gap in the linter's reading, and its silence proves nothing.
+\begin{definition}[Definition]
+\label{def:definition}
+A \emph{definition} of a program is a declaration at namespace scope that defines a function, a class, a concept, or a template of one.
+Its image is one definition of Figure~\ref{fig:fiter}: a named closed term, or a named type.
+A definition is in FJlt when each of its forms has a clause and its image is well typed, given the types of the definitions it uses; it is in Jlt when its fixed point under $\mathit{desugar}$ is in FJlt.
+\end{definition}
+
+\begin{proposition}[By definitions]
+\label{prop:bydefinitions}
+A program is in FJlt exactly when each of its definitions is, and likewise for Jlt.
+\end{proposition}
+\begin{proof}
+The image of a program is built from the images of its parts (\SThree{}).
+Its definitions are acyclic and each abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
+\end{proof}
+
+\noindent So whether a definition is in Jlt depends on the types of the definitions it uses and not on their bodies, and a linter may judge it alone.
+
+\begin{definition}[Linter]
+\label{def:linter}
+A \emph{kind} is a kind of node of the compiler's tree, and the \emph{admission table} gives each kind one class: kernel, sugar, scaffolding, refused or open.
+A \emph{deny-rule} is a pattern over the tree that states a condition which every definition of Jlt shows; a match is a \emph{finding}, with a line as its witness.
+An \emph{archetype} of a concept is a type with the calls the concept names and no others~\cite{siek2000concept}.
+For a definition,
+\begin{equation}
+\label{eq:lint}
+\mathit{lint} \mathrel{:=} \mathit{level} \circ \langle \mathit{kinds}, \mathit{deny}, \mathit{admit} \rangle ,
+\end{equation}
+where $\mathit{kinds}$ gives the classes of the kinds the definition uses, $\mathit{deny}$ its findings, and $\mathit{admit}$, for a function template under concepts, whether it compiles at their archetypes.
+The verdict $\mathit{level}$ is one of three.
+A definition is \emph{refused}, if it has a finding, a refused kind or a failure at the archetypes.
+Else it is \emph{undecided}, if a kind is open or its constraints cannot be read.
+Else it is \emph{admitted}: at the level Jlt if a kind is sugar, and at the level FJlt otherwise.
+\end{definition}
+
+\begin{table}[htb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.32\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+factor & given by & limit \\
+\midrule
+$\mathit{kinds}$ & a table over the compiler's kinds of node & a kind is coarser than a form: a call is one kind, whatever it calls \\
+$\mathit{deny}$ & a rule book, one rule to a file & it sees one definition, and a callee by its declaration \\
+$\mathit{admit}$ & the compiler, at the archetypes & it reads function templates, and not the members of class templates \\
+\bottomrule
+\end{tabularx}
+\caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), and the limit of each.}
+\label{tab:factors}
+\end{table}
+
+\begin{proposition}[Total]
+\label{prop:total}
+On the definitions of a program, $\mathit{lint}$ is total and decidable.
+\end{proposition}
+\begin{proof}
+The table is finite, a kind it does not list is open, a pattern either matches or does not, and the compiler either accepts a template at its archetypes or does not.
+\end{proof}
+
+\paragraph{The linter and the arrow \textit{admitted}.}
+Write $\mathit{shown}$ for the inclusion into the posture of the definitions that $\mathit{lint}$ admits.
+What the linter aims at is that $\mathit{shown}$ factors through the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}: that there is an inclusion $j$ with
+\begin{equation}
+\label{eq:shown}
+\mathit{shown} \;=\; \mathit{admitted} \circ j .
+\end{equation}
+More fully, let $\chi$ send a definition to \emph{in} or \emph{out}, as it is in Jlt or not.
+Then $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where undecided lies below the other two:
+\begin{equation}
+\label{eq:approx}
+\mathit{lint} \;\sqsubseteq\; \chi .
+\end{equation}
+An admitted definition is in Jlt, which is Equation~\eqref{eq:shown}; a refused one is not; and an undecided one may be either.
+
+\begin{theorem}[Certified]
+\label{thm:certified}
+If every node of a definition is a proved form of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in FJlt.
+\end{theorem}
+\begin{proof}
+By recursion on the tree (\SThree{}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
+\end{proof}
+
+\begin{conjecture}[Sound]
+\label{conj:sound}
+Equation~\eqref{eq:approx} holds: an admitted definition is in Jlt, and a refused one is not.
+\end{conjecture}
+\begin{conjecture}[Archetypes]
+\label{conj:archetypes}
+A template passes at its archetypes exactly when the body of its image is well typed under its type parameters and its records (\SFour{}).
+\end{conjecture}
+\begin{conjecture}[Reach]
+\label{conj:reach}
+The share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
+\end{conjecture}
+
+\noindent Theorem~\ref{thm:certified} proves the first half of Conjecture~\ref{conj:sound} on the definitions it speaks of, and Conjecture~\ref{conj:reach} follows from that half.
+The second half holds of a deny-rule that restates the condition of a clause or of a reading, as the rule for a call operator that is not \cppinline{const} restates the condition of Appendix~\ref{app:clause:object}; what the linter cannot read is undecided, and not refused.
+Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
+
+\begin{table}[htb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}
+\toprule
+definition & deciding factor & verdict \\
+\midrule
+\texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: all kernel; $\mathit{admit}$: passes; its forms are those of Appendix~\ref{app:clause:template} & admitted, FJlt \\
+\texttt{flip} by \texttt{const byte\&} (Table~\ref{tab:example}) & $\mathit{kinds}$: the reference parameter is sugar & admitted, Jlt \\
+\texttt{times} (Listing~\ref{lst:loop}) & $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism}; $\mathit{kinds}$: its loop is sugar & admitted, Jlt \\
+\texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule for constrained templates, with its line & refused \\
+\bottomrule
+\end{tabularx}
+\caption{Four definitions of the listings, each with the factor that decides it.
+The repository pins the verdict of every definition of the listings.}
+\label{tab:cases}
+\end{table}
+
+\paragraph{The rule book.}
+For \RuleOne{} the deny-rules ask that functions are \cppinline{constexpr}, that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
+For \RuleTwo{} they ask that a template is constrained, that a generic body calls on its type parameters only what its constraints name, and that the body observes no type except through a concept.
+For \RuleThree{} they refuse a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
+Most are patterns in the matcher language of \texttt{clang-query}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
+The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
 Each rule has a fixture of cases it must refuse and cases it must pass, and on the library each rule is a gate on every file, an exact count, so that no finding is added unseen.
-
-\paragraph{Refused by name, passed by type.}
-Every rule above is a deny-rule: it refuses a construct outside Jlt, and a definition it does not refuse is not thereby inside.
-To admit a template, the linter has a second stage, the type check for admission.
-For every constrained template it builds an \emph{archetype} of each concept in the template's signature, a type with the calls and laws the concept promises~\cite{siek2000concept}.
-The archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have, so their number grows with the grammar of concepts and not with their number.
-The template is instantiated at its archetypes and compiled.
-Each template then has one of three outcomes: refused, with a rule and a line as its witness; passed, by the type check; or undecided, where neither stage settles it.
-The second stage approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, restricted to the fragment.
-
-That a template that passes the type check at its archetypes is well typed at every type that satisfies its concepts and keeps the rules itself is conjectured, under hypotheses the accompanying document~\cite{Krautler_dedekind_2026} states, and tested on the listing tests and on the library.
-In the terms of Figure~\ref{fig:arrows} the linter is one more arrow, $\mathit{lint}$, which returns a definition it puts at the level FJlt or Jlt and is undefined on any other, and what it aims at is that every definition it returns is in Jlt: this is conjectured of the templates that pass the type check, and claimed of no other definition.
-It is a third support that is tested and not proved, after the two of Section~\ref{sec:meaning}, and it is the linter's own: no theorem there rests on it.
-
-\paragraph{Levels.}
-A definition that no rule refuses is written at the level FJlt when it uses the kernel's forms alone, and at the level Jlt when it also uses sugar; one that uses a form not shown to be sugar is undecided.
-On the repository's listing tests the linter refuses exactly the definitions planted to break \RuleTwo{}, the first \cppinline{flip} of Listing~\ref{lst:guess} among them, and a gate holds that in every build.
 
 \paragraph{Setup.}
 \label{sec:check:setup}
