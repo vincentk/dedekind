@@ -127,7 +127,9 @@ def classify(where, classes):
         # refused by one rule "alone" has none.
         said = {w.strip() for w in why.split(",")}
         also = sorted(k for k, c in cls.items() if c in ("refused", "open") and k not in said)
-        out.append((name, a[0], level, why, by_type, also, cause))
+        # The last field, the definition's last line, places another tool's
+        # findings in it (summary.py --tidy).
+        out.append((name, a[0], level, why, by_type, also, cause, b[0]))
     return out
 
 
