@@ -79,7 +79,7 @@ factor & to & limit \\
 \midrule
 $\mathit{kinds}$ & a set of classes & a kind is coarser than a form: a call is one kind, whatever it calls \\
 $\mathit{deny}$ & a set of findings, each a rule and a line & most rules see one definition, and a callee by its declaration \\
-$\mathit{admit}$ & passes, fails or unjudged & it forms the substitution for function templates, and not for the members of class templates \\
+$\mathit{admit}$ & passes, fails or unjudged & it forms the substitution for function templates. A member of a class template uses the class's parameters, so judging it needs the whole class at the archetypes, with its other members. The linter does not do this yet. \\
 \bottomrule
 \end{tabularx}
 \caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), what each gives a definition, and the limit of each.}
