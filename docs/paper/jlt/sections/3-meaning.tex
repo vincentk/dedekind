@@ -82,7 +82,7 @@ At a floating type \cppinline{+} may overflow, and \cppinline{==} and \cppinline
 A function that returns \cppinline{void} has no value, so it has no clause, as the first \cppinline{flip} of Listing~\ref{lst:flip} shows.
 Here the standard and System~F meet.
 An operation the standard defines at every value of its atoms is a function on bit sequences.
-Every such function is a closed term of System~F, by cases on its bits (Appendix~\ref{app:fiter}).
+Every such function is a closed term of System~F, by cases on its bits (Appendix~\ref{app:fiter}), so the operation has a clause (Lemma~\ref{lem:bits}).
 The converse does not hold: \cppinline{int + int} is a total function on bits, which the standard leaves undefined.
 System~F cannot inspect a type, so the body of a template's image uses a value of a type parameter only by passing it, pairing it, or through a field of the record: this is \RuleTwo{} read in the image.
 
@@ -136,7 +136,7 @@ The image is well typed (Definition~\ref{def:kernel}); then by Theorem~\ref{thm:
 
 \noindent The posture is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}; FJlt is a decidable part of it.
 The results above are stated for FJlt and hold for the kernel of every translation, since their proofs use only \SOne{} to \SFive{}; another clause gives another translation once it meets them.
-FJlt is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the proved clauses of Appendix~\ref{app:kernel}, which are the paper's translation; the other rows there are candidate clauses.
+FJlt is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
@@ -256,7 +256,7 @@ times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
 \end{sysf}
 \end{minipage}
 \caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
-Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}; the clauses of $\mathit{and}$, of the conditional and of \texttt{bit\_not<byte>} are candidate clauses (Table~\ref{tab:clauses}).}
+Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}.}
 \label{lst:branch}
 \end{listing}
 
@@ -266,7 +266,7 @@ Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinli
 Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Section~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 Declared above the call of Listing~\ref{lst:loop}, the overload takes that call from the loop, and declared below it does not, as \Cpp{} lets the order of declarations choose between overloads.
-Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value, given the clauses of $\mathit{and}$, of the conditional and of \cppinline{bit_not<byte>}, candidate clauses.
+Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record; the theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
 
@@ -312,7 +312,8 @@ To argue and test a link so is the standard of evidence of the work on JavaScrip
 
 \begin{definition}[Argued]
 \label{def:argued}
-A clause is \emph{argued} when, at any values of its form's value parts, the standard gives the form the value whose image is the normal form of the clause's term at the images of those values.
+The image of a value of an atom is its bit sequence, and that of an object of a class the record of the images of its fields.
+A clause of a form with value parts is \emph{argued} when, at any values of those parts, the standard gives the form the value whose image is the normal form of the clause's term at the images of those values.
 A reading is \emph{argued} when the standard gives its form and its reading the same value.
 \end{definition}
 
@@ -321,13 +322,20 @@ A reading is \emph{argued} when the standard gives its form and its reading the 
 \begin{theorem}[Adequacy by composition]
 \label{thm:composition}
 Let $C$ be a set of argued clauses and $R$ a set of argued readings.
-Claim~\ref{hyp:adequacy} holds of every test of every program of Jlt whose forms have clauses in $C$ or readings in $R$.
+Claim~\ref{hyp:adequacy} holds of every test of every program of Jlt whose desugaring applies readings in $R$ only and whose fixed point has clauses in $C$ only.
 \end{theorem}
 \begin{proof}
-By induction on the definitions, in the order of their dependencies, and within each on its tree.
-By \RuleOne{} the value the standard gives a form is a function of the values of its value parts: no state is read or written, so the unspecified order in which the parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
-At a form with a clause in $C$, that value has as image the normal form of the clause's term at the images of the parts' values, which by the induction hypothesis are the normal forms of the parts' images; by \SThree{} and Theorem~\ref{thm:sn} this is the normal form of the form's image.
-At a form with a reading in $R$, the value is the reading's, to which the induction applies.
+First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which has the same value, and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
+Then the fixed point, by induction on its definitions, in the order of their dependencies, and within each on its tree.
+The statement carried is: at any values $\eta$ of the parameters of the enclosing definition, the value the standard gives a form has as image the normal form of the form's image at the images of $\eta$.
+By \RuleOne{} that value is a function of $\eta$ and of the values of the form's value parts: no state is read or written, so the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
+A parameter has its value in $\eta$.
+At a form with a clause in $C$, the value has as image the normal form of the clause's term at the images of the parts' values; by the induction these are the normal forms of the parts' images, and by \SThree{} and Theorem~\ref{thm:sn} the result is the normal form of the form's image.
+At a call of a definition, the standard initialises the parameters with the arguments' values~\cite[{\texttt{expr.call}}]{cpp23standard}, and the induction applies to the definition's body at them.
+At a call that a constraint names, the image is the record's field (\SFour{}), and at the use the record holds the function the instantiated call selects (Lemma~\ref{lem:parameters}), whose clause is in $C$.
+A test's operand is a \cppinline{bool}, so its image is $\mathit{true}$ or $\mathit{false}$ (\STwo{}).
 \end{proof}
 
-\noindent Appendix~\ref{app:kernel} argues each proved clause, and Appendix~\ref{app:jlt} the reading of the counted loop, so by Theorem~\ref{thm:composition} the claim holds of every program built from them.
+\noindent Appendix~\ref{app:kernel} gives the paper's clauses: one for each operator and signature of Table~\ref{tab:bits}, by Lemma~\ref{lem:bits}, those of templates, by Lemma~\ref{lem:parameters}, and the clauses spelled out there.
+Each is argued, so by Theorem~\ref{thm:composition} the claim holds of every program built from them and from the reading of the counted loop (Appendix~\ref{app:jlt}).
+The linter maps each syntax kind to one of these clauses; a wrong entry is a fault of the linter (Conjecture~\ref{conj:sound}), not a change of FJlt.

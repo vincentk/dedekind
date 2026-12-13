@@ -4,9 +4,8 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-Table~\ref{tab:clauses} lists the forms that the listings use, with their clauses: the proved clauses are the paper's translation (Definition~\ref{def:translation}), and the others are candidate clauses.
-A clause is \emph{proved} when its checks against \SOne{} to \SFive{} are written out below.
-A candidate clause has the shape of a proved one, and the listings test it; that it passes its checks is conjectured.
+The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Lemma~\ref{lem:parameters}, and the clauses spelled out below.
+Table~\ref{tab:clauses} lists those that the listings use.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 
 \begin{table}[htbp]
@@ -16,7 +15,6 @@ The width $w$ of a type is the implementation's, within the bounds the standard 
 \toprule
 form & image \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{proved}} \\
 \texttt{bool} & $\mathit{Bool}$ \\
 another atom of width $w$: an integer, character or floating type, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ \\
 a type parameter \texttt{T} & the type variable $T$ \\
@@ -26,26 +24,68 @@ a variable; a call of a defined function & the variable; the definition, applied
 a function definition, by value & a named abstraction \\
 \texttt{\textasciitilde} at \texttt{byte}, or at an unsigned type of at least the rank of \texttt{unsigned int} & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) \\
 \texttt{==} at a bit sequence & $\mathit{eq}_w$ \\
+another operator of Table~\ref{tab:bits}: \texttt{\&} at a bit sequence, \texttt{\&\&} and \texttt{!} at \texttt{bool}, a conditional, \texttt{static\_cast<byte>(n)} & its function on bit sequences, such as $\mathit{if}_\rho$ or the low $w$ bits (Lemma~\ref{lem:bits}) \\
 a template over \texttt{T} & an abstraction over a type, $\Lambda T$ \\
 a \texttt{requires} clause, or a constrained parameter \texttt{template <C T>} & one more parameter, a record $q$ \\
 a call that a constraint names, \texttt{\textasciitilde x} at \texttt{T} & the record's field, applied: $q.\mathit{compl}\;x$ \\
 a use at concrete types, \texttt{flip<byte>} & the type and the record that resolution selected, applied \\
 a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ \\
 a class with fields and a \texttt{const} call operator; its object; its call & a record type, with a definition for the operator; a record; the definition, applied (Section~\ref{app:clause:object}) \\
-a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) \\
-\midrule
-\multicolumn{2}{@{}l}{\emph{conjectured}} \\
 the library's function object \texttt{bit\_not<byte>}: its type, its object, its call & $\mathit{Unit}$; $()$; $\mathit{compl}_8$ \\
-a conversion to a narrower unsigned type, \texttt{static\_cast<byte>(n)} & the low $w$ bits \\
-\texttt{\&} at a bit sequence & the same on each bit \\
-\texttt{\&\&} and \texttt{!} at \texttt{bool} & their terms on $\mathit{Bool}$ \\
-a conditional & $\mathit{if}_\rho$ \\
-a concept as a value, \texttt{HasBitFlip<bool>} & $\mathit{true}$ or $\mathit{false}$, as resolved \\
-a call with several candidates & the definition that resolution selected \\
+a concept at concrete types as a value, \texttt{HasBitFlip<bool>} & $\mathit{true}$ or $\mathit{false}$, as resolved \\
+a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) \\
 \bottomrule
 \end{tabularx}
-\caption{The kernel forms of the paper's translation that the listings use, and their clauses: proved first, then conjectured.}
+\caption{The kernel forms of the paper's translation that the listings use, and their clauses.}
 \label{tab:clauses}
+\end{table}
+
+\subsection{Clauses on bits}
+\label{app:clause:bits}
+
+\begin{lemma}[Clauses on bits]
+\label{lem:bits}
+Let a form have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
+Then the clause whose term is that function, read on bit sequences, meets \SOne{} to \SFive{} and is argued.
+\end{lemma}
+\begin{proof}
+The function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$ (Appendix~\ref{app:fiter}), and the clause applies it to the images of the parts, which is well typed when they are (\SOne{}).
+It introduces no type (\STwo{}).
+The form is recognised by its operator and the atoms of its parts, which resolution has decided, its image is built from its parts' images alone, and there are finitely many atoms and operators (\SThree{}).
+It has no type parameter (\SFour{}).
+It has no effect, no type parameter and no loop, and a value at every value of its parts by hypothesis (\SFive{}).
+It is argued because its term is the standard's function.
+\end{proof}
+
+\noindent Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
+The hypothesis is the standard's, not IEEE~754's.
+At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard leaves a result that is not mathematically defined or not representable undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
+An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+A shift is undefined at a count of the width or more~\cite[{\texttt{expr.shift}}]{cpp23standard}, a condition on a value that the signature does not decide.
+The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+atoms & operators & the standard \\
+\midrule
+integer and character types, \texttt{bool} & \texttt{== != < <= > >= <=>} & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{expr.spaceship} \\
+integer and character types & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
+\texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
+unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *}, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
+\texttt{bool} & \texttt{! \&\& ||}, the conditional & \texttt{expr.unary.op}, \texttt{expr.log.and}, \texttt{expr.log.or}, \texttt{expr.cond} \\
+between integer types and \texttt{byte} & conversion, modulo $2^w$ & \texttt{conv.integral}, \texttt{expr.static.cast} \\
+floating types with \texttt{is\_iec559} & \texttt{std::strong\_order}; \texttt{std::bit\_cast} to and from an unsigned type of its width & \texttt{cmp.alg}, \texttt{bit.cast} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{no clause}} \\
+integer types & \texttt{/ \%}; \texttt{<\kern0pt< >\kern0pt>}; \texttt{+ - *} at a signed or promoted type & \texttt{expr.mul}, \texttt{expr.shift}, \texttt{expr.pre} \\
+floating types & the language's operators; conversions to and from integer types & \texttt{expr.pre}, \texttt{conv.fpint} \\
+\bottomrule
+\end{tabularx}
+\caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom.}
+\label{tab:bits}
 \end{table}
 
 \subsection{A clause in full: \texttt{\textasciitilde} at a bit sequence}
@@ -75,10 +115,25 @@ $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$, by induction on $w$, w
 \paragraph{The standard.}
 The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 At \cppinline{byte} the standard defines \cppinline{~} through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which reduces modulo $2^w$ through the underlying type and so keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}, {\texttt{conv.integral}}]{cpp23standard}.
-This is the third link of the chain~\eqref{eq:chain} at this form, argued here and tested by the listings.
+This is the third link of the chain~\eqref{eq:chain} at this form, argued here and tested by the listings; it is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written out.
 
 \subsection{A clause with a parameter: \texttt{flip} under \texttt{HasBitFlip}}
 \label{app:clause:template}
+
+\begin{lemma}[Parameters]
+\label{lem:parameters}
+Let a template over $T$ carry a constraint whose requirements are calls $e_1, \dots, e_k$, each to yield a value of its type.
+Let its image be $\Lambda T.\,\lambda q^{\{f_1 : \sigma_1, \dots, f_k : \sigma_k\}}.\,t$, where $t$ is the image of the body with each call $e_i$ read as $q.f_i$ applied.
+If the other forms of the body meet \SOne{} to \SFive{}, so does this clause.
+At a use at concrete types, the image is $t$ at those types and at the record of the functions the instantiated calls select; it is argued when the clauses of those functions are.
+\end{lemma}
+\begin{proof}
+\SOne{} and \SFour{} by Girard's rules for abstraction over a type and for records as products; \STwo{} as no atom is introduced; \SThree{} as each part's image is built from its own parts; and \SFive{} as a call through the record has a value wherever the function it holds has one.
+At the use, the dependent calls are resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the functions the record holds.
+\end{proof}
+
+\noindent A use whose selected function has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in FJlt.
+The rest of this section is the lemma at \cppinline{HasBitFlip}.
 
 \paragraph{Forms.}
 The concept \cppinline{HasBitFlip} of Listing~\ref{lst:guess}, whose one requirement is \cppinline{{ ~a } -> same_as<T>}; a template over \cppinline{T} under it; and, in the body, the call \cppinline{~x} at \cppinline{T}.
@@ -120,6 +175,8 @@ It gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$
 \mathit{eq}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\lambda r^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
 \end{gather*}
 A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).
+The library's \cppinline{bit_not<byte>} has no fields and a call operator that returns \cppinline{~x}~\cite[{\texttt{bitwise.operations.not}}]{cpp23standard}, so its clause is that of Section~\ref{app:clause:object} with $\mathit{Unit}$ as the record and $\mathit{compl}_8$ as the operator.
+A concept at concrete types is a \cppinline{bool}, true when its constraint is satisfied~\cite[{\texttt{temp.names}}]{cpp23standard}, which resolution decides; its clause is that constant.
 For the variable, the call and the definition, the standard initialises each parameter with its argument~\cite[{\texttt{expr.call}}]{cpp23standard}, and the call's value is that of the operand of the \cppinline{return}~\cite[{\texttt{stmt.return}}]{cpp23standard}, which is how their clauses are argued.
 Each of these clauses meets \SOne{} by its typing, \STwo{} at its atoms and \SThree{} by its parts, \SFour{} has nothing to ask of it, and it meets \SFive{}: it has no effect and no type parameter, calls back nothing, and has a value at every value of its parts.
 
