@@ -128,7 +128,8 @@ Equation~\eqref{eq:approx} holds: an admitted definition is in Jlt, and a refuse
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}
-A template passes at its archetypes exactly when the body of its image is well typed under its type parameters and its records (\SFour{}).
+Under the hypotheses the linter checks, a template passes at its archetypes exactly when the body of its image is well typed under its type parameters and its records (\SFour{}).
+Among them: a call by name in a constrained body is qualified, so that lookup in the arguments' namespaces finds nothing more; an operator is written as an operator; and no branch is chosen by \cppinline{if constexpr}.
 \end{conjecture}
 \begin{conjecture}[Reach]
 \label{conj:reach}

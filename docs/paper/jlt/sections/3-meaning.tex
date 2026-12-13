@@ -256,7 +256,7 @@ Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, 
 Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the listings' test program checks in \Cpp{} as well.
 Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Section~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop, as \Cpp{} lets the order of declarations choose.
+Declared above the call of Listing~\ref{lst:loop}, the overload takes that call from the loop, and declared below it does not, as \Cpp{} lets the order of declarations choose between overloads.
 Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value, given the clauses of $\mathit{and}$, of the conditional and of \cppinline{bit_not<byte>}, candidate clauses.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record; the theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.

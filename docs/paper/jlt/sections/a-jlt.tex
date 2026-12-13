@@ -47,12 +47,12 @@ A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desu
 sugar & read as & condition \\
 \midrule
 a parameter by constant reference, \texttt{const T\&} & a parameter by value & \texttt{T} is not deduced from the argument; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
-an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as that type \\
+an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
-an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow \\
-a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & counted by \texttt{++} from $0$, against a bound of type \texttt{size\_t} held in a variable, with \texttt{<}; the bound unchanged in the body (Section~\ref{app:reading:loop}) \\
+an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
+a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & no \texttt{break}, \texttt{continue}, \texttt{return} or \texttt{goto} inside; counted by \texttt{++} from $0$, against a bound of type \texttt{size\_t} held in a variable, with \texttt{<}; the bound unchanged in the body (Section~\ref{app:reading:loop}) \\
 an assignment on a local, \texttt{x = e;} & the next state of the fold or the call it is in & a statement of its own; the local reached through its own name only \\
-a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
+a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; no constraint asks a default value or an assignment of it, which a closure with captures lacks~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
 an \texttt{if} statement & the conditional of its branches, and in a loop the choice of the next state, a missing \texttt{else} the state unchanged & no \texttt{break} or \texttt{goto} in a branch \\
 \bottomrule
 \end{tabularx}

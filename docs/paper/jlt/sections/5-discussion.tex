@@ -17,6 +17,7 @@ Their design kept that dispatch; Jlt takes the other side, the linter refusing o
 
 \paragraph{Declaration order.}
 The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice; that the choice cannot change a value is a free theorem where one applies, as Equation~\eqref{eq:free} does for \cppinline{times}, and a candidate otherwise (Appendix~\ref{app:candidates}).
+A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
 
 \paragraph{A trait is taken at its word.}
 The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.

@@ -16,7 +16,7 @@ candidate & statement & needs \\
 one type & the image of a program has exactly one type & a citation for System~F with its types written out \\
 equality at a data type & at a data type the relation of Theorem~\ref{thm:param} is $\beta\eta$-equality, so Theorem~\ref{thm:homomorphism} gives an equation also where the relation there is not a graph & Czajka's lemma at $\mathit{Bool}$~\cite[Lemma~5.12]{czajka2022parametricity}, carried to bit sequences and $\mathit{Nat}$ \\
 the bits of an object & a clause for \texttt{std::bit\_cast}, which reads an object's bytes, with the order of \texttt{std::endian::native} as a parameter of the translation, as the width $w$ is & the standard's object representation~\cite[{\texttt{basic.types.general}, \texttt{bit.cast}}]{cpp23standard} \\
-order of declarations & where the order of declarations chooses between overloads, either choice gives the same $\mathit{meaning}$ & a free theorem for each such pair, as Equation~\eqref{eq:free} is for \texttt{times} \\
+order of declarations & where the order of declarations chooses between overloads, as it can for no specialisation (Section~\ref{sec:limits}), either choice gives the same $\mathit{meaning}$ & a free theorem for each such pair, as Equation~\eqref{eq:free} is for \texttt{times} \\
 the claim along proved clauses & where Claim~\ref{hyp:adequacy} is proved of a clause, the set of programs on which it holds is closed under that clause & the claim proved of one clause; this paper argues and tests it, and proves it of none \\
 \bottomrule
 \end{tabularx}

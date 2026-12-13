@@ -84,6 +84,7 @@ This is the third link of the chain~\eqref{eq:chain} at this form, argued here a
 The concept \cppinline{HasBitFlip} of Listing~\ref{lst:guess}, whose one requirement is \cppinline{{ ~a } -> same_as<T>}; a template over \cppinline{T} under it; and, in the body, the call \cppinline{~x} at \cppinline{T}.
 
 \paragraph{Image.}
+Each required expression is to yield a value of its type, not a reference, as \cppinline{same_as} checks \cppinline{decltype((e))}~\cite[{\texttt{expr.prim.req.compound}}]{cpp23standard}.
 The concept at \cppinline{T} is the record type $\{\mathit{compl} : T \to T\}$, the \cppinline{requires} clause one more parameter $q$ of that type, and the call the field applied:
 \[
 \mathit{flip} = \Lambda T.\,\lambda q^{\{\mathit{compl} : T \to T\}}.\,\lambda x^{T}.\,q.\mathit{compl}\;x
@@ -193,7 +194,7 @@ $\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of proje
 \paragraph{The standard.}
 \cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
 \cppinline{views::iota(0uz, n)} is \cppinline{iota_view(0uz, n)}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition, $0 \le n$ with $n$ reachable from $0$, holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
-The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order.
+The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order; the index stays below $n$, so $\mathit{inc}_w$ never wraps and agrees with the \cppinline{size_t} the standard increments.
 
 \paragraph{The parity of a count.}
 The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.
