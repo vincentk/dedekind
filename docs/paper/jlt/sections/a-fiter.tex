@@ -5,17 +5,17 @@
 \label{app:sketches}
 
 Figure~\ref{fig:fiter} gives the notation of Section~\ref{sec:meaning}.
-Each line abbreviates a closed term of System~F, or a type of it, as Girard defines them~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}, so the notation adds no term, no type and no rule.
+Each line abbreviates a type of System~F or a scheme of its terms, closed when its arguments are, as Girard defines them~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}; bit sequences and definitions are ours. So the notation adds no term, no type and no rule.
 \phantomsection\label{app:sketches:target}
 
 \begin{figure}[htbp]
 \centering
 $\begin{array}{@{}l@{\;:=\;}l@{}}
-\mathit{Bool} & \forall X.\,X \to X \to X \qquad 1 := \forall X.\,X \to X \\
+\mathit{Bool} & \forall X.\,X \to X \to X \qquad \mathit{Unit} := \forall X.\,X \to X \\
 \sigma \times \tau & \forall X.\,(\sigma \to \tau \to X) \to X \\
 \sigma + \tau & \forall X.\,(\sigma \to X) \to (\tau \to X) \to X \\
 \mathit{Nat} & \forall X.\,X \to (X \to X) \to X \\
-\mathit{Bits}^{w} & \mathit{Bool} \times \cdots \times \mathit{Bool}, \text{ with } w \text{ factors} \\[6pt]
+\mathit{Bits}^{w} & \mathit{Bool} \times (\mathit{Bool} \times (\cdots \times \mathit{Bool})), \text{ with } w \ge 1 \text{ factors} \\[6pt]
 \mathit{true} & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X}.\,x \qquad \mathit{false} \text{ alike} \\
 \mathit{if}_{\rho}\;b\;t\;u & b\;\rho\;t\;u \\
 (t, u) & \Lambda X.\,\lambda p^{\sigma \to \tau \to X}.\,p\;t\;u \\
@@ -26,10 +26,12 @@ $\begin{array}{@{}l@{\;:=\;}l@{}}
 n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
 \mathit{iter}_{\rho}\;n\;s\;z & n\;\rho\;z\;s \\
 \end{array}$
-\caption{The notation of the meaning, from Girard~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, and $\rho$ is the type of the result.
+\caption{The notation of the meaning, from Girard~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
 A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}
 
 \paragraph{Gaps.}
-Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$; for the other data types the same argument applies, and is not written out.
+Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$; for the other data types the same argument should apply, and is not written out.
+That every function on bit sequences is definable by cases is elementary, by a tree of tests of depth $w$, and is not written out either.
+That an equation Theorem~\ref{thm:param} gives in Wadler's models holds of normal forms at a data type needs a model sound for reduction that tells constructors apart; the paper does not establish it, and tests such equations at points.
