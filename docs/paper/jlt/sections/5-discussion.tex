@@ -49,9 +49,9 @@ FJlt takes the strict side, by taking a program as resolved, so that it has one 
 Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, is what recovering it by hand costs.
 
 \paragraph{The calculus next door.}
-The nearest neighbour of FJlt is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
-FJlt differs in that its syntax is \Cpp{23} as written, a constraint is satisfied structurally, the most specific case is selected, and recursion is one iterator over a count.
-FJlt is the smaller calculus, and the price of being a subset of a shipped language.
+The nearest neighbour of \FJltlist{} is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
+\FJltlist{} differs in that its syntax is \Cpp{23} as resolved, a constraint is satisfied structurally, the most specific case is selected, and recursion is one iterator over a count.
+\FJltlist{} is the smaller fragment, the price of being a subset of a shipped language.
 Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core calculus whose syntax is a subset of the host language's, and \emph{Generic Go to Go}~\cite{ellis2022generic} proves a dictionary-passing translation correct by a bisimulation.
 
 \paragraph{A sublanguage held by a tool.}
@@ -84,8 +84,8 @@ It runs the other way from this paper's linter: from a body to the constraints i
 
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
 For the kernel, the image is well typed by definition, and termination, one normal form and parametricity carry over from System~F.
-For the sugar around the kernel, that a reading keeps its form's value is argued and tested, not proved.
-That the standard computes this meaning is the claim, proved for every program built from argued clauses (Theorem~\ref{thm:composition}) and tested beyond them; only that the compiler conforms is assumed.
+That the standard computes this meaning is proved on Jlt (Corollary~\ref{cor:adequacy}).
+That the paper's clauses and readings keep their forms' values, so that the programs built from them are in Jlt, is argued and tested, not proved (Claim~\ref{hyp:adequacy}); only that the compiler conforms is assumed.
 The compiler holds no rule in full; the rest is held by the author, a linter and a reviewer.
 The linter refuses what it sees outside Jlt, and what it cannot settle it names.
 Nothing was added to the language, the compiler or the library: what was added is a boundary.

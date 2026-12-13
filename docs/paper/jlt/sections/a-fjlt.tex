@@ -73,19 +73,23 @@ atoms & operators & the standard \\
 \midrule
 integer and character types, \texttt{bool} & \texttt{== != < <= > >= <=>} & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{expr.spaceship} \\
 integer and character types & unary \texttt{+}, \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
-integer types & \texttt{/ \%} by a constant other than $0$, and $-1$ at a signed type; \texttt{<\kern0pt< >\kern0pt>} by a constant below the width & \texttt{expr.mul}, \texttt{expr.shift} \\
+integer types & \texttt{/ \%} by a constant other than $0$, and $-1$ at a signed type; \texttt{<\kern0pt< >\kern0pt>} by a constant from $0$ to below the width of the promoted operand & \texttt{expr.mul}, \texttt{expr.shift} \\
 \texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
 unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *}, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
 \texttt{bool} & \texttt{! \&\& ||}, the conditional & \texttt{expr.unary.op}, \texttt{expr.log.and}, \texttt{expr.log.or}, \texttt{expr.cond} \\
 between integer types and \texttt{byte} & conversion, modulo $2^w$ & \texttt{conv.integral}, \texttt{expr.static.cast} \\
 floating types with \texttt{is\_iec559} & \texttt{std::strong\_order}; \texttt{std::bit\_cast} to and from an unsigned type of its width & \texttt{cmp.alg}, \texttt{bit.cast} \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{no clause}} \\
-integer types & \texttt{/ \%} and \texttt{<\kern0pt< >\kern0pt>} by a value; \texttt{+ - *} at a signed or promoted type & \texttt{expr.mul}, \texttt{expr.shift}, \texttt{expr.pre} \\
-floating types & the language's operators; conversions to, from and between floating types & \texttt{expr.pre}, \texttt{conv.fpint}, \texttt{conv.double} \\
+\multicolumn{3}{@{}l}{\emph{no adequate clause: some value of the parts has none}} \\
+integer types & \texttt{/ \%} and \texttt{<\kern0pt< >\kern0pt>} by a value; \texttt{+ - *} computed at a signed type, where it can overflow & \texttt{expr.mul}, \texttt{expr.shift}, \texttt{expr.pre} \\
+floating types & \texttt{+ - * /}; a conversion to an integer type & \texttt{expr.pre}, \texttt{conv.fpint} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{not in the paper's translation}} \\
+floating types & \texttt{== != < <= > >=}; a literal; conversions from integer types and between floating types & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{lex.fcon}, \texttt{conv.fpint}, \texttt{conv.double} \\
 \bottomrule
 \end{tabularx}
-\caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom.}
+\caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom.
+Below them, forms that no translation gives an adequate clause, and forms that have a value at every value and that the paper's translation leaves out.}
 \label{tab:bits}
 \end{table}
 
@@ -133,7 +137,7 @@ At a use at concrete types, the image is $t$ at those types and at the record of
 At the use, the dependent calls are resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the functions the record holds.
 \end{proof}
 
-\noindent A use whose selected function has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in FJlt.
+\noindent A use whose selected function has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.
 The rest of this section is the lemma at \cppinline{HasBitFlip}.
 
 \paragraph{Forms.}

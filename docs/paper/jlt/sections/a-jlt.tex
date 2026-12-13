@@ -17,7 +17,7 @@ and, for the loop and the return,
 
 \paragraph{Conditions.}
 (a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and the body assigns only \cppinline{x}, and neither \cppinline{i} nor \cppinline{n}.
-That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in FJlt, whose clauses have no such form.
+That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in \FJltlist{}, whose clauses have no such form.
 (b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}).
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is stated before the first step and not assigned (\RuleThree{}).

@@ -78,8 +78,10 @@ in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause
 \noindent The step $\mathit{clauses}$ is defined when every form of the program has a clause and its definitions use one another without a cycle, which is decidable on the tree; it is a recursion on the tree, so it ends and gives one term for each definition.
 The step $\mathit{check}$ is defined when that term is closed and well typed, which is decidable.
 By \SFive{} a type is never in or out of the kernel as a whole; an operator at given types is.
-So \cppinline{int <= int} has a clause and \cppinline{int + int} has none, as signed overflow is undefined.
-At a floating type \cppinline{+} may overflow, and \cppinline{==} and \cppinline{<} are no equivalence and no total order at a NaN, so none of the language's operators is a term of the kernel; \cppinline{std::strong_order} is, a total order that, where the type follows IEEE~754, is its \emph{totalOrder}~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
+So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, with both operands value parts, has none, as signed overflow is undefined.
+At a floating type \cppinline{+} has none either, as a result out of range is undefined.
+There \cppinline{==} and \cppinline{<} have a value at every value, but are no equivalence and no total order at a NaN, and the paper's translation leaves them out.
+It has \cppinline{std::strong_order}, a total order that, where the type follows IEEE~754, is its \emph{totalOrder}~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 A function that returns \cppinline{void} has no value, so it has no clause, as the first \cppinline{flip} of Listing~\ref{lst:flip} shows.
 Here the standard and System~F meet.
 An operation the standard defines at every value of its atoms is a function on bit sequences.
@@ -100,7 +102,7 @@ A translation or a list of readings is adequate when each of its clauses or read
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is its domain: the programs on which $\mathit{clauses}$ and $\mathit{check}$ are defined.
-FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Table~\ref{tab:clauses} lists.
+FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
 \end{definition}
 
 
@@ -147,7 +149,7 @@ The image is well typed (Definition~\ref{def:kernel}); then by Theorem~\ref{thm:
 
 \noindent The posture is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}; \FJltlist{} is a decidable part of it.
 The results above hold for the kernel of every translation, since their proofs use only \SOne{} to \SFive{}, and so for FJlt and \FJltlist{}; another clause gives another translation once it meets them.
-\FJltlist{} is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess} read with \cppinline{requires}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
+\FJltlist{} is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
@@ -182,8 +184,10 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 \end{definition}
 
 \noindent By Corollary~\ref{cor:adequacy} below, every such pair gives a test the value the standard gives it, so $\mathit{meaning}$ does not depend on the choice.
-A clause may be recognised by any condition decidable on the tree (\SThree{}), so Jlt is fixed by the standard and not by a list; the paper's lists show that it is not empty, and how to add forms to it.
-Jlt is not shown decidable, and need not be: Section~\ref{sec:check} approximates it soundly, in Kleene's three values, as admitted, refused or undecided (Equation~\eqref{eq:approx}).
+A clause may be recognised by any condition decidable on the tree (\SThree{}), so Jlt is fixed by the standard and not by a list.
+\SOne{} to \SFive{} constrain a translation, so that the theorems of System~F carry over and adequacy composes; they do not bound Jlt.
+The paper's lists show how to add forms to it.
+Jlt is not shown decidable, and need not be: Section~\ref{sec:check} approximates it, in Kleene's three values, as admitted, refused or undecided (Equation~\eqref{eq:approx}, Conjecture~\ref{conj:sound}).
 
 \begin{definition}[Kernel form, sugar]
 \label{def:kernelform}\label{def:sugar}
@@ -192,7 +196,7 @@ A form is \emph{sugar} when it has no clause and has a reading.
 \end{definition}
 
 \noindent Both are relative to given lists, and no form is both.
-A form that is neither may still be in Jlt under other lists.
+A form that is neither may still occur in a program of Jlt, under other lists.
 To add a form to the kernel is to give it a clause and argue that the clause is adequate; to add it as sugar is to give it a reading and argue the same of it.
 Neither touches the proofs of this section.
 To check a clause or a reading is to read the sections of the standard that define its form, with those they refer to for conversions and preconditions; Appendix~\ref{app:kernel} cites them for each clause.
@@ -212,7 +216,7 @@ The last inclusion holds by the definition of the posture.
 \end{proof}
 
 \noindent Table~\ref{tab:sugar} lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop in full.
-A program is in Jlt, or \emph{admitted}, exactly when some adequate lists carry it into their kernel, and $\mathit{meaning}$ is total on Jlt.
+The inclusion of Jlt into the posture is the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, and $\mathit{meaning}$ is total on Jlt.
 How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} estimates it.
 
 \paragraph{The admitted programs.}
@@ -226,7 +230,7 @@ Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is tot
 A program of Jlt has, under the lists of Definition~\ref{def:jlt}, one fixed point (Proposition~\ref{prop:fixedpoint}), and it is in their kernel.
 Its image has one normal form, $\mathit{true}$ or $\mathit{false}$ at a test (Corollary~\ref{cor:inherited}), and a value at a data type (Theorem~\ref{thm:canonical}).
 Jlt lies in the posture by Proposition~\ref{prop:chain}.
-A witness is a program whose one definition is a test, \cppinline{static_assert(flip(byte{0}) == byte{255})} with \cppinline{flip} written inside it as a lambda's body, or any closed test: a clause that recognises that tree alone (\SThree{}) has no value parts, and is adequate when the standard gives the test \cppinline{true}, which the compiler confirms (Equation~\eqref{eq:conforms}).
+A witness is the program whose one definition is \cppinline{static_assert(true)}: the literal is a form without parts, the standard gives it the value \cppinline{true}~\cite[{\texttt{lex.bool}}]{cpp23standard}, and the clause that gives it $\mathit{true}$ is adequate.
 \end{proof}
 
 \paragraph{An equation from a signature.}
@@ -246,7 +250,7 @@ Then, at closed arguments, $h_j$ of the result at the $A_i$ is $\beta\eta$-equal
 By part~(c) of Corollary~\ref{cor:inherited}, with $R_i$ at $T_i$; an argument of a closed type is related to itself by Theorem~\ref{thm:param}.
 \end{proof}
 
-\noindent For the fixed point of \cppinline{times} of Listing~\ref{lst:loop} under $\mathit{desugar}$ (Appendix~\ref{app:reading:loop}), a definition of FJlt, take an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
+\noindent For the fixed point of \cppinline{times} of Listing~\ref{lst:loop} under $\mathit{desugar}$ (Appendix~\ref{app:reading:loop}), a definition of \FJltlist{}, take an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
 Relate the types of the arrows by the terms $\beta\eta$-equal to $f$ and to $g$, and the carriers by the graph of $h$: the records are then related, and the theorem gives, for closed $x$ and $n$,
 \begin{equation}
 \label{eq:free}
@@ -282,7 +286,7 @@ Right: its image, the \texttt{if} statement read as a conditional, with $\mathit
 Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
 Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, let $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
 Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the listings' test program checks in \Cpp{} as well.
-Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Section~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
+Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Appendix~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 Declared above the call of Listing~\ref{lst:loop}, the overload takes that call from the loop, and declared below it does not, as \Cpp{} lets the order of declarations choose between overloads.
 Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value.
@@ -341,7 +345,7 @@ The clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:j
 
 \noindent Appendix~\ref{app:kernel} gives the paper's clauses: one for each operator and signature of Table~\ref{tab:bits}, by Lemma~\ref{lem:bits}, those of templates, by Lemma~\ref{lem:parameters}, and the clauses spelled out there, each argued; Appendix~\ref{app:jlt} argues the reading of the counted loop.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Equation~\eqref{eq:adequacy} compares the execution of a program with the evaluation of its image, and not their resolutions.
-Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link with its own standing:
+For the paper's lists, Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link with its own standing:
 \begin{equation}
 \label{eq:chain}
 \mathit{compiled}\,p

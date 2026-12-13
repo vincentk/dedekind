@@ -63,8 +63,7 @@ Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{c
 It reads no mutable global and keeps no state between calls.
 A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
 The rule buys \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
-Leibniz took this as the definition of sameness~\cite[p.~236]{leibniz1890schriften}.
-Which values count as equal is a question of its own~\cite[Section~1]{mazur2008equal}\cite{stepanov2009elements}.
+Which values count as equal is a question of its own~\cite[p.~236]{leibniz1890schriften}\cite[Section~1]{mazur2008equal}\cite{stepanov2009elements}.
 A compiler relies on the same principle when it folds a constant or eliminates a common subexpression~\cite[Section~9.1]{aho2006compilers}.
 A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
 
