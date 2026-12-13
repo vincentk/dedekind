@@ -28,14 +28,9 @@ Where a trait chooses a case of a function, that the case agrees with the genera
 More is outside the paper.
 
 \paragraph{Undefined behaviour.}
-A program of FJlt meets no undefined behaviour of the core language in its forms (Proposition~\ref{prop:defined}): addition on \cppinline{int} has no clause, as the standard leaves it undefined on overflow, while addition on an unsigned type, which wraps, could have one.
+A program of FJlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}): addition on \cppinline{int} has no clause, as the standard leaves it undefined on overflow, while addition on an unsigned type, which wraps, could have one.
 What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.
 Outside Jlt, a well-typed \Cpp{} program can meet undefined behaviour that no rule of the paper sees, and constant evaluation refuses some of it where run time does not.
-
-\paragraph{The linter judges definitions, not programs.}
-Membership in Jlt is determined one definition at a time (Proposition~\ref{prop:bydefinitions}), and the linter's verdicts are per definition; what stays open is that they are right (Conjecture~\ref{conj:sound}).
-Table~\ref{tab:summary} counts what the linter refuses or leaves undecided, in the library and in code not written under the rules, and $\mathit{admit}$ judges few templates outside the listings.
-The compiler and the standard library are trusted, as every \Cpp{} program trusts them~\cite{thompson1984reflections}.
 
 \subsection{Related work}
 \label{sec:related}
@@ -51,7 +46,7 @@ Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swi
 \paragraph{The calculus next door.}
 The nearest neighbour of \FJltlist{} is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
 \FJltlist{} differs in that its syntax is \Cpp{23} as resolved, a constraint is satisfied structurally, the most specific case is selected, and recursion is one iterator over a count.
-\FJltlist{} is the smaller fragment, the price of being a subset of a shipped language.
+\FJltlist{} is the smaller fragment.
 Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core calculus whose syntax is a subset of the host language's, and \emph{Generic Go to Go}~\cite{ellis2022generic} proves a dictionary-passing translation correct by a bisimulation.
 
 \paragraph{A sublanguage held by a tool.}

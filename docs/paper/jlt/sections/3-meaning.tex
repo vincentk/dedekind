@@ -87,7 +87,6 @@ At a floating type \cppinline{+} has none either, as a result out of range is un
 There \cppinline{==} and \cppinline{<} have a value at every value, but are no equivalence and no total order at a NaN, and the paper's translation leaves them out.
 It has \cppinline{std::strong_order}, a total order that, where the type follows IEEE~754, is its \emph{totalOrder}~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 A function that returns \cppinline{void} has no value, so it has no clause, as the first \cppinline{flip} of Listing~\ref{lst:flip} shows.
-Here the standard and System~F meet.
 An operation the standard defines at every value of its atoms is a function on bit sequences.
 Every such function is a closed term of System~F, by cases on its bits (Appendix~\ref{app:fiter}), so the operation has a clause (Lemma~\ref{lem:bits}).
 The converse does not hold: \cppinline{int + int} is a total function on bits, which the standard leaves undefined.
@@ -103,7 +102,7 @@ A reading (Definition~\ref{def:desugar}) is \emph{adequate}, with a translation,
 A translation or a list of readings is adequate when each of its clauses or readings is.
 \end{definition}
 
-\noindent Adequacy is a property of a clause, fixed by the standard; an \emph{argument} reads the standard's text, form by form, and is our evidence for it, the one place where prose enters.
+\noindent Adequacy is a property of a clause, fixed by the standard; an \emph{argument} reads the standard's text, form by form, and is our evidence for it.
 
 \begin{definition}[Kernel]
 \label{def:kernel}
@@ -125,22 +124,6 @@ A term with its types written out is checked by rules directed by its syntax~\ci
 \end{proof}
 
 \noindent For a term without its types, whether it has a given type is undecidable~\cite{wells1999typability}.
-
-\begin{theorem}[Inclusion]
-\label{thm:inclusion}
-FJlt lies inside the posture.
-\end{theorem}
-\begin{proof}
-By induction on the definitions of the program, in the order of their dependencies, which is acyclic as the step $\mathit{clauses}$ asks, and within each on its tree (\SThree{}), with \SFive{} at each clause.
-\end{proof}
-
-\begin{proposition}[Defined]
-\label{prop:defined}
-A form of a program of FJlt has a value at every value of its value parts: no undefined behaviour of the core language arises in it, at compile time or at run time.
-\end{proposition}
-\begin{proof}
-By induction on the definitions, in the order of their dependencies, and within each on its tree, with \SFive{} at each clause.
-\end{proof}
 
 \begin{corollary}[Inherited]
 \label{cor:inherited}
@@ -243,7 +226,7 @@ A witness is the program whose one definition is \cppinline{static_assert(true)}
 \phantomsection\label{sec:meaning:free}
 
 A concept is a signature, in the sense of universal algebra~\cite{goguen1985completeness}; a record of it at a type is an algebra; and a function that carries one record to another is a homomorphism.
-Parametricity is what \RuleTwo{} buys: a template of the kernel commutes with every homomorphism of its concept, whatever its body.
+By parametricity (\RuleTwo{}), a template of the kernel commutes with every homomorphism of its concept, whatever its body.
 
 \begin{theorem}[Homomorphism]
 \label{thm:homomorphism}
@@ -293,15 +276,13 @@ Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline
 Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, let $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
 Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the listings' test program checks in \Cpp{} as well.
 Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Appendix~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
-The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-Declared above the call of Listing~\ref{lst:loop}, the overload takes that call from the loop, and declared below it does not, as \Cpp{} lets the order of declarations choose between overloads.
-Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value.
+The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling; whether the overload or the loop answers a call depends on the order of declarations, and by Equation~\eqref{eq:free} either gives the same value.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record; the theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
 
 \begin{corollary}[Defined on Jlt]
-\label{cor:stddefined}
-The standard's abstract machine, without the limits of an implementation, gives the operand of every test of a program of Jlt a value.
+\label{cor:stddefined}\label{prop:defined}
+A form of a program of Jlt has a value at every value of its value parts: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
 \end{corollary}
 \begin{proof}
 By induction on the definitions, which use one another without a cycle, and on their trees: a kernel form has a value by \SFive{}, and a form of sugar by condition (f).

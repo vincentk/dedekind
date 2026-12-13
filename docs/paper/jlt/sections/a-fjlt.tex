@@ -95,34 +95,17 @@ Below them, forms that no translation gives an adequate clause, and forms that h
 \label{tab:bits}
 \end{table}
 
-\subsection{A clause in full: \texttt{\textasciitilde} at a bit sequence}
-\label{app:clause:compl}
-
-\paragraph{Form.}
-\cppinline{~e}, with \cppinline{e} of type \cppinline{byte}, or of an unsigned type of width $w$ whose integer conversion rank is at least that of \cppinline{unsigned int}.
-
-\paragraph{Image.}
-$\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term:
+\paragraph{The complement.}
+\phantomsection\label{app:clause:compl}
+The form \cppinline{~e}, with \cppinline{e} of type \cppinline{byte} or of an unsigned type of width $w$ and of at least the rank of \cppinline{unsigned int}, has the image $\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term, typed by Girard's rules for the conditional, pairs and projections~\cite[Section~11.3]{girard1989proofs}:
 \begin{gather*}
 \mathit{compl}_1 := \lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;b\;\mathit{false}\;\mathit{true}
 \\
 \mathit{compl}_{w+1} := \lambda p^{\mathit{Bool} \times \mathit{Bits}^w}.\,(\mathit{compl}_1\,(\pi_1\,p),\; \mathit{compl}_w\,(\pi_2\,p)) .
 \end{gather*}
-
-\paragraph{Type.}
-$\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$, by induction on $w$, with Girard's typing of the conditional, of pairs and of projections~\cite[Section~11.3]{girard1989proofs}.
-
-\paragraph{Checks.}
-\SOne{}: the term is closed, and from $\llbracket e\rrbracket : \mathit{Bits}^w$ follows $\mathit{compl}_w\;\llbracket e\rrbracket : \mathit{Bits}^w$.
-\STwo{}: $\mathit{Bits}^w$ is a data type.
-\SThree{}: the image is built from $\llbracket e\rrbracket$ alone.
-\SFour{}: there is no type parameter.
-\SFive{}: the operator has no input but its operand and no effect but its result (\RuleOne{}); it has no type parameter (\RuleTwo{}); it has no loop, since the recursion on $w$ is outside the program (\RuleThree{}); and the standard gives it a value at every value of its operand (below).
-
-\paragraph{The standard.}
 The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 At \cppinline{byte} the standard defines \cppinline{~} through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which reduces modulo $2^w$ through the underlying type and so keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}, {\texttt{conv.integral}}]{cpp23standard}.
-This is the third link of the chain~\eqref{eq:chain} at this form, argued here and tested by the listings; it is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written out.
+So the clause is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written out, and the third link of the chain~\eqref{eq:chain} at this form.
 
 \subsection{A clause with a parameter: \texttt{flip} under \texttt{HasBitFlip}}
 \label{app:clause:template}
@@ -141,7 +124,7 @@ A form of the body that does not depend on $T$ has the same clause before and af
 \end{proof}
 
 \noindent A use whose selected function has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.
-The rest of this section is the lemma at \cppinline{HasBitFlip}.
+The rest of this section is the lemma at \cppinline{HasBitFlip}; its checks are those of the proof.
 
 \paragraph{Forms.}
 The concept \cppinline{HasBitFlip} of Listing~\ref{lst:guess}, whose one requirement is \cppinline{{ ~a } -> same_as<T>}; a template over \cppinline{T} under it; and, in the body, the call \cppinline{~x} at \cppinline{T}.
@@ -158,16 +141,6 @@ So the image of \cppinline{flip<byte>} is the term
 \[
 \mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\} .
 \]
-
-\paragraph{Checks.}
-\SOne{}: the term is closed, and its type follows by Girard's rules for abstraction over a type and for records as products.
-\STwo{}: no atom's type is introduced.
-\SThree{}: each part's image is built from its own parts.
-\SFour{}: the template is an abstraction over $T$, the constraint the parameter $q$, and $T$ and $x$ are used only through $q.\mathit{compl}$.
-\SFive{}: \RuleOne{} as for \cppinline{~}; \RuleTwo{} is \SFour{}; no loop (\RuleThree{}); and a call through the record has a value wherever the field it applies has one.
-
-\paragraph{The standard.}
-At the use \cppinline{flip<byte>}, the dependent call \cppinline{~x} is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the operator \cppinline{~} of \cppinline{byte}, the function the record holds, as \SFour{} asks of a use.
 
 \subsection{The other clauses}
 \label{app:clause:other}
