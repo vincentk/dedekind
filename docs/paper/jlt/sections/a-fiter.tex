@@ -5,7 +5,8 @@
 \label{app:sketches}
 
 Figure~\ref{fig:fiter} gives the notation of Section~\ref{sec:meaning}.
-Each line abbreviates a type of System~F or a scheme of its terms, closed when its arguments are, as Girard defines them~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}; bit sequences and definitions are ours. So the notation adds no term, no type and no rule.
+Each line abbreviates a type of System~F or a scheme of its terms, closed when its arguments are, as Girard defines them~\cite[Sections~11.3 to~11.5.1]{girard1989proofs}; bit sequences and definitions are ours.
+The notation adds no term, no type and no rule.
 \phantomsection\label{app:sketches:target}
 
 \begin{figure}[htbp]
@@ -32,6 +33,5 @@ A definition $f = t$ of a program abbreviates the closed term $t$.}
 \end{figure}
 
 \paragraph{Gaps.}
-Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$ and Krivine's for the other data types, on terms with their types erased; that the normal form keeps its constructors once the types are restored is not written out.
+Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$ and Krivine's for the other data types, on terms with their types erased; the step back to typed terms, through erasure and the Church--Rosser theorem, is not written out.
 That every function on bit sequences is definable by cases is elementary, by a tree of tests of depth $w$, and is not written out either.
-That a free theorem holds of normal forms at a data type Czajka proves at $\mathit{Bool}$~\cite[Lemma~5.12]{czajka2022parametricity}; for the other data types the same method should apply, and is not written out.

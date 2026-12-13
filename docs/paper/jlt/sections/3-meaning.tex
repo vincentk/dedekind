@@ -22,33 +22,32 @@ The proofs are in the accompanying document~\cite{Krautler_dedekind_2026}; Appen
 \phantomsection\label{sec:meaning:fiter}\label{def:fiter}
 The $\mathit{meaning}$ of a program is the normal form of its image in System~F~\cite[Chapter~11]{girard1989proofs}, and $\mathit{eval}$ is reduction to that normal form, by $\beta$ for terms and for types, without $\eta$.
 The image is written with the notation of Figure~\ref{fig:fiter}.
-The notation has booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit~\cite[Section~11.4.1]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
+The notation has booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit, $\Pi X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
 It has bit sequences of a fixed length, products of booleans.
 And it has a program's definitions, which are acyclic, so each abbreviates a closed term and is unfolded before reduction.
 None of these adds to System~F, so its theorems apply as they stand.
-A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types; a bit sequence is one.
+A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types; so is $\mathit{Bits}^w$.
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
 All terms of System~F are strongly normalisable, and the normal form is unique~\cite[Chapter~14]{girard1989proofs}.
 \end{citedtheorem}
-\noindent The uniqueness, Girard notes, comes from an extension of the Church--Rosser theorem; and reduction keeps types.
+\noindent The uniqueness, Girard notes, comes from an extension of the Church--Rosser theorem.
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
 Any closed normal term of type $\mathit{Nat}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}.
-A closed term of type $\mathit{Unit}$ or $\mathit{Bool}$, or of a product or sum of data types, is $\beta$-equal to one built from constructors, of terms of data type~\cite[Propositions~8.14 and~8.15]{krivine1993lambda}.
+A closed term of type $\mathit{Unit}$ or $\mathit{Bool}$, or of a product or sum of data types, is $\beta$-equal to one built from constructors, of terms of data type~\cite[Propositions~8.14 and~8.15, Corollary~8.19]{krivine1993lambda}.
 \end{citedtheorem}
-\noindent Krivine proves this for terms with their types erased; since the normal form is unique (Theorem~\ref{thm:sn}), at a data type it is built from constructors.
-The general case is a theorem for positive types~\cite[Section~8.4]{krivine1993lambda}.
-A product of higher-order types is no data type, and its closed normal terms are, in Girard's word, only ``almost'' built from constructors~\cite[Section~15.1.1]{girard1989proofs}.
+\noindent Krivine proves this for terms with their types erased; the step back to typed terms is not written out (Appendix~\ref{app:fiter}).
+In Girard's order of arguments these constructor terms are $\eta$-normal; in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}.
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
-Every closed term of System~F is related to itself at its type~\cite[Section~8]{reynolds1983types}; at a closed type the relation is the identity, by the identity extension lemma~\cite[Sections~3 and~8]{reynolds1983types}.
-Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}.
+Every closed term of System~F is related to itself at its type~\cite[Section~8]{reynolds1983types}; Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}, and Czajka proves it for the terms themselves~\cite[Theorem~3.7]{czajka2022parametricity}.
 \end{citedtheorem}
-\noindent A free theorem then holds as $\beta\eta$-equality of System~F terms~\cite[Section~5]{czajka2022parametricity}, and at a data type, $\beta\eta$-equal closed terms have the same normal form; Harper states the same up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
+\noindent With the graph of a function as the relation, a free theorem is a $\beta\eta$-equation of terms~\cite[Theorem~3.7 and Lemma~5.11]{czajka2022parametricity}; with $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} and Theorem~\ref{thm:canonical}, at a data type its two sides have the same normal form.
+Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
 
 \noindent By Theorems~\ref{thm:sn} and~\ref{thm:canonical}, $\mathit{eval}$ is total on the closed well-typed terms of System~F and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
 
@@ -156,7 +155,7 @@ That an admitted program keeps the rules of Section~\ref{sec:posture} is read of
 \phantomsection\label{sec:meaning:free}
 
 Parametricity is what \RuleTwo{} buys, and Theorem~\ref{thm:param} is its support.
-For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every $x$,
+For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every closed $x$,
 \begin{equation}
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
