@@ -416,6 +416,7 @@ class NameCollector : public clang::RecursiveASTVisitor<NameCollector> {
 struct Permits {
   bool everything = false;  // every built-in operator
   std::set<std::string> names;
+  bool known = false;       // listed here, even where it grants nothing
 };
 Permits permitsOfStd(llvm::StringRef name) {
   Permits p;
@@ -451,6 +452,16 @@ Permits permitsOfStd(llvm::StringRef name) {
   if (name == "regular") p.names = {"=", "==", "!="};  // and compared
   if (name.ends_with("range") || name == "view")
     p.names = {"begin", "end", "size", "empty"};
+  // Concepts and traits that relate or classify types and name no call: they
+  // grant nothing, and are read, not silenced.
+  static const std::set<std::string> none = {
+      "same_as", "derived_from", "common_with", "common_reference_with",
+      "destructible", "default_initializable", "move_constructible",
+      "copy_constructible", "is_same_v", "is_same", "is_base_of_v",
+      "is_class_v", "is_enum_v", "is_empty_v", "is_object_v", "is_void_v",
+      "is_pointer_v", "is_reference_v", "is_lvalue_reference_v", "is_const_v",
+      "is_aggregate_v", "is_standard_layout_v", "is_trivially_copyable_v"};
+  p.known = p.everything || !p.names.empty() || none.count(name.str());
   return p;
 }
 
@@ -748,10 +759,10 @@ void gatherConcept(const clang::ConceptDecl* c, Vocabulary& v) {
     const Permits p = permitsOfStd(c->getName());
     v.everything |= p.everything;
     v.names.insert(p.names.begin(), p.names.end());
-    // A standard concept the list grants nothing may name calls the list
-    // does not know (incrementable names ++): the check cannot read it, and
-    // is silent, so that a finding stays a proof (the paper's Section 4).
-    if (!p.everything && p.names.empty()) v.opaque = true;
+    // A standard concept the list does not know may name calls (incrementable
+    // names ++): the check cannot read it, and is silent, so that a finding
+    // stays a proof (the paper's Section 4).
+    if (!p.known) v.opaque = true;
     return;
   }
   if (const clang::Expr* body = c->getConstraintExpr())
@@ -1119,7 +1130,9 @@ class Definition : public clang::ASTConsumer {
         Branch b{st->getThen()->getSourceRange(), {}};
         if (!typeConstraint(st->getCond())) return true;
         gather(st->getCond(), b.v);
-        if (!b.v.opaque) out.push_back(std::move(b));
+        // A condition this check cannot read silences its branch, as an
+        // unreadable constraint silences the whole template.
+        out.push_back(std::move(b));
         return true;
       }
       // A condition that constrains types: concept-ids joined by &&, each
@@ -1159,7 +1172,8 @@ class Definition : public clang::ASTConsumer {
     auto grantedInBranch = [&](const BodyOperations::Op& op) {
       for (const Branch& b : branches)
         if (sm.isPointWithin(op.loc, b.range.getBegin(), b.range.getEnd()) &&
-            (b.v.names.count(op.name) || (op.builtin && b.v.everything)))
+            (b.v.opaque || b.v.names.count(op.name) ||
+             (op.builtin && b.v.everything)))
           return true;
       return false;
     };

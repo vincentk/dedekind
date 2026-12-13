@@ -16,6 +16,11 @@ on:
       upload-coverage:
         type: boolean
         default: false
+      # clang-tidy beside the linter, for the paper's measurement
+      # (tools/jlt-lint/tidy-checks.txt): on request only.
+      tidy:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       runner:
@@ -23,6 +28,11 @@ on:
         options: [ubuntu-26.04, macos-26]
         default: ubuntu-26.04
       upload-coverage:
+        type: boolean
+        default: false
+      # clang-tidy beside the linter, for the paper's measurement
+      # (tools/jlt-lint/tidy-checks.txt): on request only.
+      tidy:
         type: boolean
         default: false
   # A PR that changes the pipeline also runs it on macOS (CI runs it on
@@ -210,11 +220,12 @@ jobs:
     # Build, then the lint in one pass over the whole tree and the tests
     # (CMake's `check`).
     - name: Build, Lint & Test
-      # clang-tidy beside the linter (tools/jlt-lint/tidy-checks.txt): on
-      # main and on request, on Linux, a measurement printed by summary.py,
-      # never a gate on its numbers; a file it cannot parse fails the lint.
+      # clang-tidy beside the linter (tools/jlt-lint/tidy-checks.txt), when
+      # the input asks for it, on Linux: the paper's measurement, printed by
+      # summary.py, never a gate on its numbers; a file it cannot parse
+      # fails the lint.
       env:
-        JLT_TIDY: ${{ runner.os == 'Linux' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'clang-tidy-23' || '' }}
+        JLT_TIDY: ${{ runner.os == 'Linux' && inputs.tidy && 'clang-tidy-23' || '' }}
       run: |
         # The lines of ninja's log a restored cache brought in, so that the
         # timings below count only this run's edges.
