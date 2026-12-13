@@ -10,11 +10,14 @@
 \cppinline{for (size_t i = 0; i < n; ++i) x = e;} followed by \cppinline{return x;}, where \cppinline{x} is a local of type \cppinline{T}.
 
 \paragraph{Reading.}
-\cppinline{return ranges::fold_left(views::iota(0uz, n), x, [=](T x, size_t i) { return e; });}
+A class for the step, with a field for each variable that \cppinline{e} reads other than \cppinline{x} and \cppinline{i}, here one, \cppinline{f}:
+\cppinline{struct Step { F f; constexpr T operator()(T x, size_t i) const { return e; } };}
+and, for the loop and the return,
+\cppinline{return ranges::fold_left(views::iota(0uz, n), x, Step{f});}
 
 \paragraph{Conditions.}
 (a) It is recognised on the tree: \cppinline{i} is declared in the loop's head, compared with \cppinline{<} against \cppinline{n} and incremented by \cppinline{++} only, and the body assigns only \cppinline{x}, and neither \cppinline{i} nor \cppinline{n}.
-(b) The reading uses the fold and the lambda, kernel forms with proved clauses (Sections~\ref{app:clause:lambda} and~\ref{app:clause:fold}).
+(b) The reading uses the fold and the function object, kernel forms with proved clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}).
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is stated before the first step and not assigned (\RuleThree{}).
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
@@ -22,7 +25,7 @@
 \paragraph{The standard.}
 A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except where its body has a \cppinline{continue}, which this body, one assignment, has not~\cite[{\texttt{stmt.for}}]{cpp23standard}.
 A \cppinline{while} loop tests its condition before each step~\cite[{\texttt{stmt.while}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$ and assigns \cppinline{x} each time.
-The fold applies the lambda to \cppinline{x} and to the same indices in the same order, and the lambda's body is the loop's; the body may read \cppinline{i}, since the lambda receives the index.
+The fold applies the step to \cppinline{x} and to the same indices in the same order, and the step's body is the loop's; the body may read \cppinline{i}, since the step receives the index.
 This is the second link of the chain~\eqref{eq:chain} at this form, argued here and tested by a fixture that sets the loop beside its reading.
 
 \paragraph{Literature.}
@@ -48,6 +51,7 @@ a constrained template parameter, \texttt{template <C T>} & \texttt{template <ty
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow \\
 a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & counted by \texttt{++} from a start not above the bound, against the bound with \texttt{<}; the bound known before the first step and unchanged in the body \\
 an assignment on a local, \texttt{x = e;} & the next state of the fold or the call it is in & a statement of its own; the local reached through its own name only \\
+a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic; the standard defines it as such an object \\
 an \texttt{if} statement & the choice of the next state, a missing \texttt{else} the state unchanged & no \texttt{break} or \texttt{goto} in a branch \\
 \bottomrule
 \end{tabularx}

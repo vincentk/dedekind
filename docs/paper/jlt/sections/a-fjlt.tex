@@ -31,7 +31,7 @@ a \texttt{requires} clause & one more parameter, a record $q$ \\
 a call that a constraint names, \texttt{\textasciitilde x} at \texttt{T} & the record's field, applied: $q.\mathit{compl}\;x$ \\
 a use at concrete types, \texttt{flip<byte>} & the type and the record that resolution selected, applied \\
 a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ \\
-a lambda, \texttt{[=](U a, size\_t j) \{ return e; \}} & an abstraction, its captures free (Section~\ref{app:clause:lambda}) \\
+a class with fields and a \texttt{const} call operator; its object; its call & a record type, with a definition for the operator; a record; the definition, applied (Section~\ref{app:clause:object}) \\
 a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{conjectured}} \\
@@ -116,26 +116,34 @@ At a bit sequence \cppinline{==} compares the values, after no conversion at \cp
 \end{gather*}
 A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).
 
-\subsection{A clause with a function: the lambda}
-\label{app:clause:lambda}
+\subsection{A clause with a function: the function object}
+\label{app:clause:lambda}\label{app:clause:object}
 
 \paragraph{Form.}
-\cppinline{[=](U a, size_t j) { return e; }}, capturing by copy and not \cppinline{mutable}.
+A class \cppinline{S} with fields and a call operator that is \cppinline{const},
+\cppinline{struct S { F f; constexpr V operator()(U a, size_t j) const { return e; } };}
+its object \cppinline{S{f}}, and a call \cppinline{s(a, j)} of such an object.
 
 \paragraph{Image.}
-$\lambda a^{\llbracket U\rrbracket}.\,\lambda j^{\mathit{Bits}^w}.\,\llbracket e\rrbracket$; a captured variable stays free, bound by the image of the enclosing scope.
+The class gives the record type of its fields, $\{f : \llbracket F\rrbracket\}$, and one definition for its call operator, which takes the object first and reads a field through it:
+\[
+\mathit{call}_S = \lambda o^{\{f : \llbracket F\rrbracket\}}.\,\lambda a^{\llbracket U\rrbracket}.\,\lambda j^{\mathit{Bits}^w}.\,\llbracket e\rrbracket .
+\]
+The object \cppinline{S{f}} gives the record $\{f = \llbracket f\rrbracket\}$, and the call \cppinline{s(a, j)} gives $\mathit{call}_S\;\llbracket s\rrbracket\;\llbracket a\rrbracket\;\llbracket j\rrbracket$.
+A class without fields gives $\mathit{Unit}$, and its object $()$.
 
 \paragraph{Type.}
-$\llbracket U\rrbracket \to \mathit{Bits}^w \to \llbracket V\rrbracket$, where \cppinline{e} has type \cppinline{V}.
+$\mathit{call}_S : \{f : \llbracket F\rrbracket\} \to \llbracket U\rrbracket \to \mathit{Bits}^w \to \llbracket V\rrbracket$.
 
 \paragraph{Checks.}
 \SOne{}: well typed when $\llbracket e\rrbracket$ is.
-\SThree{}: built from $\llbracket e\rrbracket$.
+\SThree{}: built from $\llbracket e\rrbracket$ and the images of the fields.
 \SFour{}: a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
-\SFive{}: a capture by copy shares no storage with the caller (\RuleOne{}), and the closure does not call itself (\RuleThree{}).
+\SFive{}: the call operator is \cppinline{const}, so a call reads the object and writes nothing (\RuleOne{}), and it does not call itself (\RuleThree{}).
 
 \paragraph{The standard.}
-A lambda is an object of a closure type, whose call operator has the lambda's body~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}, and which has an unnamed member for each entity captured by copy~\cite[{\texttt{expr.prim.lambda.capture}}]{cpp23standard}.
+A call \cppinline{s(a, j)} of an object of class type is interpreted as \cppinline{s.operator()(a, j)}~\cite[{\texttt{over.call}}]{cpp23standard}.
+In a \cppinline{const} member function the object is reached through a pointer to \cppinline{const}~\cite[{\texttt{expr.prim.this}}]{cpp23standard}, through which its fields cannot be modified~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}.
 
 \subsection{A clause with a bound: the fold over the counts}
 \label{app:clause:fold}
@@ -146,9 +154,9 @@ A lambda is an object of a closure type, whose call operator has the lambda's bo
 \paragraph{Image.}
 The state is a pair, the accumulator and the index:
 \[
-\pi_1\,\bigl(\mathit{iter}_{\llbracket T\rrbracket \times \mathit{Bits}^w}\;(\mathit{nat}_w\,\llbracket n\rrbracket)\;(\lambda p.\,(\llbracket s\rrbracket\,(\pi_1\,p)\,(\pi_2\,p),\; \mathit{inc}_w\,(\pi_2\,p)))\;(\llbracket x\rrbracket, 0)\bigr) ,
+\pi_1\,\bigl(\mathit{iter}_{\llbracket T\rrbracket \times \mathit{Bits}^w}\;(\mathit{nat}_w\,\llbracket n\rrbracket)\;(\lambda p.\,(\hat{s}\,(\pi_1\,p)\,(\pi_2\,p),\; \mathit{inc}_w\,(\pi_2\,p)))\;(\llbracket x\rrbracket, 0)\bigr) ,
 \]
-where $\mathit{nat}_w : \mathit{Bits}^w \to \mathit{Nat}$ and $\mathit{inc}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ are defined by recursion on $w$ outside the program, with $\mathit{add}$ and $\mathit{double}$ from Girard's iteration~\cite[Section~11.5.1]{girard1989proofs}:
+where $\hat{s}$ is the image of a call of \cppinline{s}, $\mathit{call}_S\;\llbracket s\rrbracket$ for a function object (Section~\ref{app:clause:object}), and $\mathit{nat}_w : \mathit{Bits}^w \to \mathit{Nat}$ and $\mathit{inc}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ are defined by recursion on $w$ outside the program, with $\mathit{add}$ and $\mathit{double}$ from Girard's iteration~\cite[Section~11.5.1]{girard1989proofs}:
 \begin{gather*}
 \mathit{nat}_1\,b := \mathit{if}_{\mathit{Nat}}\;b\;1\;0
 \\
@@ -163,9 +171,9 @@ where $\mathit{nat}_w : \mathit{Bits}^w \to \mathit{Nat}$ and $\mathit{inc}_w : 
 $\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of projections.
 
 \paragraph{Checks.}
-\SOne{} and \SThree{}: as for the lambda.
+\SOne{} and \SThree{}: as for the function object.
 \STwo{}: \cppinline{size_t} gives $\mathit{Bits}^w$.
-\SFour{}: \cppinline{T} is used only through $\llbracket s\rrbracket$.
+\SFour{}: \cppinline{T} is used only through $\hat{s}$.
 \SFive{}: there is no effect (\RuleOne{}); the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (\RuleThree{}).
 
 \paragraph{The standard.}
