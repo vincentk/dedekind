@@ -740,7 +740,7 @@ rule2-definition                     src/main/modules/dedekind/sequences/finite.
 rule2-definition                     src/main/modules/dedekind/sequences/fold.cppm  sequences  0
 rule2-definition                     src/main/modules/dedekind/sequences/limits.cppm  sequences  0
 rule2-definition                     src/main/modules/dedekind/sequences/net.cppm  sequences  0
-rule2-definition                     src/main/modules/dedekind/sequences/path.cppm  sequences  5
+rule2-definition                     src/main/modules/dedekind/sequences/path.cppm  sequences  3
 rule2-definition             src/main/modules/dedekind/sequences/pst.cppm  sequences  2
 rule2-definition                     src/main/modules/dedekind/sequences/ranges.cppm  sequences  1
 rule2-definition                     src/main/modules/dedekind/sequences/relprod.cppm  sequences  0
