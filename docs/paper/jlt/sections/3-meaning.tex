@@ -1,13 +1,10 @@
-% CLAIM (T): the kernel has a meaning in System F by dictionary passing.
-% STATED HERE, with the idea of each proof in a paragraph: coherence (the
-% translation is a function of a well-formed program), dictionaries agree
-% with resolution, type preservation, simulation; from the target, which is
-% strongly normalising and confluent, termination and type soundness; by the
-% cited abstraction theorem, argued, parametricity.
-% PROVED in proofs/jlt-proofs.tex beside the paper (the appendices of the
-% long draft on main), not here.
-% ASSUMED, named once: C++ resolves and evaluates a kernel program as the
-% calculus does, tested against constant evaluation.  TESTED: sugar.
+% CLAIM (T): Figure 1 walked backwards.  System F is the anchor (Theorems A
+% to C, cited).  A translation is any list of clauses meeting S1 to S5; FJlt is
+% its domain, decidable on the resolved tree, inside the posture, and the
+% theorems carry over.  Desugar is a map to a fixed point; Jlt is the set of
+% programs whose fixed point is in FJlt.  A template commutes with every
+% homomorphism of its concept.  The claim is a chain of three links, proved at
+% one point, argued and tested beyond it.
 % BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
 \section{The Meaning in System~F}
@@ -232,8 +229,8 @@ static_assert(times(bit_not<byte>{},
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-times = λ_ : bit_not<byte>. λx : byte.
-  λn : size_t. if ((n & 1) == 1) (~x) x
+times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
+  if (eqʷ (andʷ n 1ʷ) 1ʷ) (compl₈ x) x
 \end{sysf}
 \end{minipage}
 \caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.

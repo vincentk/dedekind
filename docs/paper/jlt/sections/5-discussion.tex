@@ -11,12 +11,12 @@
 \paragraph{The compiler does not check a template's definition against its constraints.}
 Definition checking was the half of the \Cpp{0x} design~\cite{gregor2006concepts} that \Cpp{20} did not take up (Section~\ref{sec:intro}).
 So \RuleTwo{} is held outside the compiler.
-The archetypes of Section~\ref{sec:check} bring one part of it back in, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the linter's first stage.
+The archetypes of Section~\ref{sec:check} bring one part of it back in, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
 Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
 Their design kept that dispatch; Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change where it is used.
 
 \paragraph{Declaration order.}
-FJlt admits only programs in which the order of declarations does not change what is selected, so a function is extended to a new type by a specialisation it names.
+The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice; that the choice cannot change a value is a free theorem where one applies, as Equation~\eqref{eq:free} does for \cppinline{times}, and a candidate otherwise (Appendix~\ref{app:candidates}).
 
 \paragraph{A trait is taken at its word.}
 The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
@@ -26,12 +26,11 @@ More is outside the paper.
 
 \paragraph{Undefined behaviour.}
 Constant evaluation refuses core-language undefined behaviour and run time does not, one way a program's value at compile time and at run time can disagree in \Cpp{} where it cannot in the image.
-A Jlt program on \cppinline{int} is a Jlt program only where its arithmetic cannot overflow, a fact no rule checks.
+Addition on \cppinline{int} has no clause, since the standard leaves its result undefined on overflow; a program that uses it is outside FJlt, and its value at compile time and at run time can differ.
 
 \paragraph{The linter judges definitions, not programs.}
-The theorems of Section~\ref{sec:meaning} are about a well-formed program as a whole; the linter classifies one definition at a time and makes no statement about a code base as a whole.
-\Cpp{} was not designed for the fragment, and this joint between the kernel and what a tool can check of shipped code is stated here, not closed.
-Table~\ref{tab:summary} counts what the linter refuses or leaves undecided, in the library and in code not written under the rules, and the type check decides few templates outside the listings.
+Membership in Jlt is decided one definition at a time (Proposition~\ref{prop:bydefinitions}), and the linter's verdicts are per definition; what stays open is that they are right (Conjecture~\ref{conj:sound}).
+Table~\ref{tab:summary} counts what the linter refuses or leaves undecided, in the library and in code not written under the rules, and $\mathit{admit}$ judges few templates outside the listings.
 The compiler and the standard library are trusted, as every \Cpp{} program trusts them~\cite{thompson1984reflections}.
 
 \subsection{Related work}
@@ -42,7 +41,7 @@ The compiler and the standard library are trusted, as every \Cpp{} program trust
 Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}.
 A concept is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of the two.
 Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
-FJlt takes the strict side, by a condition of well-formedness.
+FJlt takes the strict side, by taking a program as resolved, so that it has one image.
 Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, is what recovering it by hand costs.
 
 \paragraph{The calculus next door.}
@@ -72,9 +71,9 @@ It runs the other way from this paper's linter: from a body to the constraints i
 \label{sec:conclusion}
 
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
-For the kernel, the translation keeps types and values, proved on paper; termination follows from System~F, and parametricity from the cited abstraction theorem.
+For the kernel, the image is well typed by definition, and termination, one normal form and parametricity carry over from System~F.
 For the sugar around the kernel, the reading is argued and tested, not proved.
-That \Cpp{} evaluates a kernel program as FJlt does is assumed, with constant evaluation as the reference.
+That the standard computes this meaning is the claim, proved at one point and tested; only that the compiler conforms is assumed.
 The compiler holds no rule in full; the rest is held by the author, a linter and a reviewer.
 The linter refuses what breaks a rule, and what it cannot settle it names.
 Nothing was added to the language, the compiler or the library: what was added is a boundary.

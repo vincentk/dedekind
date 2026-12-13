@@ -49,7 +49,7 @@ static_assert(flip(flip(0_b)) == 0_b);
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
-flip = λx : byte. ~x
+flip = λx : Bits⁸. compl₈ x
 \end{sysf}
 \end{minipage}
 \caption{A bit flip, in place (top) and pure (bottom). Right: their $\mathit{meaning}$ in System~F. A bit flip is an involution: flipping twice gives the argument back.}
@@ -176,9 +176,9 @@ static_assert(
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
 times = ΛF. ΛT. λq : IsEndomorphism F T.
-  λf : F. λx : T. λn : size_t.
-  π₁ (iter (nat n) (λp. (q.call f (π₁ p),
-                         inc (π₂ p))) (x, 0))
+  λf : F. λx : T. λn : Bitsʷ.
+  π₁ (iter (natʷ n) (λp. (q.call f (π₁ p),
+                         incʷ (π₂ p))) (x, 0ʷ))
 \end{sysf}
 \end{minipage}
 \caption{A function applied until nothing changes (top) and $n$ times (bottom). Right: their $\mathit{meaning}$ in System~F.}
