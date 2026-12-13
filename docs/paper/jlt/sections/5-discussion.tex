@@ -27,6 +27,7 @@ More is outside the paper.
 \paragraph{Undefined behaviour.}
 Constant evaluation refuses core-language undefined behaviour and run time does not, one way a program's value at compile time and at run time can disagree in \Cpp{} where it cannot in the image.
 Addition on \cppinline{int} has no clause, since the standard leaves its result undefined on overflow; a program that uses it is outside FJlt, and its value at compile time and at run time can differ.
+No theorem here establishes type soundness for \Cpp{}: outside constant evaluation a well-typed program can meet undefined behaviour, which no rule of the paper sees.
 
 \paragraph{The linter judges definitions, not programs.}
 Membership in Jlt is decided one definition at a time (Proposition~\ref{prop:bydefinitions}), and the linter's verdicts are per definition; what stays open is that they are right (Conjecture~\ref{conj:sound}).
@@ -61,7 +62,15 @@ Carmack, writing for practitioners, finds that ``the lack of any language suppor
 Libraries have brought the idioms of functional languages to \Cpp{}, FC++ early among them~\cite{mcnamara2004fcpp}, and Stepanov and McJones state the laws of regular types and of concepts in prose~\cite{stepanov2009elements}; none of these says which programs are inside.
 The nearest ancestor of \RuleOne{} is \cppinline{constexpr} as first designed: its functions ``define a functional sub-language'', without loops or assignment, which the compiler enforced~\cite{dosreis2010constexpr}.
 \Cpp{14} admitted loops and local state~\cite{smith2013relaxing}; the posture keeps that wider syntax and reads it back into such a sub-language, as sugar.
-Siek and Taha gave templates and their specialisation a formal semantics before concepts existed~\cite{siek2006templates}, and \RuleThree{} is the totality that Turner argues for~\cite{turner2004total}.
+\RuleThree{} is the totality that Turner argues for~\cite{turner2004total}.
+
+\paragraph{Formal semantics of \Cpp{}.}
+The standard is prose, and parts of the language have a formal semantics.
+Norrish gives the dynamic semantics of much of it, templates included, in higher-order logic~\cite{norrish2008formal}.
+Dos~Reis and Stroustrup give a formalism for its types, templates and overloading~\cite{dosreis2005formalism}, and Siek and Taha a semantics of templates and their specialisation before concepts existed~\cite{siek2006templates}.
+There are semantics of multiple inheritance~\cite{wasserrab2006operational}, and of the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
+BRiCk is a program logic for a large part of the language, which reasons about a template only after its instantiation~\cite{brick2026}.
+The author found none that covers concepts, specialisation and constant evaluation together; the search was bounded, and there may be one.
 
 \paragraph{The nearest tool.}
 Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.

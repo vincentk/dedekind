@@ -54,7 +54,7 @@ Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harp
 
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument is decided.
+A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument is decided, the cut at which a program logic for \Cpp{} reasons about a template, after its instantiation~\cite{brick2026}.
 A \emph{form} is a shape of that tree, and a \emph{part} of a form is a subtree in a place the shape leaves open.
 A \emph{test} is a \cppinline{static_assert}, and its image is the image of its operand.
 A \emph{translation} is a composite
@@ -276,18 +276,6 @@ Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link w
 The first link is Equation~\eqref{eq:conforms}.
 The second is the sugar: a form has the value of its reading.
 The third is the clauses: a clause gives a form the value the standard gives it, and it is proved at one point (Appendix~\ref{app:point}).
-To argue and test a link, by a \cppinline{static_assert} that sets its two sides side by side, is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
+The second and third links are set against the text of the standard by hand, and constant evaluation tests them: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
+To argue and test a link so is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
 That the claim, once proved of a clause, extends to every program built with it is a candidate theorem (Appendix~\ref{app:candidates}).
-
-\paragraph{What is not proved.}
-\phantomsection\label{sec:meaning:assumed}
-The standard is prose.
-Parts of the language have a formal semantics.
-Norrish gives the dynamic semantics of much of it, templates included, in higher-order logic~\cite{norrish2008formal}.
-Dos~Reis and Stroustrup give a formalism for its types, templates and overloading~\cite{dosreis2005formalism}, and Siek and Taha a semantics of templates and their specialisation~\cite{siek2006templates}.
-There are semantics of multiple inheritance~\cite{wasserrab2006operational}, and of the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
-BRiCk is a program logic for a large part of the language; it reasons about a template only after its instantiation~\cite{brick2026}, which is the cut this paper makes (Definition~\ref{def:translation}).
-The author found none that covers concepts, specialisation and constant evaluation together; the search was bounded, and there may be one.
-So the second and third links of the chain~\eqref{eq:chain} are set against the text of the standard by hand.
-What tests them is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
-No theorem here establishes type soundness for \Cpp{}: outside constant evaluation a well-typed program can meet undefined behaviour, which no rule of the paper sees (Section~\ref{sec:limits}).
