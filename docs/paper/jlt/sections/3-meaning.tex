@@ -281,4 +281,4 @@ BRiCk is a program logic for a large part of the language; it reasons about a te
 The author found none that covers concepts, specialisation and constant evaluation together; the search was bounded, and there may be one.
 So the second and third links of the chain~\eqref{eq:chain} are set against the text of the standard by hand.
 What tests them is constant evaluation: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
-No theorem here repairs \Cpp{}: outside constant evaluation a program can meet undefined behaviour that no rule of the paper sees (Section~\ref{sec:limits}).
+No theorem here establishes type soundness for \Cpp{}: outside constant evaluation a well-typed program can meet undefined behaviour, which no rule of the paper sees (Section~\ref{sec:limits}).
