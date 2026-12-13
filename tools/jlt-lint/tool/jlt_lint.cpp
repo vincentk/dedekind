@@ -653,6 +653,20 @@ std::string declKind(const clang::Decl* d) {
   if (const auto* c = llvm::dyn_cast<clang::EnumConstantDecl>(d))
     if (const auto* e = llvm::dyn_cast<clang::EnumDecl>(c->getDeclContext()); e && !e->isScoped())
       return "Enum:unscoped";
+  // The function object's clause (the paper's Appendix B) asks for a record
+  // of values: a union has an inactive member with no value, a mutable field
+  // is state a const call changes, a reference field is no value, and a
+  // bit-field's width is not its type's.  None has a clause.
+  if (const auto* r = llvm::dyn_cast<clang::RecordDecl>(d))
+    if (r->isUnion()) return "Decl:Union";
+  if (const auto* f = llvm::dyn_cast<clang::FieldDecl>(d)) {
+    if (f->isMutable()) return "Decl:MutableField";
+    if (f->isBitField()) return "Decl:BitField";
+    if (f->getType()->isReferenceType()) return "Decl:ReferenceField";
+  }
+  // A default argument: a call that leaves it out has no clause.
+  if (const auto* v = llvm::dyn_cast<clang::ParmVarDecl>(d))
+    if (v->hasDefaultArg() || v->hasUninstantiatedDefaultArg()) return "Decl:DefaultArgument";
   return std::string("Decl:") + d->getDeclKindName();
 }
 
@@ -685,6 +699,9 @@ std::string typeKind(clang::TypeLoc tl) {
       if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl();
           td && !inStd(td))
         return "Type:AliasTemplateSpecialization";
+  // An ellipsis parameter: its arguments have no type, so no clause.
+  if (const auto* fp = tl.getType()->getAs<clang::FunctionProtoType>())
+    if (fp->isVariadic()) return "Type:Variadic";
   return std::string("Type:") + tl.getType()->getTypeClassName();
 }
 
@@ -5801,6 +5818,42 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     markTail(l->getBody());  // a lambda's returns are its own
     return true;
   }
+  /// A use at concrete types (the paper's Lemma Parameters): the record
+  /// holds the functions the instantiated calls select, so the forms of the
+  /// instantiated body are the use's.  A form there that has no clause by its
+  /// signature, a + b at int under a concept that asks for +, is the caller's
+  /// kind.  The program's own templates only: the library's are argued by
+  /// their own clauses.  Fixture: sugar-conditions.cpp (twice_int).
+  bool VisitCallExpr(clang::CallExpr* c) {
+    atUse(c->getDirectCallee());
+    return true;
+  }
+  bool VisitCXXConstructExpr(clang::CXXConstructExpr* c) {
+    atUse(c->getConstructor());
+    return true;
+  }
+  void atUse(const clang::FunctionDecl* f) {
+    static const std::set<std::string> bySignature{
+        "Op:signed-overflow", "Op:at-floating",   "Op:division-by-value", "Op:shift-by-value",
+        "Op:float-to-integer", "Op:floating-conversion", "Call:StdNotConstexpr", "Call:Ends",
+        "Conversion:narrowing"};
+    if (!f || !ctx || !f->isTemplateInstantiation() || inStd(f) ||
+        ctx->getSourceManager().isInSystemHeader(f->getLocation()))
+      return;
+    const clang::FunctionDecl* def = nullptr;
+    const clang::Stmt* body = f->getBody(def);
+    if (!body) return;
+    std::set<const clang::FunctionDecl*> own;
+    std::set<const clang::FunctionDecl*>* s = seen ? seen : &own;
+    if (!s->insert(def).second) return;
+    Kinds k;
+    k.ctx = ctx;
+    k.seen = s;
+    k.TraverseStmt(const_cast<clang::Stmt*>(body));
+    for (const std::string& kind : k.kinds)
+      if (bySignature.count(kind)) kinds.insert(kind);
+  }
+  std::set<const clang::FunctionDecl*>* seen = nullptr;
   const clang::ASTContext* ctx = nullptr;
   /// \sugar{an implicit conversion of an arithmetic value} A conversion
   /// between integer types that the destination cannot hold at every value
@@ -6661,6 +6714,16 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       if (c->getType()->isIntegralOrEnumerationType() && !c->isTypeDependent() &&
           c->getSubExpr()->IgnoreParenImpCasts()->getType()->isRealFloatingType())
         kinds.insert("Op:float-to-integer");
+    // Any conversion to, from or between floating types, written or not:
+    // the paper's Table 6 gives none a clause; a value out of range is
+    // undefined, and one between representable values rounds as the
+    // implementation chooses ([conv.fpint], [conv.double]).
+    if (const auto* c = llvm::dyn_cast<clang::CastExpr>(st)) {
+      const auto k = c->getCastKind();
+      if (k == clang::CK_IntegralToFloating || k == clang::CK_FloatingToIntegral ||
+          k == clang::CK_FloatingCast || k == clang::CK_FloatingToBoolean)
+        kinds.insert("Op:floating-conversion");
+    }
     // A conversion between integer types written as a call, size_t(k): the
     // count's own modular arithmetic, decided kernel (2026-11-22); any other
     // functional cast keeps its kind.

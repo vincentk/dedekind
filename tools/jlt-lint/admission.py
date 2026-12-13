@@ -23,29 +23,14 @@ SCOPES = [
 ]
 
 
-STATUSES = ("proved", "candidate")
-
-
 def admission():
-    """{kind: class}, from admission.txt: one line per kind, its class and,
-    for a kernel or sugar kind, the status of its clause or reading: proved
-    in the paper's Appendix B or C, or a candidate (the default)."""
-    return {kind: cls for kind, (cls, _) in entries().items()}
-
-
-def entries():
-    """{kind: (class, status)}; status is None where the class is neither
-    kernel nor sugar."""
+    """{kind: class}, from admission.txt: one line per kind and its class."""
     table = {}
     for line in (HERE / "admission.txt").read_text().splitlines():
         if line.strip() and not line.startswith("#"):
             fields = line.split()
-            kind, cls = fields[0], fields[1]
-            assert cls in CLASSES, line
-            status = fields[2] if len(fields) > 2 else ("candidate" if cls in ("kernel", "sugar") else None)
-            assert status is None or status in STATUSES, line
-            assert status is None or cls in ("kernel", "sugar"), line
-            table[kind] = (cls, status)
+            assert len(fields) == 2 and fields[1] in CLASSES, line
+            table[fields[0]] = fields[1]
     return table
 
 

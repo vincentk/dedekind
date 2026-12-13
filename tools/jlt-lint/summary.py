@@ -62,7 +62,6 @@ def rows(levels):
             for _name, _line, lv, _why, bt, *rest in defs:
                 n += 1
                 level[lv] += 1
-                level["certified"] += bool(rest[2]) if len(rest) > 2 else 0
                 if bt:
                     by_type[bt] += 1
         if not n:
@@ -73,9 +72,9 @@ def rows(levels):
 
 def counts(levels):
     """The levels of each body as counts, one line each, for the ratchet:
-    `<body>\t<definitions> <FJlt> <Jlt> <refused> <undecided> <certified>`."""
+    `<body>\t<definitions> <FJlt> <Jlt> <refused> <undecided>`."""
     out = ["# The levels of each body's definitions, counted: definitions, FJlt, Jlt, refused,",
-           "# undecided, certified.  Written by tools/jlt-lint/summary.py --counts, checked by every",
+           "# undecided.  Written by tools/jlt-lint/summary.py --counts, checked by every",
            "# build on Linux, held by ratchet.py: a body's definitions shown (FJlt and Jlt)",
            "# may not fall."]
     for name, member in BODIES:
@@ -85,8 +84,7 @@ def counts(levels):
                 for _name, _line, lv, *rest in defs:
                     n += 1
                     level[lv] += 1
-                    level["certified"] += bool(rest[4]) if len(rest) > 4 else 0
-        out.append(f"{name}\t{n} " + " ".join(str(level[lv]) for lv in LEVELS + ["certified"]))
+        out.append(f"{name}\t{n} " + " ".join(str(level[lv]) for lv in LEVELS))
     return "\n".join(out) + "\n"
 
 

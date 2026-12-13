@@ -55,7 +55,7 @@ box FJlt
 unboxed refused
 aliased_through_tie_generic refused
 smallest refused
-Ref Jlt
+Ref refused
 written_through_temporary refused
 written_through_choice refused
 bump refused

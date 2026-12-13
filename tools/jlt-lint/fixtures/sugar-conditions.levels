@@ -4,7 +4,7 @@ compared FJlt
 narrowed_to_char refused
 written_out FJlt
 written_static Jlt
-widened_static Jlt
+widened_static refused
 cast_to_reference undecided
 Boxed refused
 cast_through_operator undecided
@@ -50,14 +50,14 @@ guarded_in_else Jlt
 both_branches Jlt
 sometimes_returns refused
 seeded refused
-quotient undecided
+quotient refused
 halved FJlt
-shifted undecided
+shifted refused
 doubled FJlt
-negated_quotient undecided
-negated_remainder undecided
-negated_in_place undecided
-remainder_in_place undecided
+negated_quotient refused
+negated_remainder refused
+negated_in_place refused
+remainder_in_place refused
 signed_halved FJlt
 Side Jlt
 Rel Jlt
@@ -78,8 +78,8 @@ plain_lambda Jlt
 is_small FJlt
 two_types undecided
 unnamed_shape undecided
-truncated_float undecided
-truncated_static undecided
+truncated_float refused
+truncated_static refused
 Area FJlt
 area undecided
 Plain FJlt
@@ -95,7 +95,7 @@ Single FJlt
 Double FJlt
 to_single refused
 to_double refused
-one_single undecided
+one_single refused
 Counted undecided
 Owner undecided
 owned FJlt
@@ -109,3 +109,7 @@ Cached refused
 Borrowed refused
 Pointing refused
 Spanning refused
+Addable FJlt
+twice FJlt
+twice_unsigned FJlt
+twice_int refused

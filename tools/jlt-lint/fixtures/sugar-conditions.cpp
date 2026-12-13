@@ -33,7 +33,7 @@ constexpr std::size_t narrowed_to_char(std::size_t n) {
 constexpr int written_out(std::size_t i) { return int(i); }  // sound: the conversion is written
 // The same conversion spelled static_cast: read as int(i), a derived form.
 constexpr int written_static(std::size_t i) { return static_cast<int>(i); }
-constexpr double widened_static(std::size_t i) { return static_cast<double>(i); }
+constexpr double widened_static(std::size_t i) { return static_cast<double>(i); }  // refused: to a floating type
 // Not read as T(e): a cast to a reference, and one through a conversion
 // operator.
 constexpr int cast_to_reference(int x) { return static_cast<const int&>(x); }
@@ -214,20 +214,20 @@ constexpr std::size_t seeded() { return std::size_t(std::rand()); }  // refused
 constexpr std::size_t declared_elsewhere(std::size_t);
 struct Forward;
 // Division and a shift by a value are not defined at every argument.
-constexpr std::size_t quotient(std::size_t a, std::size_t b) { return a / b; }   // undecided
+constexpr std::size_t quotient(std::size_t a, std::size_t b) { return a / b; }   // refused
 constexpr std::size_t halved(std::size_t a) { return a / 2; }                    // sound
-constexpr std::size_t shifted(std::size_t a, std::size_t i) { return a << i; }   // undecided
+constexpr std::size_t shifted(std::size_t a, std::size_t i) { return a << i; }   // refused
 constexpr std::size_t doubled(std::size_t a) { return a << 1; }                  // sound
 // A signed division or remainder by -1 overflows at the least value
 // (Copilot on #1226): by a constant, but not one defined at every argument.
-constexpr long negated_quotient(long a) { return a / -1; }   // undecided
-constexpr long negated_remainder(long a) { return a % -1; }  // undecided
-constexpr long negated_in_place(long a) {  // undecided
+constexpr long negated_quotient(long a) { return a / -1; }   // refused
+constexpr long negated_remainder(long a) { return a % -1; }  // refused
+constexpr long negated_in_place(long a) {  // refused
   long q = a;
   q /= -1;
   return q;
 }
-constexpr long remainder_in_place(long a) {  // undecided
+constexpr long remainder_in_place(long a) {  // refused
   long r = a;
   r %= -1;
   return r;
@@ -316,7 +316,8 @@ constexpr std::size_t unnamed_shape(T) {
 }
 
 // A floating value converted to an integer, written out: undefined where the
-// value does not fit (Copilot on #1219), so open as division by a value is.
+// value does not fit (Copilot on #1219), so refused, as division by a value
+// is: no row of the paper's Table 6.
 constexpr std::size_t truncated_float(double x) { return std::size_t(x); }
 constexpr int truncated_static(double x) { return static_cast<int>(x); }
 static_assert(truncated_float(2.5) == 2 && truncated_static(2.5) == 2);
@@ -439,5 +440,20 @@ struct Spanning {  // refused: an element of a span field
 };
 static_assert(Held{2}.get() == 2 && Indexed{{4, 5}}.second() == 5 && Nested{Held{6}}.inner() == 6 &&
               Shared{}.get() == 3 && Cached{7}.get() == 7);
+
+// A use at concrete types (Lemma Parameters): the instantiated body's forms
+// are the use's.  Under a concept that asks for +, the use at unsigned has a
+// clause; the use at int has none, as int + int may overflow.
+template <class T>
+concept Addable = requires(const T a, const T b) {
+  { a + b } -> std::same_as<T>;
+};
+template <Addable T>
+constexpr T twice(const T x) {
+  return x + x;
+}
+constexpr unsigned twice_unsigned(const unsigned x) { return twice(x); }  // sound
+constexpr int twice_int(const int x) { return twice(x); }                 // refused
+static_assert(twice_unsigned(2u) == 4u && twice_int(2) == 4);
 
 }  // namespace jlt_listing
