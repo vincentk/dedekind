@@ -68,7 +68,7 @@ in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause
 \item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom's type is a data type, and the image of a test has type $\mathit{Bool}$.
 \item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] The image of a form is built from the images of its parts and of the definitions its resolved names refer to, and from nothing else of the program, and computably.
 \item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type, and the image of a constraint is one more parameter, a record.
-\item[\phantomsection\label{spec:s5}S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts do.
+\item[\phantomsection\label{spec:s5}S5, posture ($\mathit{clauses}$).] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts do, and the standard gives it a value at every value of its parts.
 \end{description}
 \end{definition}
 
@@ -103,6 +103,14 @@ FJlt lies inside the posture.
 By induction on the definitions of the program, in the order of their dependencies, which is acyclic since the definitions of an image are (Figure~\ref{fig:fiter}), and within each on its tree (\SThree{}), with \SFive{} at each clause.
 \end{proof}
 
+\begin{proposition}[Defined]
+\label{prop:defined}
+A form of a program of FJlt has a value, under the standard, at every value of its parts: no undefined behaviour of the core language arises in it, at compile time or at run time.
+\end{proposition}
+\begin{proof}
+By \SFive{}, at each clause.
+\end{proof}
+
 \begin{corollary}[Inherited]
 \label{cor:inherited}
 Let $p$ be a program of FJlt.
@@ -128,8 +136,9 @@ The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of rea
 (a) is recognised on the tree, by the shape of its form and a condition decidable there;
 (b) replaces the form by forms that have a clause, or a reading earlier on the list, and uses each part of the form exactly once;
 (c) is the only reading of its form;
-(d) is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts do; and
-(e) gives a program of \Cpp{23}, resolved as the compiler resolves it.
+(d) is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts do;
+(e) gives a program of \Cpp{23}, resolved as the compiler resolves it; and
+(f) is of a form that has a value at every value of its parts.
 Applied to a program, $\mathit{desugar}$ replaces the leftmost innermost form whose reading applies, and leaves a program without one as it is.
 \end{definition}
 
@@ -150,7 +159,7 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 \begin{definition}[Kernel form, sugar]
 \label{def:kernelform}\label{def:sugar}
 A form is a \emph{kernel form} when it has a clause, and the clause meets \SOne{} to \SFive{}.
-A form is \emph{sugar} when it has no clause and has a reading that meets (a) to (e).
+A form is \emph{sugar} when it has no clause and has a reading that meets (a) to (f).
 \end{definition}
 
 \noindent No form is both, and a program with a form that is neither is outside Jlt.
@@ -276,6 +285,7 @@ Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link w
 The first link is Equation~\eqref{eq:conforms}.
 The second is the sugar: a form has the value of its reading.
 The third is the clauses: a clause gives a form the value the standard gives it, and it is proved at one point (Appendix~\ref{app:point}).
-The second and third links are set against the text of the standard by hand, and constant evaluation tests them: the listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
+The second and third links are set against the text of the standard by hand, and constant evaluation tests them; an argument from the text can be strengthened by reading an implementation of it, the compiler's constant evaluator or the library's \cppinline{fold_left}, which this paper does not do.
+The listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
 To argue and test a link so is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
 That the claim, once proved of a clause, extends to every program built with it is a candidate theorem (Appendix~\ref{app:candidates}).

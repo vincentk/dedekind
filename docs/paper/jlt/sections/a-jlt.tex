@@ -22,6 +22,7 @@ That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through 
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is stated before the first step and not assigned (\RuleThree{}).
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
+(f) The loop has a value wherever its body does, since it runs \cppinline{n} times.
 
 \paragraph{The standard.}
 A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except where its body has a \cppinline{continue}, which this body, one assignment, has not~\cite[{\texttt{stmt.for}}]{cpp23standard}.
@@ -36,7 +37,7 @@ That a loop over mutable locals is a fold over their states is the observation t
 \label{app:jlt:forms}
 
 Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value.
-A form is added to the list by conditions (a) to (e) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
+A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
 \begin{table}[htbp]
 \centering
@@ -62,4 +63,4 @@ an \texttt{if} statement & the choice of the next state, a missing \texttt{else}
 
 \paragraph{Gaps.}
 That a reading has its form's value is argued and tested for each form, and proved for none.
-The list grows by conditions (a) to (e), one form at a time.
+The list grows by conditions (a) to (f), one form at a time.
