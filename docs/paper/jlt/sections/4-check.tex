@@ -35,7 +35,7 @@ Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or no
 
 \begin{definition}[Linter]
 \label{def:linter}
-A \emph{kind} is a kind of node of the compiler's tree, and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
+A \emph{kind} is a kind of node of Clang's syntax tree, such as \texttt{CallExpr} or \texttt{FieldDecl}~\cite{clangast}, and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
 The \emph{admission table} is a map $\mathit{class}$ from kinds to the classes kernel, sugar, scaffolding, refused and open, which gives open to a kind it does not list.
 A \emph{deny-rule} $r$ is a pattern over the tree that states a condition which every definition of Jlt shows, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
 An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others, besides the copy that every value has~\cite{siek2000concept}.
@@ -163,7 +163,7 @@ The repository pins the verdict of every definition of the listings.}
 For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
 For \RuleTwo{} they ask that a generic body calls on its type parameters only what its constraints name, and observes no type except through a concept.
 For \RuleThree{} they refuse a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
-Most are patterns in the matcher language of \texttt{clang-query}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
+Most are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
 A rule may refuse more than the posture does, as the rule that a function does not call itself: \RuleThree{} allows a bounded recursion, but no clause or reading has one, so such a function is outside Jlt, which is what Definition~\ref{def:linter} asks of a deny-rule.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
 Each rule has a fixture of cases it must refuse and cases it must pass.
