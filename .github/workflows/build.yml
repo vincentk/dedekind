@@ -210,6 +210,11 @@ jobs:
     # Build, then the lint in one pass over the whole tree and the tests
     # (CMake's `check`).
     - name: Build, Lint & Test
+      # clang-tidy beside the linter (tools/jlt-lint/tidy-checks.txt): on
+      # main and on request, on Linux, a measurement printed by summary.py,
+      # never a gate on its numbers; a file it cannot parse fails the lint.
+      env:
+        JLT_TIDY: ${{ runner.os == 'Linux' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'clang-tidy-23' || '' }}
       run: |
         # The lines of ninja's log a restored cache brought in, so that the
         # timings below count only this run's edges.

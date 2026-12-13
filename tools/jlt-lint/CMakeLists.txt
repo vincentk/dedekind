@@ -100,24 +100,19 @@ else()
       --check-counts ${CMAKE_SOURCE_DIR}/tools/jlt-lint/levels.counts)
   set(_jlt_table_check --check ${CMAKE_SOURCE_DIR}/docs/paper/jlt/generated/lint-table.tex)
 endif()
-# clang-tidy beside the linter, on Linux: its findings of the checks in
-# tidy-checks.txt on the files of the summary table's bodies, measured and
-# printed by summary.py --tidy, never a gate.
-find_program(DEDEKIND_CLANG_TIDY NAMES clang-tidy-23 clang-tidy)
-if(DEDEKIND_CLANG_TIDY AND NOT APPLE)
-  set(_jlt_tidy_env ${CMAKE_COMMAND} -E env JLT_TIDY=${DEDEKIND_CLANG_TIDY})
-else()
-  set(_jlt_tidy_env)
-endif()
 add_custom_target(lint
     # The report is this run's or none: an earlier pass's report goes first.
     COMMAND ${CMAKE_COMMAND} -E rm -f ${CMAKE_BINARY_DIR}/jlt-lint/report.txt
+    # So are clang-tidy's findings, which the driver writes only when the
+    # environment names clang-tidy in JLT_TIDY (on main and on request: see
+    # build.yml); summary.py --tidy prints them where they are.
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${_jlt_parts}/all-tidy.json
     # A second control beside Catch2: the ranges library of libc++, the standard
     # library that ships with the compiler, staged where the scope can name
     # its headers.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/stage_stdlib.py
             ${CMAKE_CXX_COMPILER} ${CMAKE_BINARY_DIR}/_deps/stdlib-ranges
-    COMMAND ${_jlt_tidy_env} ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/jlt_lint.py
+    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/jlt_lint.py
             ${CMAKE_BINARY_DIR} ${_jlt_tool} --out ${_jlt_parts}
     COMMAND ${CMAKE_COMMAND} -E copy ${_jlt_parts}/all.txt ${CMAKE_BINARY_DIR}/jlt-lint/report.txt
     # The proofs' table of their listings' levels is the linter's: regenerated

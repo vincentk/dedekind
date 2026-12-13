@@ -510,6 +510,12 @@ def main():
     if a.diagnostic is not None and not a.join:
         import summary  # noqa: E402, beside this file
         sys.stdout.write("\njlt-lint: --diagnostic\n" + summary.diagnostic(LEVELS, examples=a.diagnostic))
+    # The measurement is not a gate, but a broken one fails: a file of a body
+    # that clang-tidy did not parse would count as clean.
+    broken = sorted(f for f, found in TIDY.items() if found is None)
+    if broken:
+        print("jlt-lint: clang-tidy did not parse " + ", ".join(broken), file=sys.stderr)
+        return 1
     return 1 if failures else 0
 
 
