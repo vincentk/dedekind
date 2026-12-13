@@ -4,7 +4,7 @@
 % theorems carry over.  Desugar is a map to a fixed point; Jlt is the set of
 % programs whose fixed point is in FJlt.  A template commutes with every
 % homomorphism of its concept.  The claim is a chain of three links, proved at
-% argued for each proved clause and tested.
+% proved for programs built from argued clauses, tested beyond them.
 % BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
 \section{The Meaning in System~F}
@@ -293,7 +293,7 @@ Then $\mathit{std}\,p$ is the $\mathit{meaning}$ of $p$:
 \end{claim}
 
 \noindent The programs at which the claim holds form the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
-The assertions of the listings test it at their points, and that it is all of Jlt is conjectured.
+It is proved of every program built from argued clauses and readings (Theorem~\ref{thm:composition} below), tested by the assertions of the listings, and conjectured of the rest of Jlt.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the claim compares the execution of a program with the evaluation of its image, and not their resolutions.
 Equation~\eqref{eq:adequacy} composes the last two links of a chain, each link with its own standing:
 \begin{equation}
@@ -309,4 +309,25 @@ The third is the clauses: a clause gives a form the value the standard gives it,
 The second and third links are set against the text of the standard by hand, and constant evaluation tests them; an argument from the text can be strengthened by reading an implementation of it, the compiler's constant evaluator or the library's \cppinline{fold_left}, which this paper does not do.
 The listings and the linter's fixtures carry \cppinline{static_assert}s, each of which sets the compiler's value against the $\mathit{meaning}$, at a point someone wrote down.
 To argue and test a link so is the standard of evidence of the work on JavaScript~\cite{guha2010essence}.
-That the claim, once proved of a clause, extends to every program built with it is a candidate theorem (Appendix~\ref{app:candidates}).
+
+\begin{definition}[Argued]
+\label{def:argued}
+A clause is \emph{argued} when, at any values of its form's value parts, the standard gives the form the value whose image is the normal form of the clause's term at the images of those values.
+A reading is \emph{argued} when the standard gives its form and its reading the same value.
+\end{definition}
+
+\noindent An argument reads the text of the standard, form by form; it is the one place where prose enters.
+
+\begin{theorem}[Adequacy by composition]
+\label{thm:composition}
+Let $C$ be a set of argued clauses and $R$ a set of argued readings.
+Claim~\ref{hyp:adequacy} holds of every test of every program of Jlt whose forms have clauses in $C$ or readings in $R$.
+\end{theorem}
+\begin{proof}
+By induction on the definitions, in the order of their dependencies, and within each on its tree.
+By \RuleOne{} the value the standard gives a form is a function of the values of its value parts: no state is read or written, so the unspecified order in which the parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
+At a form with a clause in $C$, that value has as image the normal form of the clause's term at the images of the parts' values, which by the induction hypothesis are the normal forms of the parts' images; by \SThree{} and Theorem~\ref{thm:sn} this is the normal form of the form's image.
+At a form with a reading in $R$, the value is the reading's, to which the induction applies.
+\end{proof}
+
+\noindent Appendix~\ref{app:kernel} argues each proved clause, and Appendix~\ref{app:jlt} the reading of the counted loop, so by Theorem~\ref{thm:composition} the claim holds of every program built from them.

@@ -36,6 +36,13 @@ A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}
 
+\paragraph{One type.}
+A term of System~F with its types written out has at most one type, by induction on the term.
+A variable has the type written on it.
+An abstraction $\lambda x^\sigma.\,t$ has the type $\sigma \to \tau$, where $\tau$ is the type of $t$.
+An application has the result type of its function's type.
+A type abstraction $\Lambda X.\,t$ has the type $\forall X.\,\tau$, and an instance $t\,\sigma$ has that of $t$ at $\sigma$.
+
 \paragraph{Functions on bit sequences.}
 Let $f$ be a function from $\mathit{Bits}^w$ to a type $\rho$ whose values are closed terms, as those of a data type are by Theorem~\ref{thm:canonical}.
 Then $f$ is a closed term, by induction on $w$.

@@ -16,7 +16,8 @@ Järvi et al.\ name the hazard that remains: a generic body that was checked aga
 Their design kept that dispatch; Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change where it is used.
 
 \paragraph{Declaration order.}
-The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice; that the choice cannot change a value is a free theorem where one applies, as Equation~\eqref{eq:free} does for \cppinline{times}, and a candidate otherwise (Appendix~\ref{app:candidates}).
+The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice.
+Two overloads may compute different things, so that the choice cannot change a value has to be shown for each pair, by a free theorem where one applies, as Equation~\eqref{eq:free} does for \cppinline{times}.
 A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
 
 \paragraph{A trait is taken at its word.}
@@ -84,7 +85,7 @@ It runs the other way from this paper's linter: from a body to the constraints i
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
 For the kernel, the image is well typed by definition, and termination, one normal form and parametricity carry over from System~F.
 For the sugar around the kernel, that a reading keeps its form's value is argued and tested, not proved.
-That the standard computes this meaning is the claim, argued for each proved clause and tested; only that the compiler conforms is assumed.
+That the standard computes this meaning is the claim, proved for every program built from argued clauses (Theorem~\ref{thm:composition}) and tested beyond them; only that the compiler conforms is assumed.
 The compiler holds no rule in full; the rest is held by the author, a linter and a reviewer.
 The linter refuses what it sees outside Jlt, and what it cannot settle it names.
 Nothing was added to the language, the compiler or the library: what was added is a boundary.

@@ -120,6 +120,7 @@ It gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$
 \mathit{eq}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\lambda r^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
 \end{gather*}
 A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).
+For the variable, the call and the definition, the standard initialises each parameter with its argument~\cite[{\texttt{expr.call}}]{cpp23standard}, and the call's value is that of the operand of the \cppinline{return}~\cite[{\texttt{stmt.return}}]{cpp23standard}, which is how their clauses are argued.
 Each of these clauses meets \SOne{} by its typing, \STwo{} at its atoms and \SThree{} by its parts, \SFour{} has nothing to ask of it, and it meets \SFive{}: it has no effect and no type parameter, calls back nothing, and has a value at every value of its parts.
 
 \subsection{A clause with a function: the function object}
