@@ -35,7 +35,7 @@ A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Chapter~14]{girard1989proofs}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
-The paper claims that for a program of the fragment the standard computes this meaning: this is proved at least at one point, tested at others and conjectured for the fragment as a whole.
+The paper claims that for a program of the fragment the standard computes this meaning: this is argued against the standard's text for each proved clause, tested at points and conjectured for the fragment as a whole.
 Where the claim holds, what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name.
@@ -84,7 +84,7 @@ The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
 the standard's, in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
-Equation~\eqref{eq:paths} is the paper's claim; that $\mathit{std}$ gives every test of Jlt a value is proved (Corollary~\ref{cor:stddefined}).
+Equation~\eqref{eq:paths} is the paper's claim; that $\mathit{std}$, without the limits of an implementation, gives every test of Jlt a value is proved (Corollary~\ref{cor:stddefined}).
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
 Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
@@ -98,7 +98,7 @@ The posture's rules are stated, and in part recommended by the \Cpp{} Core Guide
 \item For every program of the kernel, and every translation that meets the specification, the theorems of System~F carry over: evaluation ends with exactly one normal form, a value at a data type, a test is true or false, and a template commutes with every homomorphism of its concept.
 The kernel grows by clauses, each with its own checks, and no theorem has to be proved again.
 \item Desugaring as a map to a fixed point, so that FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}, with the counted loop read in full as the standard's fold.
-\item The claim that the standard computes this $\mathit{meaning}$, as the last two links of a chain of three, whose first is assumed, proved at one point and tested at others, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
+\item The claim that the standard computes this $\mathit{meaning}$, as the last two links of a chain of three, whose first is assumed, argued for each proved clause and tested, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
 \item A linter, as a total and decidable map from the definitions of a program to three verdicts, admitted, refused or undecided, which approximates membership in Jlt one definition at a time (Section~\ref{sec:check}).
 That its verdicts are right is conjectured and tested; membership itself is proved for the definitions built from the proved clauses.
 \item A measurement of three code bases, whose admitted share is, under that conjecture, a lower bound on what lies in the fragment.

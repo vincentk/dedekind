@@ -190,3 +190,6 @@ $\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of proje
 \cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
 \cppinline{views::iota(0uz, n)} is \cppinline{iota_view(0uz, n)}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition, $0 \le n$ with $n$ reachable from $0$, holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
 The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order.
+
+\paragraph{The parity of a count.}
+The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.

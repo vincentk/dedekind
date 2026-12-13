@@ -14,7 +14,6 @@ Table~\ref{tab:candidates} states each with what its proof would need.
 candidate & statement & needs \\
 \midrule
 one type & the image of a program has exactly one type & a citation for System~F with its types written out \\
-parity of a count & the lowest bit of $n$ is the parity of $\mathit{nat}_w\,n$ & an induction on $w$, from the definition of $\mathit{nat}_w$ (Section~\ref{app:clause:fold}); the argument after Listing~\ref{lst:branch} uses it \\
 equality at a data type & at a data type the relation of Theorem~\ref{thm:param} is $\beta\eta$-equality, so Theorem~\ref{thm:homomorphism} gives an equation also where the relation there is not a graph & Czajka's lemma at $\mathit{Bool}$~\cite[Lemma~5.12]{czajka2022parametricity}, carried to bit sequences and $\mathit{Nat}$ \\
 the bits of an object & a clause for \texttt{std::bit\_cast}, which reads an object's bytes, with the order of \texttt{std::endian::native} as a parameter of the translation, as the width $w$ is & the standard's object representation~\cite[{\texttt{basic.types.general}, \texttt{bit.cast}}]{cpp23standard} \\
 order of declarations & where the order of declarations chooses between overloads, either choice gives the same $\mathit{meaning}$ & a free theorem for each such pair, as Equation~\eqref{eq:free} is for \texttt{times} \\
@@ -25,4 +24,4 @@ the claim along proved clauses & where Claim~\ref{hyp:adequacy} is proved of a c
 \label{tab:candidates}
 \end{table}
 
-\noindent The last would turn a claim proved at one point into a claim proved on every program built from the proved clauses.
+\noindent The last would turn a claim argued clause by clause into a claim proved on every program built from the proved clauses.
