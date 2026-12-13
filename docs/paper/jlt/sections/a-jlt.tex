@@ -1,30 +1,10 @@
-% Appendix C: the third step, Jlt and desugar: the sketch for sugar and the
+% Appendix C: the third step, Jlt and desugar: a reading in full, and the
 % forms the listings use.
 \section{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}}
 \label{app:jlt}
 
-\subsection{A reading has its form's value}
-\label{app:sketches:sugar}
-
-\paragraph{Statement.}
-Take a \cppinline{constexpr} function whose statements are forms shown to be sugar, each under the condition of its form.
-\Cpp{} and its reading in the kernel compute the same value at every argument.
-\paragraph{Idea.}
-A function with mutable locals is read by state passing.
-The state is a record with one field for each local in scope, a statement is a function from states to states, and a counted loop is the fold of its body's transition over the indices.
-The argument is an induction on the statements, and its invariant is that the locals in scope hold exactly the fields of the state.
-\paragraph{The case that is not textbook.}
-The invariant needs that each piece of storage is reached through one name only, since a write through one name would otherwise change what another reads.
-\RuleOne{} gives it: a local's type is a value type, whose copy shares no storage with the original, and a reference to a local lives within one expression.
-\paragraph{Literature.}
-State that a call encloses is no effect, as for \texttt{runST}~\cite{launchbury1994lazy}; a loop whose count is fixed on entry is an iteration~\cite{meyer1967loop}; an update of an array's element is the update of the whole array, as in static single assignment~\cite{cytron1991ssa,appel1998ssa}.
-\paragraph{Where it stops.}
-The statement is about how \Cpp{} evaluates statements, so it is Claim~\ref{hyp:adequacy} widened from terms to statements, and it is argued.
-Each form is pinned by a fixture of the linter that sets the form beside its reading and lets constant evaluation compare the two.
-The proofs list more than thirty forms with their readings and conditions (\emph{Desugaring Jlt into Featherweight Jlt}).
-
 \subsection{A reading in full: the counted loop}
-\label{app:reading:loop}
+\label{app:reading:loop}\label{app:sketches:sugar}
 
 \paragraph{Form.}
 \cppinline{for (size_t i = 0; i < n; ++i) x = e;} followed by \cppinline{return x;}, where \cppinline{x} is a local of type \cppinline{T}.
@@ -44,6 +24,9 @@ A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except wh
 A \cppinline{while} loop tests its condition before each step~\cite[{\texttt{stmt.while}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$ and assigns \cppinline{x} each time.
 The fold applies the lambda to \cppinline{x} and to the same indices in the same order, and the lambda's body is the loop's; the body may read \cppinline{i}, since the lambda receives the index.
 This is the second link of the chain~\eqref{eq:chain} at this form, argued here and tested by a fixture that sets the loop beside its reading.
+
+\paragraph{Literature.}
+That a loop over mutable locals is a fold over their states is the observation that static single assignment, the form compilers give such loops~\cite{cytron1991ssa}, is functional programming~\cite{appel1998ssa}.
 
 \subsection{The forms of the listings}
 \label{app:jlt:forms}

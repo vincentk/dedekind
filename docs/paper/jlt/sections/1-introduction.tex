@@ -91,8 +91,13 @@ Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppi
 Table~\ref{tab:example} works one program through all three.
 
 \paragraph{Contributions.}
-Each step from \Cpp{23} to System~F is known; what is new is their assembly for \Cpp{} as shipped, each step with its support.
-The paper defines a fragment of standard \Cpp{} with templates whose programs are total functional programs: three rules (Section~\ref{sec:posture}), a kernel (Appendix~\ref{app:kernel}) with theorems (Section~\ref{sec:meaning}), proved separately~\cite{Krautler_dedekind_2026}, and sugar with a reading for each form (Appendix~\ref{app:sketches:sugar}).
-It claims that the standard computes the $\mathit{meaning}$ of such a program, proves the claim at one point (Appendix~\ref{app:point}) and tests it at others, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
-It contributes a linter that estimates how much of a code base lies in the fragment (Section~\ref{sec:check}), and a measurement of three code bases.
-Kernel and linter are made to grow, the kernel by signatures and forms and the linter by rules kept one to a file.
+Each step from \Cpp{23} to System~F is known; what is new is their assembly for \Cpp{} as shipped, each step with a proof or a citation.
+\begin{itemize}
+\item A specification of a translation into System~F, in five conditions, with the kernel FJlt as its domain (Section~\ref{sec:meaning}).
+The posture's rules are stated, and in part recommended by the \Cpp{} Core Guidelines, but no tool can decide them; FJlt is a decidable fragment of standard \Cpp{} with templates that keeps them by construction.
+\item For every program of the kernel, and every translation that meets the specification, the theorems of System~F carry over: evaluation ends with exactly one value, a test is true or false, and a template commutes with every homomorphism of its concept.
+The kernel grows by clauses, each with its own checks, and no theorem has to be proved again.
+\item Desugaring as a map to a fixed point, so that FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}, with the counted loop read in full as the standard's fold.
+\item The claim that the standard computes this $\mathit{meaning}$, as a chain of three links, proved at one point and tested at others, in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
+\item A linter that estimates how much of a code base lies in the fragment, and a measurement of three code bases (Section~\ref{sec:check}).
+\end{itemize}
