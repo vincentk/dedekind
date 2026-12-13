@@ -207,8 +207,9 @@ static_assert(flip_as_read(0_b) == flip(0_b) && flip(5_b) == 0xFA_b &&
               std::numeric_limits<unsigned char>::digits == 8);
 
 // Not printed: the loop's reading in the kernel, a fold over the counts
-// below n whose step drops the index; the two agree, at an arrow that is no
-// involution, where the loop is the case chosen.
+// below n whose step drops the index; the two agree at arrows that are no
+// involution, where the loop is the case the compiler chooses (at Flip it
+// chooses the branch of Listing 4, at Not the case for an involution).
 template <typename F, typename T>
   requires IsEndomorphism<F, T>
 struct Step {
@@ -221,8 +222,24 @@ constexpr T times_as_read(F f, T x, size_t n) {
   return std::ranges::fold_left(std::views::iota(0uz, n), x, Step<F, T>{f});
 }
 static_assert(times_as_read(Succ{}, 5uz, 3uz) == times(Succ{}, 5uz, 3uz) &&
-              times_as_read(Flip{}, 5_b, 3uz) == times(Flip{}, 5_b, 3uz) &&
-              times_as_read(Not{}, false, 7uz) == times(Not{}, false, 7uz));
+              times_as_read(Pred{}, 5uz, 3uz) == times(Pred{}, 5uz, 3uz) &&
+              times_as_read(Succ{}, 5uz, 0uz) == times(Succ{}, 5uz, 0uz));
+
+// Not printed: a counted loop whose body reads its index, beside its reading
+// (the paper's Appendix C), where the step receives the index.
+constexpr size_t sum_below(size_t n) {
+  size_t x = 0;
+  for (size_t i = 0; i < n; ++i) x = x + i;
+  return x;
+}
+struct AddIndex {
+  constexpr size_t operator()(size_t x, size_t i) const { return x + i; }
+};
+constexpr size_t sum_below_as_read(size_t n) {
+  return std::ranges::fold_left(std::views::iota(0uz, n), 0uz, AddIndex{});
+}
+static_assert(sum_below_as_read(5uz) == sum_below(5uz) &&
+              sum_below(5uz) == 10uz && sum_below_as_read(0uz) == 0uz);
 
 // ---- Kept in the test, not printed: what stands behind the prose.
 // "The lowest bit", from a byte to a truth value.

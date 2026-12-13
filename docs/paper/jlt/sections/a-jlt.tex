@@ -16,7 +16,8 @@ and, for the loop and the return,
 \cppinline{return ranges::fold_left(views::iota(0uz, n), x, Step{f});}
 
 \paragraph{Conditions.}
-(a) It is recognised on the tree: \cppinline{i} is declared in the loop's head, compared with \cppinline{<} against \cppinline{n} and incremented by \cppinline{++} only, and the body assigns only \cppinline{x}, and neither \cppinline{i} nor \cppinline{n}.
+(a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and the body assigns only \cppinline{x}, and neither \cppinline{i} nor \cppinline{n}.
+That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in FJlt, whose clauses have no such form.
 (b) The reading uses the fold and the function object, kernel forms with proved clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}).
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is stated before the first step and not assigned (\RuleThree{}).
@@ -34,7 +35,7 @@ That a loop over mutable locals is a fold over their states is the observation t
 \subsection{The forms of the listings}
 \label{app:jlt:forms}
 
-Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value, from the table of the proofs.
+Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value.
 A form is added to the list by conditions (a) to (e) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
 \begin{table}[htbp]
@@ -47,11 +48,11 @@ sugar & read as & condition \\
 a parameter by constant reference, \texttt{const T\&} & a parameter by value & \texttt{T} is not deduced from the argument; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as that type \\
 a constrained template parameter, \texttt{template <C T>} & \texttt{template <typename T> requires C<T>} & none \\
-\texttt{static\_assert(e)} & the observation of the truth value \texttt{e} & none \\
+a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow \\
-a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & counted by \texttt{++} from a start not above the bound, against the bound with \texttt{<}; the bound known before the first step and unchanged in the body \\
+a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & counted by \texttt{++} from $0$, against a bound of type \texttt{size\_t} held in a variable, with \texttt{<}; the bound unchanged in the body (Section~\ref{app:reading:loop}) \\
 an assignment on a local, \texttt{x = e;} & the next state of the fold or the call it is in & a statement of its own; the local reached through its own name only \\
-a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic; the standard defines it as such an object \\
+a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
 an \texttt{if} statement & the choice of the next state, a missing \texttt{else} the state unchanged & no \texttt{break} or \texttt{goto} in a branch \\
 \bottomrule
 \end{tabularx}
@@ -61,5 +62,4 @@ an \texttt{if} statement & the choice of the next state, a missing \texttt{else}
 
 \paragraph{Gaps.}
 That a reading has its form's value is argued and tested for each form, and proved for none.
-The table is a part of the one in the proofs, which has more than thirty forms.
-A constant written with a literal operator, \texttt{0\_b}, is read as the constant of its atom (Appendix~\ref{app:point}); the linter holds the form as sugar, and the table of the proofs has no row for it yet.
+The list grows by conditions (a) to (e), one form at a time.

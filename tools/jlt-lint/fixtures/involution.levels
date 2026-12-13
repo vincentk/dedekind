@@ -29,6 +29,9 @@ odd FJlt
 flip_as_read FJlt
 Step FJlt
 times_as_read FJlt
+sum_below Jlt
+AddIndex FJlt
+sum_below_as_read FJlt
 low Jlt
 HoldsAt Jlt
 top Jlt
