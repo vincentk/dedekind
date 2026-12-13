@@ -7,7 +7,7 @@
 Table~\ref{tab:clauses} lists the kernel forms of the paper's translation (Definition~\ref{def:translation}) that the listings use.
 A clause is \emph{proved} when its checks are written out below: its term is well typed when its parts' terms are, and it meets \SOne{} to \SFive{} as far as they speak of a form.
 The other clauses have the shape of a proved one, and the listings test them; that they pass their checks is conjectured.
-The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{basic.fundamental}, \texttt{support.types.layout}}]{cpp23standard}.
+The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}, \texttt{support.types.layout}}]{cpp23standard}.
 
 \begin{table}[htbp]
 \centering
@@ -24,7 +24,7 @@ a concept at its arguments, \texttt{HasBitFlip<T>} & a record type, with a field
 a literal, \texttt{true}, \texttt{0\_b}, \texttt{2uz} & its constructor term, bit by bit \\
 a variable; a call of a defined function & the variable; the definition, applied \\
 a function definition, by value & a named abstraction \\
-\texttt{\textasciitilde} at a bit sequence & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) \\
+\texttt{\textasciitilde} at \texttt{byte}, or at an unsigned type at least as wide as \texttt{unsigned int} & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) \\
 \texttt{==} at a bit sequence & $\mathit{eq}_w$ \\
 a template over \texttt{T} & an abstraction over a type, $\Lambda T$ \\
 a \texttt{requires} clause & one more parameter, a record $q$ \\
@@ -52,7 +52,7 @@ a call with several candidates & the definition that resolution selected \\
 \label{app:clause:compl}
 
 \paragraph{Form.}
-\cppinline{~e}, with \cppinline{e} of an unsigned type of width $w$, \cppinline{byte} among them.
+\cppinline{~e}, with \cppinline{e} of type \cppinline{byte}, or of an unsigned type of width $w$ whose integer conversion rank is at least that of \cppinline{unsigned int}.
 
 \paragraph{Image.}
 $\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term:
@@ -73,7 +73,8 @@ $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$, by induction on $w$, w
 \SFive{}: the operator has no input but its operand and no effect but its result (\RuleOne{}); it has no type parameter (\RuleTwo{}); and it has no loop, since the recursion on $w$ is outside the program (\RuleThree{}).
 
 \paragraph{The standard.}
-At an unsigned type \cppinline{~} gives the ones' complement~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; at \cppinline{byte} the standard defines it through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}]{cpp23standard}.
+The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+At \cppinline{byte} the standard defines \cppinline{~} through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which reduces modulo $2^w$ through the underlying type and so keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}, {\texttt{conv.integral}}]{cpp23standard}.
 This is the third link of the chain~\eqref{eq:chain} at this form, argued here and tested by the listings.
 
 \subsection{A clause with a parameter: \texttt{flip} under \texttt{HasBitFlip}}
@@ -107,7 +108,7 @@ So the image of \cppinline{flip<byte>} is the term
 A type \cppinline{bool} or an unsigned type gives a data type (\STwo{}).
 A literal gives its constructor term, closed and of that type.
 A variable gives itself; a call \cppinline{f(e)} gives $f\;\llbracket e\rrbracket$, typed by application; and a definition \cppinline{T f(U x) { return e; }} gives $f = \lambda x^{\llbracket U\rrbracket}.\,\llbracket e\rrbracket$, typed by abstraction, with no input but its argument and no effect but its result (\RuleOne{}), and acyclic (\RuleThree{}).
-At a bit sequence \cppinline{==} gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$, defined by recursion on $w$ as $\mathit{compl}_w$ is:
+At a bit sequence \cppinline{==} compares the values, after no conversion at \cppinline{byte}, a scoped enumeration~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}; it gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$, defined by recursion on $w$ as $\mathit{compl}_w$ is:
 \begin{gather*}
 \mathit{eq}_1 := \lambda a^{\mathit{Bool}}.\,\lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;a\;b\;(\mathit{compl}_1\,b)
 \\
@@ -134,7 +135,7 @@ $\llbracket U\rrbracket \to \mathit{Bits}^w \to \llbracket V\rrbracket$, where \
 \SFive{}: a capture by copy shares no storage with the caller (\RuleOne{}), and the closure does not call itself (\RuleThree{}).
 
 \paragraph{The standard.}
-A lambda is an object of a closure type, whose call operator has the lambda's body and whose members are the captured copies~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}.
+A lambda is an object of a closure type, whose call operator has the lambda's body~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}, and which has an unnamed member for each entity captured by copy~\cite[{\texttt{expr.prim.lambda.capture}}]{cpp23standard}.
 
 \subsection{A clause with a bound: the fold over the counts}
 \label{app:clause:fold}
@@ -168,5 +169,6 @@ $\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of proje
 \SFive{}: there is no effect (\RuleOne{}); the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (\RuleThree{}).
 
 \paragraph{The standard.}
-\cppinline{fold_left} is specified as equivalent to a loop that applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}, and \cppinline{views::iota(0uz, n)} has the elements $0$ to $n-1$~\cite[{\texttt{range.iota}}]{cpp23standard}.
+\cppinline{fold_left} is specified as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
+\cppinline{views::iota(0uz, n)} is \cppinline{iota_view(0uz, n)}, whose precondition $0 \le n$ holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
 The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order.

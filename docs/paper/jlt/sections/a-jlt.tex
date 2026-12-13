@@ -40,7 +40,8 @@ The proofs list more than thirty forms with their readings and conditions (\emph
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
 
 \paragraph{The standard.}
-A \cppinline{for} statement is defined as a \cppinline{while} loop~\cite[{\texttt{stmt.for}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$ and assigns \cppinline{x} each time.
+A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except where its body has a \cppinline{continue}, which this body, one assignment, has not~\cite[{\texttt{stmt.for}}]{cpp23standard}.
+A \cppinline{while} loop tests its condition before each step~\cite[{\texttt{stmt.while}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$ and assigns \cppinline{x} each time.
 The fold applies the lambda to \cppinline{x} and to the same indices in the same order, and the lambda's body is the loop's; the body may read \cppinline{i}, since the lambda receives the index.
 This is the second link of the chain~\eqref{eq:chain} at this form, argued here and tested by a fixture that sets the loop beside its reading.
 
