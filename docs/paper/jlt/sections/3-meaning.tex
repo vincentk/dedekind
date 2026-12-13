@@ -55,26 +55,29 @@ At a data type its two sides then have the same normal form: by Theorem~\ref{thm
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 
+\begin{definition}[Translation]
+\label{def:translation}
+A \emph{form} is a shape of a program's syntax tree, as the compiler builds it, with every name resolved.
+A \emph{translation} $\llbracket\cdot\rrbracket$ is a list of \emph{clauses}, each giving one form an image in System~F, such that:
+\begin{description}
+\item[S1, target.] The image of a program is a closed term of System~F, in the notation of Figure~\ref{fig:fiter}, with its types written out.
+\item[S2, types.] The image of an atom's type is a data type, and the image of a test, the operand of a \cppinline{static_assert}, has type $\mathit{Bool}$.
+\item[S3, composition.] The image of a form is built from the images of its parts, and from nothing else of the program.
+\item[S4, parameters.] The image of a template is an abstraction over a type; the image of a constraint is one more parameter, a record; and a clause uses a type parameter, or a value of that type, only through a field of such a record.
+\item[S5, posture.] A form has a clause only if it keeps each rule of Section~\ref{sec:posture} whenever its parts do.
+\end{description}
+The image $\llbracket p\rrbracket$ of a program $p$ is defined when every form of $p$ has a clause and the resulting term is well typed.
+\end{definition}
+
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel}, FJlt, is the domain of $\llbracket\cdot\rrbracket$ (Figure~\ref{fig:arrows}).
 \end{definition}
 
-\noindent Concretely, a program is in FJlt when it is written in the grammar of Appendix~\ref{app:kernel} (Figure~\ref{fig:fjlt-syntax}), is typed by the kernel's rules, and meets eight conditions that the rules do not state (Table~\ref{tab:wf}): it is then \emph{well-formed}.
-The grammar has two layers (Table~\ref{tab:kernel}).
-In the \emph{value layer} a program computes with atoms, carriers~\cite{goguen1985completeness}, pairs, records, sums and function objects, a conditional, and one fold, over the counts below a bound.
-In the \emph{resolution layer} the compiler chooses, before the program runs, among named types, concepts, traits, the cases of a function and associated types; a \emph{law} is a trait that gives a truth value.
+\noindent A translation is a function by S3: resolution is done before it starts, so a program has one image.
+It is not injective: a type and its alias have the same image.
 
-The grammar is wider than the posture, and the typing brings it back.
-An operator at an atom is typed by a table of signatures, which holds it only where the standard defines its result at every argument: \cppinline{int <= int} is in the table, and \cppinline{int + int}, undefined on overflow, is not.
-A call at a type variable is typed only through a concept among the template's constraints, which is \RuleTwo{}.
-No form has an effect, and no body calls itself.
-
-The fold over a count is the kernel's one recursion on values.
-A function over a pair or a record recurses on the type, case by case, and that is resolved before the program runs.
-A type that refers to itself is not yet a form.
-
-The translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
+The paper's translation is the one that gives Haskell's type classes their meaning, dictionary passing~\cite{wadler1989adhoc,jones1994qualified}, which Siek and Lumsdaine gave for concepts as a language extension~\cite{siek2005essential}; Table~\ref{tab:image} states it.
 A program is instantiated in full before it runs, and after instantiation nothing in it is polymorphic, so System~F is not needed to say what a kernel program computes.
 It is needed for what a generic definition means before anyone uses it: a template under a \texttt{requires} clause whose body keeps to it has a type of the form ``for all $T$, given a record for $T$, \ldots''.
 
@@ -100,18 +103,37 @@ an associated type read at a type variable & one more type parameter, supplied a
 \label{tab:image}
 \end{table}
 
-\begin{theorem}[Type preservation]
-\label{thm:preservation}
-If a term of a well-formed program has type $\tau$ in FJlt, its image has type $\llbracket\tau\rrbracket$ in System~F.
-\end{theorem}
-\noindent\emph{Idea.}\
-By induction on the typing derivation, mutually with a lemma that the record built for a constraint has the record type of its concept.
+\begin{proposition}[Decidable]
+\label{prop:decidable}
+Whether a program is in FJlt is decidable.
+\end{proposition}
+\begin{proof}
+A form is recognised on the tree, and the clauses are applied by recursion on the tree (S3).
+A term with its types written out determines its derivation, and to check it is to check that derivation~\cite[Section~1]{wells1999typability}; for a term without them, whether it has a given type is undecidable~\cite{wells1999typability}.
+\end{proof}
 
-\medskip
-\noindent Coherence, that two resolutions of the same constraint at the same concrete types yield the same record, holds by a condition of well-formedness, that every use resolves to one declaration (W4), and is argued (Appendix~\ref{app:sketches:coherence}).
-So $\mathit{eval} \circ \llbracket\cdot\rrbracket$ is total on FJlt: a well-typed closed program of an atom evaluates to a value, and does not go wrong~\cite{pierce2002tapl}.
+\begin{theorem}[Inclusion]
+\label{thm:inclusion}
+FJlt lies inside the posture.
+\end{theorem}
+\begin{proof}
+By induction on the tree of a program (S3), with S5 at each clause.
+\end{proof}
+
+\begin{corollary}[Inherited]
+\label{cor:inherited}
+Let $p$ be a program of FJlt.
+(a) The evaluation of $\llbracket p\rrbracket$ ends, in exactly one normal form.
+(b) If $p$ is a test, that normal form is $\mathit{true}$ or $\mathit{false}$.
+(c) If $p$ is a template, $\llbracket p\rrbracket$ satisfies the equation its type states.
+\end{corollary}
+\begin{proof}
+By S1 and Theorem~\ref{thm:sn}; by S2 and Theorem~\ref{thm:canonical}; by S4 and Theorem~\ref{thm:param}, as for Equation~\eqref{eq:free} below.
+\end{proof}
+
+\noindent The posture is not decidable, as \RuleOne{} speaks of every effect of a function; FJlt is a decidable part of it.
+Another clause gives another translation, of which the proposition, the theorem and the corollary hold as they stand, once the clause meets S1 to S5.
 FJlt is not empty: the reading of the program of Table~\ref{tab:example} is in it (Appendix~\ref{app:point}).
-The kernel is made to grow, by signatures and by forms; that an addition keeps these properties is conjectured, and each brings a grammar rule, a typing rule, a clause of the translation and the cases of the proofs.
 
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
@@ -123,8 +145,7 @@ The kernel is made to grow, by signatures and by forms; that an addition keeps t
 
 \begin{definition}[Sugar]
 \label{def:sugar}
-A \emph{form} is a shape of a program's syntax tree, as the compiler builds it.
-A form of a program of Jlt that is not a form of the kernel is \emph{sugar}.
+A form (Definition~\ref{def:translation}) of a program of Jlt that has no clause is \emph{sugar}.
 \end{definition}
 
 \noindent The arrow $\mathit{desugar}$ is given by a list of forms, each with its \emph{reading}.
@@ -147,7 +168,7 @@ How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} es
 The admitted programs are a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: every admitted program has exactly one value, of the type of its image.
 \end{corollary}
 \begin{proof}
-By the three steps above: Theorems~\ref{thm:sn} and~\ref{thm:canonical}, Theorem~\ref{thm:preservation} with W4, and the definition of $\mathit{desugar}$.
+By the three steps above: Theorems~\ref{thm:sn} and~\ref{thm:canonical}, Corollary~\ref{cor:inherited}, and the definition of $\mathit{desugar}$.
 The witness is the program of Table~\ref{tab:example}.
 That an admitted program keeps the rules of Section~\ref{sec:posture} is read off the kernel's typing and clause (d) of the list of sugar, rule by rule, since the posture is a discipline and not a formal set.
 \end{proof}
@@ -161,7 +182,7 @@ For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ o
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
 \end{equation}
-By Theorem~\ref{thm:preservation} the image of \cppinline{times} is a closed term, polymorphic in the type of the arrow and in the carrier, that takes the arrow as a record.
+By S1 and S4 (Definition~\ref{def:translation}) the image of \cppinline{times} is a closed term, polymorphic in the type of the arrow and in the carrier, that takes the arrow as a record.
 Relate the types of the arrows by $f$ and $g$ alone and the carriers by the graph of $h$: the records of $f$ and $g$ are then related when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
 All of this is about the image: it reaches \Cpp{} only through Claim~\ref{hyp:adequacy}.
 The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
