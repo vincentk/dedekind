@@ -44,11 +44,12 @@ In Girard's order of arguments these constructor terms are $\eta$-normal; in the
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
-Every closed term of System~F is related to itself by the logical relation at its type, as stated by Reynolds~\cite[Section~8]{reynolds1983types}; Wadler states the theorem in frame models~\cite[Sections~5 and~6]{wadler1989theorems}, and Czajka proves it for the terms themselves~\cite[Theorem~3.7]{czajka2022parametricity}.
+Every closed term of System~F is related to itself by the logical relation at its type: the abstraction theorem, as stated by Reynolds~\cite[Section~8]{reynolds1983types}.
+Plotkin and Abadi prove it in a logic over the terms of System~F, without their schema of parametricity~\cite[Lemma~2]{plotkin1993logic}; Wadler, as an embedding of System~F into second-order logic~\cite[Proposition~4]{wadler2007girard}; and Czajka, for the terms themselves, with relations closed under $\beta\eta$-conversion~\cite[Theorem~3.7]{czajka2022parametricity}.
 \end{citedtheorem}
-\noindent Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
-With the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones, and relations closed under $\beta\eta$-conversion, a free theorem is a $\beta\eta$-equation of terms whose premise is needed only at closed terms, as in Czajka's Lemmas~5.11 and~5.22~\cite{czajka2022parametricity}.
+\noindent With the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones, a free theorem is a $\beta\eta$-equation of terms whose premise is needed only at closed terms, as in Czajka's Lemmas~5.11 and~5.22~\cite{czajka2022parametricity}; Wadler derives the equations of the Church numerals in the same way~\cite[Proposition~14]{wadler2007girard}.
 At a data type its two sides then have the same normal form: by Theorem~\ref{thm:canonical} and the remark above these are $\eta$-normal, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes them equal.
+Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
 
 \noindent By Theorems~\ref{thm:sn} and~\ref{thm:canonical}, $\mathit{eval}$ is total on the closed well-typed terms of System~F and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
 
@@ -125,10 +126,10 @@ By induction on the tree of a program (S3), with S5 at each clause.
 Let $p$ be a program of FJlt.
 (a) The evaluation of $\llbracket p\rrbracket$ ends, in exactly one normal form.
 (b) If $p$ is a test, that normal form is $\mathit{true}$ or $\mathit{false}$.
-(c) If $p$ is a template, $\llbracket p\rrbracket$ satisfies the equation its type states.
+(c) $\llbracket p\rrbracket$ is related to itself by the logical relation at its type, for every choice of relations closed under $\beta\eta$-conversion; if $p$ is a template, its type quantifies over a type (S4), and the relation there may be chosen freely.
 \end{corollary}
 \begin{proof}
-By S1 and Theorem~\ref{thm:sn}; by S2 and Theorem~\ref{thm:canonical}; by S4 and Theorem~\ref{thm:param}, as for Equation~\eqref{eq:free} below.
+By S1 and Theorem~\ref{thm:sn}; by S2 and Theorem~\ref{thm:canonical}; by S1 and Theorem~\ref{thm:param}.
 \end{proof}
 
 \noindent The posture is not decidable, as \RuleOne{} speaks of every effect of a function; FJlt is a decidable part of it.
@@ -176,14 +177,16 @@ That an admitted program keeps the rules of Section~\ref{sec:posture} is read of
 \paragraph{An equation from a signature.}
 \phantomsection\label{sec:meaning:free}
 
-Parametricity is what \RuleTwo{} buys, and Theorem~\ref{thm:param} is its support.
-For \cppinline{times} of Listing~\ref{lst:loop} it says that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every closed $x$, the following is an equation of terms for closed $x$ and $n$:
+Parametricity is what \RuleTwo{} buys: an equation that follows from a template's signature, whatever its body.
+For \cppinline{times} of Listing~\ref{lst:loop}, part~(c) of Corollary~\ref{cor:inherited} gives that, for an arrow $f$ on a carrier $A$, an arrow $g$ on a carrier $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) = g\,(h\,x)$ for every closed $x$, the following is an equation of terms for closed $x$ and $n$:
 \begin{equation}
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=\; \mathit{times}_g\;(h\,x)\;n .
 \end{equation}
 By S1 and S4 (Definition~\ref{def:translation}) the image of \cppinline{times} is a closed term, polymorphic in the type of the arrow and in the carrier, that takes the arrow as a record.
-Relate the types of the arrows by $f$ and $g$ alone and the carriers by the graph of $h$: the records of $f$ and $g$ are then related when $h$ carries the one to the other, and that the results are related is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
+Choose the relation at the types of the arrows as $f$ and $g$ alone, and at the carriers as the graph of $h$, restricted to terms $\beta\eta$-equal to closed ones.
+The records of $f$ and $g$ are then related, because $h$ carries the one to the other; $x$ is related to $h\,x$, and $n$ to itself; so the results are related, which is Equation~\eqref{eq:free}~\cite{wadler1989theorems}.
+At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise; what parametricity adds is that it holds for every body of that signature.
 All of this is about the image: it reaches \Cpp{} only through Claim~\ref{hyp:adequacy}.
 The test of the listings checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
 

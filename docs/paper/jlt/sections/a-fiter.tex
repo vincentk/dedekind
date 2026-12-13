@@ -34,5 +34,5 @@ A definition $f = t$ of a program abbreviates the closed term $t$.}
 
 \paragraph{Gaps.}
 Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$, on typed terms, and Krivine's for the other data types, on erased terms; the step back to typed terms, through erasure and the Church--Rosser theorem, is not written out; a $\mathit{Nat}$ inside a product or sum needs Girard's result once the types are restored, as Krivine's integers take their arguments in the other order.
-That Czajka's theorem, with the relations of Section~\ref{sec:meaning:free}, gives Equation~\eqref{eq:free} is argued as in his Lemmas~5.11 and~5.22 and not written out.
+Equation~\eqref{eq:free} is an instance of Theorem~\ref{thm:param} at the two relations of Section~\ref{sec:meaning:free}, as in Czajka's Lemmas~5.11 and~5.22 and Wadler's Proposition~14~\cite{czajka2022parametricity,wadler2007girard}; that the two relations are closed under $\beta\eta$-conversion is immediate and not written out.
 That every function on bit sequences is definable by cases is elementary, by a tree of tests of depth $w$, and is not written out either.
