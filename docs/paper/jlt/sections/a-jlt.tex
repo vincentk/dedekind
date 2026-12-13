@@ -23,11 +23,32 @@ The statement is about how \Cpp{} evaluates statements, so it is Claim~\ref{hyp:
 Each form is pinned by a fixture of the linter that sets the form beside its reading and lets constant evaluation compare the two.
 The proofs list more than thirty forms with their readings and conditions (\emph{Desugaring Jlt into Featherweight Jlt}).
 
+\subsection{A reading in full: the counted loop}
+\label{app:reading:loop}
+
+\paragraph{Form.}
+\cppinline{for (size_t i = 0; i < n; ++i) x = e;} followed by \cppinline{return x;}, where \cppinline{x} is a local of type \cppinline{T}.
+
+\paragraph{Reading.}
+\cppinline{return ranges::fold_left(views::iota(0uz, n), x, [=](T x, size_t i) { return e; });}
+
+\paragraph{Conditions.}
+(a) It is recognised on the tree: \cppinline{i} is declared in the loop's head, compared with \cppinline{<} against \cppinline{n} and incremented by \cppinline{++} only, and the body assigns only \cppinline{x}, and neither \cppinline{i} nor \cppinline{n}.
+(b) The reading uses the fold and the lambda, kernel forms with proved clauses (Sections~\ref{app:clause:lambda} and~\ref{app:clause:fold}).
+(c) No other reading on the list applies to a \cppinline{for} statement of this shape.
+(d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is stated before the first step and not assigned (\RuleThree{}).
+(e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
+
+\paragraph{The standard.}
+A \cppinline{for} statement is defined as a \cppinline{while} loop~\cite[{\texttt{stmt.for}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$ and assigns \cppinline{x} each time.
+The fold applies the lambda to \cppinline{x} and to the same indices in the same order, and the lambda's body is the loop's; the body may read \cppinline{i}, since the lambda receives the index.
+This is the second link of the chain~\eqref{eq:chain} at this form, argued here and tested by a fixture that sets the loop beside its reading.
+
 \subsection{The forms of the listings}
 \label{app:jlt:forms}
 
 Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value, from the table of the proofs.
-A form is added to the list by criteria (a) to (d) of Section~\ref{sec:meaning}, with a fixture that sets it beside its reading.
+A form is added to the list by conditions (a) to (e) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
 \begin{table}[htbp]
 \centering

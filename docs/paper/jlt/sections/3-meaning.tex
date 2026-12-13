@@ -172,7 +172,7 @@ A form of a program of Jlt has a clause or a reading, and keeps the rules by \SF
 The last inclusion is (e).
 \end{proof}
 
-\noindent So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is that fold (Listing~\ref{lst:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
+\noindent So a reference to \cppinline{const} is the value it refers to (Table~\ref{tab:example}); an alias is the type it names; a finite range is its length and the function that reads it; a mutable local is the state of a fold; a \cppinline{for} loop with a count is a fold over its counts (Listing~\ref{lst:loop}, Appendix~\ref{app:reading:loop}); and an \cppinline{if} statement is the conditional (Listing~\ref{lst:branch}).
 A program is in Jlt, or \emph{admitted}, exactly when it desugars into FJlt, and $\mathit{meaning}$ is total on Jlt.
 Jlt is not empty: the program of Table~\ref{tab:example} is in it.
 How far Jlt reaches into \Cpp{23} is conjectured, and Section~\ref{sec:check} estimates it.
@@ -245,7 +245,8 @@ Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, 
 Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the test of the listings checks in \Cpp{} as well.
 Counting up from zero $n$ times gives $n$, so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop: \Cpp{} lets the order of declarations choose, both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value.
+Declared below the call of Listing~\ref{lst:loop}, the overload would take that call from the loop, as \Cpp{} lets the order of declarations choose.
+Both paths of Figure~\ref{fig:arrows} take the program as resolved, and by Equation~\eqref{eq:free} either choice gives the same value.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record; the theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
 

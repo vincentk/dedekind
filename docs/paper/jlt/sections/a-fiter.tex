@@ -31,6 +31,7 @@ n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), 
 \end{array}$
 \caption{The notation of the meaning, from Girard~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
 A record is a product whose components are reached by name, where a pair's are reached by position.
+The first factor of $\mathit{Bits}^w$ is the lowest bit; this orders the value's bits in the term, not the bytes of an object in memory.
 A definition $f = t$ of a program abbreviates the closed term $t$.}
 \label{fig:fiter}
 \end{figure}

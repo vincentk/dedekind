@@ -31,6 +31,8 @@ a \texttt{requires} clause & one more parameter, a record $q$ \\
 a call that a constraint names, \texttt{\textasciitilde x} at \texttt{T} & the record's field, applied: $q.\mathit{compl}\;x$ \\
 a use at concrete types, \texttt{flip<byte>} & the type and the record that resolution selected, applied \\
 a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ \\
+a lambda, \texttt{[=](U a, size\_t j) \{ return e; \}} & an abstraction, its captures free (Section~\ref{app:clause:lambda}) \\
+a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{conjectured}} \\
 the type of a function object without state, \texttt{bit\_not<byte>} & $\mathit{Unit}$ \\
@@ -38,7 +40,6 @@ a function object without state, \texttt{bit\_not<byte>\{\}} & $()$ \\
 \texttt{\&} at a bit sequence & the same on each bit \\
 \texttt{\&\&} and \texttt{!} at \texttt{bool} & their terms on $\mathit{Bool}$ \\
 a conditional & $\mathit{if}_\rho$ \\
-a fold over a count $n$ & $\mathit{iter}_\rho\,(\mathit{nat}\;n)\;s\;z$, with $\mathit{nat}$ from $\mathit{Bits}^w$ to $\mathit{Nat}$ \\
 a concept as a value, \texttt{HasBitFlip<bool>} & $\mathit{true}$ or $\mathit{false}$, as resolved \\
 a call with several candidates & the definition that resolution selected \\
 \bottomrule
@@ -55,11 +56,11 @@ a call with several candidates & the definition that resolution selected \\
 
 \paragraph{Image.}
 $\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term:
-\[
+\begin{gather*}
 \mathit{compl}_1 := \lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;b\;\mathit{false}\;\mathit{true}
-\qquad
+\\
 \mathit{compl}_{w+1} := \lambda p^{\mathit{Bool} \times \mathit{Bits}^w}.\,(\mathit{compl}_1\,(\pi_1\,p),\; \mathit{compl}_w\,(\pi_2\,p)) .
-\]
+\end{gather*}
 
 \paragraph{Type.}
 $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$, by induction on $w$, with Girard's typing of the conditional, of pairs and of projections~\cite[Section~11.3]{girard1989proofs}.
@@ -87,7 +88,11 @@ The concept at \cppinline{T} is the record type $\{\mathit{compl} : T \to T\}$, 
 \mathit{flip} = \Lambda T.\,\lambda q^{\{\mathit{compl} : T \to T\}}.\,\lambda x^{T}.\,q.\mathit{compl}\;x
 \;:\; \forall T.\,\{\mathit{compl} : T \to T\} \to T \to T .
 \]
-At \cppinline{byte} resolution selects the record $\{\mathit{compl} = \mathit{compl}_8\}$, and \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
+At \cppinline{byte}, resolution selects the record $\{\mathit{compl} = \mathit{compl}_8\}$.
+So the image of \cppinline{flip<byte>} is the term
+\[
+\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\} .
+\]
 
 \paragraph{Checks.}
 \SOne{}: the term is closed, and its type follows by Girard's rules for abstraction over a type and for records as products.
@@ -109,3 +114,59 @@ At a bit sequence \cppinline{==} gives $\mathit{eq}_w : \mathit{Bits}^w \to \mat
 \mathit{eq}_{w+1} := \lambda p.\,\lambda r.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
 \end{gather*}
 A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).
+
+\subsection{A clause with a function: the lambda}
+\label{app:clause:lambda}
+
+\paragraph{Form.}
+\cppinline{[=](U a, size_t j) { return e; }}, capturing by copy and not \cppinline{mutable}.
+
+\paragraph{Image.}
+$\lambda a^{\llbracket U\rrbracket}.\,\lambda j^{\mathit{Bits}^w}.\,\llbracket e\rrbracket$; a captured variable stays free, bound by the image of the enclosing scope.
+
+\paragraph{Type.}
+$\llbracket U\rrbracket \to \mathit{Bits}^w \to \llbracket V\rrbracket$, where \cppinline{e} has type \cppinline{V}.
+
+\paragraph{Checks.}
+\SOne{}: well typed when $\llbracket e\rrbracket$ is.
+\SThree{}: built from $\llbracket e\rrbracket$.
+\SFour{}: a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
+\SFive{}: a capture by copy shares no storage with the caller (\RuleOne{}), and the closure does not call itself (\RuleThree{}).
+
+\paragraph{The standard.}
+A lambda is an object of a closure type, whose call operator has the lambda's body and whose members are the captured copies~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}.
+
+\subsection{A clause with a bound: the fold over the counts}
+\label{app:clause:fold}
+
+\paragraph{Form.}
+\cppinline{ranges::fold_left(views::iota(0uz, n), x, s)}, with \cppinline{s} callable on a \cppinline{T} and a \cppinline{size_t}, returning a \cppinline{T}.
+
+\paragraph{Image.}
+The state is a pair, the accumulator and the index:
+\[
+\pi_1\,\bigl(\mathit{iter}_{\llbracket T\rrbracket \times \mathit{Bits}^w}\;(\mathit{nat}_w\,\llbracket n\rrbracket)\;(\lambda p.\,(\llbracket s\rrbracket\,(\pi_1\,p)\,(\pi_2\,p),\; \mathit{inc}_w\,(\pi_2\,p)))\;(\llbracket x\rrbracket, 0)\bigr) ,
+\]
+where $\mathit{nat}_w : \mathit{Bits}^w \to \mathit{Nat}$ and $\mathit{inc}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ are defined by recursion on $w$ outside the program, with $\mathit{add}$ and $\mathit{double}$ from Girard's iteration~\cite[Section~11.5.1]{girard1989proofs}:
+\begin{gather*}
+\mathit{nat}_1\,b := \mathit{if}_{\mathit{Nat}}\;b\;1\;0
+\\
+\mathit{nat}_{w+1}\,p := \mathit{add}\;(\mathit{if}_{\mathit{Nat}}\;(\pi_1\,p)\;1\;0)\;(\mathit{double}\;(\mathit{nat}_w\,(\pi_2\,p)))
+\\
+\mathit{inc}_1 := \mathit{compl}_1
+\\
+\mathit{inc}_{w+1}\,p := \mathit{if}\;(\pi_1\,p)\;(\mathit{false}, \mathit{inc}_w\,(\pi_2\,p))\;(\mathit{true}, \pi_2\,p) .
+\end{gather*}
+
+\paragraph{Type.}
+$\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of projections.
+
+\paragraph{Checks.}
+\SOne{} and \SThree{}: as for the lambda.
+\STwo{}: \cppinline{size_t} gives $\mathit{Bits}^w$.
+\SFour{}: \cppinline{T} is used only through $\llbracket s\rrbracket$.
+\SFive{}: there is no effect (\RuleOne{}); the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (\RuleThree{}).
+
+\paragraph{The standard.}
+\cppinline{fold_left} is specified as equivalent to a loop that applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}, and \cppinline{views::iota(0uz, n)} has the elements $0$ to $n-1$~\cite[{\texttt{range.iota}}]{cpp23standard}.
+The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order.

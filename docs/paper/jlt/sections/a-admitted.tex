@@ -32,7 +32,8 @@ The constant \cppinline{0_b} is read as the constant $0$ of a byte: the literal 
 The reading is the program of Table~\ref{tab:example}'s second part, \cppinline{constexpr byte flip(byte x) { return ~x; }}, with the term \cppinline{flip(0)}.
 
 \paragraph{The arrow $\llbracket\cdot\rrbracket$.}
-By the clauses of Appendix~\ref{app:kernel}, the definition gives $\mathit{flip} = \lambda x^{\mathit{Bits}^8}.\,\mathit{compl}_8\;x$, and the term gives $\mathit{flip}\;0$, with $0$ the byte with no bit set.
+By the clauses of Appendix~\ref{app:kernel}, the definition gives the term $\mathit{flip} = \lambda x^{\mathit{Bits}^8}.\,\mathit{compl}_8\;x$.
+The call gives $\mathit{flip}\;0$, with $0$ the byte with no bit set.
 The step $\mathit{check}$: $\mathit{compl}_8 : \mathit{Bits}^8 \to \mathit{Bits}^8$ (Section~\ref{app:clause:compl}), so $\mathit{flip} : \mathit{Bits}^8 \to \mathit{Bits}^8$ and $\mathit{flip}\;0 : \mathit{Bits}^8$.
 The image is closed and well typed, so the reading is in FJlt.
 
