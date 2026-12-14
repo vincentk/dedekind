@@ -61,12 +61,14 @@ $\mathit{eval}$ maps a closed well-typed term of System~F to its normal form und
 At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
 \end{definition}
 
-\paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
-\phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
-Loosely speaking, a closed term of System~F at a function type between data types is a total map (Theorem~\ref{thm:sn}).
-Its evaluation takes finitely many steps (Theorem~\ref{thm:sn}), as a Turing machine has finitely many states~\cite[\S1]{turing1936computable}, and its input and output are finite bit sequences (Theorem~\ref{thm:canonical}), which fit in the memory of a sufficiently large machine~\cite[\S\S2.4--2.5, 12.4--12.5]{vonneumann1993edvac}.
+\noindent Loosely speaking, a closed term of System~F at a function type between data types is a total map whose evaluation takes finitely many steps (Theorem~\ref{thm:sn}).
+A Turing machine also has finite parts, finitely many states~\cite[\S1]{turing1936computable}, but that alone does not make it halt: Turing machines compute what the untyped $\lambda$-calculus computes~\cite{turing1937computability}, partial functions included, while the terms of System~F all halt and leave some total recursive functions out~\cite[Section~15.1.2]{girard1989proofs}.
+The input and output of such a term are finite bit sequences (Theorem~\ref{thm:canonical}), which fit in the memory of a sufficiently large physical machine~\cite[\S\S2.4--2.5, 12.4--12.5]{vonneumann1993edvac}.
+Its number of steps is not always feasible~\cite[Section~7.4]{girard1989proofs}, and for programs of interest, such as those of hard real-time systems, tools derive upper bounds on their running time on a given machine~\cite{wilhelm2008wcet}.
 In \Cpp{}, this memory consists of one or more sequences of contiguous bytes, in which atoms, arrays, products and sums lie~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{intro.memory}, \texttt{intro.object}, \texttt{dcl.array}, \texttt{class.union.general}]{cpp23standard}.
 
+\paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
+\phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 \begin{definition}[Translation]
 \label{def:translation}
 A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument not dependent on a template parameter is decided.
