@@ -4396,7 +4396,7 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
 /// The appendix for one template: archetypes, the traits' entries at them,
 /// and a use that makes the compiler instantiate the body.  Empty, with
 /// `why` set, when some parameter has no archetype.
-std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
+std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
                         std::string& why) {
   const clang::TemplateParameterList* ps = ft->getTemplateParameters();
   std::map<Param, std::string> carrier, arch;
@@ -4761,7 +4761,8 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
-    } else if (unconstrainedBare(ft, tp, f)) {
+    } else if (const auto* fnt = llvm::dyn_cast<clang::FunctionTemplateDecl>(ft);
+               fnt && unconstrainedBare(fnt, tp, f)) {
       // Nothing constrains it, the signature names it bare: the carrier.
       a = carrierName(p);
     } else {
@@ -5001,6 +5002,31 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     targs +=
         (targs.empty() ? "" : ", ") + arch[{tp->getDepth(), tp->getIndex()}];
   }
+  // An alias, a variable or a class template: the use instantiates it at
+  // the archetypes, and nothing below, which reads a function, applies.
+  if (!llvm::isa<clang::FunctionTemplateDecl>(ft)) {
+    if (types.find("@FIXED-ORDER@") != std::string::npos || !f.fixed.empty()) {
+      why = "an equation fixing a type, in a template that is not a function";
+      return {};
+    }
+    const std::string named = "::" + ft->getQualifiedNameAsString() + "<" + targs + ">";
+    std::string use;
+    if (llvm::isa<clang::TypeAliasTemplateDecl>(ft))
+      use = "namespace " + ns + " {\nusing use = " + named + ";\n}\n";
+    else if (llvm::isa<clang::VarTemplateDecl>(ft))
+      use = "namespace " + ns + " {\ninline constexpr const auto* use = &" + named + ";\n}\n";
+    else
+      // The whole class with its members, as the paper's table asks.
+      use = "template struct " + named + ";\n";
+    std::string text = "\n// jlt-lint: admission by type\n";
+    text += "namespace " + ns + " {\n" + types + "}\n" + entries + use;
+    if (text.find("@INTEGER-EQUATION@") != std::string::npos) {
+      why = "an equation between a member type and an integer parameter";
+      return {};
+    }
+    return text;
+  }
+  const auto* fn = llvm::cast<clang::FunctionTemplateDecl>(ft);
   const std::string instance =
       "&::" + ft->getQualifiedNameAsString() + "<" + targs + ">";
   std::string use = "inline constexpr auto* use = " + instance + ";\n";
@@ -5015,7 +5041,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     named = named && !tp->getName().empty() && !tp->isParameterPack();
     tparams += (tparams.empty() ? "class " : ", class ") + tp->getName().str();
   }
-  const clang::FunctionDecl* fd = ft->getTemplatedDecl();
+  const clang::FunctionDecl* fd = fn->getTemplatedDecl();
   const clang::ASTContext& ctx = ft->getASTContext();
   const clang::SourceManager& sm = ctx.getSourceManager();
   const std::string offset =
@@ -5041,7 +5067,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
                "jlt_admit_result_" + offset + "<" + targs + ">;\n";
     }
   }
-  if (overloaded(ft)) {
+  if (overloaded(fn)) {
     if (inClass) {
       why = "an overloaded friend defined in its class";
       return {};
@@ -5122,7 +5148,8 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   // An overloaded name has no address to probe every integer type with, and
   // a callee may choose by the exact type (same_as<N, unsigned>): one type
   // checked is not every one (review of #1250).
-  if (overloaded(ft)) {
+  if (const auto* fnt = llvm::dyn_cast<clang::FunctionTemplateDecl>(ft);
+      fnt && overloaded(fnt)) {
     why = "an overloaded name with an integer parameter, which only one "
           "integer type would check";
     return {};
@@ -5655,6 +5682,117 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
   return judge(ft, f, ctx);
 }
 
+/// Whether a template's parameters are constrained: a type constraint on
+/// one, or a requires clause.
+bool constrainedParams(const clang::TemplateParameterList* ps) {
+  if (ps->getRequiresClause()) return true;
+  for (const clang::NamedDecl* p : *ps)
+    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+      if (tp->hasTypeConstraint()) return true;
+  return false;
+}
+
+/// The check at the archetypes of an alias, a variable or a class template
+/// (the paper's admit, Section 4): the appendix instantiates it there, a
+/// class with all its members.  An error in the template's own text is a
+/// failure; an error in the appendix is an archetype that misses a stated
+/// constraint, and undecided, as for a function template.
+Outcome judgeTypeLevel(const clang::TemplateDecl* td, const Facts& f,
+                       clang::ASTContext& ctx) {
+  for (const clang::NamedDecl* p : *td->getTemplateParameters()) {
+    const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p);
+    if (!tp || tp->isParameterPack())
+      return {Outcome::Undecided, "a parameter that is not a type, or a pack"};
+  }
+  if (!f.opUnconfirmed.empty())
+    return {Outcome::Undecided,
+            "a required operation whose result is not constrained to its "
+            "carrier"};
+  std::string why;
+  const std::string appendix = appendixFor(td, f, why);
+  if (appendix.empty()) return {Outcome::Undecided, why};
+  if (!compilations) return {Outcome::Undecided, "no compilation database"};
+  const clang::SourceManager& sm = ctx.getSourceManager();
+  const clang::OptionalFileEntryRef main =
+      sm.getFileEntryRefForID(sm.getMainFileID());
+  if (!main) return {Outcome::Undecided, "no main file"};
+  const std::string path = main->getName().str();
+  if (dumpAppendix)
+    llvm::errs() << "---- " << td->getNameAsString() << appendix;
+  std::string original = sm.getBufferData(sm.getMainFileID()).str();
+  std::string include;
+  if (!archetypes.empty()) include = "#include \"" + archetypes + "\"\n";
+  unsigned shift = 0;
+  std::string tail = appendix;
+  const size_t gmf = original.find("\nmodule;\n");
+  const bool atStart = original.rfind("module;\n", 0) == 0;
+  if (!include.empty() && (gmf != std::string::npos || atStart)) {
+    const size_t after = atStart ? std::string("module;\n").size()
+                                 : gmf + std::string("\nmodule;\n").size();
+    original.insert(after, include);
+    shift = static_cast<unsigned>(include.size());
+  } else {
+    tail = include + appendix;
+  }
+  const std::string text = original + tail;
+  clang::tooling::ClangTool again(*compilations, {path});
+  again.mapVirtualFile(path, text);
+  again.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
+      "-Wno-error", clang::tooling::ArgumentInsertPosition::END));
+  Errors errors;
+  errors.appendixFrom = static_cast<unsigned>(original.size());
+  const clang::SourceRange r = td->getSourceRange();
+  errors.bodyFrom = static_cast<unsigned>(
+      sm.getFileOffset(sm.getExpansionLoc(r.getBegin())) + shift);
+  errors.bodyTo = static_cast<unsigned>(
+      sm.getFileOffset(sm.getExpansionLoc(r.getEnd())) + shift);
+  again.setDiagnosticConsumer(&errors);
+  const auto started = std::chrono::steady_clock::now();
+  again.run(clang::tooling::newFrontendActionFactory<clang::SyntaxOnlyAction>().get());
+  ++secondStageCost.compiles;
+  secondStageCost.seconds += std::chrono::duration<double>(
+                                 std::chrono::steady_clock::now() - started)
+                                 .count();
+  if (errors.n == 0) return {Outcome::Admitted, {}};
+  if (errors.inAppendix)
+    return {Outcome::Undecided, "the appendix did not compile: " + errors.first};
+  if (!errors.inBody)
+    return {Outcome::Undecided,
+            "an error outside the checked template: " + errors.first};
+  return {Outcome::NotAdmitted, errors.first};
+}
+
+/// admit for an alias, a variable or a class template: its constraints read
+/// as a function template's are, then the check at the archetypes.
+Outcome admitTypeLevel(const clang::TemplateDecl* td, clang::ASTContext& ctx) {
+  const auto read = [&](Facts& into) {
+    for (const clang::NamedDecl* p : *td->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          findAtoms(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    findAtoms(td->getTemplateParameters()->getRequiresClause(), {}, into);
+    for (const clang::NamedDecl* p : *td->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    readConstraint(td->getTemplateParameters()->getRequiresClause(), {}, into);
+  };
+  Facts f;
+  read(f);
+  if (!f.undecided.empty()) {
+    Facts all;
+    all.survey = true;
+    read(all);
+    all.flush();
+    std::string why = f.undecided;
+    std::set<std::string> said{f.undecided};
+    for (const std::string& c : all.causes)
+      if (said.insert(c).second) why += " | also: " + c;
+    return {Outcome::Undecided, why};
+  }
+  return judgeTypeLevel(td, f, ctx);
+}
+
 /// The check, in two views of one computation: `admit` reports the
 /// definitions not admitted and the undecided ones (the findings), `admitted`
 /// the admitted ones.  The outcomes are computed once per file.
@@ -5675,6 +5813,29 @@ class Admission : public clang::ASTConsumer {
     if (!computed) {
       struct Finder : clang::RecursiveASTVisitor<Finder> {
         std::vector<const clang::FunctionTemplateDecl*> found;
+        // Alias, variable and class templates at namespace scope, under a
+        // constraint, judged by admitTypeLevel; a member template is the
+        // class's, as a member function is.
+        std::vector<const clang::TemplateDecl*> typeLevel;
+        bool takeTypeLevel(const clang::TemplateDecl* td) {
+          if (!td->getDeclContext()->isFileContext() ||
+              !sm->isInMainFile(td->getLocation()) || !inScope(td) ||
+              !constrainedParams(td->getTemplateParameters()))
+            return true;
+          typeLevel.push_back(td);
+          return true;
+        }
+        bool VisitTypeAliasTemplateDecl(clang::TypeAliasTemplateDecl* td) {
+          return takeTypeLevel(td);
+        }
+        bool VisitVarTemplateDecl(clang::VarTemplateDecl* td) {
+          if (!td->isThisDeclarationADefinition()) return true;
+          return takeTypeLevel(td);
+        }
+        bool VisitClassTemplateDecl(clang::ClassTemplateDecl* td) {
+          if (!td->isThisDeclarationADefinition()) return true;
+          return takeTypeLevel(td);
+        }
         const clang::SourceManager* sm;
         bool shouldVisitTemplateInstantiations() const { return false; }
         bool VisitFunctionTemplateDecl(clang::FunctionTemplateDecl* ft) {
@@ -5697,6 +5858,15 @@ class Admission : public clang::ASTConsumer {
         w << sm.getFilename(loc) << ':' << sm.getExpansionLineNumber(loc) << ':'
           << sm.getExpansionColumnNumber(loc) << ": " << ft->getNameAsString();
         cache.push_back({w.str(), admit(ft, ctx)});
+        ++secondStageCost.templates;
+      }
+      for (const clang::TemplateDecl* td : finder.typeLevel) {
+        const clang::SourceLocation loc = sm.getExpansionLoc(td->getLocation());
+        std::string where;
+        llvm::raw_string_ostream w(where);
+        w << sm.getFilename(loc) << ':' << sm.getExpansionLineNumber(loc) << ':'
+          << sm.getExpansionColumnNumber(loc) << ": " << td->getNameAsString();
+        cache.push_back({w.str(), admitTypeLevel(td, ctx)});
         ++secondStageCost.templates;
       }
       llvm::errs() << "jlt-lint-cost: templates " << secondStageCost.templates

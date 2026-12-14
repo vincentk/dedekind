@@ -11,6 +11,7 @@ counted not admitted
 branching undecided | if constexpr
 pick undecided | resolved to another overload
 pick admitted
+Commuted admitted
 swapped admitted
 commuted not admitted | the result type Commuted asks more
 thrice admitted
@@ -33,6 +34,7 @@ branched not admitted | convertible_to<T> used other than
 compared not admitted | convertible_to<T> used other than
 applied_once admitted
 wide admitted
+Either undecided
 either_value admitted
 halved admitted
 as_int not admitted | bit_cast
@@ -50,6 +52,7 @@ three_way not admitted
 zero_of not admitted
 smaller_or_default admitted
 step admitted
+Run undecided | the appendix did not compile
 run_at undecided | miss a stated constraint
 commuted_other not admitted | asks more
 operator&& admitted
@@ -223,3 +226,9 @@ product_under_plus not admitted
 added_direct admitted
 plus_to admitted
 sum_at_const undecided | a constraint of another form
+sum_type_t admitted
+product_type_t not admitted | invalid operands
+sum_closed_v admitted
+product_size_v not admitted | invalid operands
+SumHolder admitted
+ProductHolder not admitted | invalid operands

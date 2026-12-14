@@ -1773,4 +1773,33 @@ constexpr T sum_at_const(T a, T b, T c) {
   return (a + b) + c;  // undecided
 }
 
+// Alias, variable and class templates are judged at the archetypes too (the
+// paper's admit, Section 4): each is instantiated there, a class with all its
+// members.  Under a concept that grants +, a use of * is not admitted.
+template <class T>
+concept AddsTo = requires(const T a, const T b) {
+  { a + b } -> std::same_as<T>;
+};
+template <AddsTo T>
+using sum_type_t = decltype(std::declval<const T&>() + std::declval<const T&>());  // admitted
+template <AddsTo T>
+using product_type_t = decltype(std::declval<const T&>() * std::declval<const T&>());  // not admitted
+template <AddsTo T>
+inline constexpr bool sum_closed_v = std::same_as<sum_type_t<T>, T>;  // admitted
+template <AddsTo T>
+inline constexpr std::size_t product_size_v =
+    sizeof(std::declval<const T&>() * std::declval<const T&>());  // not admitted
+template <AddsTo T>
+struct SumHolder {
+  T a;
+  constexpr T doubled() const { return a + a; }  // admitted
+};
+template <AddsTo T>
+struct ProductHolder {
+  T a;
+  constexpr T squared() const { return a * a; }  // not admitted
+};
+static_assert(sum_closed_v<int> && product_size_v<int> == sizeof(int) &&
+              SumHolder<int>{2}.doubled() == 4 && ProductHolder<int>{3}.squared() == 9);
+
 }  // namespace jlt_listing
