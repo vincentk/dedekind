@@ -8,27 +8,27 @@
 % proved for Jlt by composition; that given clauses are adequate is argued.
 % BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
-\section{The Meaning in System~F}
+\section{The \texorpdfstring{$\mathit{meaning}$}{meaning} of Jlt in System~F}
 \label{sec:meaning}
 
-This section follows Figure~\ref{fig:arrows} backwards, from System~F to the posture.
-Appendices~\ref{app:fiter} to~\ref{app:jlt} give the details, one for each step, and say where each proof stops.
+This section follows the arrow $\mathit{meaning}$ of Figure~\ref{fig:arrows} backwards, from System~F to the posture, with the details in Appendices~\ref{app:fiter} to~\ref{app:jlt}.
 
 \paragraph{System~F.}
 \phantomsection\label{sec:meaning:fiter}\label{def:fiter}
-The $\mathit{meaning}$ of a program is the normal form of its image in System~F~\cite[Chapter~11]{girard1989proofs}, and $\mathit{eval}$ is reduction to that normal form, by $\beta$ for terms and for types, without $\eta$.
-The image is written with the notation of Figure~\ref{fig:fiter}.
+The image of a program is a term of System~F~\cite[Chapter~11]{girard1989proofs}, written with the notation of Figure~\ref{fig:fiter}.
+A term is \emph{closed} when it has no free variable, of terms or of types.
+Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
 The notation has booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit, $\forall X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
 It has bit sequences of a fixed length, products of booleans.
 And it has a program's definitions, which are acyclic, so each abbreviates a closed term and is unfolded before reduction.
 None of these adds to System~F, so its theorems apply as they stand.
-A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types; so is $\mathit{Bits}^w$.
+A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types, $\mathit{Bits}^w$ among them.
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
 All terms of System~F are strongly normalisable, and the normal form is unique~\cite[Chapter~14]{girard1989proofs}.
 \end{citedtheorem}
-\noindent The uniqueness, Girard notes, comes from an extension of the Church--Rosser theorem, which he does not prove; Czajka proves $\beta\eta$-confluence and notes that the same proof gives $\beta$-confluence~\cite[Section~5.1]{czajka2022parametricity}.
+\noindent The uniqueness follows from $\beta$-confluence, the Church--Rosser property~\cite{church1936some} for System~F~\cite[Section~5.1]{czajka2022parametricity}.
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
@@ -47,7 +47,11 @@ Plotkin and Abadi prove it in a logic over the terms of System~F, without their 
 At a data type its two sides then have the same normal form: by Theorem~\ref{thm:canonical} and the remark above these are $\eta$-normal, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes them equal.
 Harper states the theorem up to observational equivalence~\cite[Chapter~48]{harper2016practical}.
 
-\noindent By Theorems~\ref{thm:sn} and~\ref{thm:canonical}, $\mathit{eval}$ is total on the closed well-typed terms of System~F and gives each exactly one normal form; at a data type, that normal form is built from constructors: a value of the type.
+\begin{definition}[Evaluation]
+\label{def:eval}
+$\mathit{eval}$ maps a closed well-typed term of System~F to its normal form under $\beta$, for terms and for types, without $\eta$; by Theorem~\ref{thm:sn} it is total, and its result does not depend on the order of reduction.
+At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
+\end{definition}
 
 \paragraph{FJlt and the translation.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
