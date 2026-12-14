@@ -61,13 +61,11 @@ $\mathit{eval}$ maps a closed well-typed term of System~F to its normal form und
 At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
 \end{definition}
 
-\noindent Loosely speaking, an evaluation takes a number of steps that is arbitrarily large but finite.
-In practice the number is bounded by physical resources, such as memory, and by a user's patience, stated as a bound on latency.
-
 \paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
-Loosely speaking, a program over atoms, and over products and sums of them, computes a total function between finite sets, whose elements bit sequences can encode.
-A product is then the concatenation of its components' bits, and a sum a tag bit before one of its alternatives, much as a \Cpp{} object is ``simply the concatenation of its data members''~\cite[``Machine model'']{stroustrup2005abstraction}.
+Loosely speaking, a closed term of System~F at a function type between data types is a total map (Theorem~\ref{thm:sn}).
+Its evaluation takes finitely many steps (Theorem~\ref{thm:sn}), as a Turing machine has finitely many states~\cite[\S1]{turing1936computable}, and its input and output are finite bit sequences (Theorem~\ref{thm:canonical}), which fit in the memory of a sufficiently large machine~\cite[\S\S2.4--2.5, 12.4--12.5]{vonneumann1993edvac}.
+In \Cpp{}, this memory consists of one or more sequences of contiguous bytes, in which atoms, arrays, products and sums lie~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{intro.memory}, \texttt{intro.object}, \texttt{dcl.array}, \texttt{class.union.general}]{cpp23standard}.
 
 \begin{definition}[Translation]
 \label{def:translation}
