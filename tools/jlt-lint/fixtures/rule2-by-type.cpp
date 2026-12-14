@@ -478,7 +478,7 @@ constexpr carrier_t<E> doubled_overloaded(carrier_t<E> x) {
 }
 template <typename E>
   requires Mon<E> || assoc<E>
-constexpr int either_overloaded(E) {  // undecided: a disjunction, overloaded
+constexpr int either_overloaded(E) {  // admitted: each clause, the law a carrier
   return 0;
 }
 // A disjunction read clause by clause: each clause its own archetypes, the

@@ -67,7 +67,7 @@ operator&& admitted
 operator|| admitted
 twice_overloaded admitted
 doubled_overloaded not admitted | invalid operands
-either_overloaded undecided | a disjunction
+either_overloaded admitted
 twice_either admitted
 doubled_either not admitted | clause 1 of 2 of a disjunction
 doubled_late not admitted | clause 2 of 2 of a disjunction
@@ -254,5 +254,6 @@ sum_closed_v admitted
 product_size_v not admitted | invalid operands
 SumHolder admitted
 ProductHolder not admitted | invalid operands
+right_unique_at admitted
 certified_function admitted
 doubled_relation not admitted | invalid operands
