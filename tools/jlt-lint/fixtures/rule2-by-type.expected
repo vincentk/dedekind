@@ -254,3 +254,5 @@ sum_closed_v admitted
 product_size_v not admitted | invalid operands
 SumHolder admitted
 ProductHolder not admitted | invalid operands
+certified_function admitted
+doubled_relation not admitted | invalid operands

@@ -1799,6 +1799,22 @@ struct ProductHolder {
   T a;
   constexpr T squared() const { return a * a; }  // not admitted
 };
+// 18. A law alone constrains the parameter: in a constraint it is a predicate
+// like a concept, with an empty record.  The archetype is a fresh carrier with
+// the law declared and no operation.
+template <typename R>
+constexpr bool right_unique_at = false;
+template <typename R>
+  requires right_unique_at<R>
+constexpr bool certified_function(const R&) {
+  return true;  // admitted: the type is the certificate, the body reads it
+}
+template <typename R>
+  requires right_unique_at<R>
+constexpr R doubled_relation(R r) {
+  return r + r;  // not admitted: the law grants no operation
+}
+
 static_assert(sum_closed_v<int> && product_size_v<int> == sizeof(int) &&
               SumHolder<int>{2}.doubled() == 4 && ProductHolder<int>{3}.squared() == 9);
 

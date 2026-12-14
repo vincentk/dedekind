@@ -2661,6 +2661,11 @@ struct Facts {
     std::vector<std::string> fixed;  // beside args: "" for a parameter
   };
   std::vector<Law> laws;
+  // The parameters a law reads.  In a constraint a law is a predicate on
+  // types like a concept, with an empty record: a parameter nothing else
+  // gives an archetype takes a fresh carrier, at which the law is declared
+  // and no operation.
+  std::set<Param> lawRead;
   // An operation is recorded only once its result is constrained to the
   // carrier: until then it is unconfirmed (Copilot on #1211).
   std::set<Param> opUnconfirmed;
@@ -3365,6 +3370,8 @@ bool readLaw(const clang::Expr* e, const TermSubst& s, Facts& f) {
   if (std::all_of(law.fixed.begin(), law.fixed.end(),
                   [](const std::string& x) { return !x.empty(); }))
     return false;
+  for (std::size_t i = 0; i < law.args.size(); ++i)
+    if (law.fixed[i].empty()) f.lawRead.insert(law.args[i]);
   f.laws.push_back(law);
   return true;
 }
@@ -4754,9 +4761,10 @@ std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
       if (!ap) return {};
       a = arrowArch(*ap);
       if (a.empty()) return {};
-    } else if (f.plain.count(p)) {
+    } else if (f.plain.count(p) || f.lawRead.count(p)) {
       // A parameter in a class of same_as equations takes the class's
       // carrier, so that T and U equal through F::Domain are one type.
+      // A parameter only a law reads is a carrier too (Facts::lawRead).
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
