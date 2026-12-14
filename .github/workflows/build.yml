@@ -4,7 +4,9 @@
 # (gh workflow run build.yml --ref <branch> -f runner=macos-26), and on macOS
 # for a PR that changes this file.  Where the
 # images differ, a step says so: the toolchain's install, the IR fixture
-# (x86-64 IR, checked in), the Codecov upload (CI's only).
+# (x86-64 IR, checked in), the Codecov upload (CI's only), the lint (Linux's
+# only: the measurement is libstdc++'s, and libc++ compiles other code in
+# places, such as comprehension.cppm's sliding without std::views::slide).
 name: Build
 
 on:
@@ -218,7 +220,7 @@ jobs:
         fi
 
     # Build, then the lint in one pass over the whole tree and the tests
-    # (CMake's `check`).
+    # (CMake's `check`); on macOS the build and the tests, without the lint.
     - name: Build, Lint & Test
       # clang-tidy beside the linter (tools/jlt-lint/tidy-checks.txt), when
       # the input asks for it, on Linux: the paper's measurement, printed by
@@ -230,7 +232,9 @@ jobs:
         # The lines of ninja's log a restored cache brought in, so that the
         # timings below count only this run's edges.
         wc -l < build/.ninja_log > "$RUNNER_TEMP/ninja-log-before" 2>/dev/null || echo 0 > "$RUNNER_TEMP/ninja-log-before"
-        make check CXX="$CXX" CC="$CC" CMAKE_EXTRA_ARGS="-DDEDEKIND_RUNTIME_COVERAGE_BRIDGES=ON"
+        args="-DDEDEKIND_RUNTIME_COVERAGE_BRIDGES=ON"
+        if [ "$RUNNER_OS" = macOS ]; then args="$args -DDEDEKIND_JLT_LINT=OFF"; fi
+        make check CXX="$CXX" CC="$CC" CMAKE_EXTRA_ARGS="$args"
 
     # Where the build's time went, on the run's page and as an artifact
     # (#900): measured before anything is optimised.
@@ -254,10 +258,10 @@ jobs:
     # keeps the findings (all.txt) for a failure, and all-levels.json
     # every definition's level with its reasons, for summary.py --diagnostic.
     - name: Publish the lint report
-      if: always()
+      if: always() && runner.os == 'Linux'
       uses: actions/upload-artifact@v7
       with:
-        name: jlt-lint-report${{ runner.os == 'macOS' && '-macos' || '' }}
+        name: jlt-lint-report
         if-no-files-found: ignore
         path: |
           build/jlt-lint/report.txt
