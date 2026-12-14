@@ -125,7 +125,10 @@ There \cppinline{==} and \cppinline{<} have a value at every value, but are no e
 It has \cppinline{std::strong_order}, a total order that, where the type follows IEEE~754, is its \emph{totalOrder}~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 A function that returns \cppinline{void} has no value, so it has no clause, as the first \cppinline{flip} of Listing~\ref{lst:flip} shows.
 An operation the standard defines at every value of its atoms is a function on bit sequences.
-Every such function is a closed term of System~F, by cases on its bits (Appendix~\ref{app:fiter}), so the operation has a clause (Lemma~\ref{lem:bits}).
+\phantomsection\label{sec:meaning:bits}Every such function is a closed term of System~F, by induction on the number of bits.
+At one bit it is $\lambda b^{\mathit{Bool}}.\,\mathit{if}_\rho\;b\;u\;v$, with $u$ and $v$ its two values, closed terms by Theorem~\ref{thm:canonical}, and at $w + 1$ bits it tests the first bit and applies one of two functions of the remaining $w$.
+A function of several bit sequences is a function of the first whose values are functions of the rest.
+So the operation has a clause (Lemma~\ref{lem:bits}).
 The converse does not hold: \cppinline{int + int} is a total function on bits, which the standard leaves undefined.
 System~F cannot inspect a type, so the body of a template's image uses a value of a type parameter only by passing it, pairing it, or through a field of the record: this is \RuleTwo{} read in the image.
 
