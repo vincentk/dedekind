@@ -26,6 +26,9 @@ A term is \emph{closed} when it has no free variable, of terms or of types, and 
 \label{def:normal}
 A \emph{$\beta$-step} replaces, anywhere in a term, a \emph{redex} $(\lambda x^{\sigma}.\,v)\,u$ by $v[u/x]$, or $(\Lambda X.\,v)\,\sigma$ by $v[\sigma/X]$~\cite[Sections~3.4 and~11.1]{girard1989proofs}.
 Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
+An \emph{$\eta$-step} replaces $\lambda x^{\sigma}.\,t\,x$ by $t$, where $x$ is not free in $t$~\cite[Definition~3.3.1]{barendregt1984lambda}, or $\Lambda X.\,t\,X$ by $t$, where $X$ is not free in $t$~\cite[Section~4]{wadler1989theorems}\cite[Section~2]{plotkin1993logic}.
+Two terms are \emph{$\beta\eta$-equal} when a chain of $\beta$- and $\eta$-steps, each taken in either direction, leads from one to the other.
+A term is \emph{$\eta$-normal} when no $\eta$-step applies to it.
 A term is \emph{normal} when it contains no redex, and a \emph{normal form} of a term is a normal term it reduces to by $\beta$-steps.
 A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-steps begins with it~\cite[Section~4.4]{girard1989proofs}.
 \end{definition}
