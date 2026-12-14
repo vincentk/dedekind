@@ -43,7 +43,8 @@ A \emph{deny-rule} $r$ is a pattern over the tree, and $r(d)$ is the set of its 
 A rule is \emph{refusing} when each finding proves an \emph{obstacle}: a rule that speaks of the text, \RuleTwo{} or \RuleThree{}, broken, or a form of $d$ that, taken on its own, has an unstructured effect or has no value at some value of its parts.
 A rule is \emph{undeciding} otherwise, and a kind is refused on the same proof.
 A definition with an obstacle of the first sort is outside Jlt; one with an obstacle of the second sort is in Jlt only through a clause for a wider form that rules the effect or the value out, as a guard does, and the linter looks for none.
-An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others, besides the copy that every value has~\cite{siek2000concept}.
+An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others~\cite[\S5]{siek2000concept}.
+The archetypes of jlt-lint add the copy that every value has, and not default construction.
 The three \emph{factors} of the linter are
 \begin{align}
 \mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} , \label{eq:kinds} \\
