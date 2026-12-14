@@ -16,7 +16,7 @@ fix undecided
 times Jlt
 times Jlt
 Zero FJlt
-inverse_of undecided
+inverse_of FJlt
 IsInvolution FJlt
 inverse_of<std::bit_not<std::byte>> Jlt
 inverse_of<std::logical_not<bool>> Jlt

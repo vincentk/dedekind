@@ -3,6 +3,10 @@
 # would keep the count (it did once); outcomes.py compares these.  After
 # " | ", words the reason must contain: a right outcome for a wrong reason
 # fails too.
+assoc admitted
+op_of admitted
+carrier_t not admitted | deleted constructor
+op_t not admitted | no type named 'type'
 twice admitted
 doubled not admitted | invalid operands
 either undecided | a disjunction
@@ -11,6 +15,7 @@ counted not admitted
 branching undecided | if constexpr
 pick undecided | resolved to another overload
 pick admitted
+comm admitted
 Commuted admitted
 swapped admitted
 commuted not admitted | the result type Commuted asks more
@@ -19,6 +24,7 @@ nested not admitted | convertible_to<T> used other than
 kept not admitted
 summed not admitted | narrowed
 cast_sum admitted
+Boxed admitted
 boxed not admitted | convertible_to<T> used other than
 zeros not admitted | countr_zero
 listed undecided | resolved to another overload
@@ -26,6 +32,7 @@ listed admitted
 moved not admitted | convertible_to<T> used other than
 smaller undecided | several integer parameters
 same_through admitted
+idem admitted
 twice_strict undecided | UnaryOperator
 via_strict undecided | negated constraint
 fresh admitted
@@ -40,6 +47,7 @@ halved admitted
 as_int not admitted | bit_cast
 twice_plain undecided | UnaryOperator
 via_plain undecided | negated constraint
+Strict admitted
 via_member undecided | negated constraint
 twice_unread undecided | also: a disjunction
 passed admitted
@@ -75,9 +83,11 @@ paired_sum not admitted | invalid operands
 paired_count undecided | did not compile
 paired_ordered undecided | did not compile
 paired_size admitted
+idem_h admitted
 h undecided
 h admitted
 use_h undecided | negated constraint
+wrapped admitted
 operator+ admitted
 add_size undecided | a required operator + with a result constraint other than
 add_size_plain undecided | a required operator + without a result type
@@ -89,9 +99,11 @@ use_k undecided | negated constraint
 kint undecided
 kint undecided | overloaded name with an integer parameter
 use_kint undecided | negated constraint
+idem_u admitted
 hu undecided
 hu admitted
 use_hu undecided | negated constraint
+Disp admitted
 use_disp undecided | negated constraint
 ks undecided
 ks undecided
@@ -116,6 +128,7 @@ deref admitted
 deref_late admitted
 deref_sum not admitted | invalid operands
 self_pointer undecided | names the parameter it fixes
+Pick admitted
 first undecided | the standard's same_as at these arguments
 selected undecided | the standard's same_as at these arguments
 total undecided | reached through a member type or a range's elements
@@ -130,18 +143,22 @@ at_plain_through undecided | reached through a member type or a range's elements
 member_wrapped undecided | the standard's same_as at these arguments
 member_referenced undecided | the standard's same_as at these arguments
 mapped_ref undecided | the standard's same_as at these arguments
+Held admitted
 held_through undecided | reached through a member type or a range's elements
 reassigned undecided | at a parameter reached through a wrapper
 cod_bound undecided | a required call on a member type without a result type
+kept not admitted
 images_agree undecided | used late in a template the body instantiates
 zero_from undecided | named by another constraint's carrier
 tb2 undecided | a constraint of another form
 tb2 admitted
+via_helper undecided | negated constraint
 use_via_helper undecided | negated constraint
 n_of undecided | reached through a wrapper
 count_through undecided | reached through a wrapper
 held_plain admitted
 ovl_count undecided | overloaded name with an integer parameter
+archetype admitted
 at_representative admitted
 at_domain not admitted | no matching function
 at undecided | call to 'at' is ambiguous
@@ -149,6 +166,7 @@ at undecided | call to 'at' is ambiguous
 probe not admitted | where the representative is the domain
 const_fixed undecided | the standard's same_as
 contradictory undecided | two types an equation fixes
+Applied not admitted | no type named 'Domain'
 applied_held admitted
 bound_ref not admitted | used other than to initialise a declared T
 returned_ref not admitted | used other than to initialise a declared T
@@ -159,6 +177,7 @@ value_or_int undecided
 endo_twice admitted
 endo_fixes not admitted
 endo_var admitted
+undoes_first admitted
 undo_once admitted
 undo_swapped not admitted
 endo_bare undecided | without a result type
@@ -167,6 +186,8 @@ endo_loose undecided | not a plain carrier
 endo_count undecided | not a plain carrier
 endo_two_types undecided | called at two types
 unit_and_arrow undecided | a unit and as an arrow
+other_of admitted
+other not admitted | no type named 'type'
 forth_and_back admitted
 back_and_forth admitted
 self_twice admitted
@@ -219,6 +240,7 @@ added_by_object admitted
 subtracted_instead not admitted | invalid operands
 negated_by_object admitted
 added_at_type undecided | a call of a constructed value of another form
+associative_at admitted
 sum_of_three admitted
 sum_of_four admitted
 product_of_three admitted

@@ -4397,7 +4397,7 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
 /// and a use that makes the compiler instantiate the body.  Empty, with
 /// `why` set, when some parameter has no archetype.
 std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
-                        std::string& why) {
+                        std::string& why, const std::string& ns = "jlt_admit") {
   const clang::TemplateParameterList* ps = ft->getTemplateParameters();
   std::map<Param, std::string> carrier, arch;
   std::string types, entries;
@@ -4417,7 +4417,6 @@ std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
     carrier[p] = name;
     return name;
   };
-  const std::string ns = "jlt_admit";
   // The equations of same_as, joined into classes: a class with a count atom
   // is the count, one with a plain parameter is its carrier, any other a
   // fresh carrier of its own.
@@ -4762,7 +4761,10 @@ std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
     } else if (const auto* fnt = llvm::dyn_cast<clang::FunctionTemplateDecl>(ft);
-               fnt && unconstrainedBare(fnt, tp, f)) {
+               fnt ? unconstrainedBare(fnt, tp, f) : !tp->isParameterPack()) {
+      // For an alias, a variable or a class template no signature deduces
+      // it: what no rule reads gets the carrier, and a constraint that the
+      // carrier does not meet fails at the use, in the appendix: undecided.
       // Nothing constrains it, the signature names it bare: the carrier.
       a = carrierName(p);
     } else {
@@ -5682,16 +5684,6 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
   return judge(ft, f, ctx);
 }
 
-/// Whether a template's parameters are constrained: a type constraint on
-/// one, or a requires clause.
-bool constrainedParams(const clang::TemplateParameterList* ps) {
-  if (ps->getRequiresClause()) return true;
-  for (const clang::NamedDecl* p : *ps)
-    if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
-      if (tp->hasTypeConstraint()) return true;
-  return false;
-}
-
 /// The check at the archetypes of an alias, a variable or a class template
 /// (the paper's admit, Section 4): the appendix instantiates it there, a
 /// class with all its members.  An error in the template's own text is a
@@ -5762,9 +5754,173 @@ Outcome judgeTypeLevel(const clang::TemplateDecl* td, const Facts& f,
   return {Outcome::NotAdmitted, errors.first};
 }
 
-/// admit for an alias, a variable or a class template: its constraints read
-/// as a function template's are, then the check at the archetypes.
-Outcome admitTypeLevel(const clang::TemplateDecl* td, clang::ASTContext& ctx) {
+/// Every error of a compile, with where it is: the main file's offset, or
+/// none for another file.
+class AllErrors : public clang::DiagnosticConsumer {
+ public:
+  struct E {
+    bool inMain;
+    unsigned at;
+    std::string text;
+  };
+  std::vector<E> errors;
+  void HandleDiagnostic(clang::DiagnosticsEngine::Level l,
+                        const clang::Diagnostic& d) override {
+    clang::DiagnosticConsumer::HandleDiagnostic(l, d);
+    if (l < clang::DiagnosticsEngine::Error) return;
+    llvm::SmallString<160> s;
+    d.FormatDiagnostic(s);
+    E e{false, 0, s.str().str()};
+    if (d.hasSourceManager() && d.getLocation().isValid()) {
+      const clang::SourceManager& sm = d.getSourceManager();
+      const clang::SourceLocation loc = sm.getExpansionLoc(d.getLocation());
+      e.inMain = sm.isInMainFile(loc);
+      if (e.inMain) e.at = sm.getFileOffset(loc);
+    }
+    errors.push_back(std::move(e));
+  }
+};
+
+Facts readTypeLevel(const clang::TemplateDecl* td);
+
+/// admit for the alias, variable and class templates of one file, in one
+/// compile: each template's appendix in a namespace of its own, and each
+/// error placed in the template whose text, or whose part of the appendix,
+/// holds it.  Where an error lies elsewhere, the templates it may belong to
+/// are judged one by one (judgeTypeLevel).
+std::vector<Outcome> judgeTypeLevels(const std::vector<const clang::TemplateDecl*>& tds,
+                                     clang::ASTContext& ctx) {
+  std::vector<Outcome> out(tds.size(), Outcome{Outcome::Undecided, "unjudged"});
+  std::vector<bool> done(tds.size(), false);
+  std::string appendix;
+  struct Part {
+    std::size_t k;
+    unsigned from, to;  // in the appendix
+  };
+  std::vector<Part> parts;
+  for (std::size_t k = 0; k < tds.size(); ++k) {
+    const clang::TemplateDecl* td = tds[k];
+    Facts f = readTypeLevel(td);
+    if (!f.undecided.empty()) {
+      out[k] = {Outcome::Undecided, f.undecided};
+      done[k] = true;
+      continue;
+    }
+    bool typesOnly = true;
+    for (const clang::NamedDecl* p : *td->getTemplateParameters()) {
+      const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p);
+      typesOnly = typesOnly && tp && !tp->isParameterPack();
+    }
+    if (!typesOnly) {
+      out[k] = {Outcome::Undecided, "a parameter that is not a type, or a pack"};
+      done[k] = true;
+      continue;
+    }
+    if (!f.opUnconfirmed.empty()) {
+      out[k] = {Outcome::Undecided,
+                "a required operation whose result is not constrained to its carrier"};
+      done[k] = true;
+      continue;
+    }
+    std::string why;
+    const std::string a = appendixFor(td, f, why, "jlt_admit_" + std::to_string(k));
+    if (a.empty()) {
+      out[k] = {Outcome::Undecided, why};
+      done[k] = true;
+      continue;
+    }
+    parts.push_back({k, static_cast<unsigned>(appendix.size()),
+                     static_cast<unsigned>(appendix.size() + a.size())});
+    appendix += a;
+  }
+  if (parts.empty()) return out;
+  if (!compilations) {
+    for (const Part& p : parts) out[p.k] = {Outcome::Undecided, "no compilation database"};
+    return out;
+  }
+  const clang::SourceManager& sm = ctx.getSourceManager();
+  const clang::OptionalFileEntryRef main = sm.getFileEntryRefForID(sm.getMainFileID());
+  if (!main) {
+    for (const Part& p : parts) out[p.k] = {Outcome::Undecided, "no main file"};
+    return out;
+  }
+  if (dumpAppendix) llvm::errs() << "---- type-level templates" << appendix;
+  std::string original = sm.getBufferData(sm.getMainFileID()).str();
+  std::string include;
+  if (!archetypes.empty()) include = "#include \"" + archetypes + "\"\n";
+  unsigned shift = 0, base = 0;
+  std::string tail = appendix;
+  const size_t gmf = original.find("\nmodule;\n");
+  const bool atStart = original.rfind("module;\n", 0) == 0;
+  if (!include.empty() && (gmf != std::string::npos || atStart)) {
+    const size_t after = atStart ? std::string("module;\n").size()
+                                 : gmf + std::string("\nmodule;\n").size();
+    original.insert(after, include);
+    shift = static_cast<unsigned>(include.size());
+  } else {
+    tail = include + appendix;
+    base = static_cast<unsigned>(include.size());
+  }
+  const unsigned appendixFrom = static_cast<unsigned>(original.size()) + base;
+  const std::string text = original + tail;
+  const std::string path = main->getName().str();
+  clang::tooling::ClangTool again(*compilations, {path});
+  again.mapVirtualFile(path, text);
+  again.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
+      std::vector<std::string>{"-Wno-error", "-ferror-limit=0"},
+      clang::tooling::ArgumentInsertPosition::END));
+  AllErrors errors;
+  again.setDiagnosticConsumer(&errors);
+  const auto started = std::chrono::steady_clock::now();
+  again.run(clang::tooling::newFrontendActionFactory<clang::SyntaxOnlyAction>().get());
+  ++secondStageCost.compiles;
+  secondStageCost.seconds += std::chrono::duration<double>(
+                                 std::chrono::steady_clock::now() - started)
+                                 .count();
+  // Each template's text, in the compiled file.
+  std::vector<std::pair<unsigned, unsigned>> range(tds.size());
+  for (const Part& p : parts) {
+    const clang::SourceRange r = tds[p.k]->getSourceRange();
+    range[p.k] = {static_cast<unsigned>(sm.getFileOffset(sm.getExpansionLoc(r.getBegin())) + shift),
+                  static_cast<unsigned>(sm.getFileOffset(sm.getExpansionLoc(r.getEnd())) + shift)};
+  }
+  std::map<std::size_t, std::string> failed, missed;
+  bool elsewhere = false;
+  for (const AllErrors::E& e : errors.errors) {
+    bool placed = false;
+    if (e.inMain && e.at >= appendixFrom) {
+      const unsigned at = e.at - appendixFrom;
+      for (const Part& p : parts)
+        if (at >= p.from && at < p.to) {
+          missed.try_emplace(p.k, e.text);
+          placed = true;
+        }
+    } else if (e.inMain) {
+      for (const Part& p : parts)
+        if (e.at >= range[p.k].first && e.at <= range[p.k].second) {
+          failed.try_emplace(p.k, e.text);
+          placed = true;
+        }
+    }
+    elsewhere |= !placed;
+  }
+  for (const Part& p : parts) {
+    if (failed.count(p.k))
+      out[p.k] = {Outcome::NotAdmitted, failed[p.k]};
+    else if (missed.count(p.k))
+      out[p.k] = {Outcome::Undecided, "the appendix did not compile: " + missed[p.k]};
+    else if (elsewhere)
+      // An error no part holds may be this template's: judged alone.
+      out[p.k] = judgeTypeLevel(tds[p.k], readTypeLevel(tds[p.k]), ctx);
+    else
+      out[p.k] = {Outcome::Admitted, {}};
+  }
+  return out;
+}
+
+/// The facts of an alias, a variable or a class template, read as a function
+/// template's are; where they are undecided, with the survey's other causes.
+Facts readTypeLevel(const clang::TemplateDecl* td) {
   const auto read = [&](Facts& into) {
     for (const clang::NamedDecl* p : *td->getTemplateParameters())
       if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
@@ -5788,9 +5944,9 @@ Outcome admitTypeLevel(const clang::TemplateDecl* td, clang::ASTContext& ctx) {
     std::set<std::string> said{f.undecided};
     for (const std::string& c : all.causes)
       if (said.insert(c).second) why += " | also: " + c;
-    return {Outcome::Undecided, why};
+    f.undecided = why;
   }
-  return judgeTypeLevel(td, f, ctx);
+  return f;
 }
 
 /// The check, in two views of one computation: `admit` reports the
@@ -5813,14 +5969,14 @@ class Admission : public clang::ASTConsumer {
     if (!computed) {
       struct Finder : clang::RecursiveASTVisitor<Finder> {
         std::vector<const clang::FunctionTemplateDecl*> found;
-        // Alias, variable and class templates at namespace scope, under a
-        // constraint, judged by admitTypeLevel; a member template is the
-        // class's, as a member function is.
+        // Alias, variable and class templates at namespace scope, judged
+        // by judgeTypeLevels, constrained or not (Rule 2: an unconstrained
+        // parameter is used in no way); a member template is the class's,
+        // as a member function is.
         std::vector<const clang::TemplateDecl*> typeLevel;
         bool takeTypeLevel(const clang::TemplateDecl* td) {
           if (!td->getDeclContext()->isFileContext() ||
-              !sm->isInMainFile(td->getLocation()) || !inScope(td) ||
-              !constrainedParams(td->getTemplateParameters()))
+              !sm->isInMainFile(td->getLocation()) || !inScope(td))
             return true;
           typeLevel.push_back(td);
           return true;
@@ -5842,8 +5998,7 @@ class Admission : public clang::ASTConsumer {
           const clang::FunctionDecl* f = ft->getTemplatedDecl();
           if (!f || !f->doesThisDeclarationHaveABody() || f->isDeleted() ||
               llvm::isa<clang::CXXMethodDecl>(f) ||
-              !sm->isInMainFile(ft->getLocation()) || !inScope(ft) ||
-              !constrained(ft))
+              !sm->isInMainFile(ft->getLocation()) || !inScope(ft))
             return true;
           found.push_back(ft);
           return true;
@@ -5860,13 +6015,15 @@ class Admission : public clang::ASTConsumer {
         cache.push_back({w.str(), admit(ft, ctx)});
         ++secondStageCost.templates;
       }
-      for (const clang::TemplateDecl* td : finder.typeLevel) {
+      const std::vector<Outcome> typeLevel = judgeTypeLevels(finder.typeLevel, ctx);
+      for (std::size_t k = 0; k < finder.typeLevel.size(); ++k) {
+        const clang::TemplateDecl* td = finder.typeLevel[k];
         const clang::SourceLocation loc = sm.getExpansionLoc(td->getLocation());
         std::string where;
         llvm::raw_string_ostream w(where);
         w << sm.getFilename(loc) << ':' << sm.getExpansionLineNumber(loc) << ':'
           << sm.getExpansionColumnNumber(loc) << ": " << td->getNameAsString();
-        cache.push_back({w.str(), admitTypeLevel(td, ctx)});
+        cache.push_back({w.str(), typeLevel[k]});
         ++secondStageCost.templates;
       }
       llvm::errs() << "jlt-lint-cost: templates " << secondStageCost.templates

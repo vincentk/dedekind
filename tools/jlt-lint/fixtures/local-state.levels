@@ -22,10 +22,10 @@ indeterminate undecided
 value_initialised Jlt
 Rows FJlt
 member_element Jlt
-counted_over undecided
+counted_over refused
 aliased_through_iterator undecided
 read_through_iterator undecided
-built undecided
+built refused
 comma_sequenced undecided
 Slot undecided
 by_enumerator Jlt
@@ -51,8 +51,8 @@ swapped_by_ranges undecided
 swapped_elements Jlt
 emplaced_and_read undecided
 optional_read Jlt
-box undecided
-unboxed undecided
+box FJlt
+unboxed refused
 aliased_through_tie_generic undecided
 smallest undecided
 Ref undecided
@@ -74,7 +74,7 @@ passed_view refused
 dangling_in_pair undecided
 at_out_of_range undecided
 at_in_range Jlt
-keep undecided
+keep FJlt
 dangling_through_keep undecided
 huge_product undecided
 Boxed Jlt
