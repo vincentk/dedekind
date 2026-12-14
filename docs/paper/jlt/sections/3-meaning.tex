@@ -32,7 +32,7 @@ A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-step
 
 \begin{definition}[Constructor term, data type]
 \label{def:datatype}
-A \emph{constructor term} is one built from $\mathit{true}$, $\mathit{false}$, $()$, the numerals, pairs and injections of Figure~\ref{fig:fiter}.
+A \emph{constructor term}, or \emph{canonical form}, is one built from $\mathit{true}$, $\mathit{false}$, $()$, the numerals, pairs and injections of Figure~\ref{fig:fiter}.
 A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types, $\mathit{Bits}^w$ among them.
 \end{definition}
 
@@ -45,8 +45,19 @@ Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989pr
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
-A closed normal term of a data type is a constructor term: at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$~\cite[Section~15.1.1]{girard1989proofs}\cite[Theorem~6.3]{bohm1985automatic}, and at the products and sums of Figure~\ref{fig:fiter} by Lemma~\ref{lem:canonical}.
+A closed normal term of a data type is a constructor term~\cite[Section~15.1.1]{girard1989proofs}\cite[Theorem~6.3]{bohm1985automatic}.
 \end{citedtheorem}
+\begin{proof}
+Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
+The products and sums of Figure~\ref{fig:fiter} nest data types, so their argument is extended here.
+By induction on the data type $D$ we prove more: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
+A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
+By it and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.
+As the types of the free variables end in other type variables, that variable is one of the $x_i$.
+At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ this gives their constructor terms, as in the proofs cited.
+At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is $f\,a$ or $g\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$ whose free variables meet the hypothesis.
+By induction they are constructor terms, so $t$ is $(a, b)$, $\mathit{inl}\,a$ or $\mathit{inr}\,b$.
+\end{proof}
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
@@ -57,8 +68,10 @@ At a data type its two sides have the same normal form: the constructor terms of
 
 \begin{definition}[Evaluation]
 \label{def:eval}
-$\mathit{eval}$ maps a closed well-typed term of System~F to its normal form under $\beta$, for terms and for types, without $\eta$; by Theorem~\ref{thm:sn} it is total, and its result does not depend on the order of reduction.
+$\mathit{eval}$ maps a closed well-typed term of System~F to its normal form under $\beta$, for terms and for types, without $\eta$.
+By Theorem~\ref{thm:sn} it is total, and its result does not depend on the order of reduction.
 At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
+Each value is read off exactly one constructor term.
 \end{definition}
 
 \noindent Loosely speaking, a closed term of System~F at a function type between data types is a total map whose evaluation takes finitely many steps (Theorem~\ref{thm:sn}).

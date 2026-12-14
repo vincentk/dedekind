@@ -32,26 +32,6 @@ The first factor of $\mathit{Bits}^w$ is the lowest bit; this orders the value's
 \label{fig:fiter}
 \end{figure}
 
-\paragraph{Canonical forms.}
-A normal term of System~F is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments, terms or types~\cite[Section~3.4]{girard1989proofs}, which Girard applies to System~F~\cite[Section~15.1.1]{girard1989proofs}.
-
-\begin{lemma}[Canonical forms]
-\label{lem:canonical}
-Let $D$ be a data type, and $t$ a normal term of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable.
-Then $t$ is a constructor term; in particular a closed normal term of a data type is one.
-\end{lemma}
-\begin{proof}
-By induction on $D$.
-By its head normal form and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.
-As the types of the free variables end in other type variables, that variable is one of the $x_i$, as in the proofs of Girard and of B\"ohm and Berarducci~\cite[Section~15.1.1]{girard1989proofs}\cite[Theorem~6.3]{bohm1985automatic}.
-At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ this gives their constructor terms, as there.
-At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is $f\,a$ or $g\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$ whose free variables meet the hypothesis.
-By induction they are constructor terms, so $t$ is $(a, b)$, $\mathit{inl}\,a$ or $\mathit{inr}\,b$.
-\end{proof}
-
-\noindent B\"ohm and Berarducci prove the lemma for a type whose body under its outer quantifiers has no quantifier~\cite[Theorem~6.3, Proposition~6.2]{bohm1985automatic}, and Krivine for terms with their types erased~\cite[Propositions~8.14 and~8.15, Corollary~8.19]{krivine1993lambda}.
-The products and sums of Figure~\ref{fig:fiter} nest data types, and the lemma extends the argument to them.
-
 \paragraph{Functions on bit sequences.}
 Let $f$ be a function from $\mathit{Bits}^w$ to a type $\rho$ whose values are closed terms, as those of a data type are by Theorem~\ref{thm:canonical}.
 Then $f$ is a closed term, by induction on $w$.
