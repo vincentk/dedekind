@@ -61,8 +61,13 @@ $\mathit{eval}$ maps a closed well-typed term of System~F to its normal form und
 At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
 \end{definition}
 
+\noindent Loosely speaking, an evaluation takes a number of steps that is arbitrarily large but finite.
+In practice the number is bounded by physical resources, such as memory, and by a user's patience, stated as a bound on latency.
+
 \paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
+Loosely speaking, a program over atoms, and over products and sums of them, computes a total function between finite sets, whose elements bit sequences can encode.
+A product is then the concatenation of its components' bits, and a sum a tag bit before one of its alternatives, much as a \Cpp{} object is ``simply the concatenation of its data members''~\cite[``Machine model'']{stroustrup2005abstraction}.
 
 \begin{definition}[Translation]
 \label{def:translation}
