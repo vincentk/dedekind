@@ -19,6 +19,7 @@ This section takes the maps of Equation~\eqref{eq:meaning} in the order written,
 \begin{definition}[Notation]
 \label{def:fiter}
 A term of System~F~\cite[Chapter~11]{girard1989proofs} is \emph{closed} when it has no free variable, of terms or of types, and two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
+A term is \emph{normal} when no $\beta$-step, for terms or for types, applies to any of its subterms, and a \emph{normal form} of a term is a normal term it reduces to~\cite[Sections~3.4 and~11.1]{girard1989proofs}; a term is \emph{strongly normalisable} when no infinite sequence of $\beta$-steps begins with it~\cite[Section~4.4]{girard1989proofs}.
 Terms are written with the notation of Figure~\ref{fig:fiter}: booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit $\forall X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, the natural numbers as Church numerals with their iteration~\cite[Section~11.5.1]{girard1989proofs}, bit sequences of a fixed length as products of booleans, and named definitions without a cycle, each of which abbreviates a closed term.
 A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types, $\mathit{Bits}^w$ among them.
 \end{definition}
@@ -27,9 +28,8 @@ A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a pro
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
-All terms of System~F are strongly normalisable, and the normal form is unique~\cite[Chapter~14]{girard1989proofs}.
+Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{church1936some}\cite[Section~5.1]{czajka2022parametricity}.
 \end{citedtheorem}
-\noindent The uniqueness follows from $\beta$-confluence, the Church--Rosser property~\cite{church1936some} for System~F~\cite[Section~5.1]{czajka2022parametricity}.
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
