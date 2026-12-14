@@ -33,7 +33,7 @@ Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989pr
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
-A closed normal term of type $\mathit{Nat}$ is a numeral~\cite[Section~15.1.1]{girard1989proofs}, and a closed term of type $\mathit{Unit}$ or $\mathit{Bool}$, or of a product or sum of data types, is $\beta$-equal to a term built from constructors~\cite[Propositions~8.14 and~8.15, Corollary~8.19]{krivine1993lambda}.
+A closed normal term of a data type is a constructor term: at $\mathit{Nat}$ a numeral~\cite[Section~15.1.1]{girard1989proofs}, and at the other data types by the same argument (Lemma~\ref{lem:canonical}).
 \end{citedtheorem}
 
 \begin{citedtheorem}[Parametricity]

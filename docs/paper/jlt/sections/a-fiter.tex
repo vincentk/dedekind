@@ -43,6 +43,29 @@ An abstraction $\lambda x^\sigma.\,t$ has the type $\sigma \to \tau$, where $\ta
 An application has the result type of its function's type.
 A type abstraction $\Lambda X.\,t$ has the type $\forall X.\,\tau$, and an instance $t\,\sigma$ has that of $t$ at $\sigma$.
 
+\paragraph{Canonical forms.}
+A \emph{constructor term} is one built from $\mathit{true}$, $\mathit{false}$, $()$, the numerals, pairs and injections of Figure~\ref{fig:fiter}.
+A normal term of System~F is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments, terms or types~\cite[Section~3.4]{girard1989proofs}, which Girard applies to System~F~\cite[Section~15.1.1]{girard1989proofs}.
+
+\begin{lemma}[Canonical forms]
+\label{lem:canonical}
+Let $D$ be a data type, and $t$ a normal term of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable.
+Then $t$ is a constructor term; in particular a closed normal term of a data type is one.
+\end{lemma}
+\begin{proof}
+By induction on $D$, and within it on $t$.
+The type $D$ is $\forall Y.\,\delta$, where $\delta$ is $Y \to Y \to Y$, $Y \to Y$, $Y \to (Y \to Y) \to Y$, $(\sigma \to \tau \to Y) \to Y$ or $(\sigma \to Y) \to (\tau \to Y) \to Y$, and $Y$, being bound, is none of the $Z$.
+A free variable applied to arguments has a type that ends in some $Z$, never a $\forall$-type, so $t$ is no such application and is $\Lambda Y.\,t_1$.
+In the same way $t_1$ is an abstraction over each argument of $\delta$, down to a body $v$ of type $Y$: a variable bound on the way, applied, has the type $Y$, $Y \to Y$, or one that ends in $Y$ after arguments of the data types $\sigma$ and $\tau$, which by the five forms of $\delta$ is never what remains of $\delta$, and a free one has a type that ends in a $Z$.
+The body $v$ is a variable applied to arguments, and its type $Y$ is not the result of a free variable's type, so the variable is one of those just bound, with $Y$ as the result of its type.
+At $\mathit{Bool}$ it is $x$ or $y$, both of type $Y$, so $t$ is $\mathit{true}$ or $\mathit{false}$; at $\mathit{Unit}$ it is $x$, and $t$ is $()$.
+At $\mathit{Nat}$ it is $x$, or $y\,v'$ with $v'$ a normal term of type $Y$ under the same variables, which by induction on $v$ gives a numeral.
+At $\sigma \times \tau$ it is $p\,a\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$, whose free variables are among those of $t$ and $p$, of result type $Y$; by induction $a$ and $b$ are constructor terms, so $t$ is the pair $(a, b)$.
+At $\sigma + \tau$ it is $f\,a$ or $g\,b$, and $t$ is $\mathit{inl}\,a$ or $\mathit{inr}\,b$ in the same way.
+\end{proof}
+
+\noindent Krivine proves the same for terms with their types erased~\cite[Propositions~8.14 and~8.15, Corollary~8.19]{krivine1993lambda}.
+
 \paragraph{Functions on bit sequences.}
 Let $f$ be a function from $\mathit{Bits}^w$ to a type $\rho$ whose values are closed terms, as those of a data type are by Theorem~\ref{thm:canonical}.
 Then $f$ is a closed term, by induction on $w$.
@@ -51,5 +74,4 @@ At $w + 1$ it is $\lambda p.\,\mathit{if}_\rho\;(\pi_1\,p)\;(f_t\,(\pi_2\,p))\;(
 A function of several bit sequences is a function of the first, whose values are functions of the rest and so closed terms by the same argument.
 
 \paragraph{Gaps.}
-Theorem~\ref{thm:canonical} is Girard's for $\mathit{Nat}$, on typed terms, and Krivine's for the other data types, on erased terms; the step back to typed terms, through erasure and the Church--Rosser theorem, is not written out; a $\mathit{Nat}$ inside a product or sum needs Girard's result once the types are restored, as Krivine's integers take their arguments in the other order.
 Equation~\eqref{eq:free} is an instance of Theorem~\ref{thm:param} at the two relations of Section~\ref{sec:meaning:free}, as in Czajka's Lemmas~5.11 and~5.22 and Wadler's Proposition~14~\cite{czajka2022parametricity,wadler2007girard}; that the two relations are closed under $\beta\eta$-conversion is immediate and not written out.
