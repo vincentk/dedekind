@@ -11,18 +11,19 @@
 \section{The \texorpdfstring{$\mathit{meaning}$}{meaning} of Jlt in System~F}
 \label{sec:meaning}
 
-This section follows the arrow $\mathit{meaning}$ of Figure~\ref{fig:arrows} backwards, from System~F to the posture, with the details in Appendices~\ref{app:fiter} to~\ref{app:jlt}.
+This section takes the maps of Equation~\eqref{eq:meaning} in the order written, $\mathit{eval}$, $\llbracket\cdot\rrbracket$ and $\mathit{desugar}$, with the details in Appendices~\ref{app:fiter} to~\ref{app:jlt}.
 
 \paragraph{System~F.}
-\phantomsection\label{sec:meaning:fiter}\label{def:fiter}
-The image of a program is a term of System~F~\cite[Chapter~11]{girard1989proofs}, written with the notation of Figure~\ref{fig:fiter}.
-A term is \emph{closed} when it has no free variable, of terms or of types.
-Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
-The notation has booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit, $\forall X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, and the natural numbers as Church numerals, with their iteration~\cite[Section~11.5.1]{girard1989proofs}.
-It has bit sequences of a fixed length, products of booleans.
-And it has a program's definitions, which are acyclic, so each abbreviates a closed term and is unfolded before reduction.
-None of these adds to System~F, so its theorems apply as they stand.
+\phantomsection\label{sec:meaning:fiter}
+
+\begin{definition}[Notation]
+\label{def:fiter}
+A term of System~F~\cite[Chapter~11]{girard1989proofs} is \emph{closed} when it has no free variable, of terms or of types, and two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
+Terms are written with the notation of Figure~\ref{fig:fiter}: booleans, products and sums~\cite[Section~11.3]{girard1989proofs}, the unit $\forall X.\,X\to X$~\cite[Section~11.2]{girard1989proofs}, the natural numbers as Church numerals with their iteration~\cite[Section~11.5.1]{girard1989proofs}, bit sequences of a fixed length as products of booleans, and named definitions without a cycle, each of which abbreviates a closed term.
 A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types, $\mathit{Bits}^w$ among them.
+\end{definition}
+
+\noindent None of this adds to System~F: a definition is unfolded before reduction, so the theorems of System~F apply as they stand.
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
