@@ -50,9 +50,9 @@ rule1-const-member-functions  tools/jlt-lint/fixtures/members.cpp  jlt_listing  
 rule1-no-mutable-globals      tools/jlt-lint/fixtures/globals.cpp  jlt_listing  3
 rule1-no-escaping-reference-captures tools/jlt-lint/fixtures/captures.cpp  jlt_listing  3
 rule1-boxed-identity          tools/jlt-lint/fixtures/boxed.cpp  jlt_listing  5
-rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  57
-undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  102
-admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  102
+rule2-by-type                tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  59
+undecided-by-type            tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  93
+admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_listing  118
 # The three listings as printed in the Jlt paper (Section 2) and the program
 # of its Table 1 (involution.cpp): every rule gated.  One finding for each
 # definition planted without an image: the flip that writes to its argument

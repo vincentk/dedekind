@@ -2661,10 +2661,11 @@ struct Facts {
     std::vector<std::string> fixed;  // beside args: "" for a parameter
   };
   std::vector<Law> laws;
-  // The parameters a law reads.  In a constraint a law is a predicate on
-  // types like a concept, with an empty record: a parameter nothing else
-  // gives an archetype takes a fresh carrier, at which the law is declared
-  // and no operation.
+  // The parameters a law or a negation reads.  In a constraint a law is a
+  // predicate on types like a concept, with an empty record: a parameter
+  // nothing else gives an archetype takes a fresh carrier, at which the law
+  // is declared and no operation.  A negation has an empty record too, and
+  // nothing is declared for it (readAtom).
   std::set<Param> lawRead;
   // An operation is recorded only once its result is constrained to the
   // carrier: until then it is unconfirmed (Copilot on #1211).
@@ -3792,6 +3793,31 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
     }
     return;  // a concept of the program is expanded by normalize
   }
+  // A negation among the conjuncts of the template's own constraint, or of
+  // one a class argument implies, is an assumption that bounds the domain:
+  // it grants no operation, so nothing is read of it, whatever it negates.
+  // The archetype is the least type with what the other conjuncts grant, and
+  // a body admitted there is admitted at every type with as much or more,
+  // which the domain is a part of.  That the archetype lies in the domain
+  // the compiler checks at the use, where the whole constraint is evaluated:
+  // if it does not (C<T> && !C<T>), the appendix does not compile and the
+  // template is undecided.  A negation in the constraint of a callee is an
+  // obligation, which the archetype cannot show (see containsNegation).
+  if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(e);
+      u && u->getOpcode() == clang::UO_LNot) {
+    struct Reads : clang::RecursiveASTVisitor<Reads> {
+      std::vector<clang::QualType> found;
+      bool VisitTemplateTypeParmType(clang::TemplateTypeParmType* t) {
+        found.emplace_back(t, 0);
+        return true;
+      }
+    } reads;
+    reads.TraverseStmt(const_cast<clang::Expr*>(u->getSubExpr()));
+    for (const clang::QualType& q : reads.found)
+      if (const Term t = classify(q, s); t.kind == Term::Parameter)
+        f.lawRead.insert(t.p);
+    return;
+  }
   if (readLaw(e, s, f)) return;
   std::string what = e->getStmtClassName();
   if (const auto* u = llvm::dyn_cast<clang::UnresolvedLookupExpr>(e))
@@ -4784,7 +4810,8 @@ std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
     } else if (f.plain.count(p) || f.lawRead.count(p)) {
       // A parameter in a class of same_as equations takes the class's
       // carrier, so that T and U equal through F::Domain are one type.
-      // A parameter only a law reads is a carrier too (Facts::lawRead).
+      // A parameter only a law or a negation reads is a carrier too
+      // (Facts::lawRead).
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);

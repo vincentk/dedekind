@@ -234,7 +234,7 @@ constexpr bool idem = false;
 template <typename E>
   requires Mon<E> && (!idem<E>)
 constexpr carrier_t<E> twice_strict(carrier_t<E> x) {
-  return op_t<E>{}(x, x);  // undecided: a negated constraint, not read
+  return op_t<E>{}(x, x);  // admitted: the negation is assumed, Mon grants op
 }
 template <typename E>
   requires Mon<E>
@@ -355,7 +355,7 @@ constexpr carrier_t<E> via_member(carrier_t<E> x) {
 // Two requirements no rule reads: the first decides, the survey names both.
 template <typename E>
   requires(!std::same_as<E, bool>) && (Mon<E> || assoc<E>)
-constexpr int twice_unread(E) {  // undecided: a negation, also a disjunction
+constexpr int twice_unread(E) {  // admitted: each clause, the negation assumed
   return 0;
 }
 
@@ -1846,6 +1846,61 @@ constexpr B second_of(const Both<Perhaps<A>, B>& b) {
 template <typename A, typename B>
 constexpr Both<B, A> swapped(const Both<A, B>& b) {
   return {b.second, b.first};  // admitted: the result's class constrains nothing
+}
+// 20. A negation among the conjuncts of a constraint, the template's own or
+// one a class argument implies: an assumption that bounds the domain.  It
+// grants no operation, and the compiler checks it at the archetype.
+template <typename F>
+  requires std::semiregular<F> && (!std::floating_point<F>)
+struct Twofold {
+  F val{};
+  F der{};
+};
+template <typename F>
+constexpr F primal(const Twofold<F>& d) {
+  return d.val;  // admitted: the class's constraint, its negation passed over
+}
+template <typename F>
+constexpr F primal_sum(const Twofold<F>& d) {
+  return d.val + d.der;  // not admitted: neither constraint grants +
+}
+template <typename T>
+concept Doubles = requires(T a) {
+  { a + a } -> std::same_as<T>;
+};
+template <typename T>
+concept Squares = requires(T a) {
+  { a * a } -> std::same_as<T>;
+};
+template <typename T>
+  requires Doubles<T> && (!Squares<T>)
+constexpr T doubled_only(T a) {
+  return a + a;  // admitted: the positive conjunct grants +
+}
+template <typename T>
+  requires Doubles<T> && (!Squares<T>)
+constexpr T squared_anyway(T a) {
+  return a * a;  // not admitted: the negation grants nothing
+}
+template <typename T>
+  requires Doubles<T> && (!Doubles<T>)
+constexpr T never(T a) {
+  return a;  // undecided: no type is in the domain, the archetype neither
+}
+template <typename T>
+  requires(!right_unique_at<T>)
+constexpr bool uncertified(const T&) {
+  return true;  // admitted: the law is not declared at the archetype
+}
+template <typename T>
+  requires(!Squares<T>)
+constexpr bool unsquared(const T&) {
+  return true;
+}
+template <typename T>
+  requires Doubles<T> && (!Squares<T>)
+constexpr bool asks_callee(const T& a) {
+  return unsquared(a);  // undecided: the callee's negation is an obligation
 }
 
 static_assert(sum_closed_v<int> && product_size_v<int> == sizeof(int) &&

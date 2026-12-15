@@ -33,7 +33,7 @@ moved not admitted | convertible_to<T> used other than
 smaller undecided | several integer parameters
 same_through admitted
 idem admitted
-twice_strict undecided | UnaryOperator
+twice_strict admitted
 via_strict undecided | negated constraint
 fresh admitted
 fresh_copyable not admitted | deleted constructor
@@ -45,11 +45,11 @@ Either undecided
 either_value admitted
 halved admitted
 as_int not admitted | bit_cast
-twice_plain undecided | UnaryOperator
+twice_plain admitted
 via_plain undecided | negated constraint
 Strict admitted
 via_member undecided | negated constraint
-twice_unread undecided | also: a disjunction
+twice_unread admitted
 passed admitted
 added not admitted | invalid operands
 inside admitted
@@ -84,7 +84,7 @@ paired_count undecided | did not compile
 paired_ordered undecided | did not compile
 paired_size admitted
 idem_h admitted
-h undecided
+h admitted
 h admitted
 use_h undecided | negated constraint
 wrapped admitted
@@ -93,14 +93,14 @@ add_size undecided | a required operator + with a result constraint other than
 add_size_plain undecided | a required operator + without a result type
 run_weird undecided | without a result type
 run_crossed undecided | without a result type
-k undecided
+k admitted
 k undecided
 use_k undecided | negated constraint
-kint undecided
+kint admitted
 kint undecided | overloaded name with an integer parameter
 use_kint undecided | negated constraint
 idem_u admitted
-hu undecided
+hu admitted
 hu admitted
 use_hu undecided | negated constraint
 Disp admitted
@@ -108,7 +108,7 @@ use_disp undecided | negated constraint
 ks undecided
 ks undecided
 use_ks undecided | negated constraint
-tb undecided
+tb admitted
 tb admitted
 use_tb undecided | negated constraint
 cw undecided | overloaded name with an integer parameter
@@ -118,9 +118,9 @@ use_cw undecided | overloaded name with an integer parameter
 use_tbo undecided | negated constraint
 ce admitted
 use_ce undecided | negated constraint
-cs undecided
+cs admitted
 use_cs undecided | negated constraint
-cr undecided
+cr admitted
 use_cr undecided | negated constraint
 refuted undecided | reached through a member type or a range's elements
 refuted_sum undecided | reached through a member type or a range's elements
@@ -150,7 +150,7 @@ cod_bound undecided | a required call on a member type without a result type
 kept not admitted
 images_agree undecided | used late in a template the body instantiates
 zero_from undecided | named by another constraint's carrier
-tb2 undecided | a constraint of another form
+tb2 admitted
 tb2 admitted
 via_helper undecided | negated constraint
 use_via_helper undecided | negated constraint
@@ -264,3 +264,12 @@ has_size not admitted | no member
 Both admitted
 second_of admitted
 swapped admitted
+Twofold admitted
+primal admitted
+primal_sum not admitted | invalid operands
+doubled_only admitted
+squared_anyway not admitted | invalid operands
+never undecided | the appendix did not compile
+uncertified admitted
+unsquared admitted
+asks_callee undecided | a callee asks a negated constraint
