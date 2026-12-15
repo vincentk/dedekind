@@ -4,7 +4,7 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Lemma~\ref{lem:parameters}, and the clauses spelled out below.
+The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Definition~\ref{def:dictionary}, and the clauses spelled out below.
 Table~\ref{tab:clauses} lists those that the listings use.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 The width of a floating type is the number of bits of its value representation; a type with padding bits, as an extended \cppinline{long double}, has no unsigned type of its width, and so no clause for \cppinline{std::bit_cast}.
@@ -47,14 +47,12 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)} &
 \begin{lemma}[Clauses on bits]
 \label{lem:bits}
 Let a form have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
-Then the clause whose term is that function, read on bit sequences, meets \SOne{} to \SFive{} and is adequate.
+Then the clause whose term is that function, read on bit sequences, is well typed when its parts are, and is adequate.
 \end{lemma}
 \begin{proof}
-The function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$ (Section~\ref{sec:meaning:bits}), and the clause applies it to the images of the parts, which is well typed when they are (\SOne{}).
-It introduces no type (\STwo{}).
-The form is recognised by its operator and the atoms of its parts, which resolution has decided, its image is built from its parts' images alone, and there are finitely many atoms and operators (\SThree{}).
-It has no type parameter (\SFour{}).
-It has no effect, no type parameter and no loop, and a value at every value of its parts by hypothesis (\SFive{}).
+The function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$ (Section~\ref{sec:meaning:bits}), and the clause applies it to the images of the parts, which is well typed when they are.
+The form is recognised by its operator and the atoms of its parts, which resolution has decided, its image is built from its parts' images alone, and there are finitely many atoms and operators (Definition~\ref{def:translation}).
+It has no type parameter, no effect and no loop, and a value at every value of its parts by hypothesis.
 It is adequate because its term is the standard's function.
 \end{proof}
 
@@ -110,21 +108,13 @@ So the clause is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written ou
 \subsection{A clause with a parameter: \texttt{flip} under \texttt{HasBitFlip}}
 \label{app:clause:template}
 
-\begin{lemma}[Parameters]
-\label{lem:parameters}
 Let a template over $T$ carry a constraint whose requirements are calls $e_1, \dots, e_k$, each to yield a value of its type.
-Let its image be $\Lambda T.\,\lambda q^{\{f_1 : \sigma_1, \dots, f_k : \sigma_k\}}.\,t$, where $t$ is the image of the body with each call $e_i$ read as $q.f_i$ applied.
-If the other forms of the body meet \SOne{} to \SFive{}, so does this clause.
-At a use at concrete types, the image is $t$ at those types and at the record of the functions the instantiated calls select; it is adequate when the clauses of those functions are.
-\end{lemma}
-\begin{proof}
-\SOne{} and \SFour{} by Girard's rules for abstraction over a type and for records as products; \STwo{} as no atom is introduced; \SThree{} as each part's image is built from its own parts; and \SFive{} as a call through the record has a value wherever the function it holds has one.
-At the use, the dependent calls are resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, to the functions the record holds.
-A form of the body that does not depend on $T$ has the same clause before and after instantiation, and a call that the constraint names has the record's field before and the selected function after, which the record holds; so the image of the body at the types and the record reduces to the image of the instantiated body, as \SFour{} asks.
-\end{proof}
+By Definition~\ref{def:dictionary} its image is $\Lambda T.\,\lambda q^{\{f_1 : \sigma_1, \dots, f_k : \sigma_k\}}.\,t$, where $t$ is the image of the body with each call $e_i$ read as $q.f_i$ applied.
+It is well typed when $t$ is, by Girard's rules for abstraction over a type and for records as products.
+A call through the record has a value wherever the function it holds has one, so at a use the clause is adequate when the clauses of those functions are (Lemma~\ref{lem:parameters}).
 
 \noindent A use whose selected function has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.
-The rest of this section is the lemma at \cppinline{HasBitFlip}; its checks are those of the proof.
+The rest of this section is Definition~\ref{def:dictionary} at \cppinline{HasBitFlip}.
 
 \paragraph{Forms.}
 The concept \cppinline{HasBitFlip} of Listing~\ref{lst:guess}, whose one requirement is \cppinline{{ ~a } -> same_as<T>}; a template over \cppinline{T} under it; and, in the body, the call \cppinline{~x} at \cppinline{T}.
@@ -145,7 +135,7 @@ So the image of \cppinline{flip<byte>} is the term
 \subsection{The other clauses}
 \label{app:clause:other}
 
-An atom gives a data type, $\mathit{Bool}$ or $\mathit{Bits}^w$ (\STwo{}).
+An atom gives a data type, $\mathit{Bool}$ or $\mathit{Bits}^w$ (Definition~\ref{def:atom}).
 A literal gives its constructor term, closed and of that type; \cppinline{byte{n}}, with \cppinline{n} a literal, has the value \cppinline{n}, as a narrowing conversion would make it ill-formed~\cite[{\texttt{dcl.init.list}}]{cpp23standard}.
 A variable gives itself; a call \cppinline{f(e)} gives $f\;\llbracket e\rrbracket$, typed by application; and a definition \cppinline{T f(U x) { return e; }} gives $f = \lambda x^{\llbracket U\rrbracket}.\,\llbracket e\rrbracket$, typed by abstraction, with no input but its argument and no effect but its result (\RuleOne{}), and calling no definition that calls it back (\RuleThree{}).
 At a bit sequence \cppinline{==} compares values; a \cppinline{byte}, as a scoped enumeration, is not converted first~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}.
@@ -155,11 +145,11 @@ It gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$
 \\
 \mathit{eq}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\lambda r^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
 \end{gather*}
-A test gives the image of its operand, of type $\mathit{Bool}$ (\STwo{}).
+A test gives the image of its operand, of type $\mathit{Bool}$ (Definition~\ref{def:atom}).
 The library's \cppinline{bit_not<byte>} has no fields and a call operator that returns \cppinline{~x}~\cite[{\texttt{bitwise.operations.not}}]{cpp23standard}, so its clause is that of Section~\ref{app:clause:object} with $\mathit{Unit}$ as the record and $\mathit{compl}_8$ as the operator.
 A concept at concrete types is a \cppinline{bool}, true when its constraint is satisfied~\cite[{\texttt{temp.names}}]{cpp23standard}, which resolution decides; its clause is that constant.
 For the variable, the call and the definition, the standard initialises each parameter with its argument~\cite[{\texttt{expr.call}}]{cpp23standard}, and the call's value is that of the operand of the \cppinline{return}~\cite[{\texttt{stmt.return}}]{cpp23standard}, which is how their clauses are argued.
-Each of these clauses meets \SOne{} by its typing, \STwo{} at its atoms and \SThree{} by its parts, \SFour{} has nothing to ask of it, and it meets \SFive{}: it has no effect and no type parameter, calls back nothing, and has a value at every value of its parts.
+Each of these clauses is well typed when its parts are, and it has no effect and no type parameter, calls back nothing, and has a value at every value of its parts.
 
 \subsection{A clause with a function: the function object}
 \label{app:clause:lambda}\label{app:clause:object}
@@ -176,17 +166,15 @@ The class gives the record type of its fields, $\{f : \llbracket F\rrbracket\}$,
 \]
 The object \cppinline{S{f}} gives the record $\{f = \llbracket f\rrbracket\}$, and the call \cppinline{s(a, j)} gives $\mathit{call}_S\;\llbracket s\rrbracket\;\llbracket a\rrbracket\;\llbracket j\rrbracket$.
 A class without fields gives $\mathit{Unit}$, and its object $()$.
-A class inside a template, such as the step of a fold, is read with the template's type parameters and records, so that $\mathit{call}_S$ begins with $\Lambda T$ and $\lambda q$ as the template's image does (\SFour{}), and is closed.
+A class inside a template, such as the step of a fold, is read with the template's type parameters and records, so that $\mathit{call}_S$ begins with $\Lambda T$ and $\lambda q$ as the template's image does (Definition~\ref{def:dictionary}), and is closed.
 
 \paragraph{Type.}
 $\mathit{call}_S : \{f : \llbracket F\rrbracket\} \to \llbracket U\rrbracket \to \mathit{Bits}^w \to \llbracket V\rrbracket$.
 
 \paragraph{Checks.}
-\SOne{}: well typed when $\llbracket e\rrbracket$ is.
-\STwo{}: no atom's type is introduced.
-\SThree{}: built from $\llbracket e\rrbracket$ and the images of the fields.
-\SFour{}: inside a template, $\mathit{call}_S$ abstracts the template's type parameters and records, and a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
-\SFive{}: the call operator is \cppinline{const}, so a call reads the object and writes nothing (\RuleOne{}); a type parameter in \cppinline{e} is used as its clauses allow (\RuleTwo{}); it does not call itself (\RuleThree{}); and the call has a value wherever \cppinline{e} has one.
+Well typed when $\llbracket e\rrbracket$ is, and built from it and the images of the fields (Theorem~\ref{thm:compositional}).
+Inside a template, $\mathit{call}_S$ abstracts the template's type parameters and records (Definition~\ref{def:dictionary}), and a type parameter in \cppinline{e} is used as the clauses of \cppinline{e} allow.
+The call operator is \cppinline{const}, so a call reads the object and writes nothing, it does not call itself, and it has a value wherever \cppinline{e} has one.
 
 \paragraph{The standard.}
 A call \cppinline{s(a, j)} of an object of class type is interpreted as \cppinline{s.operator()(a, j)}~\cite[{\texttt{over.call}}]{cpp23standard}.
@@ -225,10 +213,10 @@ g = \lambda x.\,\langle f\,(\pi_1\,x)\,(\pi_2\,x),\, S\,(\pi_2\,x)\rangle .
 $\llbracket T\rrbracket$, by Girard's typing of iteration, of pairs and of projections.
 
 \paragraph{Checks.}
-\SOne{} and \SThree{}: as for the function object.
-\STwo{}: \cppinline{size_t} gives $\mathit{Bits}^w$.
-\SFour{}: a value of \cppinline{T} is passed, paired and projected, and otherwise used only through $\hat{s}$.
-\SFive{}: there is no effect (\RuleOne{}); \cppinline{T} is used only through the step (\RuleTwo{}); the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (\RuleThree{}); and the fold has a value at every value of \cppinline{n} and \cppinline{x} wherever the step has one (below).
+As for the function object, and \cppinline{size_t} gives $\mathit{Bits}^w$ (Definition~\ref{def:atom}).
+A value of \cppinline{T} is passed, paired and projected, and otherwise used only through $\hat{s}$ (Definition~\ref{def:dictionary}).
+There is no effect, and the bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Lemma~\ref{lem:posture}).
+The fold has a value at every value of \cppinline{n} and \cppinline{x} wherever the step has one (below).
 
 \paragraph{The standard.}
 \cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.

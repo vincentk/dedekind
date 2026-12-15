@@ -22,7 +22,7 @@ A definition is in FJlt when the translation gives each of its forms a clause an
 A program whose definitions use one another without a cycle is in FJlt exactly when each of its definitions is, and likewise for Jlt.
 \end{proposition}
 \begin{proof}
-The image of a program is built from the images of its parts (\SThree{}).
+The image of a program is built from the images of its parts (Theorem~\ref{thm:compositional}).
 Its definitions use one another without a cycle, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 \end{proof}
 
@@ -124,7 +124,7 @@ The verdict shares its name with the arrow because it is meant to establish it: 
 If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in \FJltlist{}.
 \end{theorem}
 \begin{proof}
-By recursion on the tree (\SThree{}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
+By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
 \end{proof}
 
 \begin{conjecture}[Sound]
@@ -133,7 +133,7 @@ The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} h
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}
-Under the hypotheses the linter checks, a template passes at its archetypes exactly when the body of its image is well typed under its type parameters and its records (\SFour{}).
+Under the hypotheses the linter checks, a template passes at its archetypes exactly when the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
 Among them: a call by name in a constrained body is qualified, so that lookup in the arguments' namespaces finds nothing more; an operator is written as an operator; and no branch is chosen by \cppinline{if constexpr}.
 \end{conjecture}
 \begin{conjecture}[Reach]
