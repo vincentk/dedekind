@@ -1291,7 +1291,8 @@ admitted                     src/main/modules/dedekind/linear_algebra/embeddings
 admitted                     src/main/modules/dedekind/linear_algebra/mat2x2.cppm  linear_algebra  5
 rule2-by-type                src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 undecided-by-type            src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
-undecided-by-type                    src/main/modules/dedekind/analysis/dual.cppm  analysis  5
+undecided-by-type                    src/main/modules/dedekind/analysis/dual.cppm  analysis  4
+rule2-by-type                src/main/modules/dedekind/analysis/dual.cppm  analysis  1
 admitted                     src/main/modules/dedekind/analysis/[!a]*.cppm  analysis  0
 rule2-by-type                src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
 undecided-by-type            src/main/modules/dedekind/optimization/[!o]*.cppm  optimization  0
