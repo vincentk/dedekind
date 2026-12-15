@@ -7,8 +7,8 @@
 \label{sec:check}
 
 \Cpp{} holds a program to part of the three rules, and a tool holds it to more.
-The repository of this paper has such a tool: a linter built, like clang-tidy~\cite{clangtidy,cppcoreguidelines}, on Clang's own libraries, and run in continuous integration.
-It parses a file with the compiler's front end, so what it reads is the program of Definition~\ref{def:translation}, and it classifies one definition at a time: its verdicts are per definition.
+The repository of this paper has such a tool: a linter, \texttt{jlt-lint}, built, like clang-tidy~\cite{clangtidy,cppcoreguidelines}, on Clang's own libraries, and run in continuous integration.
+It parses a file with the compiler's front end, so what it reads is the program of Definition~\ref{def:program}, and it classifies one definition at a time: its verdicts are per definition.
 
 \begin{definition}[Definition in FJlt and Jlt]
 \label{def:definition}
@@ -121,7 +121,7 @@ The verdict shares its name with the arrow because it is meant to establish it: 
 
 \begin{theorem}[Built from clauses]
 \label{thm:certified}
-If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, and the definition compiles, then it is in \FJltlist{}.
+If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, the definition uses only definitions before it, and it compiles, then it is in \FJltlist{}.
 \end{theorem}
 \begin{proof}
 By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
@@ -184,7 +184,7 @@ Table~\ref{tab:summary} counts the verdicts over four bodies of code: the listin
 Every build checks the whole library and compares this table with the one it computes; the findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
 Of the \JltCatchHeadersDefinitions{} definitions in Catch2's headers, \JltCatchHeadersShown{} are admitted, and of the \JltCatchSourcesDefinitions{} in its sources, \JltCatchSourcesShown{}.
 The ranges library is the opposite case, constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
-$\mathit{admit}$ judges none of its templates, a gap in the tool: it reads free function templates, where this library does its work in the member functions of class templates.
+$\mathit{admit}$ judges about a fifth of its templates, a gap in the tool: it does not read the member functions of class templates, where this library does its work.
 Where a definition is undecided, that it means what its signature says rests on the deny-rules, the programmer and a reviewer.
 
 \paragraph{In practice.}
@@ -197,13 +197,13 @@ In the library's development the rules were held by a ratchet, not only stated: 
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l rrrrr c@{}}
 \toprule
- & definitions & FJlt & Jlt & refused & undecided & constrained templates \\
+ & definitions & FJlt & Jlt & refused & undecided & templates \\
  & & \multicolumn{4}{c}{in per cent of the definitions} & passes / fails / unjudged \\
 \midrule
 \lintinput generated/summary-table.tex
 \bottomrule
 \end{tabular}
-\caption{For each body of code the number of its definitions, the share of them in FJlt, in Jlt, refused and undecided, in per cent, and of its function templates that a concept constrains, the number $\mathit{admit}$ passes, fails and cannot judge.
+\caption{For each body of code the number of its definitions, the share of them in FJlt, in Jlt, refused and undecided, in per cent, and of its templates, constrained or not, the number $\mathit{admit}$ passes, fails and cannot judge.
 The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler; Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
 The sources are \texttt{tools/jlt-lint/scope} and the report of the build.}
 \label{tab:summary}

@@ -39,14 +39,14 @@ That a loop over mutable locals is a fold over their states is the observation t
 Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value.
 A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
 \centering
 \small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
 sugar & read as & condition \\
 \midrule
-a parameter by constant reference, \texttt{const T\&} & a parameter by value & \texttt{T} is not deduced from the argument; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
+a parameter by constant reference, \texttt{const T\&} & a parameter by value & \texttt{T} models \texttt{std::copyable} and is neither an array nor a function type; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\

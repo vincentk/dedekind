@@ -8,7 +8,7 @@
 \graphicspath{{../figures/}}
 
 \paperdetails{
-  perspective=art,
+  perspective=sciencetheoretical,
   area={Systems programming, Type systems, Generic programming},
 }
 
@@ -45,11 +45,11 @@ iii) recursion is structural,
 and by the two kinds of form it is written in: a kernel, which translates into System~F by dictionary passing, and syntactic sugar.
 Its programs compile and run with just a stock compiler.
 A program of the fragment has a meaning in System~F.
-The kernel is the domain of a translation specified by five conditions, under which the theorems of System~F carry over to it.
+The kernel is the domain of a translation, a finite list of clauses, one for each form, and the theorems of System~F carry over to it.
 The sugar is read into the kernel by a map to a fixed point.
-On the fragment the standard computes this meaning: this is proved by composition, from the adequacy of each clause of the translation.
+On the fragment the standard computes this meaning, given that each clause of the translation is adequate: this is proved by composition.
 That its own clauses are adequate the paper argues against the standard's text, and tests by the compiler's constant evaluation.
-How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time: about two thirds of the experimental library that motivated this work, about half of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
+How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time: about two fifths of the experimental library that motivated this work, about a third of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
 \end{abstract}
 
 \input{sections/1-introduction}
