@@ -1815,6 +1815,39 @@ constexpr R doubled_relation(R r) {
   return r + r;  // not admitted: the law grants no operation
 }
 
+// 19. A parameter met only inside a class template that constrains nothing:
+// the class is used as written and the parameter is as free as when bare.
+template <typename T>
+struct Perhaps {
+  T value;
+  bool there;
+};
+template <typename T>
+constexpr bool present(const Perhaps<T>& p) {
+  return p.there;  // admitted: nothing of T is used
+}
+template <typename T>
+constexpr T twice_present(const Perhaps<T>& p) {
+  return p.value + p.value;  // not admitted: nothing grants T an operation
+}
+template <typename T>
+constexpr bool has_size(const Perhaps<T>& p) {
+  return p.value.size() > 0;  // not admitted: nothing grants T a member
+}
+template <typename A, typename B>
+struct Both {
+  A first;
+  B second;
+};
+template <typename A, typename B>
+constexpr B second_of(const Both<Perhaps<A>, B>& b) {
+  return b.second;  // admitted: at any depth
+}
+template <typename A, typename B>
+constexpr Both<B, A> swapped(const Both<A, B>& b) {
+  return {b.second, b.first};  // admitted: the result's class constrains nothing
+}
+
 static_assert(sum_closed_v<int> && product_size_v<int> == sizeof(int) &&
               SumHolder<int>{2}.doubled() == 4 && ProductHolder<int>{3}.squared() == 9);
 

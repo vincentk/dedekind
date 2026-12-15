@@ -4359,7 +4359,11 @@ bool overloaded(const clang::FunctionTemplateDecl* ft) {
 /// archetype is the carrier, which promises nothing but the copy every
 /// carrier has: System F's type variable.  A parameter met inside another
 /// type, const Power<C, F, N>&, is constrained by that type's template, which
-/// the archetype would have to satisfy: not bare.
+/// the archetype would have to satisfy: not bare.  Unless that template
+/// constrains nothing: in const Maybe<T>&, Maybe a class template without
+/// associated constraints, the class is used as written and T is as free as
+/// when bare, at any depth (Comprehension<U, GraphPredicate<F>>).  A body
+/// that then uses an operation or a member of T is not admitted.
 bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp,
                        const Facts& f) {
   if (tp->hasTypeConstraint() || tp->isParameterPack()) return false;
@@ -4387,11 +4391,27 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
     for (const clang::AssociatedConstraint& c : ac)
       if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
   }
-  const auto bare = [&](clang::QualType q) {
+  const std::function<bool(clang::QualType)> bare = [&](clang::QualType q) {
     q = q.getNonReferenceType().getUnqualifiedType();
     if (const auto* p = q->getAs<clang::TemplateTypeParmType>())
       if (p->getDepth() == tp->getDepth() && p->getIndex() == tp->getIndex()) return true;
-    return !mentions([&](Mentions& m) { m.TraverseType(q); });
+    if (!mentions([&](Mentions& m) { m.TraverseType(q); })) return true;
+    // Inside a class template that constrains nothing: each argument that
+    // mentions the parameter is a type in which it is bare again.
+    llvm::ArrayRef<clang::TemplateArgument> args;
+    const clang::ClassTemplateDecl* ct = classTemplateOf(q, args);
+    if (!ct) return false;
+    llvm::SmallVector<clang::AssociatedConstraint, 4> cac;
+    ct->getAssociatedConstraints(cac);
+    if (!cac.empty()) return false;
+    for (const clang::TemplateArgument& a : args) {
+      if (a.getKind() == clang::TemplateArgument::Type) {
+        if (!bare(a.getAsType())) return false;
+      } else if (mentions([&](Mentions& m) { m.TraverseTemplateArgument(a); })) {
+        return false;
+      }
+    }
+    return true;
   };
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
   for (const clang::ParmVarDecl* pv : fd->parameters())

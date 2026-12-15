@@ -257,3 +257,10 @@ ProductHolder not admitted | invalid operands
 right_unique_at admitted
 certified_function admitted
 doubled_relation not admitted | invalid operands
+Perhaps admitted
+present admitted
+twice_present not admitted | invalid operands
+has_size not admitted | no member
+Both admitted
+second_of admitted
+swapped admitted
