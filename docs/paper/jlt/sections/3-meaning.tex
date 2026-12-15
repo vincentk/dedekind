@@ -85,30 +85,55 @@ In \Cpp{}, this memory consists of one or more sequences of contiguous bytes, in
 
 \paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
-\begin{definition}[Translation]
+\begin{definition}[Program]
+\label{def:program}
+A \emph{program} is a program of \Cpp{23} as the compiler has resolved it, every name, overload and template argument not dependent on a template parameter decided~\cite{brick2026}, with the syntax of Figure~\ref{fig:syntax}.
+The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, a \emph{form} is one of its operations and a \emph{part} one of a form's arguments, and variables are bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
+A \emph{definition} is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one.
+A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
+\end{definition}
+
+\begin{figure}[htbp]
+\centering
+$\begin{array}{@{}r@{\;::=\;}l@{\qquad}l@{}}
+p & d_1 \cdots d_n & \text{program} \\
+d & \varphi(\tau_1, \ldots, e_1, \ldots) \mid \texttt{static\_assert}(e) & \text{definition, test} \\
+\tau & T \mid \varphi(\tau_1, \ldots) & \text{type} \\
+e & x \mid f \mid \varphi(\tau_1, \ldots, e_1, \ldots) & \text{expression} \\[6pt]
+\multicolumn{3}{@{}l}{\text{a clause: a term of System~F with a hole for each part}} \\
+\multicolumn{3}{@{}l}{\quad \texttt{\textasciitilde}\,e \;\longmapsto\; \mathit{compl}_8\;\llbracket e\rrbracket \qquad \text{at } e \text{ of type } \texttt{byte}}
+\end{array}$
+\caption{The resolved syntax of a program, one sort per line, and a clause, a term of System~F (Figure~\ref{fig:fiter}) with a hole for each part.
+$\varphi$ is a form, $T$ a type parameter, $x$ a variable and $f$ a name of a definition as resolved.}
+\label{fig:syntax}
+\end{figure}
+
+\begin{definition}[Atom]
+\label{def:atom}
+An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}~\cite[\texttt{basic.fundamental}]{cpp23standard}.
+Its values are the bit sequences of its width~$w$, a signed value having the bits of the unsigned value congruent to it.
+The image of an atom is $\mathit{Bits}^w$, and the image of a value is its bit sequence.
+A \emph{value part} of a form is a part that is an expression, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
+\end{definition}
+
+\begin{definition}[Clause, translation]
 \label{def:translation}
-A \emph{program} is a program of \Cpp{23} as the compiler has resolved it: a syntax tree in which every name, overload and template argument not dependent on a template parameter is decided.
-A program logic for \Cpp{} reasons at the same cut, about a template's uses after its instantiation~\cite{brick2026}.
-A \emph{form} is a shape of that tree, a \emph{part} of a form is a subtree in a place the shape leaves open, and a \emph{value part} is a part that is an expression.
-An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, and its values are the bit sequences of its width.
-A signed value has the bits of the unsigned value congruent to it~\cite[{\texttt{basic.fundamental}}]{cpp23standard}.
-A form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
-The standard library's entities are no definitions of a program: a name of one occurs only inside a form, and the clause of that form is argued against the standard's text for it.
-A \emph{test} is a \cppinline{static_assert}, and its image is the image of its operand.
-The image of a definition is its named term, with the definitions it uses unfolded, and the image of a program is the image of each of its definitions.
-A \emph{translation} is a composite
+A \emph{clause} of a form is a term of System~F with its types written out and a hole for each part of the form.
+A list of clauses that gives each form at most one makes the types and terms of System~F an algebra of the forms it gives one: a form takes types and terms for its parts to its clause with those terms in its holes, bound variables renamed where needed~\cite[Section~1.2]{harper2016practical}.
+A name of a definition, as resolved, has as its term the name that definition has in System~F.
+A \emph{translation} is such a list, and the image of a program under it is
 \begin{equation}
 \label{eq:translation}
-\llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses}
+\llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses},
 \end{equation}
-in which $\mathit{clauses}$ is a list that gives a form at most one \emph{clause}, a term of System~F with its types written out, and $\mathit{check}$ is the typing of System~F, such that:
+in which $\mathit{clauses}$ gives each definition of a program whose forms all have a clause its term in this algebra, as a named definition of System~F, and $\mathit{check}$ keeps a named definition when it is closed and well typed in System~F and is undefined otherwise.
+The image of a test is the image of its operand.
+A translation meets:
 \begin{description}
 \item[\phantomsection\label{spec:s1}S1, typing ($\mathit{clauses}$).] The term of a clause, in the notation of Figure~\ref{fig:fiter}, is well typed when the terms of its parts are.
 \item[\phantomsection\label{spec:s2}S2, types ($\mathit{clauses}$, $\mathit{check}$).] The image of an atom is a data type, and the image of a test has type $\mathit{Bool}$.
 \item[\phantomsection\label{spec:s3}S3, composition ($\mathit{clauses}$).] A form is recognised on the tree by its shape and a condition decidable there, which replacing one of its parts does not change.
-No two clauses' forms are recognised on the same tree, and the list of clauses is finite.
-The term of a clause has a place for the image of each part and of each definition its resolved names refer to.
-The image of the form is that term with the places filled, and uses nothing else of the program.
+The list of clauses is finite.
 \item[\phantomsection\label{spec:s4}S4, parameters ($\mathit{clauses}$).] The image of a template is an abstraction over a type, and the image of a constraint is one more parameter, a record.
 A constraint \emph{names} a call in the body that is the expression of one of its requirements, up to the names of the requirement's parameters.
 The image of such a call is that field of the record, applied.
@@ -117,9 +142,14 @@ At a use at concrete types, the record holds for each such call the function tha
 \end{description}
 \end{definition}
 
+\begin{citedtheorem}[Compositional]
+\label{thm:compositional}
+A translation is compositional: the image of a definition is determined by the images of its parts.
+Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees whose forms have a clause to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
+\end{citedtheorem}
+
 \noindent The step $\mathit{clauses}$ is defined when every form of the program has a clause and its definitions use one another without a cycle, which is decidable on the tree.
-It is a recursion on the tree, so it ends and gives one term for each definition.
-The step $\mathit{check}$ is defined when that term is closed and well typed, which is decidable.
+The step $\mathit{check}$ is defined when each named definition of the image is closed and well typed, which is decidable.
 By \SFive{} a type is never in or out of the kernel as a whole.
 An operator at given types is.
 So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, with both operands value parts, has none, as signed overflow is undefined.

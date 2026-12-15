@@ -10,10 +10,9 @@
 The repository of this paper has such a tool: a linter built, like clang-tidy~\cite{clangtidy,cppcoreguidelines}, on Clang's own libraries, and run in continuous integration.
 It parses a file with the compiler's front end, so what it reads is the program of Definition~\ref{def:translation}, and it classifies one definition at a time: its verdicts are per definition.
 
-\begin{definition}[Definition]
+\begin{definition}[Definition in FJlt and Jlt]
 \label{def:definition}
-A \emph{definition} of a program is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one; a test counts as a definition.
-Its image is one definition of Figure~\ref{fig:fiter}: a named closed term, or a named type.
+The image of a definition or a test (Definition~\ref{def:program}) is one named definition of System~F: a closed term, or a type.
 Fix an adequate translation and an adequate list of readings for the program.
 A definition is in FJlt when the translation gives each of its forms a clause and its image is well typed, given the types of the definitions it uses; it is in Jlt when its fixed point under the readings is so.
 \end{definition}
