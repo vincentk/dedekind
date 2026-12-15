@@ -50,7 +50,11 @@ Let a form have value parts at atoms and no other parts, and let the standard gi
 Then the clause whose term is that function, read on bit sequences, is well typed when its parts are, and is adequate.
 \end{lemma}
 \begin{proof}
-The function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$ (Section~\ref{sec:meaning:bits}), and the clause applies it to the images of the parts, which is well typed when they are.
+An operation the standard defines at every value of its atoms is a function on bit sequences.
+\phantomsection\label{sec:meaning:bits}Every such function is a closed term of System~F, by induction on the number of bits.
+At one bit it is $\lambda b^{\mathit{Bool}}.\,\mathit{if}_\rho\;b\;u\;v$, with $u$ and $v$ its two values, closed terms by Theorem~\ref{thm:canonical}, and at $w + 1$ bits it tests the first bit and applies one of two functions of the remaining $w$.
+A function of several bit sequences is a function of the first whose values are functions of the rest.
+So the function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$, and the clause applies it to the images of the parts, which is well typed when they are.
 The form is recognised by its operator and the atoms of its parts, which resolution has decided, its image is built from its parts' images alone, and there are finitely many atoms and operators (Definition~\ref{def:translation}).
 It has no type parameter, no effect and no loop, and a value at every value of its parts by hypothesis.
 It is adequate because its term is the standard's function.
