@@ -87,7 +87,8 @@
 //                     views::iota(a, b), views::repeat(x, n), and anything
 //                     cut by views::take(r, n) (or by r | views::take(n)
 //                     where the pipe resolves to the standard's).
-//   inheritance       Jlt has no subtyping: a class with a base that is not
+//   inheritance       no clause for a base holding fields, and none for
+//                     dispatch: a class with a base that is not
 //                     an empty class, or with a virtual function, is a
 //                     finding.  An empty base (`: std::true_type`,
 //                     `: is_x<Y>`) is a registration spelled by inheritance,
@@ -1975,7 +1976,7 @@ class ContextOrder : public clang::ASTConsumer,
 };
 
 // ---------------------------------------------------------------------------
-// inheritance: no subtyping
+// inheritance: no clause for a base holding fields, none for dispatch
 // ---------------------------------------------------------------------------
 
 /// Whether a base type is an empty class without virtual functions.  A
