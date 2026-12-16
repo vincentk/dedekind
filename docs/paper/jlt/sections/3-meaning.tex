@@ -89,7 +89,7 @@ In \Cpp{}, this memory consists of one or more sequences of contiguous bytes, in
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 \begin{definition}[Program]
 \label{def:program}
-A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23} as the compiler has resolved it, every name, overload and template argument not dependent on a template parameter decided~\cite{brick2026}, with the syntax of Figure~\ref{fig:syntax}, its definitions in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
+A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23} as the compiler has resolved it, every name, overload and template argument decided, and one that depends on a template parameter decided at each use of the template~\cite{brick2026}, with the syntax of Figure~\ref{fig:syntax}, its definitions in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
 The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, a \emph{form} is one of its operations and a \emph{part} one of a form's arguments, and variables are bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
 A \emph{definition} is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one.
 A member function is a part of its class's definition.
@@ -138,17 +138,17 @@ A \emph{translation} is such a list, and the image of a program under it is
 in which $\mathit{clauses}$ gives each definition of a program whose forms all have a clause, and which uses only definitions before it, its term in this algebra, as a named definition of System~F, and $\mathit{check}$ keeps a named definition when it is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
 The image of a test is the image of its operand.
 A translation's list is finite, and it recognises a form on the tree by its shape and a condition decidable there, which replacing one of its parts does not change.
-The body of a definition is a part of it, and the shape of a form has no loop and no \cppinline{goto} below its root.
+The body of a function is a part of the form that defines it, and the shape of a form has no loop and no \cppinline{goto} below its root.
 A form that is a loop, or that evaluates one of its parts repeatedly, has a clause that does so by $\mathit{iter}$, a number of times that another of its parts gives, its \emph{bound}.
 \end{definition}
 
 \begin{definition}[Dictionary clause]
 \label{def:dictionary}
 The clause of a template is an abstraction over a type for each type parameter and over a record for each concept of its constraint.
-A concept's record has a field for each expression $e_r$ that it requires, a function of the requirement's parameters $\overline{a}$.
+A concept's record has a field for each expression $e_r$ that it requires with a stated type, a function of the requirement's parameters $\overline{a}$.
 A law and a negation add no field, and \cppinline{std::copyable} and \cppinline{std::copy_constructible} add none, since a variable of System~F may be used any number of times.
-A constraint \emph{names} a call in the body that is such an $e_r$ with arguments for $\overline{a}$, and the clause of that call is the field, applied to the images of the arguments.
-Besides these, and the use of another template, no operation on a value of a type parameter has a clause, and neither has a question about the type, such as \cppinline{sizeof(T)}.
+A constraint \emph{names} a call in the body that is such an $e_r$ with arguments of the types of $\overline{a}$, and the clause of that call is the field, applied to the images of the arguments.
+Besides these, and the use of another template, a form whose shape has an operation on a value of a type parameter has no clause, and neither has one that asks about the type, as \cppinline{sizeof(T)} does.
 At a use, at concrete types or at the type parameters of another template, the field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the required expression at those types, its conversions included.
 The use has an image only where each field has one, and where each call of the body, once instantiated, selects the function and the conversions that $e_r$ selects, or that the tree has where no constraint names it.
 \end{definition}
@@ -169,8 +169,10 @@ At a use of a template at concrete types that has an image, the image of its bod
 \begin{definition}[Adequate]
 \label{def:adequate}
 The image of an object of a class is the record of the images of its fields.
+A function object is such a record, and its call operator is a definition, so the image of a value is a constructor term (Definition~\ref{def:datatype}).
 A clause of an expression or a statement is \emph{adequate} when, at any values of its value parts, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
-The clause of a parameter is adequate when its image, at any values of the parameters, is the image of its value there, and that of a function definition when a call has the value of its body at the arguments.
+The value of a statement is the one it returns.
+The clause of a parameter is adequate when its image, at any values of the parameters, is the image of its value there, that of a function definition when a call has the value of its body at the arguments and changes none of them, and that of the definition of a variable when the variable is constant.
 The clause of a form that depends on a type parameter is adequate when, at all types and records at which its template has a use with an image, it is adequate for the instantiated form.
 Where a clause gives a class another image, as that of \cppinline{strong_ordering} (Appendix~\ref{app:kernel}), a value has that one.
 A translation is adequate when each of its clauses is.

@@ -214,10 +214,11 @@ Let a program be in the kernel of an adequate translation, so that each of its f
 
 \RuleOne{}.
 The body of a function is a part of its definition, so its statements and expressions are forms, and an adequate clause gives a form no effect (Definition~\ref{def:adequate}).
+A call changes none of its arguments, and a variable that a definition names is constant.
 The image of the function is a closed term, so the value of a call is determined by the images of its arguments, and by no state.
 
 \RuleTwo{}.
-An operation on a value of a type parameter has a clause only where a constraint names it, and a question about the type has none (Definition~\ref{def:dictionary}).
+An operation on a value of a type parameter lies in the shape of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
 What is left is to pass the value on, to another function, a field or the caller, and to use another template, whose record is built from what the constraints of the caller name.
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
 
