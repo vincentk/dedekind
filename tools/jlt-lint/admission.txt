@@ -909,6 +909,10 @@ Decl:BitField open
 Decl:DefaultArgument open
 # An ellipsis parameter: its arguments have no type.
 Type:Variadic open
+# A template with a specialisation, used in a template's body at a type
+# parameter where no constraint names it: the instance is then another
+# definition, so the use has no clause (Definition Dictionary).
+Use:specialised open
 # A generic lambda is a template with no constraint; the reading of a
 # lambda covers one that is not generic.
 Stmt:GenericLambda open

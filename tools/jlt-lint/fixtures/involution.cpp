@@ -77,7 +77,7 @@ static_assert(flip(true) == true && flip(false) == true);
 // The second names what its body uses, and no more: ~ on a T, giving a T.
 // The body copies nothing, so the constraint does not ask for a copy.
 template <typename T>
-concept HasBitFlip = requires(T a) {
+concept HasBitFlip = std::copy_constructible<T> && requires(T a) {
   { ~a } -> std::same_as<T>;
 };
 template <HasBitFlip T>
@@ -88,6 +88,30 @@ static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
 // Not printed.  ~ gives an int at every type narrower than one.
 static_assert(!HasBitFlip<unsigned char> && !HasBitFlip<char> &&
               HasBitFlip<size_t>);
+// Not printed.  A template with a specialisation, used at the caller's type
+// parameter: no constraint names it, and the answer varies with the type.
+template <typename T>
+constexpr bool is_truth(T) {
+  return false;
+}
+template <>
+constexpr bool is_truth<bool>(bool) {
+  return true;
+}
+template <std::copy_constructible T>
+constexpr bool asks(T x) {
+  return is_truth(x);
+}
+static_assert(asks(true) && !asks(0_b));
+// Named by the constraint, it is a field of the record.
+template <typename T>
+concept HasTruth = std::copy_constructible<T> && requires(T a) {
+  { is_truth(a) } -> std::same_as<bool>;
+};
+template <HasTruth T>
+constexpr bool asks_named(T x) {
+  return is_truth(x);
+}
 
 // ---- Listing 3, Rule 3: an arrow applied n times, and Euclid's algorithm
 // without and with a stated bound.  An arrow is a value that can be called on

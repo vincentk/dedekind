@@ -6134,6 +6134,78 @@ class Admission : public clang::ASTConsumer {
   Outcome::Kind view;  // one rung of the ladder per check
 };
 
+/// Whether a template has a specialisation, explicit or partial: its instances
+/// are then not all instances of one definition.
+bool hasSpecialisation(const clang::TemplateDecl* td) {
+  const auto any = [](auto* t) {
+    for (const auto* s : t->specializations())
+      if (s->getTemplateSpecializationKind() == clang::TSK_ExplicitSpecialization) return true;
+    return false;
+  };
+  if (const auto* f = llvm::dyn_cast_or_null<clang::FunctionTemplateDecl>(td)) return any(f);
+  if (const auto* c = llvm::dyn_cast_or_null<clang::ClassTemplateDecl>(td)) {
+    llvm::SmallVector<clang::ClassTemplatePartialSpecializationDecl*, 4> partial;
+    const_cast<clang::ClassTemplateDecl*>(c)->getPartialSpecializations(partial);
+    return !partial.empty() || any(c);
+  }
+  if (const auto* v = llvm::dyn_cast_or_null<clang::VarTemplateDecl>(td)) {
+    llvm::SmallVector<clang::VarTemplatePartialSpecializationDecl*, 4> partial;
+    const_cast<clang::VarTemplateDecl*>(v)->getPartialSpecializations(partial);
+    return !partial.empty() || any(v);
+  }
+  return false;
+}
+
+/// The templates that a constraint names, through the concepts it uses.
+class NamedTemplates : public clang::RecursiveASTVisitor<NamedTemplates> {
+ public:
+  std::set<const clang::Decl*> named;
+  void constraint(const clang::Expr* e) {
+    if (e) TraverseStmt(const_cast<clang::Expr*>(e));
+  }
+  void parameters(const clang::TemplateParameterList* ps) {
+    if (!ps) return;
+    for (const clang::NamedDecl* p : *ps)
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          constraint(tc->getImmediatelyDeclaredConstraint());
+    constraint(ps->getRequiresClause());
+  }
+  /// A function's constraints, and those of the class templates around it.
+  void of(const clang::FunctionDecl* f) {
+    if (const auto* ft = f->getDescribedFunctionTemplate()) parameters(ft->getTemplateParameters());
+    constraint(f->getTrailingRequiresClause().ConstraintExpr);
+    for (const clang::DeclContext* c = f->getDeclContext(); c; c = c->getParent())
+      if (const auto* ps = llvm::dyn_cast<clang::ClassTemplatePartialSpecializationDecl>(c))
+        parameters(ps->getTemplateParameters());
+      else if (const auto* r = llvm::dyn_cast<clang::CXXRecordDecl>(c))
+        if (const clang::ClassTemplateDecl* ct = r->getDescribedClassTemplate())
+          parameters(ct->getTemplateParameters());
+  }
+  bool VisitConceptSpecializationExpr(clang::ConceptSpecializationExpr* e) {
+    const clang::ConceptDecl* c = e->getNamedConcept();
+    if (c && named.insert(c->getCanonicalDecl()).second && !inStd(c)) constraint(c->getConstraintExpr());
+    return true;
+  }
+  bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
+    if (const auto* v = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(e->getDecl()))
+      named.insert(v->getSpecializedTemplate()->getCanonicalDecl());
+    return true;
+  }
+  bool VisitOverloadExpr(clang::OverloadExpr* e) {
+    for (const clang::NamedDecl* d : e->decls())
+      named.insert(d->getUnderlyingDecl()->getCanonicalDecl());
+    return true;
+  }
+  bool VisitTypeLoc(clang::TypeLoc tl) {
+    if (!tl.isNull())
+      if (const auto* ts = tl.getTypePtr()->getAs<clang::TemplateSpecializationType>())
+        if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl())
+          named.insert(td->getCanonicalDecl());
+    return true;
+  }
+};
+
 /// The syntax kinds under one declaration, as the inventory names them.
 class Kinds : public clang::RecursiveASTVisitor<Kinds> {
  public:
@@ -6151,7 +6223,14 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     else if (d && !d->isImplicit() && !(v && v->getDescribedVarTemplate()))
       kinds.insert(declKind(d));
     ++depth;
+    const auto* f = llvm::dyn_cast_or_null<clang::FunctionDecl>(d);
+    const bool generic = f && f->isTemplated() && f->doesThisDeclarationHaveABody();
+    if (generic) {
+      ++inGeneric;
+      constraints.of(f);
+    }
     const bool r = clang::RecursiveASTVisitor<Kinds>::TraverseDecl(d);
+    if (generic) --inGeneric;
     if (--depth == 0) {
       for (const auto* p : values) kinds.insert(sizes.count(p) ? "Value:size" : "Value:number");
       values.clear();
@@ -6179,8 +6258,25 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     --inType;
     return r;
   }
-  int depth = 0, inType = 0;
+  int depth = 0, inType = 0, inGeneric = 0;
   std::set<const clang::NonTypeTemplateParmDecl*> values, sizes;
+  /// A template that has a specialisation, used in a template's body at a
+  /// type parameter: the instance is then not the body with the types put in,
+  /// so the body may vary with the type in a way its signature does not show
+  /// (the paper's Definition Dictionary).  One that a constraint names is the
+  /// record's.  The library's own specialisations are argued by its clauses.
+  /// Fixture: involution.cpp (asks).
+  NamedTemplates constraints;
+  void specialised(const clang::TemplateDecl* td) {
+    if (inGeneric && td && !inStd(td) && !constraints.named.count(td->getCanonicalDecl()) &&
+        hasSpecialisation(td))
+      kinds.insert("Use:specialised");
+  }
+  bool VisitUnresolvedLookupExpr(clang::UnresolvedLookupExpr* e) {
+    for (const clang::NamedDecl* d : e->decls())
+      specialised(llvm::dyn_cast<clang::TemplateDecl>(d->getUnderlyingDecl()));
+    return true;
+  }
   /// \sugar{a range} The one form of sugar no syntax kind shows.  A
   /// parameter constrained by a standard range concept (Sugar:range), or a
   /// standard view other than the counted iota the kernel iterates over
@@ -6202,6 +6298,11 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
   bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
     if (const auto* p = llvm::dyn_cast<clang::NonTypeTemplateParmDecl>(e->getDecl()); p && inType > 0)
       sizes.insert(p);
+    if (e->isValueDependent() || e->isTypeDependent()) {
+      if (const auto* v = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(e->getDecl()))
+        specialised(v->getSpecializedTemplate());
+      if (const auto* g = llvm::dyn_cast<clang::FunctionDecl>(e->getDecl())) specialised(g->getPrimaryTemplate());
+    }
     // The view objects themselves (views::transform), not their call
     // operators, whose names are operator().
     const clang::ValueDecl* d = e->getDecl();
@@ -7275,6 +7376,9 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       // The kernel's sum is the standard's variant of two types (#1222); a
       // variant of more is read as nested binary ones, sugar not
       // yet written.  std::expected is a sum with an API of its own: open.
+      if (const auto* ts = tl.getTypePtr()->getAs<clang::TemplateSpecializationType>();
+          ts && ts->isDependentType())
+        specialised(ts->getTemplateName().getAsTemplateDecl());
       if (const auto* ts = tl.getTypePtr()->getAs<clang::TemplateSpecializationType>())
         if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl())
           if (td->getIdentifier() && inStd(td)) {
