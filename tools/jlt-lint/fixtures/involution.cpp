@@ -19,8 +19,8 @@
 //     on a byte and does not even negate on bool, where ~ promotes to int and
 //     the result converts back to true; and beside it the flip whose
 //     constraint names the ~ of its body, which is not there at bool;
-//   - recursion, unbounded and bounded: an arrow applied until nothing
-//     changes, a loop with no stated end and no image; and an arrow applied n
+//   - recursion, unbounded and bounded: Euclid's algorithm as a loop with no
+//     stated end and no image, and with a bound; and an arrow applied n
 //     times, as the counted loop one writes and as the kernel's fold it is
 //     read as; and the case for ~ at a byte, a branch on the parity of n,
 //     which agrees with the loop because ~ twice is no change;
@@ -89,27 +89,59 @@ static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
 static_assert(!HasBitFlip<unsigned char> && !HasBitFlip<char> &&
               HasBitFlip<size_t>);
 
-// ---- Listing 3, Rule 3: an arrow applied until nothing changes, and applied
-// n times.  An arrow is a value that can be called on a T and gives a T; the
-// loops assign, so the concept asks for a copy.  The first loop has no stated
-// end: at ~ it never ends, since no byte is its own complement.
+// ---- Listing 3, Rule 3: an arrow applied n times, and Euclid's algorithm
+// without and with a stated bound.  An arrow is a value that can be called on
+// a T and gives a T; the loop assigns, so the concept asks for a copy of T,
+// and the fold that the loop is read as holds the arrow, so for one of F.
 template <typename F, typename T>
-concept IsEndomorphism = std::copyable<T> && requires(F f, T a) {
+concept IsEndomorphism = std::copy_constructible<F> && std::copyable<T> &&
+                         requires(F f, T a) {
   { f(a) } -> std::same_as<T>;
 };
+// Not printed: an arrow applied until nothing changes.  The loop has no stated
+// end: at ~ it never ends, since no byte is its own complement.
 template <typename F, typename T>
   requires IsEndomorphism<F, T> && std::equality_comparable<T>
 constexpr T fix(F f, T x) {
   while (f(x) != x) x = f(x);
   return x;
 }
-// The second is a counted loop, which with the local it writes is sugar.
+// Printed: a counted loop, which with the local it writes is sugar.
 template <typename F, typename T>
   requires IsEndomorphism<F, T>
 constexpr T times(F f, T x, size_t n) {
   for (size_t i = 0; i < n; ++i) x = f(x);
   return x;
 }
+// Printed.  It ends at every argument, but that takes a proof, and the loop
+// states no bound.
+constexpr unsigned gcd_loop(unsigned a, unsigned b) {
+  while (b != 0u) {
+    unsigned r = a % b;
+    a = b;
+    b = r;
+  }
+  return a;
+}
+// Printed.  One step of it, which changes nothing once b is 0, and a bound:
+// two steps more than halve b, so 64 bring 32 bits to 0.
+struct Pair {
+  unsigned a;
+  unsigned b;
+};
+struct Euclid {
+  constexpr Pair operator()(Pair p) const {
+    return Pair{p.b == 0u ? p.a : p.b, p.b == 0u ? 0u : p.a % p.b};
+  }
+};
+constexpr unsigned gcd(unsigned a, unsigned b) {
+  return times(Euclid{}, Pair{a, b}, 64uz).a;
+}
+static_assert(gcd(12u, 18u) == 6u);
+// Not printed.  Where b is 0 from the start, and at consecutive Fibonacci
+// numbers, which take the most steps.
+static_assert(gcd(5u, 0u) == 5u && gcd(0u, 5u) == 5u && gcd(2971215073u, 1836311903u) == 1u &&
+              gcd(1836311903u, 2971215073u) == 1u && gcd_loop(12u, 18u) == 6u);
 // ---- Listing 4, in the paper's Section 3: the case of times for ~ at a
 // byte.  An overload, which the compiler prefers to the template, and an if,
 // which is sugar for the conditional.  It agrees with the loop because ~

@@ -58,7 +58,7 @@ admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_list
 # definition planted without an image: the flip that writes to its argument
 # (Rule 1, lvalue-reference-params 1); the guessed flip's '~' unnamed (Rule 2,
 # definition 1) in a template with no constraint (constrained-templates 1);
-# and the loop of fix, which has no stated end (Rule 3, no-loops 1).  The
+# and the loops of fix and gcd_loop, which state no end (Rule 3, no-loops 2).  The
 # five constrained templates are admitted by type; the counted loop of times
 # is sugar, so Rule 3 finds nothing there.  The levels, definition by
 # definition, are in involution.levels.
@@ -92,7 +92,7 @@ rule2-definition                     tools/jlt-lint/fixtures/involution.cpp  jlt
 rule2-no-inline-requires             tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule2-no-type-observation            tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule3-bounded-fold                   tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
-rule3-no-loops                       tools/jlt-lint/fixtures/involution.cpp  jlt_paper  1
+rule3-no-loops                       tools/jlt-lint/fixtures/involution.cpp  jlt_paper  2
 rule3-no-mutual-recursion            tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule3-no-self-recursion              tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 inventory                            tools/jlt-lint/fixtures/involution.cpp  jlt_paper  report
@@ -1336,7 +1336,7 @@ rule2-no-type-observation    src/main/modules/dedekind/optimization/[!o]*.cppm  
 admitted                     src/main/modules/dedekind/algebra/polynomial.cppm  algebra  1
 admitted                     src/main/modules/dedekind/category/automaton.cppm  category  1
 admitted                     src/main/modules/dedekind/category/cartesian.cppm  category  8
-admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  11
+admitted                     src/main/modules/dedekind/category/comprehension.cppm  category  10
 admitted                     src/main/modules/dedekind/category/concrete.cppm  category  1
 admitted                     src/main/modules/dedekind/category/discrete.cppm  category  2
 admitted                     src/main/modules/dedekind/category/f_algebra.cppm  category  23

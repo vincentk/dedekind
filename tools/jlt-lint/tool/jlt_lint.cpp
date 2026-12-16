@@ -1405,6 +1405,40 @@ const clang::Decl* enclosingDecl(const clang::Stmt* s, clang::ASTContext& ctx) {
   return nullptr;
 }
 
+/// The division or remainder that a conditional holds behind a test of its
+/// divisor, `b == 0 ? c : a % b` or `b != 0 ? a % b : c`, or null: the
+/// conditional has a value at every a, b and c, as only one branch is
+/// evaluated ([expr.cond], the paper's Table 6).  The branch is the division
+/// itself, the divisor in it and in the test is one expression without effect,
+/// and the type is unsigned: at a signed type the least value by -1 has no
+/// value either.
+const clang::BinaryOperator* divisionBehindTest(const clang::ConditionalOperator* choice,
+                                                const clang::ASTContext& ctx) {
+  const auto* test = llvm::dyn_cast<clang::BinaryOperator>(choice->getCond()->IgnoreParenImpCasts());
+  if (!test || (test->getOpcode() != clang::BO_EQ && test->getOpcode() != clang::BO_NE)) return nullptr;
+  const clang::Expr* branch =
+      test->getOpcode() == clang::BO_EQ ? choice->getFalseExpr() : choice->getTrueExpr();
+  const auto* o = llvm::dyn_cast<clang::BinaryOperator>(branch->IgnoreParenImpCasts());
+  if (!o || (o->getOpcode() != clang::BO_Div && o->getOpcode() != clang::BO_Rem)) return nullptr;
+  if (!o->getType()->isUnsignedIntegerType()) return nullptr;
+  const clang::Expr* divisor = o->getRHS()->IgnoreParenImpCasts();
+  if (divisor->HasSideEffects(ctx)) return nullptr;
+  const auto same = [&](const clang::Expr* e) {
+    llvm::FoldingSetNodeID a, b;
+    divisor->Profile(a, ctx, true);
+    e->IgnoreParenImpCasts()->Profile(b, ctx, true);
+    return a == b;
+  };
+  const auto isZero = [&](const clang::Expr* e) {
+    if (e->isValueDependent()) return false;
+    const auto v = e->getIntegerConstantExpr(ctx);
+    return v && *v == 0;
+  };
+  const bool tested = (same(test->getLHS()) && isZero(test->getRHS())) ||
+                      (same(test->getRHS()) && isZero(test->getLHS()));
+  return tested ? o : nullptr;
+}
+
 /// Whether `c` states a range's count before a fold starts: category's
 /// IsBoundedRange, read through transparent contexts such as a module's
 /// export, or the standard's sized_range, whose size is known before the
@@ -6104,6 +6138,8 @@ class Admission : public clang::ASTConsumer {
 class Kinds : public clang::RecursiveASTVisitor<Kinds> {
  public:
   std::set<std::string> kinds;
+  /// The divisions that a conditional holds behind a test of their divisor.
+  std::set<const clang::BinaryOperator*> tested;
   bool shouldVisitTemplateInstantiations() const { return false; }
   bool shouldVisitImplicitCode() const { return false; }
   bool TraverseDecl(clang::Decl* d) {
@@ -7088,9 +7124,14 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
                                               "exit", "_Exit", "quick_exit"};
       if (ends.count(callee->getName().str())) kinds.insert("Call:Ends");
     }
+    // A conditional is visited before its branches, so a division it holds
+    // behind a test of the divisor is known when the division is reached.
+    if (const auto* c = llvm::dyn_cast<clang::ConditionalOperator>(st); c && ctx)
+      if (const auto* o = divisionBehindTest(c, *ctx)) tested.insert(o);
     // Integer division and remainder by a value, and a shift by a value:
-    // the kernel has them by a constant only, where they are defined at
-    // every argument (Figure 2, Appendix D).
+    // the kernel has them by a constant, where they are defined at every
+    // argument, and a division also behind a test of its divisor (the
+    // paper's Table 6).
     if (const auto* o = llvm::dyn_cast<clang::BinaryOperator>(st)) {
       const auto op = o->getOpcode();
       const bool divides = op == clang::BO_Div || op == clang::BO_Rem ||
@@ -7104,7 +7145,9 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
         // The width the shift is computed at, after promotion ([expr.shift]).
         const auto* ca = llvm::dyn_cast<clang::CompoundAssignOperator>(o);
         const unsigned width = ctx->getIntWidth(ca ? ca->getComputationLHSType() : o->getLHS()->getType());
-        if (!v || (divides && *v == 0) || (divides && o->getType()->isSignedIntegerType() && *v == -1) ||
+        if (!v && divides && tested.count(o)) {
+          // sound: the kernel's conditional with the division in a branch
+        } else if (!v || (divides && *v == 0) || (divides && o->getType()->isSignedIntegerType() && *v == -1) ||
             (shifts && (v->isNegative() || *v >= width)))
           kinds.insert(divides ? "Op:division-by-value" : "Op:shift-by-value");
       }

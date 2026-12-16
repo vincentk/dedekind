@@ -481,10 +481,11 @@ Op:- kernel
 Op:* kernel
 # clause: the quotient and the remainder on Bits^w
 # condition: the divisor a constant other than 0, and other than -1 at a
-#   signed type; integer operands (Table 6)
+#   signed type, or at an unsigned type a divisor the conditional around the
+#   division tests, b == 0u ? c : a % b; integer operands (Table 6)
 # enforced by: Op:division-by-value, Op:floating-arithmetic (both
 #   refused)
-# standard: [expr.mul]
+# standard: [expr.mul], [expr.cond]
 Op:/ kernel
 Op:% kernel
 # clause: the operation on each bit of Bits^w (Table 6)
@@ -868,9 +869,10 @@ Call:StdNotConstexpr open
 # (__builtin_trap, __builtin_unreachable, exit): no value at any argument.
 Call:Ends refused
 # Integer division and remainder by a value, and a shift by a value: the
-# kernel has each by a constant only (not zero, and not -1 on a signed type,
+# kernel has each by a constant (not zero, and not -1 on a signed type,
 # where the least value divided by it overflows; below the width), where it
-# is defined at every argument (Table 6).  Any other has no clause.
+# is defined at every argument (Table 6), and an unsigned division also
+# behind a test of its divisor.  Any other has no clause.
 # A floating value converted to an integer, written out (size_t(x),
 # static_cast): undefined where the value does not fit ([conv.fpint]), so
 # partial as division is.

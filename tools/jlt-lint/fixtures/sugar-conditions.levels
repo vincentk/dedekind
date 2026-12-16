@@ -52,6 +52,11 @@ sometimes_returns undecided
 seeded undecided
 quotient refused
 halved FJlt
+rem_tested FJlt
+quo_tested FJlt
+rem_other_test refused
+rem_wrong_branch refused
+rem_tested_signed refused
 shifted refused
 doubled FJlt
 negated_quotient refused

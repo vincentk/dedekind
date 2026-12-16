@@ -3,7 +3,9 @@
 # constraint names its ~, by the rule for a required operator; the others by
 # the rule for an associated type read as an unknown, the loop at Jlt, the
 # fold it is read as at FJlt.  fix is admitted by type and refused all the
-# same: its loop has no stated end.  The case of times for ~ at a byte is no
+# same: its loop has no stated end.  gcd_loop is refused: its loop divides by
+# a variable that no conditional tests, and has no stated end.  gcd, with a
+# bound and the test, is FJlt.  The case of times for ~ at a byte is no
 # template, and its if is sugar.
 operator""_b Jlt
 flip refused
@@ -14,6 +16,10 @@ flip FJlt
 IsEndomorphism FJlt
 fix undecided
 times Jlt
+gcd_loop refused
+Pair FJlt
+Euclid FJlt
+gcd FJlt
 times Jlt
 Zero FJlt
 inverse_of FJlt

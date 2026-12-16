@@ -216,6 +216,14 @@ struct Forward;
 // Division and a shift by a value are not defined at every argument.
 constexpr std::size_t quotient(std::size_t a, std::size_t b) { return a / b; }   // refused
 constexpr std::size_t halved(std::size_t a) { return a / 2; }                    // sound
+// Behind a test of the divisor, in the branch that the test leaves, an
+// unsigned division has a value at every argument.
+constexpr unsigned rem_tested(unsigned a, unsigned b) { return b == 0u ? 0u : a % b; }    // sound
+constexpr unsigned quo_tested(unsigned a, unsigned b) { return 0u != b ? a / b : a; }     // sound
+constexpr unsigned rem_other_test(unsigned a, unsigned b) { return a == 0u ? 0u : a % b; }  // refused
+constexpr unsigned rem_wrong_branch(unsigned a, unsigned b) { return b == 0u ? a % b : 0u; }  // refused
+constexpr int rem_tested_signed(int a, int b) { return b == 0 ? 0 : a % b; }  // refused
+static_assert(rem_tested(7u, 0u) == 0u && rem_tested(7u, 4u) == 3u && quo_tested(7u, 0u) == 7u);
 constexpr std::size_t shifted(std::size_t a, std::size_t i) { return a << i; }   // refused
 constexpr std::size_t doubled(std::size_t a) { return a << 1; }                  // sound
 // A signed division or remainder by -1 overflows at the least value
