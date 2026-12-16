@@ -22,8 +22,10 @@ The same reading turns the assignment above and the \cppinline{return x;} after 
 (a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and \cppinline{s} assigns neither \cppinline{i} nor \cppinline{n}.
 That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in \FJltlist{}, whose clauses have no such form.
 (b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}), and the assignment, whose reading is earlier on the list.
+The declarations and assignments of \cppinline{s}, one after another, belong to the shape of the loop, as without a \cppinline{return} after them they have no reading of their own.
+The step's body is a new list of them that ends in \cppinline{return x;}, and each has its reading there.
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
-(d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned (\RuleThree{}).
+(d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned, and the loop runs exactly \cppinline{n} times (\RuleThree{}).
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
 (f) The loop has a value wherever its body does, since it runs \cppinline{n} times.
 
@@ -40,6 +42,7 @@ That a loop over mutable locals is a fold over their states is the observation t
 \label{app:jlt:forms}
 
 Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value.
+No row applies where the program takes \cppinline{decltype} of a variable, a parameter or a function that the row reads, since its type may change with the reading though its value does not.
 A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
 \begin{table}[!htb]
@@ -49,13 +52,13 @@ A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desu
 \toprule
 sugar & read as & condition \\
 \midrule
-a parameter by constant reference, \texttt{const T\&} & a parameter by value & no other overload differs from this one only there; \texttt{T} models \texttt{std::copyable} and is neither an array nor a function type; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
+a parameter by constant reference, \texttt{const T\&} & a parameter by value & no other overload has the same parameter types once every \texttt{const T\&} is read as \texttt{T}; \texttt{T} models \texttt{std::copy\_constructible}; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
 a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & no \texttt{break}, \texttt{continue}, \texttt{return} or \texttt{goto} inside; counted by \texttt{++} from $0$, against a bound of type \texttt{size\_t} held in a variable, with \texttt{<}; the bound unchanged in the body (Section~\ref{app:reading:loop}) \\
-a local declared or assigned, and the statements after it, \texttt{T x = e; s} or \texttt{x = e; s} & a call, at \texttt{e}, of a function object with the body \texttt{s} and the parameter \texttt{x}; where \texttt{s} is \texttt{return x;}, \texttt{return e;} & \texttt{s} is not empty; the local reached through its own name only \\
-a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; no constraint asks a default value or an assignment of it, which a closure with captures lacks~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
+a local declared or assigned, and the statements after it, \texttt{T x = e; s} or \texttt{x = e; s} & a call, at \texttt{e}, of a function object with the body \texttt{s} and the parameter \texttt{x}; where \texttt{s} is \texttt{return x;}, \texttt{return e;} & every path of \texttt{s} ends in a \texttt{return}; the local reached through its own name only \\
+a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; no constraint asks of it anything but to be copied and called, as a closure with captures has no default value and no assignment and is no aggregate~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; beyond that the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
 an \texttt{if} statement, \texttt{if (c) return a; else return b;} or \texttt{if (c) x = e;} & \texttt{return c ?\ a :\ b;} or \texttt{x = c ?\ e :\ x;} & its implicit conversions written out; no \texttt{break} or \texttt{goto} in a branch \\
 \bottomrule
 \end{tabularx}

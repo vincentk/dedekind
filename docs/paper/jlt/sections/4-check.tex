@@ -19,14 +19,14 @@ A definition is in FJlt when the translation gives each of its forms a clause an
 
 \begin{proposition}[By definitions]
 \label{prop:bydefinitions}
-A program whose definitions use one another without a cycle is in FJlt exactly when each of its definitions is, and likewise for Jlt.
+A program whose definitions use one another without a cycle is in the kernel of the fixed translation exactly when each of its definitions is in FJlt, and its fixed point is in that kernel exactly when each is in Jlt.
 \end{proposition}
 \begin{proof}
 The image of a program is built from the images of its parts (Theorem~\ref{thm:compositional}).
 Its definitions use one another without a cycle, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 \end{proof}
 
-\noindent So, given the resolved program, whether a definition is in Jlt depends on the types of the definitions it uses and not on their bodies, and a linter may judge it alone.
+\noindent So, given the resolved program, whether a definition is in Jlt depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and on nothing else of their bodies, and a linter may judge it alone.
 Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or not; for such a program $p$, Proposition~\ref{prop:bydefinitions} reads
 \begin{equation}
 \label{eq:conjunction}
@@ -43,7 +43,7 @@ A rule is \emph{refusing} when each finding proves an \emph{obstacle}: a rule th
 A rule is \emph{undeciding} otherwise, and a kind is refused on the same proof.
 A definition with an obstacle of the first sort is outside Jlt; one with an obstacle of the second sort is in Jlt only through a clause for a wider form that rules the effect or the value out, as a guard does, and the linter looks for none.
 An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others~\cite[\S5]{siek2000concept}.
-The archetypes of jlt-lint add the copy that every value has, and not default construction.
+The archetypes of jlt-lint add the copy that every value has, and not default construction, so the linter does not check that a constraint names the copy, as Definition~\ref{def:dictionary} asks.
 The three \emph{factors} of the linter are
 \begin{align}
 \mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} , \label{eq:kinds} \\
@@ -121,15 +121,16 @@ The verdict shares its name with the arrow because it is meant to establish it: 
 
 \begin{theorem}[Built from clauses]
 \label{thm:certified}
-If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, the definition uses only definitions before it, and it compiles, then it is in \FJltlist{}.
+If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, the definition uses only definitions before it, it compiles, and, in a template, each expression has at the type parameters the type that its place asks for, then it is in \FJltlist{}.
 \end{theorem}
 \begin{proof}
-By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given.
+By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given, or, at a type parameter, of those the hypothesis states.
+That hypothesis is what $\mathit{admit}$ tests.
 \end{proof}
 
 \begin{conjecture}[Sound]
 \label{conj:sound}
-The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds, so that an admitted definition is in Jlt, and each finding of a refusing rule or of a refused kind is an obstacle.
+The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds of the definitions whose constraints name the copies they make, so that an admitted definition is in Jlt, and each finding of a refusing rule or of a refused kind is an obstacle.
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}
@@ -138,7 +139,7 @@ Among them: a call by name in a constrained body is qualified, so that lookup in
 \end{conjecture}
 \begin{conjecture}[Reach]
 \label{conj:reach}
-The share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
+Where constraints name the copies that bodies make, the share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
 \end{conjecture}
 
 \noindent Conjecture~\ref{conj:reach} follows from the part of Conjecture~\ref{conj:sound} that an admitted definition is in Jlt.
