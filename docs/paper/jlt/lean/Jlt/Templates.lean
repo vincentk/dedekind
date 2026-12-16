@@ -363,8 +363,9 @@ theorem inst_of_noUse (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree 
 
 /-- A tree of a definition before `n`'s place: calls of plain definitions and
 uses of templates before it, with as many arguments as they have parameters,
-the required expressions of a use well formed where the template uses them;
-calls of a field only where `fields` (in a template's body). -/
+every required expression of a use well formed (a record has entries beyond
+the fields its constraint names only in this encoding, and those can be taken
+to be constants); calls of a field only where `fields` (in a template's body). -/
 def Tree.WF (ds : List (Defn S)) (n : Nat) (fields : Bool) : {p : Nat} → Tree S p → Prop
   | _, .param _ => True
   | _, .call f k args =>
@@ -373,8 +374,7 @@ def Tree.WF (ds : List (Defn S)) (n : Nat) (fields : Bool) : {p : Nat} → Tree 
   | _, .form _ args => ∀ j, (args j).WF ds n fields
   | _, .field _ _ args => fields = true ∧ ∀ j, (args j).WF ds n fields
   | _, .use f k gs args =>
-      f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k ∧
-        ∀ r m, d.body.Uses r m → (gs r m).WF ds n fields) ∧
+      f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k) ∧ (∀ r m, (gs r m).WF ds n fields) ∧
       ∀ j, (args j).WF ds n fields
 
 /-- Each definition's body uses only definitions before it. -/
@@ -431,12 +431,12 @@ theorem tree_total (ds : List (Defn S)) (total : ∀ φ vs, ∃ v, St.op φ vs =
     obtain ⟨v, he⟩ := hfs r k (Or.inl ⟨rfl, rfl⟩) ws
     exact ⟨v, eval_subst he _ (fun j => Classical.choose_spec (hv j))⟩
   | use g k gs args ihg ih =>
-    intro ⟨hg, ⟨d, hd, hk, hgs⟩, hw⟩ hfs η
+    intro ⟨hg, ⟨d, hd, hk⟩, hgs, hw⟩ hfs η
     have hv := fun j => ih j (hw j) (fun r m hu => hfs r m (Or.inr ⟨j, hu⟩)) η
     let vs := fun j => Classical.choose (hv j)
     have hfs' : ∀ r m, d.body.Uses r m → ∀ η' : Fin m → St.Val,
         ∃ v, Eval St ds η' (Tree.inst fs (gs r m)) v :=
-      fun r m hu η' => ihg r m (hgs r m hu)
+      fun r m _ η' => ihg r m (hgs r m)
         (fun r' m' hu' => hfs r' m' (Or.inl ⟨r, m, hu'⟩)) η'
     obtain ⟨v, hb⟩ := tot g hg d hd _ hfs' (fun i => vs (Fin.cast hk i))
     exact ⟨v, .use (fun j => Classical.choose_spec (hv j)) hd hk hb⟩
@@ -452,14 +452,29 @@ theorem defined (ds : List (Defn S)) (W : WF ds)
   intro g ih d hd fs hfs η
   exact tree_total ds total g true (fun f hf => ih f hf) fs d.body (W g d hd) hfs η
 
+/-- A tree well formed without fields calls no field, in required
+expressions neither. -/
+theorem noUse_of_WF (ds : List (Defn S)) (n : Nat) {p : Nat} (t : Tree S p) :
+    t.WF ds n false → ∀ r m, ¬ t.Uses r m := by
+  induction t with
+  | param i => intro _ _ _ h; exact h
+  | call f k args ih => intro ⟨_, _, hw⟩ r m ⟨j, hu⟩; exact ih j (hw j) r m hu
+  | form φ args ih => intro hw r m ⟨j, hu⟩; exact ih j (hw j) r m hu
+  | field r' k args _ => intro ⟨h, _⟩; exact absurd h Bool.false_ne_true
+  | use f k gs args ihg ih =>
+    intro ⟨_, _, hgs, hw⟩ r m hu
+    rcases hu with ⟨r', m', hu⟩ | ⟨j, hu⟩
+    · exact ihg r' m' (hgs r' m') r m hu
+    · exact ih j (hw j) r m hu
+
 /-- **Theorem Adequacy**, whole, with templates: a test of a program whose
 definitions use only earlier ones has exactly one value under the standard,
 and its meaning is the image of that value. -/
 theorem adequacy_test (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
-    (A : Adequate T) (W : WF ds) (t : Tree S 0) (ht : t.WF ds ds.length false)
-    (hno : ∀ r m, ¬ t.Uses r m) :
+    (A : Adequate T) (W : WF ds) (t : Tree S 0) (ht : t.WF ds ds.length false) :
     ∃ v, Eval St ds Fin.elim0 t v ∧ (∀ w, Eval St ds Fin.elim0 t w → w = v) ∧
       T.nf (image T .own Fin.elim0 t) = T.img v := by
+  have hno := noUse_of_WF ds ds.length t ht
   obtain ⟨v, e⟩ := tree_total ds A.total ds.length false
     (fun g _ => defined ds W A.total g) noFields t ht
     (fun r m hu => absurd hu (hno r m)) Fin.elim0
