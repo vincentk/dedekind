@@ -209,5 +209,5 @@ So Jlt gives a loop or recursion a $\mathit{meaning}$ only where it can be read 
 
 In Listing~\ref{lst:loop}, \cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
 \cppinline{gcd_loop} ends at every argument, but that takes a proof, and it states no bound, so it has no $\mathit{meaning}$.
-\cppinline{gcd} states one: two steps of \cppinline{Euclid} more than halve \cppinline{b}, so at $32$ bits $64$ steps bring it to $0$, where a further step changes nothing.
+\cppinline{gcd} states one: two steps of \cppinline{Euclid} more than halve \cppinline{b}, so where \cppinline{unsigned} has $32$ bits, $64$ steps bring it to $0$, where a further step changes nothing, and \cppinline{gcd} gives the greatest common divisor at every argument (\texttt{Jlt.Gcd.gcd\_eq}, checked in Lean~\cite{Krautler_dedekind_2026}).
 \Cpp{} accepts all three listings, and three of their definitions have no $\mathit{meaning}$.
