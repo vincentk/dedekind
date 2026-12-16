@@ -7,26 +7,29 @@
 \label{app:reading:loop}\label{app:sketches:sugar}
 
 \paragraph{Form.}
-\cppinline{for (size_t i = 0; i < n; ++i) x = e;} followed by \cppinline{return x;}, where \cppinline{x} is a local of type \cppinline{T}.
+\cppinline{for (size_t i = 0; i < n; ++i) s}, where the statement \cppinline{s} assigns one variable declared outside it, a local \cppinline{x} of type \cppinline{T}.
 
 \paragraph{Reading.}
-A class for the step, with a field for each variable that \cppinline{e} reads other than \cppinline{x} and \cppinline{i}, here one, \cppinline{f}:
-\cppinline{struct Step { F f; constexpr T operator()(T x, size_t i) const { return e; } };}
-and, for the loop and the return,
-\cppinline{return ranges::fold_left(views::iota(0uz, n), x, Step{f});}
+A class for the step, with a field for each variable that \cppinline{s} reads other than \cppinline{x} and \cppinline{i}, here one, \cppinline{f}:
+\cppinline{struct Step { F f; constexpr T operator()(T x, size_t i) const { s return x; } };}
+and, for the loop, an assignment,
+\cppinline{x = ranges::fold_left(views::iota(0uz, n), x, Step{f});}
+
+In \cppinline{times}, \cppinline{s} is \cppinline{x = f(x);}, so the step's body is \cppinline{x = f(x); return x;}, which the reading of an assignment (Table~\ref{tab:sugar}) turns into \cppinline{return f(x);}.
+The same reading turns the assignment above and the \cppinline{return x;} after it into the \cppinline{return} of the fold.
 
 \paragraph{Conditions.}
-(a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and the body assigns only \cppinline{x}, and neither \cppinline{i} nor \cppinline{n}.
+(a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and \cppinline{s} assigns neither \cppinline{i} nor \cppinline{n}.
 That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in \FJltlist{}, whose clauses have no such form.
-(b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}).
+(b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}), and the assignment, whose reading is earlier on the list.
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
-(d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is stated before the first step and not assigned (\RuleThree{}).
+(d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned (\RuleThree{}).
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
 (f) The loop has a value wherever its body does, since it runs \cppinline{n} times.
 
 \paragraph{The standard.}
-A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except where its body has a \cppinline{continue}, which this body, one assignment, has not~\cite[{\texttt{stmt.for}}]{cpp23standard}.
-A \cppinline{while} loop tests its condition before each step~\cite[{\texttt{stmt.while}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$ and assigns \cppinline{x} each time.
+A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except where its body has a \cppinline{continue}, which the condition of Table~\ref{tab:sugar} rules out~\cite[{\texttt{stmt.for}}]{cpp23standard}.
+A \cppinline{while} loop tests its condition before each step~\cite[{\texttt{stmt.while}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$.
 The fold applies the step to \cppinline{x} and to the same indices in the same order, and the step's body is the loop's; the body may read \cppinline{i}, since the step receives the index.
 This is the second link of the chain~\eqref{eq:chain} at this form, argued here and tested by a fixture that sets the loop beside its reading.
 
@@ -46,14 +49,14 @@ A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desu
 \toprule
 sugar & read as & condition \\
 \midrule
-a parameter by constant reference, \texttt{const T\&} & a parameter by value & \texttt{T} models \texttt{std::copyable} and is neither an array nor a function type; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
+a parameter by constant reference, \texttt{const T\&} & a parameter by value & no other overload differs from this one only there; \texttt{T} models \texttt{std::copyable} and is neither an array nor a function type; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
 a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & no \texttt{break}, \texttt{continue}, \texttt{return} or \texttt{goto} inside; counted by \texttt{++} from $0$, against a bound of type \texttt{size\_t} held in a variable, with \texttt{<}; the bound unchanged in the body (Section~\ref{app:reading:loop}) \\
-an assignment on a local, \texttt{x = e;} & the next state of the fold or the call it is in & a statement of its own; the local reached through its own name only \\
+a local declared or assigned, and the statements after it, \texttt{T x = e; s} or \texttt{x = e; s} & a call, at \texttt{e}, of a function object with the body \texttt{s} and the parameter \texttt{x}; where \texttt{s} is \texttt{return x;}, \texttt{return e;} & \texttt{s} is not empty; the local reached through its own name only \\
 a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; no constraint asks a default value or an assignment of it, which a closure with captures lacks~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
-an \texttt{if} statement & the conditional of its branches, and in a loop the choice of the next state, a missing \texttt{else} the state unchanged & no \texttt{break} or \texttt{goto} in a branch \\
+an \texttt{if} statement, \texttt{if (c) return a; else return b;} or \texttt{if (c) x = e;} & \texttt{return c ?\ a :\ b;} or \texttt{x = c ?\ e :\ x;} & its implicit conversions written out; no \texttt{break} or \texttt{goto} in a branch \\
 \bottomrule
 \end{tabularx}
 \caption{The sugar of the listings, each form with the kernel program it is read as and the condition for that reading to keep every value.}

@@ -139,30 +139,10 @@ Every loop or recursion has an explicit bound, stated before its first step.
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 template <typename F, typename T>
-concept IsEndomorphism = copyable<T> &&
+concept IsEndomorphism =
+  copy_constructible<F> && copyable<T> &&
   requires(F f, T a) {
     { f(a) } -> same_as<T>; };
-template <typename F, typename T>
-  requires IsEndomorphism<F, T> &&
-           equality_comparable<T>
-constexpr T fix(F f, T x) {
-  while (f(x) != x) x = f(x);
-  return x; }
-\end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{sysf}
-IsEndomorphism F T =
-  { call : F → T → T }
-
-
-
-fix : no meaning
-\end{sysf}
-\end{minipage}
-
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
 template <typename F, typename T>
   requires IsEndomorphism<F, T>
 constexpr T times(F f, T x, size_t n) {
@@ -175,14 +155,46 @@ static_assert(
 \end{minipage}\hspace{0.04\linewidth}%
 \begin{minipage}[t]{0.48\linewidth}
 \begin{sysf}
+IsEndomorphism F T =
+  { call : F → T → T }
+
+
+
 times = ΛF. ΛT. λq : IsEndomorphism F T.
   λf : F. λx : T. λn : Bitsʷ.
   π₁ (iter (nat n) (λp. (q.call f (π₁ p),
                         inc (π₂ p))) (x, 0))
 \end{sysf}
 \end{minipage}
-\caption{A function applied until nothing changes (top) and $n$ times (bottom).
-Right: their $\mathit{meaning}$ in System~F, with $\mathit{nat}$, $\mathit{inc}$ and $0$ at the width $w$ of \texttt{size\_t} (Appendix~\ref{app:clause:fold}).}
+
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr unsigned gcd_loop(
+    unsigned a, unsigned b) {
+  while (b != 0u) {
+    unsigned r = a % b;
+    a = b;
+    b = r; }
+  return a; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct Pair { unsigned a; unsigned b; };
+struct Euclid {
+  constexpr Pair operator()(Pair p) const {
+    return Pair{
+      p.b == 0u ? p.a : p.b,
+      p.b == 0u ? 0u : p.a % p.b}; } };
+constexpr unsigned gcd(
+    unsigned a, unsigned b) {
+  return times(
+    Euclid{}, Pair{a, b}, 64uz).a; }
+static_assert(gcd(12u, 18u) == 6u);
+\end{cpp}
+\end{minipage}
+\caption{Top: a function applied $n$ times, and its $\mathit{meaning}$ in System~F, with $\mathit{nat}$, $\mathit{inc}$ and $0$ at the width $w$ of \texttt{size\_t} (Appendix~\ref{app:clause:fold}).
+Bottom: Euclid's algorithm without a stated bound, which has no $\mathit{meaning}$ (left), and with one (right).}
 \label{lst:loop}
 \end{listing}
 
@@ -192,6 +204,7 @@ Termination cannot be decided in general~\cite{turing1936computable}, and so the
 Every such fold has a term in System~F~\cite{bohm1985automatic}; for the count of a loop~\cite{meyer1967loop} it is the iteration of a Church numeral, $\mathit{iter}\;n\;s\;z$, which applies the step $s$ to $z$, $n$ times~\cite[Section~11.5.1]{girard1989proofs}.
 So Jlt gives a loop or recursion a $\mathit{meaning}$ only where it can be read as a fold.
 
-In Listing~\ref{lst:loop}, \cppinline{fix} states no bound, so it cannot be read as a fold, and it has no $\mathit{meaning}$.
-\cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
+In Listing~\ref{lst:loop}, \cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
+\cppinline{gcd_loop} ends at every argument, but that takes a proof, and it states no bound, so it has no $\mathit{meaning}$.
+\cppinline{gcd} states one: two steps of \cppinline{Euclid} more than halve \cppinline{b}, so at $32$ bits $64$ steps bring it to $0$, where a further step changes nothing.
 \Cpp{} accepts all three listings, and three of their definitions have no $\mathit{meaning}$.
