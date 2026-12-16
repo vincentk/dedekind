@@ -57,9 +57,11 @@ admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_list
 # of its Table 1 (involution.cpp): every rule gated.  One finding for each
 # definition planted without an image: the flip that writes to its argument
 # (Rule 1, lvalue-reference-params 1); the guessed flip's '~' unnamed (Rule 2,
-# definition 1) in a template with no constraint (constrained-templates 1);
-# and the loops of fix and gcd_loop, which state no end (Rule 3, no-loops 2).  The
-# five constrained templates are admitted by type; the counted loop of times
+# definition 1) in a template with no constraint (constrained-templates 1,
+# and 1 more for is_truth, the unconstrained template that asks uses at its
+# type parameter); and the loops of fix and gcd_loop, which state no end
+# (Rule 3, no-loops 2).  The constrained templates, asks aside, are admitted
+# by type; the counted loop of times
 # is sugar, so Rule 3 finds nothing there.  The levels, definition by
 # definition, are in involution.levels.
 axioms                               tools/jlt-lint/fixtures/involution.cpp  jlt_paper  report
@@ -84,7 +86,7 @@ definitions                          tools/jlt-lint/fixtures/involution.cpp  jlt
 rule1-local-state                    tools/jlt-lint/fixtures/involution.cpp  jlt_paper  report
 rule1-no-volatile                    tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule1-rvalue-reference-params        tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
-rule2-constrained-templates          tools/jlt-lint/fixtures/involution.cpp  jlt_paper  1
+rule2-constrained-templates          tools/jlt-lint/fixtures/involution.cpp  jlt_paper  2
 rule2-context-order                  tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule2-converted-result               tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
 rule2-decided-resolution             tools/jlt-lint/fixtures/involution.cpp  jlt_paper  0
