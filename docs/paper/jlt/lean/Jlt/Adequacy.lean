@@ -72,20 +72,24 @@ def image (T : Tgt S St) {p : Nat} (σ : Fin p → T.Tm) (dflt : T.Tm) : Tree S 
   | .call f k args => T.call f k (fun j => image T σ dflt (args j))
   | .form φ args => T.cl φ (fun j => image T σ dflt (args j))
 
-/-- What System F gives, by the cited theorems.
+/-- What System F gives, by the cited theorems; a name for these hypotheses
+only, as terms here are abstract and untyped.
 (C1) The normal form of a term is determined by the normal forms of the terms
 in the holes of a clause, or the arguments of a call (Theorems A and B:
 normalisation and confluence).
 (C2) A definition's name, applied, has the normal form of its body with the
 arguments for the parameters: the definition's clause is the abstraction over
 its parameters (Definition Structural clauses), and β.
-(C3) The image of a value is in normal form (Definition Data type). -/
-structure SystemF (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm) : Prop where
+(C3) The image of a value is in normal form, and distinct values have
+distinct images, their bits as constructor terms (Definition Atom, Theorem
+Canonical forms). -/
+structure NormalForms (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm) : Prop where
   nf_cl : ∀ φ ts, T.nf (T.cl φ ts) = T.nf (T.cl φ (fun j => T.nf (ts j)))
   nf_call : ∀ f k ts, T.nf (T.call f k ts) = T.nf (T.call f k (fun j => T.nf (ts j)))
   beta : ∀ f d k ts, ds[f]? = some d → (h : d.params = k) →
     T.nf (T.call f k ts) = T.nf (image T (fun i => ts (Fin.cast h i)) dflt d.body)
   nf_img : ∀ v, T.nf (T.img v) = T.img v
+  img_inj : ∀ v w, T.img v = T.img w → v = w
 
 /-- (A) Each clause is adequate (Definition Adequate): at any values of its
 value parts the standard gives the form a value, without effect, and the
@@ -97,7 +101,8 @@ structure Adequate (T : Tgt S St) : Prop where
 /-- **Lemma Values.**  The image of a tree at the images of the parameters has
 as its normal form the image of the value the standard gives the tree. -/
 theorem values (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm)
-    (F : SystemF T ds dflt) (A : Adequate T)
+    (F : NormalForms T ds dflt)
+    (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
     {p : Nat} {η : Fin p → St.Val} {t : Tree S} {v : St.Val}
     (e : Eval St ds p η t v) :
     T.nf (image T (fun i => T.img (η i)) dflt t) = T.img v := by
@@ -107,7 +112,7 @@ theorem values (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm)
     simp only [image]
     rw [F.nf_cl]
     simp only [ih]
-    exact A.agrees φ vs v hop
+    exact agrees φ vs v hop
   | @call p η f k args vs d v _ hd h _ ihargs ihbody =>
     simp only [image]
     rw [F.nf_call]
@@ -118,10 +123,10 @@ theorem values (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm)
 /-- **Theorem Adequacy**, for a test: its operand is a tree without parameters,
 and the meaning of the test is the image of the value the standard gives it. -/
 theorem adequacy (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm)
-    (F : SystemF T ds dflt) (A : Adequate T) {t : Tree S} {v : St.Val}
+    (F : NormalForms T ds dflt) (A : Adequate T) {t : Tree S} {v : St.Val}
     (e : Eval St ds 0 Fin.elim0 t v) :
     T.nf (image T Fin.elim0 dflt t) = T.img v := by
-  have := values T ds dflt F A e
+  have := values T ds dflt F A.agrees e
   simpa [show (fun i : Fin 0 => T.img (Fin.elim0 i)) = Fin.elim0 from funext (fun i => i.elim0)] using this
 
 /-! ## The standard gives a value: Corollary Defined on Jlt -/
@@ -199,12 +204,23 @@ theorem deterministic {ds : List (Defn S)} {p : Nat} {η : Fin p → St.Val} {t 
 earlier ones has exactly one value under the standard, and its meaning is the
 image of that value. -/
 theorem adequacy_test (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm)
-    (F : SystemF T ds dflt) (A : Adequate T) (W : WF ds) (t : Tree S)
+    (F : NormalForms T ds dflt) (A : Adequate T) (W : WF ds) (t : Tree S)
     (ht : t.WF ds ds.length 0) :
     ∃ v, Eval St ds 0 Fin.elim0 t v ∧ (∀ w, Eval St ds 0 Fin.elim0 t w → w = v) ∧
       T.nf (image T Fin.elim0 dflt t) = T.img v := by
   obtain ⟨v, e⟩ := tree_total ds A.total ds.length
     (fun f _ d hd η => defined ds W A.total f d hd η) 0 Fin.elim0 t ht
   exact ⟨v, e, fun w e' => (deterministic e e').symm, adequacy T ds dflt F A e⟩
+
+/-- The meaning of a test determines the value the standard gives it: a value
+whose image is the normal form of the test's image is that value. -/
+theorem meaning_determines (T : Tgt S St) (ds : List (Defn S)) (dflt : T.Tm)
+    (F : NormalForms T ds dflt) (A : Adequate T) (W : WF ds) (t : Tree S)
+    (ht : t.WF ds ds.length 0) (u : St.Val)
+    (hu : T.nf (image T Fin.elim0 dflt t) = T.img u) :
+    Eval St ds 0 Fin.elim0 t u := by
+  obtain ⟨v, e, _, hv⟩ := adequacy_test T ds dflt F A W t ht
+  have : u = v := F.img_inj u v (hu.symm.trans hv)
+  exact this ▸ e
 
 end Jlt.Adequacy
