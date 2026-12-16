@@ -8,9 +8,8 @@ required expression of each field at the types of the use.  The standard
 evaluates a use through the instantiated body, the template's tree with the
 required expressions put in for the named calls, as Definition Dictionary
 asks.  System F stays abstract: β for a template at a record and for a field
-applied are hypotheses with the others.  Not yet here: that the standard
-gives every test a value (Corollary Defined), which `Jlt.Adequacy` proves
-without templates.
+applied are hypotheses with the others.  `defined` and `adequacy_test` give
+Corollary Defined and the whole of Theorem Adequacy with templates.
 -/
 
 set_option autoImplicit false
@@ -284,5 +283,139 @@ theorem adequacy (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
       funext (fun i => i.elim0)] at this
   refine ⟨fun w e' => (deterministic e e').symm, hv, fun u hu => ?_⟩
   exact F.img_inj u v (hu.symm.trans (hv T.fld))
+
+/-! ## The standard gives every test a value: Corollary Defined, with templates -/
+
+/-- Whether a tree has a call of field `r` at `m` arguments, also inside the
+required expressions of a use it makes. -/
+def Tree.Uses : {p : Nat} → Tree S p → Nat → Nat → Prop
+  | _, .param _, _, _ => False
+  | _, .call _ _ args, r, m => ∃ j, (args j).Uses r m
+  | _, .form _ args, r, m => ∃ j, (args j).Uses r m
+  | _, .field r' k args, r, m => (r' = r ∧ k = m) ∨ ∃ j, (args j).Uses r m
+  | _, .use _ _ gs args, r, m => (∃ r' m', (gs r' m').Uses r m) ∨ ∃ j, (args j).Uses r m
+
+/-- A tree with no call of a field is its own instance. -/
+theorem inst_of_noUse (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree S p)
+    (h : ∀ r m, ¬ t.Uses r m) : Tree.inst fs t = t := by
+  induction t with
+  | param i => rfl
+  | call f k args ih =>
+    simp only [Tree.inst]; congr; funext j
+    exact ih j (fun r m hu => h r m ⟨j, hu⟩)
+  | form φ args ih =>
+    simp only [Tree.inst]; congr; funext j
+    exact ih j (fun r m hu => h r m ⟨j, hu⟩)
+  | field r k args _ => exact absurd (Or.inl ⟨rfl, rfl⟩) (h r k)
+  | use f k gs args ihg ih =>
+    simp only [Tree.inst]; congr
+    · funext r m; exact ihg r m (fun r' m' hu => h r' m' (Or.inl ⟨r, m, hu⟩))
+    · funext j; exact ih j (fun r m hu => h r m (Or.inr ⟨j, hu⟩))
+
+/-- A tree of a definition before `n`'s place: calls of plain definitions and
+uses of templates before it, with as many arguments as they have parameters,
+the required expressions of a use well formed where the template uses them;
+calls of a field only where `fields` (in a template's body). -/
+def Tree.WF (ds : List (Defn S)) (n : Nat) (fields : Bool) : {p : Nat} → Tree S p → Prop
+  | _, .param _ => True
+  | _, .call f k args =>
+      f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k ∧ ∀ r m, ¬ d.body.Uses r m) ∧
+      ∀ j, (args j).WF ds n fields
+  | _, .form _ args => ∀ j, (args j).WF ds n fields
+  | _, .field _ _ args => fields = true ∧ ∀ j, (args j).WF ds n fields
+  | _, .use f k gs args =>
+      f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k ∧
+        ∀ r m, d.body.Uses r m → (gs r m).WF ds n fields) ∧
+      ∀ j, (args j).WF ds n fields
+
+/-- Each definition's body uses only definitions before it. -/
+def WF (ds : List (Defn S)) : Prop :=
+  ∀ (i : Nat) (d : Defn S), ds[i]? = some d → d.body.WF ds i true
+
+/-- Substituting evaluated trees for the parameters keeps the value. -/
+theorem eval_subst {ds : List (Defn S)} {q : Nat} {η : Fin q → St.Val}
+    {p : Nat} {w : Fin p → St.Val} {e : Tree S p} {v : St.Val} (he : Eval St ds w e v) :
+    ∀ (τ : Fin p → Tree S q), (∀ i, Eval St ds η (τ i) (w i)) →
+      Eval St ds η (Tree.subst τ e) v := by
+  induction he with
+  | param i => intro τ hτ; exact hτ i
+  | form _ hop ih => intro τ hτ; exact .form (fun j => ih j τ hτ) hop
+  | call _ hd h hb iha _ => intro τ hτ; exact .call (fun j => iha j τ hτ) hd h hb
+  | use _ hd h hb iha _ => intro τ hτ; exact .use (fun j => iha j τ hτ) hd h hb
+
+/-- What the induction over definitions carries: a definition's body,
+instantiated with required expressions that have values where the body uses
+them, has a value at every argument. -/
+def Total (ds : List (Defn S)) (g : Nat) : Prop :=
+  ∀ (d : Defn S), ds[g]? = some d → ∀ fs : Nat → (m : Nat) → Tree S m,
+    (∀ r m, d.body.Uses r m → ∀ η' : Fin m → St.Val, ∃ v, Eval St ds η' (fs r m) v) →
+    ∀ η, ∃ v, Eval St ds η (Tree.inst fs d.body) v
+
+/-- Some required expressions, for a tree that has no call of a field. -/
+def noFields : Nat → (m : Nat) → Tree S m := fun _ _ => .call 0 0 Fin.elim0
+
+theorem tree_total (ds : List (Defn S)) (total : ∀ φ vs, ∃ v, St.op φ vs = some v)
+    (n : Nat) (fields : Bool) (tot : ∀ g < n, Total (St := St) ds g)
+    (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree S p) :
+    t.WF ds n fields →
+    (∀ r m, t.Uses r m → ∀ η' : Fin m → St.Val, ∃ v, Eval St ds η' (fs r m) v) →
+    ∀ η, ∃ v, Eval St ds η (Tree.inst fs t) v := by
+  induction t with
+  | param i => intro _ _ η; exact ⟨η i, .param i⟩
+  | form φ args ih =>
+    intro hw hfs η
+    have hv := fun j => ih j (hw j) (fun r m hu => hfs r m ⟨j, hu⟩) η
+    obtain ⟨v, hop⟩ := total φ (fun j => Classical.choose (hv j))
+    exact ⟨v, .form (fun j => Classical.choose_spec (hv j)) hop⟩
+  | call g k args ih =>
+    intro ⟨hg, ⟨d, hd, hk, hno⟩, hw⟩ hfs η
+    have hv := fun j => ih j (hw j) (fun r m hu => hfs r m ⟨j, hu⟩) η
+    let vs := fun j => Classical.choose (hv j)
+    obtain ⟨v, hb⟩ := tot g hg d hd noFields (fun r m hu => absurd hu (hno r m))
+      (fun i => vs (Fin.cast hk i))
+    rw [inst_of_noUse noFields d.body hno] at hb
+    exact ⟨v, .call (fun j => Classical.choose_spec (hv j)) hd hk hb⟩
+  | field r k args ih =>
+    intro ⟨_, hw⟩ hfs η
+    have hv := fun j => ih j (hw j) (fun r m hu => hfs r m (Or.inr ⟨j, hu⟩)) η
+    let ws := fun j => Classical.choose (hv j)
+    obtain ⟨v, he⟩ := hfs r k (Or.inl ⟨rfl, rfl⟩) ws
+    exact ⟨v, eval_subst he _ (fun j => Classical.choose_spec (hv j))⟩
+  | use g k gs args ihg ih =>
+    intro ⟨hg, ⟨d, hd, hk, hgs⟩, hw⟩ hfs η
+    have hv := fun j => ih j (hw j) (fun r m hu => hfs r m (Or.inr ⟨j, hu⟩)) η
+    let vs := fun j => Classical.choose (hv j)
+    have hfs' : ∀ r m, d.body.Uses r m → ∀ η' : Fin m → St.Val,
+        ∃ v, Eval St ds η' (Tree.inst fs (gs r m)) v :=
+      fun r m hu η' => ihg r m (hgs r m hu)
+        (fun r' m' hu' => hfs r' m' (Or.inl ⟨r, m, hu'⟩)) η'
+    obtain ⟨v, hb⟩ := tot g hg d hd _ hfs' (fun i => vs (Fin.cast hk i))
+    exact ⟨v, .use (fun j => Classical.choose_spec (hv j)) hd hk hb⟩
+
+/-- **Corollary Defined**, with templates: in a program whose definitions use
+only earlier ones, with every form's value given at every value of its parts,
+every definition has a value at every argument, a template once instantiated
+with required expressions that have values. -/
+theorem defined (ds : List (Defn S)) (W : WF ds)
+    (total : ∀ φ vs, ∃ v, St.op φ vs = some v) : ∀ g, Total (St := St) ds g := by
+  intro g
+  refine Nat.strongRecOn g ?_
+  intro g ih d hd fs hfs η
+  exact tree_total ds total g true (fun f hf => ih f hf) fs d.body (W g d hd) hfs η
+
+/-- **Theorem Adequacy**, whole, with templates: a test of a program whose
+definitions use only earlier ones has exactly one value under the standard,
+and its meaning is the image of that value. -/
+theorem adequacy_test (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
+    (A : Adequate T) (W : WF ds) (t : Tree S 0) (ht : t.WF ds ds.length false)
+    (hno : ∀ r m, ¬ t.Uses r m) :
+    ∃ v, Eval St ds Fin.elim0 t v ∧ (∀ w, Eval St ds Fin.elim0 t w → w = v) ∧
+      T.nf (image T T.fld Fin.elim0 t) = T.img v := by
+  obtain ⟨v, e⟩ := tree_total ds A.total ds.length false
+    (fun g _ => defined ds W A.total g) noFields t ht
+    (fun r m hu => absurd hu (hno r m)) Fin.elim0
+  rw [inst_of_noUse noFields t hno] at e
+  obtain ⟨hu, hv, _⟩ := adequacy T ds F A e
+  exact ⟨v, e, hu, hv T.fld⟩
 
 end Jlt.Templates
