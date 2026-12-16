@@ -1,5 +1,6 @@
 import Jlt.Gcd
 import Jlt.Adequacy
+import Jlt.Templates
 
 /-!
 # The Jlt paper in Lean
