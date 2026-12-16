@@ -118,7 +118,7 @@ pushed_address undecided
 Pile refused
 pushed_on_own_type undecided
 pushed_in_condition undecided
-appended_generic undecided
+appended_generic Jlt
 popped_generic undecided
 pushed_in_return_generic refused
 emplaced_generic undecided
@@ -128,12 +128,12 @@ pushed_construction undecided
 pushed_on_deque undecided
 OneAllocator refused
 pushed_bounded undecided
-pushed_on_deque_generic undecided
+pushed_on_deque_generic refused
 pushed_construction_generic refused
 appended_char Jlt
 marked_past_end undecided
 pushed_through_const_span undecided
 pushed_through_span undecided
 pushed_back_of_generic undecided
-pushed_converted_generic undecided
+pushed_converted_generic refused
 pushed_with_allocator_generic undecided

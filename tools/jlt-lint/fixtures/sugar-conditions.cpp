@@ -93,15 +93,15 @@ static_assert(converted_branches(std::nullopt) == 0);
 using Pair = std::pair<std::size_t, std::size_t>;
 constexpr std::size_t guarded_arrow(const std::optional<Pair> o) { return o ? o->first : 0uz; }  // sound
 constexpr std::size_t unguarded_arrow(const std::optional<Pair> o) { return o->first; }
-// In a template the branches' types, o->first and T{}, agree only at an
-// instance: undecided, as a choice whose branches differ as written.
+// In a template T{} asks a default value of T, which no constraint names:
+// refused (Rule 2).
 template <typename T>
 constexpr T guarded_arrow_generic(const std::optional<std::pair<T, T>> o) {
   return o ? o->first : T{};
 }
 template <typename T>
 constexpr T unguarded_arrow_generic(const std::optional<std::pair<T, T>> o) { return o->first; }
-// In a template, the branches' types known only at an instance: undecided.
+// In a template, 0 converted to T, which no constraint names: refused.
 template <typename T>
 constexpr T dependent_branches(const std::optional<T> o) { return o ? *o : 0; }
 // o->has_value() tests the inner optional, not o: the outer test decides.
@@ -119,8 +119,8 @@ template <typename T>
 constexpr T explicit_arrow_generic(const std::optional<std::pair<T, T>> o) { return o.operator->()->first; }
 template <typename T>
 constexpr T value_generic(const std::optional<T> o) { return o.value(); }
-// A bare test of an expected in a template, its branches' types differing
-// as written: undecided.
+// A bare test of an expected in a template, with T{}, which no constraint
+// names: refused.
 template <typename T>
 constexpr T expected_generic(const std::expected<T, bool> e) { return e ? *e : T{}; }
 template <typename T>
