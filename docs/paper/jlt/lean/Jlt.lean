@@ -1,0 +1,8 @@
+import Jlt.Gcd
+
+/-!
+# The Jlt paper in Lean
+
+Each module proves results the paper states in prose.  A module's header
+names the listing or theorem of the paper that it checks.
+-/
