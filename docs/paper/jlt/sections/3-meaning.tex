@@ -95,6 +95,7 @@ A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp2
 The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, a \emph{form} is one of its operations and a \emph{part} one of a form's arguments, and variables are bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
 A \emph{definition} is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one.
 A member function is a part of its class's definition.
+A class declared in a function counts as a definition just before that function's, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
 A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
 \end{definition}
 
@@ -142,7 +143,7 @@ The image of a test is the image of its operand.
 A translation's list is finite and ordered, and it recognises a form on the tree by its shape and a condition decidable there, which replacing one of its parts by another of the same type, at every place the shape has that part, does not change.
 From the root of a tree down, a node is the first form on the list that it matches.
 The body of a function is a part of the form that defines it, and the shape of a form has no loop and no \cppinline{goto} below its root.
-A form that is a loop, or that evaluates one of its parts repeatedly, has a clause that does so by $\mathit{iter}$, a number of times that another of its parts gives, its \emph{bound}, and the standard repeats it exactly that number of times.
+A form that is a loop, or that evaluates one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, a number of times that another of its parts gives, its \emph{bound}, and the standard repeats it exactly that number of times.
 \end{definition}
 
 \begin{definition}[Structural clauses]
@@ -150,7 +151,7 @@ A form that is a loop, or that evaluates one of its parts repeatedly, has a clau
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, and a translation chooses those of the other forms.
 A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 A call of a defined function has that function's name, applied to the images of the arguments.
-The definition of a constant variable has the image of its initialiser.
+A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and its definition has the image of its initialiser.
 A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
 No other form has a part in the scope of a variable that it binds.
@@ -161,6 +162,7 @@ No other form has a part in the scope of a variable that it binds.
 The clause of a template is an abstraction over a type for each type parameter and over a record for each concept of its constraint.
 A class template, an alias template and a concept give a type at each list of type arguments, which may be type parameters, and are expanded there as abbreviations, so that every image is a term of System~F.
 A concept's record has a field for each expression $e_r$ that it requires with a type stated by \cppinline{same_as}, a function of the requirement's parameters $\overline{a}$.
+A disjunction of constraints gives no record, and a template whose constraint has one has no clause.
 A law and a negation add no field, and \cppinline{std::copyable} and \cppinline{std::copy_constructible} add none, since a variable of System~F may be used any number of times.
 Of these \cppinline{std::copy_constructible} names passing a value on, copying it and returning it, \cppinline{std::copyable} also assigning it, and a template whose body has a value of a type parameter has a clause only where its constraint includes the first of that type.
 A constraint \emph{names} a call in the body that is such an $e_r$ with arguments of the types of $\overline{a}$, and the clause of that call is the field, applied to the images of the arguments.
@@ -251,7 +253,8 @@ Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
 
 \noindent The posture is a semi-formal claim, of the kind the \Cpp{} Core Guidelines make, and it is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}.
-Jlt is a constructive formalisation of it, decidable once adequate lists are fixed: the kernel of a translation is decidable (Proposition~\ref{prop:decidable}), and that of an adequate one keeps the rules (Claim~\ref{lem:posture}).
+Jlt is a constructive formalisation of it: the kernel of an adequate translation keeps the rules (Claim~\ref{lem:posture}).
+It is decidable once adequate lists are fixed: a reading is recognised by a decidable condition and $\mathit{desugar}$ ends (Definition~\ref{def:desugar} and Proposition~\ref{prop:fixedpoint}, below), and the kernel of a translation is decidable (Proposition~\ref{prop:decidable}).
 The results above hold for the kernel of every translation, since their proofs use only Definitions~\ref{def:translation} to~\ref{def:dictionary}, and adequacy where they say so, and so for FJlt and \FJltlist{}.
 Another clause gives another translation.
 \FJltlist{} is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
@@ -296,7 +299,7 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 The clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:jlt} are adequate.
 \end{claim}
 
-\noindent Under it \FJltlist{} is such a kernel, a decidable part of the posture.
+\noindent Under it \FJltlist{} is such a kernel, decidable, and in the posture by Claim~\ref{lem:posture}.
 A clause may be recognised by any condition decidable on the tree (Definition~\ref{def:translation}), so Jlt is fixed by the standard and not by a list.
 Jlt is not shown decidable.
 
@@ -315,18 +318,20 @@ Neither touches the proofs of this section.
 \begin{proposition}[Chain]
 \label{prop:chain}
 (a) Iterated to its fixed point, $\mathit{desugar}$ is the identity on the kernel, and idempotent.
-(b) \FJltlist{} $\subseteq$ \Jltlist{}, and FJlt $\subseteq$ Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
+(b) \FJltlist{} $\subseteq$ \Jltlist{}, and FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}.
 (c) \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt, when the paper's clauses and readings are adequate (Claim~\ref{hyp:adequacy}).
 \end{proposition}
 \begin{proof}
 (a) A program of the kernel has a clause for every form, so no reading applies to it.
 The fixed point of a program is a fixed point, so taking it twice gives it once.
 (b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, so it is in \Jltlist{} or in Jlt.
-The fixed point of a program of Jlt is in FJlt and breaks no rule (Claim~\ref{lem:posture}).
-The program differs from it only at forms of sugar, so it is in the posture by induction on its definitions, in their order, and on their trees: a form of sugar keeps the rules when its parts and the definitions before its own do, by (d).
-The last inclusion holds by the definition of the posture.
+A program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}).
 (c) By Definitions~\ref{def:kernel} and~\ref{def:jlt}.
 \end{proof}
+
+\noindent That Jlt $\subseteq$ Posture is argued, not proved.
+The fixed point of a program of Jlt is in FJlt and breaks no rule (Claim~\ref{lem:posture}).
+The program differs from it only at forms of sugar, and a form of sugar keeps the rules when its parts and the definitions before its own do, by condition~(d) of Definition~\ref{def:desugar}, so by induction on its definitions, in their order, and on their trees, it keeps them too.
 
 \noindent Table~\ref{tab:sugar} lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop in full.
 The inclusion of Jlt into the posture is the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, and $\mathit{meaning}$ is total on Jlt.
@@ -336,12 +341,12 @@ The inclusion of Jlt into the posture is the arrow $\mathit{admitted}$ of Figure
 
 \begin{corollary}[Meaning]
 \label{cor:meaning}
-Jlt is a non-empty set of programs of the posture, and $\mathit{meaning}$ is total on it: the image of each definition of a program of Jlt has exactly one normal form, a value where its type is a data type, and that of a test has the value $\mathit{true}$ or $\mathit{false}$.
+Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$ is total on it: the image of each definition of a program of Jlt has exactly one normal form, a value where its type is a data type, and that of a test has the value $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
 A program of Jlt has, under the lists of Definition~\ref{def:jlt}, one fixed point (Proposition~\ref{prop:fixedpoint}), and it is in their kernel.
 Its image has one normal form, $\mathit{true}$ or $\mathit{false}$ at a test (Corollary~\ref{cor:inherited}), and a value at a data type (Theorem~\ref{thm:canonical}).
-Jlt lies in the posture by Proposition~\ref{prop:chain}.
+Jlt lies in \Cpp{23} by Proposition~\ref{prop:chain}.
 A witness is the program whose one definition is \cppinline{static_assert(true)}: the literal is a form without parts, the standard gives it the value \cppinline{true}~\cite[{\texttt{lex.bool}}]{cpp23standard}, and the clause that gives it $\mathit{true}$ is adequate.
 \end{proof}
 

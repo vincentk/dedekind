@@ -19,17 +19,17 @@ A definition is in FJlt when the translation gives each of its forms a clause an
 
 \begin{proposition}[By definitions]
 \label{prop:bydefinitions}
-A program whose definitions use one another without a cycle is in the kernel of the fixed translation exactly when each of its definitions is in FJlt, and its fixed point is in that kernel exactly when each is in Jlt.
+A program in which each definition uses only definitions before it is in the kernel of a translation exactly when each of its definitions is, and its fixed point under a list of readings is in that kernel exactly when the fixed point of each definition is.
 \end{proposition}
 \begin{proof}
 The image of a program is built from the images of its parts (Theorem~\ref{thm:compositional}).
-Its definitions use one another without a cycle, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
+Each definition uses only those before it, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 \end{proof}
 
-\noindent So, given the resolved program and an adequate list of readings and an adequate translation, whether the fixed point of a definition is in that translation's kernel depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and on nothing else of their bodies, and a linter may judge it alone.
+\noindent So, given the resolved program and an adequate list of readings and an adequate translation, whether the fixed point of a definition is in that translation's kernel depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and, where a reading's condition looks beyond the definition, as the overload condition and the exclusion of \cppinline{decltype} of Table~\ref{tab:sugar} do, on the calls and declarations that condition names, and on nothing else of their bodies, and a linter may judge it alone.
 Fix such a pair of lists, and write $\chi(d)$ for \emph{in} or \emph{out}, as the fixed point of a definition $d$ is in that kernel or not.
 A program whose definitions are all \emph{in} is in Jlt, by that pair.
-For such a program $p$, Proposition~\ref{prop:bydefinitions} reads
+For a program $p$ in which each definition uses only those before it, Proposition~\ref{prop:bydefinitions} reads
 \begin{equation}
 \label{eq:conjunction}
 \chi(p) \;=\; \textstyle\bigwedge_{d \in p} \chi(d) .
@@ -111,14 +111,14 @@ What the linter aims at is that $\mathit{shown}$ factors through the arrow $\mat
 \mathit{shown} \;=\; \mathit{admitted} \circ j .
 \end{equation}
 More fully, let $c$ send the verdicts admitted at FJlt and at Jlt to \emph{in}, and refused and undecided to $\bot$.
-Then, at the paper's lists, for whose clauses and readings the linter's rules stand, $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where $\bot$ lies below the other two:
+Then, at the linter's lists, those of the paper with the clauses and readings of its own that its table names, $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where $\bot$ lies below the other two:
 \begin{equation}
 \label{eq:approx}
 c \circ \mathit{lint} \;\sqsubseteq\; \chi .
 \end{equation}
-Equation~\eqref{eq:approx} says that an admitted definition is in \Jltlist{}, and so in Jlt, which is Equation~\eqref{eq:shown}; a refused one has an obstacle, named with its line, and an undecided one may be either.
+Equation~\eqref{eq:approx} says that an admitted definition is in Jlt, where those lists are adequate, which is Equation~\eqref{eq:shown}; a refused one has an obstacle, named with its line, and an undecided one may be either.
 Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program: $\bigwedge_{d \in p} c(\mathit{lint}(d)) \sqsubseteq \chi(p)$.
-A program whose definitions are all admitted would then be in \Jltlist{}, though the linter never classifies a program.
+A program whose definitions are all admitted would then be in Jlt, though the linter never classifies a program.
 The verdict shares its name with the arrow because it is meant to establish it: a definition is admitted only where all three factors affirm, so the linter may leave a definition of Jlt undecided, and refuses one only where it finds an obstacle.
 
 \begin{theorem}[Built from clauses]
@@ -145,7 +145,7 @@ Where constraints name the copies that bodies make, the share of a code base tha
 \end{conjecture}
 
 \noindent Conjecture~\ref{conj:reach} follows from the part of Conjecture~\ref{conj:sound} that an admitted definition is in Jlt.
-Theorem~\ref{thm:certified} proves that part, under Claim~\ref{hyp:adequacy}, on the definitions built from forms with clauses of the paper; the linter cannot tell which these are, because a kind is coarser than a form.
+Theorem~\ref{thm:certified} proves that part, under Claim~\ref{hyp:adequacy}, on the definitions built from forms with clauses of the paper, and not on those admitted through sugar; the linter cannot tell which these are, because a kind is coarser than a form.
 That a finding is an obstacle holds of a refusing rule that shows a rule broken, as the rule that a generic body uses only what its constraints name, and of a kind that shows a form with no value, as an addition at a signed type whose operands are not constants; a refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:archetypes}, and what the linter cannot prove is undecided.
 The linter decides form by form: a definition each of whose forms has an adequate clause is in Jlt, and one that is in Jlt only through a wider form, as a division behind a test of its divisor, is where the linter stays short.
 A template's verdict judges the template; a use is judged at its instance, where the functions the record holds are known (Lemma~\ref{lem:parameters}).

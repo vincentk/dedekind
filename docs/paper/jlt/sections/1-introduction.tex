@@ -26,9 +26,9 @@ Ironclad \Cpp{} by contrast proved memory safety for its subset, on a calculus w
   & \text{LLVM IR} \arrow[l, harpoon, dotted, "\text{run}"]
 \end{tikzcd}
 \caption{A program of Jlt is a program of \Cpp{23} that keeps the rules and is admitted.
-The diagram commutes: on Jlt the standard, $\mathit{std}$, gives the value that evaluation in System~F gives (Theorem~\ref{thm:composition}).
+The diagram commutes at the tests: on Jlt the standard, $\mathit{std}$, gives the value that evaluation in System~F gives (Theorem~\ref{thm:composition}).
 A hooked arrow is the inclusion of a subset, labelled by the condition its programs satisfy, and a half head marks a partial map.
-A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a dashed one is proved on Jlt, where that the programs built from the paper's clauses are in Jlt is argued; a dotted one is an implementation, assumed to conform and used here for testing.}
+A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a dashed one is proved on Jlt, where that the programs built from the paper's clauses are in Jlt is argued, and so is $\mathit{admitted}$, the inclusion into the posture (Claim~\ref{lem:posture}); a dotted one is an implementation, assumed to conform and used here for testing.}
 \label{fig:arrows}
 \end{figure}
 
@@ -98,7 +98,7 @@ Each step from \Cpp{23} to System~F is known; what is new is their assembly for 
 \item A specification of translations of standard \Cpp{} into System~F, by clauses and their adequacy (Section~\ref{sec:meaning}).
 For every translation that meets it, the theorems of System~F carry over to its kernel: evaluation ends with exactly one normal form, a value at a data type, a test is true or false, and a template commutes with every homomorphism of its concept.
 Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable; the posture's rules, which the \Cpp{} Core Guidelines in part recommend, no tool can decide.
-\item Jlt, the programs that adequate clauses carry into a kernel, with sugar read by a map to a fixed point, so that Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
+\item Jlt, the programs that adequate clauses carry into a kernel, with sugar read by a map to a fixed point, and argued to lie in the posture, Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
 On Jlt the standard computes the $\mathit{meaning}$, by composition (Theorem~\ref{thm:composition}).
 The paper gives clauses and readings of its own, with the counted loop read in full as the standard's fold, argues each adequate against the standard's text, and tests them in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
 A form is added by one more clause, and no theorem is proved again.

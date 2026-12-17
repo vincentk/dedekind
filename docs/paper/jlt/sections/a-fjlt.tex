@@ -33,7 +33,7 @@ a function definition, its parameters by value and not \texttt{volatile} & a nam
 a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ & \texttt{dcl.pre} \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{records}} \\
-a class with fields, and possibly a \texttt{const} call operator; its object; a field, \texttt{p.b}; its call & a record type, with a definition for the operator; a record; the field selected; the definition, applied (Section~\ref{app:clause:object}) & \texttt{dcl.init.aggr}, \texttt{expr.ref}, \texttt{over.call}, \texttt{expr.prim.this} \\
+a class with fields, and at most one call operator, \texttt{const}; its object; a field, \texttt{p.b}; its call & a record type, with a definition for the operator; a record; the field selected; the definition, applied (Section~\ref{app:clause:object}) & \texttt{dcl.init.aggr}, \texttt{expr.ref}, \texttt{over.call}, \texttt{expr.prim.this} \\
 the library's function object \texttt{bit\_not<byte>}: its type, its object, its call & $\mathit{Unit}$; $()$; $\mathit{compl}_8$ & \texttt{bitwise.operations.not} \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{templates (Definition~\ref{def:dictionary})}} \\
@@ -67,7 +67,7 @@ A concept at concrete types is a \cppinline{bool}, true when its constraint is s
 
 \begin{lemma}[Clauses on bits]
 \label{lem:bits}
-Let a form that is not a loop, and evaluates no part repeatedly, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
+Let a form that is not a loop, and evaluates each part a number of times fixed by its shape, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
 Then the clause whose term is that function, read on bit sequences, is well typed when its parts are, and is adequate.
 \end{lemma}
 \begin{proof}
@@ -144,7 +144,7 @@ At one type it gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \m
 \label{app:clause:lambda}\label{app:clause:object}
 
 \paragraph{Form.}
-A class \cppinline{S} with fields, none \cppinline{mutable} or \cppinline{volatile}, none a bit-field and none of pointer or reference type, with no constructor, assignment or destructor of its own, and, where it has a call operator, that operator \cppinline{const},
+A class \cppinline{S} with fields, none \cppinline{mutable} or \cppinline{volatile}, none a bit-field and none of pointer or reference type, with no constructor, assignment or destructor of its own, and at most one call operator, that \cppinline{const},
 \cppinline{struct S { F f; constexpr V operator()(U a, size_t j) const { return e; } };}
 its object \cppinline{S{f}}, and a call \cppinline{s(a, j)} of such an object.
 
