@@ -26,8 +26,9 @@ The image of a program is built from the images of its parts (Theorem~\ref{thm:c
 Its definitions use one another without a cycle, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 \end{proof}
 
-\noindent So, given the resolved program and the lists, whether a definition is in \Jltlist{} depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and on nothing else of their bodies, and a linter may judge it alone.
-Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in \Jltlist{} or not, which fixes the lists, as Jlt, a union over lists, does not.
+\noindent So, given the resolved program and an adequate list of readings and an adequate translation, whether the fixed point of a definition is in that translation's kernel depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and on nothing else of their bodies, and a linter may judge it alone.
+Fix such a pair of lists, and write $\chi(d)$ for \emph{in} or \emph{out}, as the fixed point of a definition $d$ is in that kernel or not.
+A program whose definitions are all \emph{in} is in Jlt, by that pair.
 For such a program $p$, Proposition~\ref{prop:bydefinitions} reads
 \begin{equation}
 \label{eq:conjunction}
@@ -110,7 +111,7 @@ What the linter aims at is that $\mathit{shown}$ factors through the arrow $\mat
 \mathit{shown} \;=\; \mathit{admitted} \circ j .
 \end{equation}
 More fully, let $c$ send the verdicts admitted at FJlt and at Jlt to \emph{in}, and refused and undecided to $\bot$.
-Then $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where $\bot$ lies below the other two:
+Then, at the paper's lists, for whose clauses and readings the linter's rules stand, $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where $\bot$ lies below the other two:
 \begin{equation}
 \label{eq:approx}
 c \circ \mathit{lint} \;\sqsubseteq\; \chi .
