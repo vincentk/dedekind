@@ -262,7 +262,7 @@ Another clause gives another translation.
 \label{def:desugar}
 A \emph{reading}, with a translation, replaces one form that has no clause by other forms.
 The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings with six properties.
-(a) A reading is recognised on the tree where no clause applies, by the shape of its form and a condition decidable there, and no step of $\mathit{desugar}$ at another form changes whether it is recognised.
+(a) A reading is recognised on the tree where no clause applies, by the shape of its form and a condition decidable there, and a step of $\mathit{desugar}$ changes whether a reading is recognised only at the forms the step builds, each then of a reading earlier on the list than the one the step applies.
 (b) It replaces the form by parts of that form, and by forms that have a clause or a reading earlier on the list.
 (c) It is the only reading of its form.
 (d) It is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does by Lemma~\ref{lem:posture}.
@@ -279,7 +279,7 @@ Iterated, $\mathit{desugar}$ ends, and every program has exactly one fixed point
 \end{proposition}
 \begin{proof}
 Give a form whose reading applies its place on the list, counted from one, and every other form the place $0$.
-The form that a step removes is innermost, so its parts have the place $0$, however often the reading uses them, and the forms it adds have smaller places than its own (b).
+The form that a step removes is innermost, so its parts have the place $0$, however often the reading uses them, and the forms it adds, and those it makes recognisable, have smaller places than its own (a, b).
 By (a) the step changes the place of no other form, so the multiset of the places of the program's forms decreases~\cite{dershowitz1979multiset}.
 The step is determined, by (c) and the choice of the leftmost innermost form.
 \end{proof}
