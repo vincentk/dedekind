@@ -139,7 +139,7 @@ A \emph{translation} is such a list, and the image of a program under it is
 \end{equation}
 in which $\mathit{clauses}$ gives each definition of a program whose forms all have a clause, and which uses only definitions before it, its term in this algebra, as a named definition of System~F, and $\mathit{check}$ keeps a named definition when it is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
 The image of a test is the image of its operand.
-A translation's list is finite and ordered, and it recognises a form on the tree by its shape and a condition decidable there, which replacing one of its parts by another of the same type does not change.
+A translation's list is finite and ordered, and it recognises a form on the tree by its shape and a condition decidable there, which replacing one of its parts by another of the same type, at every place the shape has that part, does not change.
 From the root of a tree down, a node is the first form on the list that it matches.
 The body of a function is a part of the form that defines it, and the shape of a form has no loop and no \cppinline{goto} below its root.
 A form that is a loop, or that evaluates one of its parts repeatedly, has a clause that does so by $\mathit{iter}$, a number of times that another of its parts gives, its \emph{bound}, and the standard repeats it exactly that number of times.
@@ -172,7 +172,7 @@ The use has an image only where each field has one and where the instantiated bo
 \begin{citedtheorem}[Compositional]
 \label{thm:compositional}
 A translation is compositional: the image of a definition is determined by the images of its parts.
-Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees whose forms have a clause to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
+Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees whose forms have a clause to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
 \end{citedtheorem}
 
 \begin{definition}[Adequate]
