@@ -201,6 +201,7 @@ The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\
 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
 By induction on the definitions, in their order, and within each on the tree of its body.
+A template is taken at each use, when the induction reaches the definition that makes the use, so that every definition the use names comes before.
 The statement carried is: at any values $\eta$ of the parameters, and at the types and records of the use, the normal form of a form's image is the image of the value that the standard gives the form, instantiated.
 No form has an effect (Definition~\ref{def:adequate}), so that value is a function of $\eta$ and of the values of the form's value parts, and the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
 
@@ -213,7 +214,7 @@ So its image has the normal form of the clause's term at those values (Theorems~
 
 A call that a constraint names has as image the field $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, applied to the images of its arguments.
 It reduces, one $\beta$-step for each parameter, to the image of $e_r$ at those arguments.
-A dependent call is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, and where the use has an image it is $e_r$ there, its conversions included (Definition~\ref{def:dictionary}), so the cases above apply to $e_r$.
+A dependent call is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, and where the use has an image it is $e_r$ there, its conversions included (Definition~\ref{def:dictionary}), so the cases above apply to $e_r$, a tree of the concept at the types of the use, whose calls are of definitions before the use.
 
 At a use of another template, a field built from the caller's records reduces in the same way to the field at the concrete types, the instantiated body names the instance at those types, and the induction applies to that template at that use.
 \end{proof}
