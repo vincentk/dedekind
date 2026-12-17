@@ -16,7 +16,9 @@ program whose bodies, required expressions included, name only earlier
 definitions (`Ordered`).  At the end, `example_program` and `example2` apply
 `adequacy_test` to programs with templates: a use, and a template that uses
 a template and passes its own field on; `example3` to a loop whose step
-divides only where a test of the divisor holds.
+divides only where a test of the divisor holds; `example4` to a loop that
+captures a value and whose step uses a template that divides where a test is
+false.
 -/
 
 set_option autoImplicit false
@@ -49,15 +51,18 @@ def condO (c a b : Option St.Val) : Option St.Val :=
   | some v => if St.truth v then a else b
   | none => none
 
-/-- `k` steps of a loop from `z`, with `call` the meaning of the step. -/
-def iterO (call : (Fin 2 → Option St.Val) → Option St.Val) (z : Option St.Val) : Nat → Option St.Val
+/-- `m` steps of a loop from `z`, with `call` the meaning of the step and
+`ws` the captured values. -/
+def iterO {k : Nat} (call : (Fin (k + 2) → Option St.Val) → Option St.Val) (ws : Fin k → Option St.Val)
+    (z : Option St.Val) : Nat → Option St.Val
   | 0 => z
-  | k + 1 => call (pair (iterO call z k) (some (St.index k)))
+  | m + 1 => call (stepArgs (iterO call ws z m) (some (St.index m)) ws)
 
 /-- A loop's meaning: as many steps as its bound counts. -/
-def loopO (call : (Fin 2 → Option St.Val) → Option St.Val) (n z : Option St.Val) : Option St.Val :=
+def loopO {k : Nat} (call : (Fin (k + 2) → Option St.Val) → Option St.Val) (n z : Option St.Val)
+    (ws : Fin k → Option St.Val) : Option St.Val :=
   match n with
-  | some c => iterO call z (St.count c)
+  | some c => iterO call ws z (St.count c)
   | none => none
 
 /-- The meaning of a tree in the meanings `env` of the definitions, with the
@@ -70,7 +75,8 @@ def den (env : Env St) (fo : Oracle St) : {p : Nat} → (Fin p → Option St.Val
   | _, σ, .use f k gs args =>
       env f k (fun r m us => den env fo us (gs r m)) (fun j => den env fo σ (args j))
   | _, σ, .cond c a b => condO (den env fo σ c) (den env fo σ a) (den env fo σ b)
-  | _, σ, .loop f n z => loopO (env f 2 noFields) (den env fo σ n) (den env fo σ z)
+  | _, σ, .loop f k n z cs =>
+      loopO (env f (k + 2) noFields) (den env fo σ n) (den env fo σ z) (fun j => den env fo σ (cs j))
 
 /-- The meaning of definition `g`: its body, in the meanings of the
 definitions before it. -/
@@ -99,7 +105,7 @@ def recO (ds : List (Defn S)) : Rec S → Oracle St
   fld := noFields
   use := fun f k R ts => meaning ds f k (recO ds R) ts
   cond := condO
-  loop := fun f n z => loopO (meaning ds f 2 noFields) n z
+  loop := fun f k n z ws => loopO (meaning ds f (k + 2) noFields) n z ws
   nf := id
   img := some
 
@@ -125,9 +131,9 @@ theorem imageWith_den (ds : List (Defn S)) (R : Rec S)
   | cond c a b ihc iha ihb =>
     show condO _ _ _ = _
     simp only [den]; rw [ihc σ, iha σ, ihb σ]
-  | loop f n z ihn ihz =>
-    show loopO (meaning ds f 2 noFields) _ _ = _
-    simp only [den]; rw [ihn σ, ihz σ]
+  | loop f k n z cs ihn ihz ihc =>
+    show loopO (meaning ds f (k + 2) noFields) _ _ _ = _
+    simp only [den]; rw [ihn σ, ihz σ]; congr; funext j; exact ihc j σ
 
 theorem fieldImg_recO (ds : List (Defn S)) (R : Rec S) :
     fieldImg (T (St := St) ds) R = recO ds R := by
@@ -151,7 +157,7 @@ def Tree.Below (g : Nat) : {p : Nat} → Tree S p → Prop
   | _, .field _ _ args => ∀ j, Tree.Below g (args j)
   | _, .use f _ gs args => f < g ∧ (∀ r m, Tree.Below g (gs r m)) ∧ ∀ j, Tree.Below g (args j)
   | _, .cond c a b => Tree.Below g c ∧ Tree.Below g a ∧ Tree.Below g b
-  | _, .loop f n z => f < g ∧ Tree.Below g n ∧ Tree.Below g z
+  | _, .loop f _ n z cs => f < g ∧ Tree.Below g n ∧ Tree.Below g z ∧ ∀ j, Tree.Below g (cs j)
 
 /-- Each body names only earlier definitions. -/
 def Ordered (ds : List (Defn S)) : Prop :=
@@ -168,8 +174,9 @@ theorem below_of_WF (D : Domains St) (ds : List (Defn S)) (n : Nat) (b : Bool) {
   | field _ _ args ih => intro G ⟨_, hw⟩; exact fun j => ih j G (hw j)
   | use f k gs args ihg ih =>
     intro G ⟨hf, _, hg, hw⟩; exact ⟨hf, fun r m => ihg r m [] (hg r m), fun j => ih j G (hw j)⟩
-  | cond c a b' ihc iha ihb => intro G ⟨hc, ha, hb⟩; exact ⟨ihc G hc, iha _ ha, ihb G hb⟩
-  | loop f m z ihn ihz => intro G ⟨hf, _, hn, hz⟩; exact ⟨hf, ihn G hn, ihz G hz⟩
+  | cond c a b' ihc iha ihb => intro G ⟨hc, ha, hb⟩; exact ⟨ihc G hc, iha _ ha, ihb _ hb⟩
+  | loop f k m z cs ihn ihz ihc =>
+    intro G ⟨hf, _, hn, hz, hc⟩; exact ⟨hf, ihn G hn, ihz G hz, fun j => ihc j G (hc j)⟩
 
 theorem ordered_of_WF (D : Domains St) (ds : List (Defn S)) (W : WF D ds) : Ordered ds :=
   fun g d hd => below_of_WF D ds g true d.body [] (W g d hd)
@@ -195,9 +202,10 @@ theorem den_below (ds : List (Defn S)) (g : Nat) {p : Nat} (t : Tree S p) (hb : 
   | cond c a b ihc iha ihb =>
     intro fo σ; obtain ⟨hc, ha, hb'⟩ := hb
     simp only [den]; rw [ihc hc fo σ, iha ha fo σ, ihb hb' fo σ]
-  | loop f n z ihn ihz =>
-    intro fo σ; obtain ⟨hf, hn, hz⟩ := hb
+  | loop f k n z cs ihn ihz ihc =>
+    intro fo σ; obtain ⟨hf, hn, hz, hc⟩ := hb
     simp only [den, hf, ↓reduceIte]; rw [ihn hn fo σ, ihz hz fo σ]
+    congr; funext j; exact ihc j (hc j) fo σ
 
 theorem meaning_eq (ds : List (Defn S)) (O : Ordered ds) (g : Nat) (d : Defn S)
     (hd : ds[g]? = some d) (k : Nat) (h : d.params = k) (fo : Oracle St)
@@ -217,7 +225,7 @@ theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St :
     have ha' : a = a' := ha
     have hb' : b = b' := hb
     rw [ha', hb']
-  nf_loop := fun _ _ _ => rfl
+  nf_loop := fun _ _ _ _ _ => rfl
   nf_rec := fun f k R R' ts h => by
     have e : recO (St := St) ds R = recO ds R' := by
       rw [← fieldImg_recO, ← fieldImg_recO]; funext r m us; exact h r m us
@@ -235,12 +243,12 @@ theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St :
   beta_cond_f := fun v a b h => by
     show condO (some v) a b = b
     simp [condO, h]
-  beta_loop := fun f c z => by
-    show iterO (meaning ds f 2 noFields) z (St.count c) = stepN (T ds) f z (St.count c)
-    generalize St.count c = k
-    induction k with
+  beta_loop := fun f k c z ws => by
+    show iterO (meaning ds f (k + 2) noFields) ws z (St.count c) = stepN (T ds) f ws z (St.count c)
+    generalize St.count c = m
+    induction m with
     | zero => rfl
-    | succ k ih => show meaning ds f 2 noFields _ = meaning ds f 2 noFields _; rw [ih]
+    | succ m ih => show meaning ds f (k + 2) noFields _ = meaning ds f (k + 2) noFields _; rw [ih]
   nf_img := fun _ => rfl
   img_inj := fun _ _ h => Option.some.inj h
 
@@ -272,9 +280,10 @@ theorem total : ∀ φ vs, ∃ v, StB.op φ vs = some v := by
 
 /-- No form of `StB` has a guard. -/
 def DB : Domains StB where
-  guard := fun _ => none
-  free := fun φ _ vs => total φ vs
-  sound := fun _ _ _ h => by cases h
+  free := fun _ => True
+  guards := fun _ _ _ _ => False
+  free_total := fun φ _ vs => total φ vs
+  sound := fun _ _ _ _ h => h.elim
 
 /-- The required expression of field `0` at one argument: its negation. -/
 def negReq : Nat → (m : Nat) → Tree SB m
@@ -299,9 +308,9 @@ theorem negReq_noUse (r m r' m' : Nat) : ¬ (negReq r m).Uses r' m' := by
 theorem negReq_wf (ds : List (Defn SB)) (n : Nat) (b : Bool) (r m : Nat) :
     Tree.WF DB ds n b [] (negReq r m) := by
   match m with
-  | 1 => exact ⟨(fun _ _ h => by cases h), fun _ => trivial⟩
-  | 0 => exact ⟨(fun _ _ h => by cases h), fun j => j.elim0⟩
-  | _ + 2 => exact ⟨(fun _ _ h => by cases h), fun j => j.elim0⟩
+  | 1 => exact ⟨(Or.inl trivial), fun _ => trivial⟩
+  | 0 => exact ⟨(Or.inl trivial), fun j => j.elim0⟩
+  | _ + 2 => exact ⟨(Or.inl trivial), fun j => j.elim0⟩
 
 theorem wf : WF DB prog := by
   intro i d hd
@@ -319,7 +328,7 @@ theorem test_den : den (St := StB) (meaning prog) noFields Fin.elim0 test = some
   simp [den, negReq, allSome, StB, SB]
 
 theorem test_wf : Tree.WF DB prog prog.length false [] test := by
-  refine ⟨by decide, ⟨_, rfl, rfl, ?_⟩, fun _ => ⟨(fun _ _ h => by cases h), fun j => j.elim0⟩⟩
+  refine ⟨by decide, ⟨_, rfl, rfl, ?_⟩, fun _ => ⟨(Or.inl trivial), fun j => j.elim0⟩⟩
   intro r m h
   rcases h with ⟨r', m', h⟩ | ⟨_, h⟩
   · exact negReq_noUse r' m' r m h
@@ -357,11 +366,11 @@ theorem wf2 : WF DB prog2 := by
       fun _ => ⟨rfl, fun _ => trivial⟩⟩
   | 2, hd =>
     cases hd
-    exact ⟨(fun _ _ h => by cases h),
+    exact ⟨(Or.inl trivial),
       fun _ => ⟨by decide, ⟨_, rfl, rfl⟩, fun r m => negReq_wf prog2 2 true r m, fun _ => trivial⟩⟩
 
 theorem test2_wf : Tree.WF DB prog2 prog2.length false [] test2 := by
-  refine ⟨by decide, ⟨_, rfl, rfl, ?_⟩, fun _ => ⟨(fun _ _ h => by cases h), fun j => j.elim0⟩⟩
+  refine ⟨by decide, ⟨_, rfl, rfl, ?_⟩, fun _ => ⟨(Or.inl trivial), fun j => j.elim0⟩⟩
   intro r m ⟨_, h⟩
   rcases h with ⟨r', m', h⟩ | ⟨_, h⟩
   · exact negReq_noUse r' m' r m h
@@ -382,68 +391,84 @@ theorem example2 : ∃ v, Eval StB prog2 Fin.elim0 test2 v ∧ v = true := by
   have e := (image_den (St := StB) prog2 .own Fin.elim0 test2).trans test2_den
   rw [e] at hn; exact (Option.some.inj hn).symm
 
-/-! ## A loop whose step divides behind a test of its divisor
+/-! ## Loops, guarded division, and a template
 
-Values are numbers; `/` has no value at divisor `0`, and its guard `nz` tests
-the divisor.  The step `step(acc, i) = nz(i) ? acc / i : acc` is iterated
-`3` times from `12`: at `i = 0` the guard fails and the step keeps `12`, then
-`12 / 1 = 12` and `12 / 2 = 6`. -/
+Values are numbers.  `/` has no value at divisor `0`; it has two guards, `nz`
+at its divisor, true, and `eqz` at its divisor, false. -/
 
 inductive FN where
-  | lit (k : Nat) | div | nz
+  | lit (k : Nat) | div | nz | eqz
 
-@[reducible] def SN : Sig := { Form := FN, arity := fun | .lit _ => 0 | .div => 2 | .nz => 1 }
+@[reducible] def SN : Sig :=
+  { Form := FN, arity := fun | .lit _ => 0 | .div => 2 | .nz => 1 | .eqz => 1 }
 
 @[reducible] def StN : Std SN where
   Val := Nat
   op := fun
     | .lit k, _ => some k
     | .div, vs =>
-      if vs ⟨1, by show 1 < 2; decide⟩ = 0 then none
-      else some (vs ⟨0, by show 0 < 2; decide⟩ / vs ⟨1, by show 1 < 2; decide⟩)
-    | .nz, vs => some (if vs ⟨0, by show 0 < 1; decide⟩ = 0 then 0 else 1)
+      if vs ⟨1, by decide⟩ = 0 then none
+      else some (vs ⟨0, by decide⟩ / vs ⟨1, by decide⟩)
+    | .nz, vs => some (if vs ⟨0, by decide⟩ = 0 then 0 else 1)
+    | .eqz, vs => some (if vs ⟨0, by decide⟩ = 0 then 1 else 0)
   truth := fun v => v != 0
   count := id
   index := id
 
-/-- `/` is guarded by `nz` at its divisor. -/
-def divisor : Fin (SN.arity .nz) → Fin (SN.arity .div) := fun _ => ⟨1, by show 1 < 2; decide⟩
+/-- The divisor among the parts of `/`. -/
+def divisor : Fin 1 → Fin 2 := fun _ => ⟨1, by decide⟩
+
+def two {α : Type} (a b : α) : Fin 2 → α := fun j => if j.val = 0 then a else b
+
+def nGuards : (φ g : FN) → (Fin (SN.arity g) → Fin (SN.arity φ)) → Bool → Prop
+  | .div, .nz, sel, b => sel = divisor ∧ b = true
+  | .div, .eqz, sel, b => sel = divisor ∧ b = false
+  | _, _, _, _ => False
 
 def DN : Domains StN where
-  guard := fun
-    | .div => some ⟨.nz, divisor⟩
-    | _ => none
-  free := fun φ h vs => by
+  free := fun | .div => False | _ => True
+  guards := nGuards
+  free_total := fun φ h vs => by
     cases φ with
     | lit k => exact ⟨_, rfl⟩
-    | div => cases h
+    | div => exact h.elim
     | nz => exact ⟨_, rfl⟩
-  sound := fun φ g sel h vs v hop ht => by
-    cases φ with
-    | lit k => cases h
-    | nz => cases h
-    | div =>
-      cases h
+    | eqz => exact ⟨_, rfl⟩
+  sound := fun φ g sel b hg vs v hop ht => by
+    cases φ <;> cases g <;> simp only [nGuards] at hg
+    · obtain ⟨rfl, rfl⟩ := hg
       simp only [StN, divisor] at hop ht ⊢
       cases hop
-      by_cases hz : vs ⟨1, by show 1 < 2; decide⟩ = 0
+      by_cases hz : vs ⟨1, by decide⟩ = 0
+      · simp only [hz, ↓reduceIte] at ht; exact absurd ht (by decide)
+      · simp only [hz, ↓reduceIte]; exact ⟨_, rfl⟩
+    · obtain ⟨rfl, rfl⟩ := hg
+      simp only [StN, divisor] at hop ht ⊢
+      cases hop
+      by_cases hz : vs ⟨1, by decide⟩ = 0
       · simp only [hz, ↓reduceIte] at ht; exact absurd ht (by decide)
       · simp only [hz, ↓reduceIte]; exact ⟨_, rfl⟩
 
+/-! ### A loop whose step divides where a test of its divisor holds
+
+`step(acc, i) = nz(i) ? acc / i : acc`, iterated `3` times from `12`: at
+`i = 0` the guard fails and the step keeps `12`, then `12 / 1 = 12` and
+`12 / 2 = 6`. -/
+
 def stepBody : Tree SN 2 :=
-  .cond (.form .nz (fun j => pair (.param 0) (.param 1) (divisor j)))
-    (.form .div (pair (.param 0) (.param 1)))
+  .cond (.form .nz (fun _ => .param 1))
+    (.form .div (two (.param 0) (.param 1)))
     (.param 0)
 
 def prog3 : List (Defn SN) := [ { params := 2, body := stepBody } ]
 
-def test3 : Tree SN 0 := .loop 0 (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0)
+def test3 : Tree SN 0 := .loop 0 0 (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) Fin.elim0
 
 theorem stepBody_noUse : ∀ r m, ¬ stepBody.Uses r m := by
   intro r m h
   rcases h with ⟨j, h⟩ | ⟨j, h⟩ | h
-  · simp only [pair] at h; split at h <;> exact h
-  · simp only [pair] at h; split at h <;> exact h
+  · exact h
+  · simp only [two] at h; split at h <;> exact h
   · exact h
 
 theorem wf3 : WF DN prog3 := by
@@ -451,15 +476,13 @@ theorem wf3 : WF DN prog3 := by
   match i, hd with
   | 0, hd =>
     cases hd
-    refine ⟨⟨(fun _ _ h => by cases h), fun _ => trivial⟩, ⟨?_, ?_⟩, trivial⟩
-    · intro g sel h
-      cases h
-      exact List.mem_cons_self
-    · intro j; simp only [pair]; split <;> trivial
+    refine ⟨⟨Or.inl trivial, fun _ => trivial⟩, ⟨Or.inr ⟨.nz, divisor, true, ⟨rfl, rfl⟩, ?_⟩, ?_⟩, trivial⟩
+    · exact List.mem_cons_self
+    · intro j; simp only [two]; split <;> trivial
 
 theorem test3_wf : Tree.WF DN prog3 prog3.length false [] test3 :=
-  ⟨by decide, ⟨_, rfl, rfl, stepBody_noUse⟩, ⟨(fun _ _ h => by cases h), fun j => j.elim0⟩,
-    ⟨(fun _ _ h => by cases h), fun j => j.elim0⟩⟩
+  ⟨by decide, ⟨_, rfl, rfl, stepBody_noUse⟩, ⟨Or.inl trivial, fun j => j.elim0⟩,
+    ⟨Or.inl trivial, fun j => j.elim0⟩, fun j => j.elim0⟩
 
 theorem step_eq (ts : Fin 2 → Option Nat) :
     meaning (St := StN) prog3 0 2 noFields ts = den (meaning prog3) noFields ts stepBody := by
@@ -467,7 +490,7 @@ theorem step_eq (ts : Fin 2 → Option Nat) :
 
 theorem test3_den : den (St := StN) (meaning prog3) noFields Fin.elim0 test3 = some 6 := by
   simp only [test3, den]
-  simp [loopO, iterO, step_eq, stepBody, den, condO, allSome, pair, StN, SN, divisor]
+  simp [loopO, iterO, step_eq, stepBody, den, condO, allSome, stepArgs, two, StN, SN]
 
 /-- The theorem applies to a loop with a guarded division, and its value is
 `6`. -/
@@ -476,6 +499,91 @@ theorem example3 : ∃ v, Eval StN prog3 Fin.elim0 test3 v ∧ v = 6 := by
     (normalForms prog3 (ordered_of_WF DN prog3 wf3)) (adequate prog3) DN wf3 test3 test3_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StN) prog3 .own Fin.elim0 test3).trans test3_den
+  rw [e] at hn; exact (Option.some.inj hn).symm
+
+/-! ### A template, a guard in force as false, and a loop that captures a value
+
+`safe(a, b) = eqz(b) ? a : fld0(a) / b`, a template whose division is guarded
+in the branch where `eqz(b)` is false; `step(acc, i, b) = safe[fld0 := id](acc, b)`,
+a use of it; the loop runs `step` `3` times from `12` with `b = 2` captured:
+`12, 6, 3, 1`. -/
+
+def safeBody : Tree SN 2 :=
+  .cond (.form .eqz (fun _ => .param 1))
+    (.param 0)
+    (.form .div (two (.field 0 1 (fun _ => .param 0)) (.param 1)))
+
+/-- The required expression of field `0` at one argument: the argument. -/
+def idReq : Nat → (m : Nat) → Tree SN m
+  | _, 1 => .param 0
+  | _, _ => .form (.lit 0) Fin.elim0
+
+def stepUse : Tree SN 3 :=
+  .use 0 2 idReq (two (.param 0) (.param 2))
+
+def prog4 : List (Defn SN) := [ { params := 2, body := safeBody }, { params := 3, body := stepUse } ]
+
+def test4 : Tree SN 0 :=
+  .loop 1 1 (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) (fun _ => .form (.lit 2) Fin.elim0)
+
+theorem idReq_wf (n : Nat) (b : Bool) (r m : Nat) : Tree.WF DN prog4 n b [] (idReq r m) := by
+  match m with
+  | 1 => trivial
+  | 0 => exact ⟨Or.inl trivial, fun j => j.elim0⟩
+  | _ + 2 => exact ⟨Or.inl trivial, fun j => j.elim0⟩
+
+theorem idReq_noUse (r m r' m' : Nat) : ¬ (idReq r m).Uses r' m' := by
+  match m with
+  | 1 => intro h; exact h
+  | 0 => intro ⟨j, _⟩; exact j.elim0
+  | _ + 2 => intro ⟨j, _⟩; exact j.elim0
+
+theorem stepUse_noUse : ∀ r m, ¬ stepUse.Uses r m := by
+  intro r m h
+  rcases h with ⟨r', m', h⟩ | ⟨j, h⟩
+  · exact idReq_noUse r' m' r m h
+  · simp only [two] at h; split at h <;> exact h
+
+theorem wf4 : WF DN prog4 := by
+  intro i d hd
+  match i, hd with
+  | 0, hd =>
+    cases hd
+    refine ⟨⟨Or.inl trivial, fun _ => trivial⟩, trivial,
+      ⟨Or.inr ⟨.eqz, divisor, false, ⟨rfl, rfl⟩, ?_⟩, ?_⟩⟩
+    · exact List.mem_cons_self
+    · intro j; simp only [two]; split
+      · exact ⟨rfl, fun _ => trivial⟩
+      · trivial
+  | 1, hd =>
+    cases hd
+    refine ⟨by decide, ⟨_, rfl, rfl⟩, fun r m => idReq_wf 1 true r m, ?_⟩
+    intro j; simp only [two]; split <;> trivial
+
+theorem test4_wf : Tree.WF DN prog4 prog4.length false [] test4 :=
+  ⟨by decide, ⟨_, rfl, rfl, stepUse_noUse⟩, ⟨Or.inl trivial, fun j => j.elim0⟩,
+    ⟨Or.inl trivial, fun j => j.elim0⟩, fun _ => ⟨Or.inl trivial, fun j => j.elim0⟩⟩
+
+theorem safe_eq (fo : Oracle StN) (ts : Fin 2 → Option Nat) :
+    meaning (St := StN) prog4 0 2 fo ts = den (meaning prog4) fo ts safeBody := by
+  rw [meaning_eq prog4 (ordered_of_WF DN prog4 wf4) 0 _ rfl 2 rfl]; rfl
+
+theorem stepUse_eq (ts : Fin 3 → Option Nat) :
+    meaning (St := StN) prog4 1 3 noFields ts = den (meaning prog4) noFields ts stepUse := by
+  rw [meaning_eq prog4 (ordered_of_WF DN prog4 wf4) 1 _ rfl 3 rfl]; rfl
+
+theorem test4_den : den (St := StN) (meaning prog4) noFields Fin.elim0 test4 = some 1 := by
+  simp only [test4, den]
+  simp [loopO, iterO, stepUse_eq, stepUse, safe_eq, safeBody, idReq, den, condO, allSome,
+    stepArgs, two, StN, SN]
+
+/-- The theorem applies to a loop whose step uses a template, whose division
+is guarded where a test is false, and its value is `1`. -/
+theorem example4 : ∃ v, Eval StN prog4 Fin.elim0 test4 v ∧ v = 1 := by
+  obtain ⟨v, hv, _, hn⟩ := adequacy_test (T prog4) prog4
+    (normalForms prog4 (ordered_of_WF DN prog4 wf4)) (adequate prog4) DN wf4 test4 test4_wf
+  refine ⟨v, hv, ?_⟩
+  have e := (image_den (St := StN) prog4 .own Fin.elim0 test4).trans test4_den
   rw [e] at hn; exact (Option.some.inj hn).symm
 
 end Jlt.Model

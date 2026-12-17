@@ -11,9 +11,10 @@ asks.  System F stays abstract.  A record is data, the template's own or the
 required expressions of a use, so that no constructor of terms takes a
 function of terms; `Jlt.Model` shows that the hypotheses hold in a model with
 two distinct values.  A conditional evaluates only the branch it selects, a
-loop repeats a step a counted number of times (`iter` on the side of System
-F), and a form without a value somewhere, as `/` at divisor `0`, has a guard
-and occurs only where a condition in force is that guard (`Domains`).
+loop repeats a step, with the values it captures, a counted number of times
+(`iter` on the side of System F), and a form without a value somewhere, as `/`
+at divisor `0`, has guards and occurs only where a condition in force, true or
+false, is one of them (`Domains`).
 `defined` and `adequacy_test` give Corollary Defined and the whole of Theorem
 Adequacy with templates.
 -/
@@ -33,9 +34,9 @@ place in the program, a form with its value parts; in a template's body,
 `k` arguments; `use f k fs args`, a use of the template `f`, where
 `fs r m` is the required expression of field `r` at the types of this use, a
 tree over the requirement's `m` parameters; `cond c a b`, a conditional; and
-`loop f n z`, a loop that starts at `z` and applies the step `f`, a definition
-of two parameters, the accumulator and the index, as many times as `n`
-counts. -/
+`loop f k n z cs`, a loop that starts at `z` and applies the step `f`, a
+definition of `k + 2` parameters, the accumulator, the index and the values
+`cs` it captures, as many times as `n` counts. -/
 inductive Tree (S : Sig) : Nat → Type where
   | param {p : Nat} : Fin p → Tree S p
   | call {p : Nat} : Nat → (k : Nat) → (Fin k → Tree S p) → Tree S p
@@ -44,7 +45,7 @@ inductive Tree (S : Sig) : Nat → Type where
   | use {p : Nat} : Nat → (k : Nat) → (Nat → (m : Nat) → Tree S m) → (Fin k → Tree S p) →
       Tree S p
   | cond {p : Nat} : Tree S p → Tree S p → Tree S p → Tree S p
-  | loop {p : Nat} : Nat → Tree S p → Tree S p → Tree S p
+  | loop {p : Nat} : Nat → (k : Nat) → Tree S p → Tree S p → (Fin k → Tree S p) → Tree S p
 
 variable {S : Sig}
 
@@ -56,7 +57,7 @@ def Tree.subst {p q : Nat} (τ : Fin p → Tree S q) : Tree S p → Tree S q
   | .field r k args => .field r k (fun j => Tree.subst τ (args j))
   | .use f k fs args => .use f k fs (fun j => Tree.subst τ (args j))
   | .cond c a b => .cond (Tree.subst τ c) (Tree.subst τ a) (Tree.subst τ b)
-  | .loop f n z => .loop f (Tree.subst τ n) (Tree.subst τ z)
+  | .loop f k n z cs => .loop f k (Tree.subst τ n) (Tree.subst τ z) (fun j => Tree.subst τ (cs j))
 
 /-- The instantiated tree (Definition Dictionary): each call the constraint
 names replaced by the required expression at its arguments; the required
@@ -68,7 +69,7 @@ def Tree.inst (fs : Nat → (m : Nat) → Tree S m) {p : Nat} : Tree S p → Tre
   | .field r k args => Tree.subst (fun j => Tree.inst fs (args j)) (fs r k)
   | .use f k gs args => .use f k (fun r m => Tree.inst fs (gs r m)) (fun j => Tree.inst fs (args j))
   | .cond c a b => .cond (Tree.inst fs c) (Tree.inst fs a) (Tree.inst fs b)
-  | .loop f n z => .loop f (Tree.inst fs n) (Tree.inst fs z)
+  | .loop f k n z cs => .loop f k (Tree.inst fs n) (Tree.inst fs z) (fun j => Tree.inst fs (cs j))
 
 /-- A definition: its number of parameters and its body. -/
 structure Defn (S : Sig) where
@@ -86,12 +87,16 @@ structure Std (S : Sig) where
   count : Val → Nat
   index : Nat → Val
 
-/-- The two arguments of a loop's step: the accumulator and the index. -/
-def pair {α : Type} (a b : α) : Fin 2 → α := fun j => if j.val = 0 then a else b
+/-- The arguments of a loop's step: the accumulator, the index, and the
+values it captures. -/
+def stepArgs {α : Type} {k : Nat} (a b : α) (ws : Fin k → α) : Fin (k + 2) → α :=
+  fun j => if h0 : j.val = 0 then a else if h1 : j.val = 1 then b else ws ⟨j.val - 2, by omega⟩
 
-theorem pair_map {α β : Type} (g : α → β) (a b : α) :
-    (fun j => g (pair a b j)) = pair (g a) (g b) := by
-  funext j; simp only [pair]; split <;> rfl
+theorem stepArgs_map {α β : Type} {k : Nat} (g : α → β) (a b : α) (ws : Fin k → α) :
+    (fun j => g (stepArgs a b ws j)) = stepArgs (g a) (g b) (fun j => g (ws j)) := by
+  funext j; simp only [stepArgs]; split
+  · rfl
+  · split <;> rfl
 
 variable {St : Std S}
 
@@ -101,8 +106,9 @@ evaluates the body (`[expr.call]`); a use of a template evaluates the
 instantiated body (`[temp.point]`).  A call the constraint names has no rule:
 it occurs only in a template's body, which is evaluated once instantiated.  A
 conditional evaluates its condition and then only the branch it selects
-(`[expr.cond]`, `[stmt.if]`); a loop evaluates its bound and its start, then
-the step's body once for each index below the count, in order. -/
+(`[expr.cond]`, `[stmt.if]`); a loop evaluates its bound, its start and the values
+it captures, then the step's body once for each index below the count, in
+order. -/
 inductive Eval (St : Std S) (ds : List (Defn S)) : {p : Nat} → (Fin p → St.Val) → Tree S p → St.Val → Prop where
   | param {p : Nat} {η : Fin p → St.Val} (i : Fin p) : Eval St ds η (.param i) (η i)
   | form {p : Nat} {η : Fin p → St.Val} {φ : S.Form} {args : Fin (S.arity φ) → Tree S p}
@@ -123,13 +129,13 @@ inductive Eval (St : Std S) (ds : List (Defn S)) : {p : Nat} → (Fin p → St.V
       Eval St ds η c v → St.truth v = true → Eval St ds η a w → Eval St ds η (.cond c a b) w
   | cond_f {p : Nat} {η : Fin p → St.Val} {c a b : Tree S p} {v w : St.Val} :
       Eval St ds η c v → St.truth v = false → Eval St ds η b w → Eval St ds η (.cond c a b) w
-  | loop {p : Nat} {η : Fin p → St.Val} {f : Nat} {n z : Tree S p} {c v₀ : St.Val} {d : Defn S}
-      {vs : Nat → St.Val} :
-      Eval St ds η n c → Eval St ds η z v₀ → ds[f]? = some d → (h : d.params = 2) →
-      vs 0 = v₀ →
+  | loop {p : Nat} {η : Fin p → St.Val} {f k : Nat} {n z : Tree S p} {cs : Fin k → Tree S p}
+      {c v₀ : St.Val} {ws : Fin k → St.Val} {d : Defn S} {vs : Nat → St.Val} :
+      Eval St ds η n c → Eval St ds η z v₀ → (∀ j, Eval St ds η (cs j) (ws j)) →
+      ds[f]? = some d → (h : d.params = k + 2) → vs 0 = v₀ →
       (∀ i, i < St.count c →
-        Eval St ds (fun j => pair (vs i) (St.index i) (Fin.cast h j)) d.body (vs (i + 1))) →
-      Eval St ds η (.loop f n z) (vs (St.count c))
+        Eval St ds (fun j => stepArgs (vs i) (St.index i) ws (Fin.cast h j)) d.body (vs (i + 1))) →
+      Eval St ds η (.loop f k n z cs) (vs (St.count c))
 
 /-- A record, as data: the template's own record, whose fields are its
 constraint's; or the record of a use, the required expressions `fs` read
@@ -149,7 +155,7 @@ structure Tgt (S : Sig) (St : Std S) where
   fld : Nat → (k : Nat) → (Fin k → Tm) → Tm
   use : Nat → (k : Nat) → Rec S → (Fin k → Tm) → Tm
   cond : Tm → Tm → Tm → Tm
-  loop : Nat → Tm → Tm → Tm
+  loop : Nat → (k : Nat) → Tm → Tm → (Fin k → Tm) → Tm
   nf : Tm → Tm
   img : St.Val → Tm
 
@@ -163,7 +169,8 @@ def imageWith (T : Tgt S St) (R : Rec S) (fd : Nat → (k : Nat) → (Fin k → 
   | _, σ, .field r k args => fd r k (fun j => imageWith T R fd σ (args j))
   | _, σ, .use f k gs args => T.use f k (.read R gs) (fun j => imageWith T R fd σ (args j))
   | _, σ, .cond c a b => T.cond (imageWith T R fd σ c) (imageWith T R fd σ a) (imageWith T R fd σ b)
-  | _, σ, .loop f n z => T.loop f (imageWith T R fd σ n) (imageWith T R fd σ z)
+  | _, σ, .loop f k n z cs =>
+      T.loop f k (imageWith T R fd σ n) (imageWith T R fd σ z) (fun j => imageWith T R fd σ (cs j))
 
 /-- A field of a record, applied: of the template's own record, its field; of
 a use's, the image of the required expression at the arguments, β done. -/
@@ -175,10 +182,11 @@ def fieldImg (T : Tgt S St) : Rec S → Nat → (k : Nat) → (Fin k → T.Tm) �
 def image (T : Tgt S St) (R : Rec S) {p : Nat} (σ : Fin p → T.Tm) (t : Tree S p) : T.Tm :=
   imageWith T R (fieldImg T R) σ t
 
-/-- `k` steps of the definition `f` from `z`, with the images of the indices. -/
-def stepN (T : Tgt S St) (f : Nat) (z : T.Tm) : Nat → T.Tm
+/-- `m` steps of the definition `f` from `z`, with the images of the indices
+and the captured terms `ws`. -/
+def stepN (T : Tgt S St) (f : Nat) {k : Nat} (ws : Fin k → T.Tm) (z : T.Tm) : Nat → T.Tm
   | 0 => z
-  | k + 1 => T.call f 2 (pair (stepN T f z k) (T.img (St.index k)))
+  | m + 1 => T.call f (k + 2) (stepArgs (stepN T f ws z m) (T.img (St.index m)) ws)
 
 /-- What System F gives, by the cited theorems; a name for these hypotheses
 only, as terms here are abstract and untyped.
@@ -200,7 +208,8 @@ structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where
   nf_cond : ∀ c a b, T.nf (T.cond c a b) = T.nf (T.cond (T.nf c) a b)
   nf_cond_br : ∀ c a a' b b', T.nf a = T.nf a' → T.nf b = T.nf b' →
     T.nf (T.cond c a b) = T.nf (T.cond c a' b')
-  nf_loop : ∀ f n z, T.nf (T.loop f n z) = T.nf (T.loop f (T.nf n) (T.nf z))
+  nf_loop : ∀ f k n z ws,
+    T.nf (T.loop f k n z ws) = T.nf (T.loop f k (T.nf n) (T.nf z) (fun j => T.nf (ws j)))
   nf_rec : ∀ f k R R' ts,
     (∀ r m (us : Fin m → T.Tm), T.nf (fieldImg T R r m us) = T.nf (fieldImg T R' r m us)) →
     T.nf (T.use f k R ts) = T.nf (T.use f k R' ts)
@@ -210,7 +219,7 @@ structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where
     T.nf (T.use f k R ts) = T.nf (image T R (fun i => ts (Fin.cast h i)) d.body)
   beta_cond_t : ∀ v a b, St.truth v = true → T.nf (T.cond (T.img v) a b) = T.nf a
   beta_cond_f : ∀ v a b, St.truth v = false → T.nf (T.cond (T.img v) a b) = T.nf b
-  beta_loop : ∀ f c z, T.nf (T.loop f (T.img c) z) = T.nf (stepN T f z (St.count c))
+  beta_loop : ∀ f k c z ws, T.nf (T.loop f k (T.img c) z ws) = T.nf (stepN T f ws z (St.count c))
   nf_img : ∀ v, T.nf (T.img v) = T.img v
   img_inj : ∀ v w, T.img v = T.img w → v = w
 
@@ -230,7 +239,7 @@ theorem imageWith_subst (T : Tgt S St) (R : Rec S) (fd : Nat → (k : Nat) → (
   | field r k args ih => simp only [Tree.subst, imageWith, ih]
   | use f k fs args _ ih => simp only [Tree.subst, imageWith, ih]
   | cond c a b ihc iha ihb => simp only [Tree.subst, imageWith, ihc, iha, ihb]
-  | loop f n z ihn ihz => simp only [Tree.subst, imageWith, ihn, ihz]
+  | loop f k n z cs ihn ihz ihc => simp only [Tree.subst, imageWith, ihn, ihz, ihc]
 
 /-- Normal forms of a conditional and of an iteration depend only on those of
 their parts. -/
@@ -239,10 +248,11 @@ theorem cond_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (c
     T.nf (T.cond c a b) = T.nf (T.cond c' a' b') := by
   rw [F.nf_cond, hc, ← F.nf_cond, F.nf_cond_br c' a a' b b' ha hb]
 
-theorem loop_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (f : Nat) (n z n' z' : T.Tm)
-    (hn : T.nf n = T.nf n') (hz : T.nf z = T.nf z') :
-    T.nf (T.loop f n z) = T.nf (T.loop f n' z') := by
-  rw [F.nf_loop, hn, hz, ← F.nf_loop]
+theorem loop_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (f k : Nat)
+    (n z n' z' : T.Tm) (ws ws' : Fin k → T.Tm)
+    (hn : T.nf n = T.nf n') (hz : T.nf z = T.nf z') (hw : ∀ j, T.nf (ws j) = T.nf (ws' j)) :
+    T.nf (T.loop f k n z ws) = T.nf (T.loop f k n' z' ws') := by
+  rw [F.nf_loop, hn, hz, F.nf_loop f k n' z' ws']; simp only [hw]
 
 /-- The normal form of an image depends only on the normal forms of the terms
 for the parameters. -/
@@ -273,9 +283,9 @@ theorem nf_image (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (R :
     | cond c a b ihc iha ihb =>
       intro σ σ' h; simp only [image, imageWith] at *
       exact cond_congr T ds F _ _ _ _ _ _ (ihc σ σ' h) (iha σ σ' h) (ihb σ σ' h)
-    | loop f n z ihn ihz =>
+    | loop f k n z cs ihn ihz ihc =>
       intro σ σ' h; simp only [image, imageWith] at *
-      exact loop_congr T ds F f _ _ _ _ (ihn σ σ' h) (ihz σ σ' h)
+      exact loop_congr T ds F f k _ _ _ _ _ _ (ihn σ σ' h) (ihz σ σ' h) (fun j => ihc j σ σ' h)
   | read R fs ihR =>
     intro p t
     induction t with
@@ -298,9 +308,9 @@ theorem nf_image (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (R :
     | cond c a b ihc iha ihb =>
       intro σ σ' h; simp only [image, imageWith] at *
       exact cond_congr T ds F _ _ _ _ _ _ (ihc σ σ' h) (iha σ σ' h) (ihb σ σ' h)
-    | loop f n z ihn ihz =>
+    | loop f k n z cs ihn ihz ihc =>
       intro σ σ' h; simp only [image, imageWith] at *
-      exact loop_congr T ds F f _ _ _ _ (ihn σ σ' h) (ihz σ σ' h)
+      exact loop_congr T ds F f k _ _ _ _ _ _ (ihn σ σ' h) (ihz σ σ' h) (fun j => ihc j σ σ' h)
 
 /-- **Instantiation.**  A tree in the record of a use, the required
 expressions `fs` read in `R`, has the normal form of the instantiated tree in
@@ -334,9 +344,9 @@ theorem inst_nf (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
   | cond c a b ihc iha ihb =>
     simp only [image, imageWith, Tree.inst] at *
     exact cond_congr T ds F _ _ _ _ _ _ (ihc σ) (iha σ) (ihb σ)
-  | loop f n z ihn ihz =>
+  | loop f k n z cs ihn ihz ihc =>
     simp only [image, imageWith, Tree.inst] at *
-    exact loop_congr T ds F f _ _ _ _ (ihn σ) (ihz σ)
+    exact loop_congr T ds F f k _ _ _ _ _ _ (ihn σ) (ihz σ) (fun j => ihc j σ)
 
 /-- **Lemma Values.**  The image of a tree at the images of the parameters has
 as its normal form the image of the value the standard gives the tree; at a
@@ -383,26 +393,28 @@ theorem values (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     simp only [image, imageWith] at *
     rw [F.nf_cond, ihc R, F.beta_cond_f v _ _ hf]
     exact ihb R
-  | @loop p η f n z c v₀ d vs _ _ hd h h0 _ ihn ihz ihs =>
+  | @loop p η f k n z cs c v₀ ws d vs _ _ _ hd h h0 _ ihn ihz ihc ihs =>
     intro R
     simp only [image, imageWith] at *
-    rw [F.nf_loop, ihn R, ihz R, F.beta_loop]
-    have key : ∀ k, k ≤ St.count c → T.nf (stepN T f (T.img v₀) k) = T.img (vs k) := by
-      intro k
-      induction k with
+    rw [F.nf_loop, ihn R, ihz R]
+    have hc : (fun j => T.nf (imageWith T R (fieldImg T R) (fun i => T.img (η i)) (cs j))) =
+        (fun j => T.img (ws j)) := funext (fun j => ihc j R)
+    rw [hc, F.beta_loop]
+    have key : ∀ m, m ≤ St.count c →
+        T.nf (stepN T f (fun j => T.img (ws j)) (T.img v₀) m) = T.img (vs m) := by
+      intro m
+      induction m with
       | zero => intro _; rw [stepN, F.nf_img, h0]
-      | succ k ihk =>
-        intro hk
-        rw [stepN, F.nf_call]
-        have e1 : (fun j => T.nf (pair (stepN T f (T.img v₀) k) (T.img (St.index k)) j)) =
-            pair (T.img (vs k)) (T.img (St.index k)) := by
-          rw [pair_map, ihk (Nat.le_of_succ_le hk), F.nf_img]
-        rw [e1, F.beta_call f d 2 _ hd h]
-        have e2 : (fun i => pair (T.img (vs k)) (T.img (St.index k)) (Fin.cast h i)) =
-            (fun i => T.img (pair (vs k) (St.index k) (Fin.cast h i))) := by
-          funext i; simp only [pair]; split <;> rfl
+      | succ m ihm =>
+        intro hm
+        rw [stepN, F.nf_call, stepArgs_map, ihm (Nat.le_of_succ_le hm), F.nf_img]
+        simp only [F.nf_img]
+        rw [F.beta_call f d (k + 2) _ hd h]
+        have e2 : (fun i => stepArgs (T.img (vs m)) (T.img (St.index m)) (fun j => T.img (ws j))
+              (Fin.cast h i)) = (fun i => T.img (stepArgs (vs m) (St.index m) ws (Fin.cast h i))) := by
+          funext i; rw [← stepArgs_map]
         rw [e2]
-        exact ihs k hk .own
+        exact ihs m hm .own
     exact key _ (Nat.le_refl _)
 
 /-- The standard gives a tree at most one value. -/
@@ -446,24 +458,26 @@ theorem deterministic {ds : List (Defn S)} {p : Nat} {η : Fin p → St.Val} {t 
     cases e' with
     | cond_t hc' ht' _ => rw [← ihc hc'] at ht'; rw [hf] at ht'; cases ht'
     | cond_f hc' _ hb' => exact ihb hb'
-  | @loop p η f n z c v₀ d vs _ _ hd h h0 _ ihn ihz ihs =>
+  | @loop p η f k n z cs c v₀ ws d vs _ _ _ hd h h0 _ ihn ihz ihc ihs =>
     intro w e'
     cases e' with
-    | @loop _ _ _ _ _ c' v₀' d' vs' hn' hz' hd' h' h0' hs' =>
+    | @loop _ _ _ _ _ _ _ c' v₀' ws' d' vs' hn' hz' hc' hd' h' h0' hs' =>
       have ec : c = c' := ihn hn'
       subst ec
       have ev : v₀ = v₀' := ihz hz'
+      have ew : ws = ws' := funext (fun j => ihc j (hc' j))
+      subst ew
       rw [hd] at hd'
       cases hd'
-      have key : ∀ k, k ≤ St.count c → vs k = vs' k := by
-        intro k
-        induction k with
+      have key : ∀ m, m ≤ St.count c → vs m = vs' m := by
+        intro m
+        induction m with
         | zero => intro _; rw [h0, h0', ev]
-        | succ k ihk =>
-          intro hk
-          have e1 := hs' k hk
-          rw [← ihk (Nat.le_of_succ_le hk)] at e1
-          exact ihs k hk e1
+        | succ m ihm =>
+          intro hm
+          have e1 := hs' m hm
+          rw [← ihm (Nat.le_of_succ_le hm)] at e1
+          exact ihs m hm e1
       exact key _ (Nat.le_refl _)
 
 /-- **Theorem Adequacy**, for a test with templates: where the standard gives
@@ -492,7 +506,7 @@ def Tree.Uses : {p : Nat} → Tree S p → Nat → Nat → Prop
   | _, .field r' k args, r, m => (r' = r ∧ k = m) ∨ ∃ j, (args j).Uses r m
   | _, .use _ _ gs args, r, m => (∃ r' m', (gs r' m').Uses r m) ∨ ∃ j, (args j).Uses r m
   | _, .cond c a b, r, m => c.Uses r m ∨ a.Uses r m ∨ b.Uses r m
-  | _, .loop _ n z, r, m => n.Uses r m ∨ z.Uses r m
+  | _, .loop _ _ n z cs, r, m => n.Uses r m ∨ z.Uses r m ∨ ∃ j, (cs j).Uses r m
 
 /-- A tree with no call of a field is its own instance. -/
 theorem inst_of_noUse (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree S p)
@@ -514,45 +528,50 @@ theorem inst_of_noUse (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree 
     simp only [Tree.inst]
     rw [ihc (fun r m hu => h r m (Or.inl hu)), iha (fun r m hu => h r m (Or.inr (Or.inl hu))),
       ihb (fun r m hu => h r m (Or.inr (Or.inr hu)))]
-  | loop f n z ihn ihz =>
+  | loop f k n z cs ihn ihz ihc =>
     simp only [Tree.inst]
-    rw [ihn (fun r m hu => h r m (Or.inl hu)), ihz (fun r m hu => h r m (Or.inr hu))]
+    rw [ihn (fun r m hu => h r m (Or.inl hu)), ihz (fun r m hu => h r m (Or.inr (Or.inl hu)))]
+    congr; funext j; exact ihc j (fun r m hu => h r m (Or.inr (Or.inr ⟨j, hu⟩)))
 
-/-- Where a form of the standard has a value: everywhere, or where its guard,
-a form at some of its parts, holds.  The guard of `/` is a test that its
-divisor is not `0`. -/
+/-- Where a form of the standard has a value: everywhere (`free`), or where one
+of its guards, a form at some of its parts, has the given truth.  A guard of
+`/` is a test that its divisor is not `0`, true; another, that it is `0`,
+false. -/
 structure Domains (St : Std S) where
-  guard : (φ : S.Form) → Option (Σ g : S.Form, Fin (S.arity g) → Fin (S.arity φ))
-  free : ∀ φ, guard φ = none → ∀ vs, ∃ v, St.op φ vs = some v
-  sound : ∀ φ g sel, guard φ = some ⟨g, sel⟩ → ∀ vs v,
-    St.op g (fun j => vs (sel j)) = some v → St.truth v = true → ∃ w, St.op φ vs = some w
+  free : S.Form → Prop
+  guards : (φ g : S.Form) → (Fin (S.arity g) → Fin (S.arity φ)) → Bool → Prop
+  free_total : ∀ φ, free φ → ∀ vs, ∃ v, St.op φ vs = some v
+  sound : ∀ φ g sel b, guards φ g sel b → ∀ vs v,
+    St.op g (fun j => vs (sel j)) = some v → St.truth v = b → ∃ w, St.op φ vs = some w
 
 /-- A tree of a definition before `n`'s place: calls of plain definitions and
 uses of templates before it, with as many arguments as they have parameters,
 every required expression of a use well formed (a record has entries beyond
 the fields its constraint names only in this encoding, and those can be taken
 to be constants); calls of a field only where `fields` (in a template's body);
-a form with a guard only where a condition `G` in force is that guard at its
-parts, as in the branch a conditional selects when its condition holds; a
-loop's step a plain definition before it with two parameters. -/
+a form that is not free only where a condition in force, with its truth, is
+one of its guards at its parts (a conditional's condition is in force, true
+in the first branch and false in the second); a loop's step a plain
+definition before it, with two parameters more than the values it captures. -/
 def Tree.WF (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Bool) :
-    {p : Nat} → List (Tree S p) → Tree S p → Prop
+    {p : Nat} → List (Tree S p × Bool) → Tree S p → Prop
   | _, _, .param _ => True
   | _, G, .call f k args =>
       f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k ∧ ∀ r m, ¬ d.body.Uses r m) ∧
       ∀ j, (args j).WF D ds n fields G
   | _, G, .form φ args =>
-      (∀ g sel, D.guard φ = some ⟨g, sel⟩ → .form g (fun j => args (sel j)) ∈ G) ∧
+      (D.free φ ∨ ∃ g sel b, D.guards φ g sel b ∧ (.form g (fun j => args (sel j)), b) ∈ G) ∧
       ∀ j, (args j).WF D ds n fields G
   | _, G, .field _ _ args => fields = true ∧ ∀ j, (args j).WF D ds n fields G
   | _, G, .use f k gs args =>
       f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k) ∧ (∀ r m, (gs r m).WF D ds n fields []) ∧
       ∀ j, (args j).WF D ds n fields G
   | _, G, .cond c a b =>
-      c.WF D ds n fields G ∧ a.WF D ds n fields (c :: G) ∧ b.WF D ds n fields G
-  | _, G, .loop f m z =>
-      f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = 2 ∧ ∀ r k, ¬ d.body.Uses r k) ∧
-      m.WF D ds n fields G ∧ z.WF D ds n fields G
+      c.WF D ds n fields G ∧ a.WF D ds n fields ((c, true) :: G) ∧
+      b.WF D ds n fields ((c, false) :: G)
+  | _, G, .loop f k m z cs =>
+      f < n ∧ (∃ d, ds[f]? = some d ∧ d.params = k + 2 ∧ ∀ r k, ¬ d.body.Uses r k) ∧
+      m.WF D ds n fields G ∧ z.WF D ds n fields G ∧ ∀ j, (cs j).WF D ds n fields G
 
 /-- Each definition's body uses only definitions before it. -/
 def WF (D : Domains St) (ds : List (Defn S)) : Prop :=
@@ -577,12 +596,13 @@ theorem noUse_of_WF (D : Domains St) (ds : List (Defn S)) (n : Nat) {p : Nat} (t
     rcases hu with hu | hu | hu
     · exact ihc G hc r m hu
     · exact iha _ ha r m hu
-    · exact ihb G hb r m hu
-  | loop f n z ihn ihz =>
-    intro G ⟨_, _, hn, hz⟩ r m hu
-    rcases hu with hu | hu
+    · exact ihb _ hb r m hu
+  | loop f k n z cs ihn ihz ihc =>
+    intro G ⟨_, _, hn, hz, hc⟩ r m hu
+    rcases hu with hu | hu | ⟨j, hu⟩
     · exact ihn G hn r m hu
     · exact ihz G hz r m hu
+    · exact ihc j G (hc j) r m hu
 
 /-- Substituting evaluated trees for the parameters keeps the value. -/
 theorem eval_subst {ds : List (Defn S)} {q : Nat} {η : Fin q → St.Val}
@@ -596,7 +616,8 @@ theorem eval_subst {ds : List (Defn S)} {q : Nat} {η : Fin q → St.Val}
   | use _ hd h hb iha _ => intro τ hτ; exact .use (fun j => iha j τ hτ) hd h hb
   | cond_t _ ht _ ihc iha => intro τ hτ; exact .cond_t (ihc τ hτ) ht (iha τ hτ)
   | cond_f _ hf _ ihc ihb => intro τ hτ; exact .cond_f (ihc τ hτ) hf (ihb τ hτ)
-  | loop _ _ hd h h0 hs ihn ihz _ => intro τ hτ; exact .loop (ihn τ hτ) (ihz τ hτ) hd h h0 hs
+  | loop _ _ _ hd h h0 hs ihn ihz ihc _ =>
+    intro τ hτ; exact .loop (ihn τ hτ) (ihz τ hτ) (fun j => ihc j τ hτ) hd h h0 hs
 
 /-- What the induction over definitions carries: a definition's body,
 instantiated with required expressions that have values where the body uses
@@ -611,8 +632,8 @@ def noFields : Nat → (m : Nat) → Tree S m := fun _ _ => .call 0 0 Fin.elim0
 
 /-- The conditions in force hold: each has a value, which is true. -/
 def Holds (ds : List (Defn S)) (fs : Nat → (m : Nat) → Tree S m) {p : Nat}
-    (η : Fin p → St.Val) (G : List (Tree S p)) : Prop :=
-  ∀ c ∈ G, ∃ v, Eval St ds η (Tree.inst fs c) v ∧ St.truth v = true
+    (η : Fin p → St.Val) (G : List (Tree S p × Bool)) : Prop :=
+  ∀ cb ∈ G, ∃ v, Eval St ds η (Tree.inst fs cb.1) v ∧ St.truth v = cb.2
 
 /-- A plain definition before `n` has a value at every argument. -/
 theorem plain_total (ds : List (Defn S)) (n : Nat) (tot : ∀ g < n, Total (St := St) ds g)
@@ -626,7 +647,7 @@ theorem plain_total (ds : List (Defn S)) (n : Nat) (tot : ∀ g < n, Total (St :
 theorem tree_total (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Bool)
     (tot : ∀ g < n, Total (St := St) ds g)
     (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree S p) :
-    ∀ (G : List (Tree S p)), t.WF D ds n fields G →
+    ∀ (G : List (Tree S p × Bool)), t.WF D ds n fields G →
     (∀ r m, t.Uses r m → ∀ η' : Fin m → St.Val, ∃ v, Eval St ds η' (fs r m) v) →
     ∀ η, Holds ds fs η G → ∃ v, Eval St ds η (Tree.inst fs t) v := by
   induction t with
@@ -638,16 +659,14 @@ theorem tree_total (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Boo
     have hvs : ∀ j, Eval St ds η (Tree.inst fs (args j)) (vs j) :=
       fun j => Classical.choose_spec (hv j)
     have hop : ∃ v, St.op φ vs = some v := by
-      cases hφ : D.guard φ with
-      | none => exact D.free φ hφ vs
-      | some gs =>
-        obtain ⟨g, sel⟩ := gs
-        obtain ⟨u, he, ht⟩ := hG _ (hg g sel hφ)
+      rcases hg with hfree | ⟨g, sel, b, hgs, hmem⟩
+      · exact D.free_total φ hfree vs
+      · obtain ⟨u, he, ht⟩ := hG _ hmem
         cases he with
         | form hargs hop' =>
           have : (fun j => vs (sel j)) = _ := funext (fun j => deterministic (hvs (sel j)) (hargs j))
           rw [← this] at hop'
-          exact D.sound φ g sel hφ vs u hop' ht
+          exact D.sound φ g sel b hgs vs u hop' ht
     obtain ⟨v, hop⟩ := hop
     exact ⟨v, .form hvs hop⟩
   | call g k args ih =>
@@ -675,28 +694,32 @@ theorem tree_total (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Boo
   | cond c a b ihc iha ihb =>
     intro G ⟨hc, ha, hb⟩ hfs η hG
     obtain ⟨v, ev⟩ := ihc G hc (fun r m hu => hfs r m (Or.inl hu)) η hG
+    have hG' : Holds ds fs η ((c, St.truth v) :: G) := by
+      intro cb hcb
+      rcases List.mem_cons.mp hcb with rfl | hcb
+      · exact ⟨v, ev, rfl⟩
+      · exact hG cb hcb
     cases htv : St.truth v with
     | true =>
-      have hG' : Holds ds fs η (c :: G) := by
-        intro c' hc'
-        rcases List.mem_cons.mp hc' with rfl | hc'
-        · exact ⟨v, ev, htv⟩
-        · exact hG c' hc'
+      rw [htv] at hG'
       obtain ⟨w, ew⟩ := iha _ ha (fun r m hu => hfs r m (Or.inr (Or.inl hu))) η hG'
       exact ⟨w, .cond_t ev htv ew⟩
     | false =>
-      obtain ⟨w, ew⟩ := ihb G hb (fun r m hu => hfs r m (Or.inr (Or.inr hu))) η hG
+      rw [htv] at hG'
+      obtain ⟨w, ew⟩ := ihb _ hb (fun r m hu => hfs r m (Or.inr (Or.inr hu))) η hG'
       exact ⟨w, .cond_f ev htv ew⟩
-  | loop f m z ihn ihz =>
-    intro G ⟨hf, ⟨d, hd, h2, hno⟩, hn, hz⟩ hfs η hG
+  | loop f k m z cs ihn ihz ihc =>
+    intro G ⟨hf, ⟨d, hd, h2, hno⟩, hn, hz, hc⟩ hfs η hG
     obtain ⟨c, ec⟩ := ihn G hn (fun r k hu => hfs r k (Or.inl hu)) η hG
-    obtain ⟨v₀, ez⟩ := ihz G hz (fun r k hu => hfs r k (Or.inr hu)) η hG
+    obtain ⟨v₀, ez⟩ := ihz G hz (fun r k hu => hfs r k (Or.inr (Or.inl hu))) η hG
+    have hw := fun j => ihc j G (hc j) (fun r k hu => hfs r k (Or.inr (Or.inr ⟨j, hu⟩))) η hG
+    let ws := fun j => Classical.choose (hw j)
     have hb := plain_total ds n tot f hf d hd hno
     let step : Nat → St.Val → St.Val := fun i acc =>
-      Classical.choose (hb (fun j => pair acc (St.index i) (Fin.cast h2 j)))
-    let vs : Nat → St.Val := fun k => Nat.rec v₀ (fun i acc => step i acc) k
-    exact ⟨vs (St.count c), .loop ec ez hd h2 rfl
-      (fun i _ => Classical.choose_spec (hb (fun j => pair (vs i) (St.index i) (Fin.cast h2 j))))⟩
+      Classical.choose (hb (fun j => stepArgs acc (St.index i) ws (Fin.cast h2 j)))
+    let vs : Nat → St.Val := fun i => Nat.rec v₀ (fun i acc => step i acc) i
+    exact ⟨vs (St.count c), .loop ec ez (fun j => Classical.choose_spec (hw j)) hd h2 rfl
+      (fun i _ => Classical.choose_spec (hb (fun j => stepArgs (vs i) (St.index i) ws (Fin.cast h2 j))))⟩
 
 /-- **Corollary Defined**, with templates: in a program whose definitions use
 only earlier ones, where every form with a guard occurs only where its guard
