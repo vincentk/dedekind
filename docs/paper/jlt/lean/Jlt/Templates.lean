@@ -197,7 +197,12 @@ normal forms at all arguments make the same use (normalisation, confluence).
 arguments, and a template applied to a record that of its body in that
 record; a conditional on the image of a value has the normal form of the
 branch the value's truth selects; an iteration whose bound is the image of a
-value has that of as many steps as the value counts (Girard's iteration).
+value has that of as many steps as the value counts: Girard's recursion from
+iteration (Proofs and Types, Section 11.5.1), with the index kept in `Bits^w`
+as in the paper's fold clause, where `k` steps of the increment from `0`
+normalise to the image of `k`.  `nf_rec` identifies a record with the record
+of its fields applied, an η-expansion: normal forms here are βη-normal forms
+(the paper's Definition βη-equal).
 (C3) The image of a value is in normal form, and distinct values have
 distinct images (Definition Atom, Theorem Canonical forms). -/
 structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where

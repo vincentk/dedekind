@@ -47,6 +47,8 @@ A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a pro
 Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}\cite[Corollary~5.3]{czajka2022parametricity}.
 \end{citedtheorem}
 
+\noindent In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F we found, so the theorems of System~F are cited here as stated.
+
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
 A closed normal term of a data type is a constructor term~\cite[Section~15.1.1]{girard1989proofs}\cite[Theorem~6.3]{bohm1985automatic}.
