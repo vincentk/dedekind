@@ -150,7 +150,7 @@ A form that is a loop, or that evaluates one of its parts repeatedly, has a clau
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, and a translation chooses those of the other forms.
 A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 A call of a defined function has that function's name, applied to the images of the arguments.
-The definition of a constant variable has the image of its initialiser.
+The definition of a constant variable has the image of its initialiser, and a variable of static storage duration that is not constant has no clause, nor has a use of it~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
 No other form has a part in the scope of a variable that it binds.
 \end{definition}
@@ -179,7 +179,7 @@ Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees whose fo
 The image of an object of a class is the record of the images of its fields.
 A function object is such a record, and its call operator is a definition, so the image of a value is a constructor term (Definition~\ref{def:datatype}).
 Where a clause gives a class of the library another image, as that of \cppinline{strong_ordering} (Appendix~\ref{app:kernel}), it is a data type whose constructor terms are in one-to-one correspondence with the values of the class.
-A clause of a form that is not structural is \emph{adequate} when, at any values of its value parts, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
+A clause of a form that is not structural is \emph{adequate} when, at any values of its value parts and in every evaluation, constant or not, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
 Where the form calls a function object, as a fold calls its step, this is asked where the image of the operator gives each call its value.
 The clause of a form that depends on a type parameter is adequate when it is so for the instantiated form, at all types and records at which a use of its template would have an image, whether the program has that use or not.
 The structural clauses follow the standard by their definition, and a translation is adequate when each of its other clauses is.

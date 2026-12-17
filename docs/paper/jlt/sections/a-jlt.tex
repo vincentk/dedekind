@@ -7,7 +7,7 @@
 \label{app:reading:loop}\label{app:sketches:sugar}
 
 \paragraph{Form.}
-\cppinline{for (size_t i = 0; i < n; ++i) s}, where the statement \cppinline{s} assigns one variable declared outside it, a local \cppinline{x} of type \cppinline{T}.
+\cppinline{for (size_t i = 0; i < n; ++i) s}, where the statement \cppinline{s} assigns one variable declared outside it, a local or a parameter \cppinline{x} of type \cppinline{T}.
 
 \paragraph{Reading.}
 A class for the step, with a field for each variable that \cppinline{s} reads other than \cppinline{x} and \cppinline{i}, here one, \cppinline{f}:
@@ -58,7 +58,7 @@ a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operato
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
 a counted \texttt{for} & \texttt{fold\_left} over \texttt{iota(0uz, n)}, the loop's locals its state & no \texttt{break}, \texttt{continue}, \texttt{return} or \texttt{goto} inside; counted by \texttt{++} from $0$, against a bound of type \texttt{size\_t} held in a variable, with \texttt{<}; the bound unchanged in the body (Section~\ref{app:reading:loop}) \\
 a local declared or assigned, and the statements after it, \texttt{T x = e; s} or \texttt{x = e; s} & a call, at \texttt{e}, of a function object with the body \texttt{s} and the parameter \texttt{x}; where \texttt{s} is \texttt{return x;}, \texttt{return e;} & every path of \texttt{s} ends in a \texttt{return}; the local reached through its own name only \\
-a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}; no constraint asks of it anything but to be copied and called, as a closure with captures has no default value and no assignment and is no aggregate~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; beyond that the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
+a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}, every variable the body names captured; no constraint asks of it anything but to be copied and called, as a closure with captures has no default value and no assignment and is no aggregate~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; beyond that the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
 an \texttt{if} statement, \texttt{if (c) return a; else return b;} or \texttt{if (c) x = e;} & \texttt{return c ?\ a :\ b;} or \texttt{x = c ?\ e :\ x;} & its implicit conversions written out; no \texttt{break} or \texttt{goto} in a branch \\
 \bottomrule
 \end{tabularx}
