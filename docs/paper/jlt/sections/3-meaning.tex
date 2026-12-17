@@ -159,6 +159,7 @@ No other form has a part in the scope of a variable that it binds.
 \begin{definition}[Dictionary clause]
 \label{def:dictionary}
 The clause of a template is an abstraction over a type for each type parameter and over a record for each concept of its constraint.
+A class template, an alias template and a concept give a type at each list of type arguments, which may be type parameters, and are expanded there as abbreviations, so that every image is a term of System~F.
 A concept's record has a field for each expression $e_r$ that it requires with a type stated by \cppinline{same_as}, a function of the requirement's parameters $\overline{a}$.
 A law and a negation add no field, and \cppinline{std::copyable} and \cppinline{std::copy_constructible} add none, since a variable of System~F may be used any number of times.
 Of these \cppinline{std::copy_constructible} names passing a value on, copying it and returning it, \cppinline{std::copyable} also assigning it, and a template whose body has a value of a type parameter has a clause only where its constraint includes the first of that type.
