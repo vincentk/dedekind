@@ -52,7 +52,7 @@ A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desu
 \toprule
 sugar & read as & condition \\
 \midrule
-a parameter by constant reference, \texttt{const T\&} & a parameter by value & no other overload has the same parameter types once every \texttt{const T\&} is read as \texttt{T}; \texttt{T} models \texttt{std::copy\_constructible}; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
+a parameter by constant reference, \texttt{const T\&} & a parameter by value & no other overload has the same parameter types once every \texttt{const T\&} is read as \texttt{T}; \texttt{T} satisfies \texttt{std::copy\_constructible}, which the compiler decides, and models it, which is part of the reading's adequacy~\cite[{\texttt{res.on.requirements}}]{cpp23standard}; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
