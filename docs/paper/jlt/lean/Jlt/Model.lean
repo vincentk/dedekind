@@ -11,8 +11,9 @@ the arguments, a use the body read through the use's record, and a field of
 a record the required expression in the record that makes the use.
 Meanings are defined in program order, so the two β hypotheses hold for every
 program whose bodies, required expressions included, name only earlier
-definitions (`Ordered`).  At the end, `example_program` applies
-`adequacy_test` to a program with a template and a use of it.
+definitions (`Ordered`).  At the end, `example_program` and `example2` apply
+`adequacy_test` to programs with templates: a use, and a template that uses
+a template and passes its own field on.
 -/
 
 set_option autoImplicit false
@@ -124,6 +125,21 @@ def Tree.Below (g : Nat) : {p : Nat} → Tree S p → Prop
 def Ordered (ds : List (Defn S)) : Prop :=
   ∀ g d, ds[g]? = some d → Tree.Below g d.body
 
+/-- A well-formed program is ordered: the model covers every program the
+theorems of `Jlt.Templates` apply to. -/
+theorem below_of_WF (ds : List (Defn S)) (n : Nat) (b : Bool) {p : Nat} (t : Tree S p) :
+    t.WF ds n b → Tree.Below n t := by
+  induction t with
+  | param _ => intro _; trivial
+  | call f k args ih => intro ⟨hf, _, hw⟩; exact ⟨hf, fun j => ih j (hw j)⟩
+  | form _ args ih => intro hw; exact fun j => ih j (hw j)
+  | field _ _ args ih => intro ⟨_, hw⟩; exact fun j => ih j (hw j)
+  | use f k gs args ihg ih =>
+    intro ⟨hf, _, hg, hw⟩; exact ⟨hf, fun r m => ihg r m (hg r m), fun j => ih j (hw j)⟩
+
+theorem ordered_of_WF (ds : List (Defn S)) (W : WF ds) : Ordered ds :=
+  fun g d hd => below_of_WF ds g true d.body (W g d hd)
+
 theorem den_below (ds : List (Defn S)) (g : Nat) {p : Nat} (t : Tree S p) (hb : Tree.Below g t) :
     ∀ (fo : Oracle St) (σ : Fin p → Option St.Val),
       den (fun f => if f < g then meaning ds f else fun _ _ _ => none) fo σ t =
@@ -151,7 +167,6 @@ theorem meaning_eq (ds : List (Defn S)) (O : Ordered ds) (g : Nat) (d : Defn S)
   exact den_below ds g d.body (O g d hd) fo _
 
 theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St := St) ds) ds where
-  nf_idem := fun _ => rfl
   nf_cl := fun _ _ => rfl
   nf_call := fun _ _ _ => rfl
   nf_fld := fun _ _ _ => rfl
@@ -206,26 +221,6 @@ def prog : List (Defn SB) :=
 /-- The test `flip(true)`. -/
 def test : Tree SB 0 := .call 1 1 (fun _ => .form .tt Fin.elim0)
 
-theorem ordered : Ordered prog := by
-  intro g d hd
-  match g, hd with
-  | 0, hd => cases hd; intro _; trivial
-  | 1, hd =>
-    cases hd
-    refine ⟨by decide, ?_, fun _ => trivial⟩
-    intro r m
-    match m with
-    | 0 => exact fun j => j.elim0
-    | 1 => exact fun _ => trivial
-    | _ + 2 => exact fun j => j.elim0
-
-theorem test_den : den (St := StB) (meaning prog) noFields Fin.elim0 test = some false := by
-  simp only [test, den]
-  rw [meaning_eq prog ordered 1 _ rfl 1 rfl]
-  dsimp only [den]
-  rw [meaning_eq prog ordered 0 _ rfl 1 rfl]
-  simp [den, negReq, allSome, StB, SB]
-
 theorem total : ∀ φ vs, ∃ v, StB.op φ vs = some v := by
   intro φ vs; cases φ <;> exact ⟨_, rfl⟩
 
@@ -249,6 +244,13 @@ theorem wf : WF prog := by
     cases hd
     exact ⟨by decide, ⟨_, rfl, rfl⟩, fun r m => negReq_wf 1 true r m, fun _ => trivial⟩
 
+theorem test_den : den (St := StB) (meaning prog) noFields Fin.elim0 test = some false := by
+  simp only [test, den]
+  rw [meaning_eq prog (ordered_of_WF prog wf) 1 _ rfl 1 rfl]
+  dsimp only [den]
+  rw [meaning_eq prog (ordered_of_WF prog wf) 0 _ rfl 1 rfl]
+  simp [den, negReq, allSome, StB, SB]
+
 theorem test_wf : test.WF prog prog.length false := by
   refine ⟨by decide, ⟨_, rfl, rfl, ?_⟩, fun _ => fun j => j.elim0⟩
   intro r m h
@@ -262,11 +264,57 @@ theorem example_program :
     ∃ v, Eval StB prog Fin.elim0 test v ∧ (∀ w, Eval StB prog Fin.elim0 test w → w = v) ∧
       v = false := by
   obtain ⟨v, hv, hu, hn⟩ :=
-    adequacy_test (T prog) prog (normalForms prog ordered) (adequate prog total) wf test test_wf
+    adequacy_test (T prog) prog (normalForms prog (ordered_of_WF prog wf)) (adequate prog total) wf test test_wf
   refine ⟨v, hv, hu, ?_⟩
   have e : (T (St := StB) prog).nf (image (T prog) .own Fin.elim0 test) = some false :=
     (image_den prog .own Fin.elim0 test).trans test_den
   rw [e] at hn
   exact (Option.some.inj hn).symm
+
+/-! ## A deeper example: a template that uses a template and forwards its own field,
+a form around a use.  0: apply(x) = fld0(x); 1: twice(x) = apply[fld0 := fld0](fld0(x));
+2: main(x) = neg(twice[fld0 := neg](x)).  Test main(false) = neg(neg(neg false)) = true. -/
+def fwd : Nat → (m : Nat) → Tree SB m := fun r m => .field r m (fun j => .param j)
+def prog2 : List (Defn SB) :=
+  [ { params := 1, body := .field 0 1 (fun _ => .param 0) },
+    { params := 1, body := .use 0 1 fwd (fun _ => .field 0 1 (fun _ => .param 0)) },
+    { params := 1, body := .form F.neg (fun _ => .use 1 1 negReq (fun _ => .param 0)) } ]
+def test2 : Tree SB 0 := .call 2 1 (fun _ => .form .ff Fin.elim0)
+
+theorem negReq_wf2 (r m : Nat) : (negReq r m).WF prog2 2 true := by
+  match m with
+  | 1 => intro _; trivial
+  | 0 => intro j; exact j.elim0
+  | _ + 2 => intro j; exact j.elim0
+
+theorem wf2 : WF prog2 := by
+  intro i d hd
+  match i, hd with
+  | 0, hd => cases hd; exact ⟨rfl, fun _ => trivial⟩
+  | 1, hd => cases hd; exact ⟨by decide, ⟨_, rfl, rfl⟩, fun r m => ⟨rfl, fun _ => trivial⟩,
+      fun _ => ⟨rfl, fun _ => trivial⟩⟩
+  | 2, hd => cases hd; exact fun _ => ⟨by decide, ⟨_, rfl, rfl⟩, fun r m => negReq_wf2 r m, fun _ => trivial⟩
+
+theorem test2_wf : test2.WF prog2 prog2.length false := by
+  refine ⟨by decide, ⟨_, rfl, rfl, ?_⟩, fun _ => fun j => j.elim0⟩
+  intro r m ⟨_, h⟩
+  rcases h with ⟨r', m', h⟩ | ⟨_, h⟩
+  · exact negReq_noUse r' m' r m h
+  · exact h
+
+theorem test2_den : den (St := StB) (meaning prog2) noFields Fin.elim0 test2 = some true := by
+  have O := ordered_of_WF prog2 wf2
+  simp only [test2, den]
+  rw [meaning_eq prog2 O 2 _ rfl 1 rfl]; dsimp only [den]
+  rw [meaning_eq prog2 O 1 _ rfl 1 rfl]; dsimp only [den]
+  rw [meaning_eq prog2 O 0 _ rfl 1 rfl]
+  simp [den, negReq, fwd, allSome, StB, SB]
+
+theorem example2 : ∃ v, Eval StB prog2 Fin.elim0 test2 v ∧ v = true := by
+  obtain ⟨v, hv, _, hn⟩ := adequacy_test (T prog2) prog2
+    (normalForms prog2 (ordered_of_WF prog2 wf2)) (adequate prog2 total) wf2 test2 test2_wf
+  refine ⟨v, hv, ?_⟩
+  have e := (image_den (St := StB) prog2 .own Fin.elim0 test2).trans test2_den
+  rw [e] at hn; exact (Option.some.inj hn).symm
 
 end Jlt.Model

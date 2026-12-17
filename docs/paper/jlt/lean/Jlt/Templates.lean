@@ -134,8 +134,8 @@ def image (T : Tgt S St) (R : Rec S) {p : Nat} (σ : Fin p → T.Tm) (t : Tree S
 
 /-- What System F gives, by the cited theorems; a name for these hypotheses
 only, as terms here are abstract and untyped.
-(C1) A normal form is a normal form, and that of a term is determined by the
-normal forms of its parts; two records whose fields, applied, have the same
+(C1) The normal form of a term is determined by the normal forms of its
+parts; two records whose fields, applied, have the same
 normal forms at all arguments make the same use (normalisation, confluence).
 (C2) β: a definition's name applied has the normal form of its body at the
 arguments, and a template applied to a record that of its body in that
@@ -143,7 +143,6 @@ record.
 (C3) The image of a value is in normal form, and distinct values have
 distinct images (Definition Atom, Theorem Canonical forms). -/
 structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where
-  nf_idem : ∀ t, T.nf (T.nf t) = T.nf t
   nf_cl : ∀ φ ts, T.nf (T.cl φ ts) = T.nf (T.cl φ (fun j => T.nf (ts j)))
   nf_call : ∀ f k ts, T.nf (T.call f k ts) = T.nf (T.call f k (fun j => T.nf (ts j)))
   nf_fld : ∀ r k ts, T.nf (T.fld r k ts) = T.nf (T.fld r k (fun j => T.nf (ts j)))
@@ -323,12 +322,13 @@ theorem deterministic {ds : List (Defn S)} {p : Nat} {η : Fin p → St.Val} {t 
 the test a value, that value is unique, the meaning of the test is the image
 of that value, and a value whose image is the meaning is that value. -/
 theorem adequacy (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
-    (A : Adequate T) {t : Tree S 0} {v : St.Val} (e : Eval St ds Fin.elim0 t v) :
+    (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
+    {t : Tree S 0} {v : St.Val} (e : Eval St ds Fin.elim0 t v) :
     (∀ w, Eval St ds Fin.elim0 t w → w = v) ∧
     T.nf (image T .own Fin.elim0 t) = T.img v ∧
     (∀ u, T.nf (image T .own Fin.elim0 t) = T.img u → u = v) := by
   have hv : T.nf (image T .own Fin.elim0 t) = T.img v := by
-    have := values T ds F A.agrees e .own
+    have := values T ds F agrees e .own
     rwa [show (fun i : Fin 0 => T.img (Fin.elim0 i : St.Val)) = Fin.elim0 from
       funext (fun i => i.elim0)] at this
   exact ⟨fun w e' => (deterministic e e').symm, hv, fun u hu => F.img_inj u v (hu.symm.trans hv)⟩
@@ -479,7 +479,7 @@ theorem adequacy_test (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     (fun g _ => defined ds W A.total g) noFields t ht
     (fun r m hu => absurd hu (hno r m)) Fin.elim0
   rw [inst_of_noUse noFields t hno] at e
-  obtain ⟨hu, hv, _⟩ := adequacy T ds F A e
+  obtain ⟨hu, hv, _⟩ := adequacy T ds F A.agrees e
   exact ⟨v, e, hu, hv⟩
 
 end Jlt.Templates
