@@ -191,7 +191,7 @@ where $\hat{s}$ is the image of a call of \cppinline{s}, $\mathit{call}_S\;\llbr
 \cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
 \cppinline{views::iota(0uz, n)} is \mbox{\cppinline{iota_view(0uz, n)}}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition, $0 \le n$ with $n$ reachable from $0$, holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
 The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order; the index stays below $n$, so $\mathit{inc}_w$ never wraps and agrees with the \cppinline{size_t} the standard increments.
-The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Lemma~\ref{lem:posture}).
+The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Claim~\ref{lem:posture}).
 
 \paragraph{The parity of a count.}
 The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.
@@ -224,7 +224,7 @@ A function object that takes a \cppinline{float} and returns an \cppinline{unsig
 The record then holds the conversion together with the call, and without a clause for the conversion the use has no image.
 A template that returns a \cppinline{float} from a call whose constraint states an \cppinline{unsigned} converts only once instantiated, and the check of types does not see it, as both are $\mathit{Bits}^{32}$: there the use has no image because a conversion is added.
 
-\begin{proof}[Proof of Lemma~\ref{lem:posture}]
+\begin{proof}[Argument for Claim~\ref{lem:posture}]
 Let a program be in the kernel of an adequate translation, so that each of its forms has an adequate clause.
 
 \RuleOne{}.
