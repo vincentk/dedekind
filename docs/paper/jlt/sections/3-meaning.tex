@@ -204,7 +204,7 @@ An \emph{argument} reads the sections of the standard that define a form, with t
 \noindent A type is never in or out of the kernel as a whole.
 An operator at given types is.
 So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, with both operands value parts, has none, as signed overflow is undefined.
-At a floating type \cppinline{+} has none either, as a result out of range is undefined.
+At a floating type \cppinline{+} has none either: the standard leaves a result that is not mathematically defined, as that of $\infty - \infty$, a NaN in IEEE~754, undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 A function that returns \cppinline{void} has no value, so it has no clause, as the first \cppinline{flip} of Listing~\ref{lst:flip} shows.
 Being a total function on bits does not suffice: \cppinline{int + int} is one, which the standard leaves undefined.
 
