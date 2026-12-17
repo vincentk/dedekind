@@ -150,7 +150,8 @@ A form that is a loop, or that evaluates one of its parts repeatedly, has a clau
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, and a translation chooses those of the other forms.
 A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 A call of a defined function has that function's name, applied to the images of the arguments.
-The definition of a constant variable has the image of its initialiser, and a variable of static storage duration that is not constant has no clause, nor has a use of it~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
+The definition of a constant variable has the image of its initialiser.
+A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
 No other form has a part in the scope of a variable that it binds.
 \end{definition}

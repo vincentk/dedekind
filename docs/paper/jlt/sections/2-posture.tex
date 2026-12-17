@@ -144,7 +144,7 @@ Every loop or recursion has an explicit bound, stated before its first step.
 template <typename F, typename T>
 concept IsEndomorphism =
   copy_constructible<F> && copyable<T> &&
-  requires(F f, T a) {
+  requires(const F f, T a) {
     { f(a) } -> same_as<T>; };
 template <typename F, typename T>
   requires IsEndomorphism<F, T>

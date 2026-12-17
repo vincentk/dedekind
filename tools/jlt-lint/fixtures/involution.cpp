@@ -116,10 +116,11 @@ constexpr bool asks_named(T x) {
 // ---- Listing 3, Rule 3: an arrow applied n times, and Euclid's algorithm
 // without and with a stated bound.  An arrow is a value that can be called on
 // a T and gives a T; the loop assigns, so the concept asks for a copy of T,
-// and the fold that the loop is read as holds the arrow, so for one of F.
+// and the fold that the loop is read as holds the arrow, so for one of F,
+// and calls it through const, so the concept asks for that call.
 template <typename F, typename T>
 concept IsEndomorphism = std::copy_constructible<F> && std::copyable<T> &&
-                         requires(F f, T a) {
+                         requires(const F f, T a) {
   { f(a) } -> std::same_as<T>;
 };
 // Not printed: an arrow applied until nothing changes.  The loop has no stated

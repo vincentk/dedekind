@@ -981,7 +981,7 @@ struct Twice {
   constexpr size_t operator()(size_t x) const { return 2 * x; }
 };
 template <typename F>
-concept Arrow = requires(F f, size_t x) {
+concept Arrow = requires(const F f, size_t x) {
   { f(x) } -> std::same_as<size_t>;
 };
 template <Arrow F, Arrow G>
@@ -2056,7 +2056,7 @@ constexpr bool homomorphism<Not, All, Any> = true;
 // carriers as well, so that its call has a written type and asks, through a
 // shape, for the two calls it makes.
 template <typename F, typename X, typename Y>
-concept Maps = requires(F f, X x) {
+concept Maps = requires(const F f, X x) {
   { f(x) } -> std::same_as<Y>;
 };
 template <typename F, typename B, typename G, typename X, typename Y,
@@ -2095,7 +2095,7 @@ template <typename H, typename T, typename Op, typename E, typename U,
           typename Op2, typename E2>
 concept IsHomomorphism =
     IsMonoid<T, Op, E> && IsMonoid<U, Op2, E2> &&
-    homomorphism<H, Mon<T, Op, E>, Mon<U, Op2, E2>> && requires(H h, T x) {
+    homomorphism<H, Mon<T, Op, E>, Mon<U, Op2, E2>> && requires(const H h, T x) {
       { h(x) } -> std::same_as<U>;
     };
 template <typename T, typename Op, typename E, typename U, typename Op2,
@@ -2646,7 +2646,7 @@ static_assert(guessed_power<Sum>(2, 10) == 20 &&
 template <typename H, typename A, typename B>
 constexpr bool homomorphism = false;
 template <typename F, typename A, typename B>
-concept Maps = requires(F f, carrier_t<A> x) {
+concept Maps = requires(const F f, carrier_t<A> x) {
   { f(x) } -> std::same_as<carrier_t<B>>;
 };
 struct Size {
