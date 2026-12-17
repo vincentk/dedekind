@@ -85,7 +85,7 @@ The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
 the standard's, in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
-Equation~\eqref{eq:paths} holds on Jlt (Theorem~\ref{thm:composition}), and $\mathit{std}$, without the limits of an implementation, gives every test of Jlt a value (Corollary~\ref{cor:stddefined}).
+Equation~\eqref{eq:paths} holds at every test of Jlt, by any adequate lists that carry its program into a kernel, so that there $\mathit{meaning}$ does not depend on the lists (Theorem~\ref{thm:composition}), and $\mathit{std}$, without the limits of an implementation, gives every test of Jlt a value (Corollary~\ref{cor:stddefined}).
 The paper's claim is that its own clauses and readings are adequate, so that the programs built from them are in Jlt (Claim~\ref{hyp:adequacy}).
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.

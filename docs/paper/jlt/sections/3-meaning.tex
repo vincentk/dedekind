@@ -360,14 +360,14 @@ For a test $p$, let $\mathit{std}\,p$ be the value, $\mathit{true}$ or $\mathit{
 
 \begin{theorem}[Adequacy]
 \label{thm:composition}
-The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$:
+The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by any adequate lists that carry the program into a kernel:
 \begin{equation}
 \label{eq:adequacy}
 \mathit{std}\,p \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
 \end{equation}
 \end{theorem}
 \begin{proof}
-By Definition~\ref{def:jlt}, the program's fixed point under an adequate list of readings $R$ is in the kernel of an adequate translation $C$.
+Let the program's fixed point under an adequate list of readings $R$ be in the kernel of an adequate translation $C$, as for some such lists it is (Definition~\ref{def:jlt}).
 First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which changes the value of no test (Definition~\ref{def:desugar}), and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
 Then the fixed point: the operand of $p'$ is a tree without parameters, and the induction that proves Lemma~\ref{lem:parameters} gives its image, as normal form, the image of the value that the standard gives it.
 A test's operand is a \cppinline{bool}, so its image is $\mathit{true}$ or $\mathit{false}$ (Definition~\ref{def:atom}).
