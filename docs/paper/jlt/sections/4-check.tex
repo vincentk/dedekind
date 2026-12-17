@@ -26,8 +26,9 @@ The image of a program is built from the images of its parts (Theorem~\ref{thm:c
 Its definitions use one another without a cycle, resolution fixes what each name refers to, and each definition abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 \end{proof}
 
-\noindent So, given the resolved program, whether a definition is in Jlt depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and on nothing else of their bodies, and a linter may judge it alone.
-Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in Jlt or not; for such a program $p$, Proposition~\ref{prop:bydefinitions} reads
+\noindent So, given the resolved program and the lists, whether a definition is in \Jltlist{} depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:dictionary}), and on nothing else of their bodies, and a linter may judge it alone.
+Write $\chi(d)$ for \emph{in} or \emph{out}, as a definition $d$ is in \Jltlist{} or not, which fixes the lists, as Jlt, a union over lists, does not.
+For such a program $p$, Proposition~\ref{prop:bydefinitions} reads
 \begin{equation}
 \label{eq:conjunction}
 \chi(p) \;=\; \textstyle\bigwedge_{d \in p} \chi(d) .
@@ -114,9 +115,9 @@ Then $\mathit{lint}$ approximates $\chi$ in the order of Kleene's three truth va
 \label{eq:approx}
 c \circ \mathit{lint} \;\sqsubseteq\; \chi .
 \end{equation}
-Equation~\eqref{eq:approx} says that an admitted definition is in Jlt, which is Equation~\eqref{eq:shown}; a refused one has an obstacle, named with its line, and an undecided one may be either.
+Equation~\eqref{eq:approx} says that an admitted definition is in \Jltlist{}, and so in Jlt, which is Equation~\eqref{eq:shown}; a refused one has an obstacle, named with its line, and an undecided one may be either.
 Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program: $\bigwedge_{d \in p} c(\mathit{lint}(d)) \sqsubseteq \chi(p)$.
-A program whose definitions are all admitted would then be in Jlt, though the linter never classifies a program.
+A program whose definitions are all admitted would then be in \Jltlist{}, though the linter never classifies a program.
 The verdict shares its name with the arrow because it is meant to establish it: a definition is admitted only where all three factors affirm, so the linter may leave a definition of Jlt undecided, and refuses one only where it finds an obstacle.
 
 \begin{theorem}[Built from clauses]
