@@ -167,7 +167,7 @@ A law and a negation add no field, and \cppinline{std::copyable} and \cppinline{
 Of these \cppinline{std::copy_constructible} names passing a value on, copying it and returning it, \cppinline{std::copyable} also assigning it, and a template whose body has a value of a type parameter has a clause only where its constraint includes the first of that type.
 A constraint \emph{names} a call in the body that is such an $e_r$ with arguments of the types of $\overline{a}$, and the clause of that call is the field, applied to the images of the arguments.
 Besides these, the structural forms and the use of another template, a form whose shape has an operation on a value of a type parameter, or of a type built from one, has no clause.
-Neither has one that asks about the type, as \cppinline{sizeof(T)} does, or that uses at a type parameter a template with a specialisation, unless a constraint names it.
+Neither has one that asks about the type, as \cppinline{sizeof(T)} does, or that uses at a type parameter a template with a specialisation, or a name whose overloads it may choose among by that type, unless a constraint names it.
 At a use, at concrete types or at the type parameters of another template, the field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the required expression at those types, its conversions included.
 The use has an image only where each field has one and where the instantiated body is the tree of the template's with the types put in: a call that a constraint names is $e_r$ at its arguments, every other name refers to the same definition, or to an instance of the same template whose use has an image, and no conversion is added.
 \end{definition}
