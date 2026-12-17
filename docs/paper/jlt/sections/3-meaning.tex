@@ -115,7 +115,7 @@ $\varphi$ is a form, $T$ a type parameter, $x$ a variable and $f$ a name of a de
 
 \begin{definition}[Atom]
 \label{def:atom}
-An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}~\cite[\texttt{basic.fundamental}]{cpp23standard}.
+An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, an enumeration over \cppinline{unsigned char}~\cite[\texttt{basic.fundamental}, \texttt{cstddef.syn}]{cpp23standard}.
 Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, and its image is $\mathit{Bits}^w$.
 The standard reads them as values, a signed integer as the unsigned one congruent to it, a floating type as IEEE~754 does where the type follows it, and the image of a value is its bits.
 A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.

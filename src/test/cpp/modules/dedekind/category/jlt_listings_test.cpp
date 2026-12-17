@@ -2093,11 +2093,11 @@ static_assert(
 // passed by name, so that nothing has to be spelled twice.
 template <typename H, typename T, typename Op, typename E, typename U,
           typename Op2, typename E2>
-concept IsHomomorphism =
-    IsMonoid<T, Op, E> && IsMonoid<U, Op2, E2> &&
-    homomorphism<H, Mon<T, Op, E>, Mon<U, Op2, E2>> && requires(const H h, T x) {
-      { h(x) } -> std::same_as<U>;
-    };
+concept IsHomomorphism = IsMonoid<T, Op, E> && IsMonoid<U, Op2, E2> &&
+                         homomorphism<H, Mon<T, Op, E>, Mon<U, Op2, E2>> &&
+                         requires(const H h, T x) {
+                           { h(x) } -> std::same_as<U>;
+                         };
 template <typename T, typename Op, typename E, typename U, typename Op2,
           typename E2, typename H, std::ranges::sized_range R>
   requires IsHomomorphism<H, T, Op, E, U, Op2, E2> &&

@@ -21,7 +21,7 @@ form & image & the standard \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{atoms and their operators}} \\
 \texttt{bool} & $\mathit{Bool}$ & \texttt{basic.fundamental} \\
-another atom of width $w$: an integer, character or floating type, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ & \texttt{basic.fundamental}, \texttt{basic.types.general} \\
+another atom of width $w$: an integer, character or floating type, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ & \texttt{basic.fundamental}, \texttt{basic.types.general}, \texttt{cstddef.syn} \\
 a literal, \texttt{true}, \texttt{2uz}, \texttt{byte\{0\}} & its constructor term, bit by bit & \texttt{dcl.init.list} \\
 \texttt{\textasciitilde} at \texttt{byte}, or at an unsigned type of at least the rank of \texttt{unsigned int} & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) & \texttt{expr.unary.op}, \texttt{support.types.byteops} \\
 \texttt{==} at two operands of one integer or character type, or of \texttt{byte} & $\mathit{eq}_w$ (Section~\ref{app:clause:compl}) & \texttt{expr.eq}, \texttt{expr.arith.conv} \\
