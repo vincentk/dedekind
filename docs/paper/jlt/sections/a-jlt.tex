@@ -26,13 +26,14 @@ The declarations and assignments of \cppinline{s}, one after another, belong to 
 The step's body is a new list of them that ends in \cppinline{return x;}, and each has its reading there.
 (c) No other reading on the list applies to a \cppinline{for} statement of this shape.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned, and the loop runs exactly \cppinline{n} times (\RuleThree{}).
-(e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library.
+(e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library, and the reading includes \cppinline{<algorithm>} and \cppinline{<ranges>}.
 (f) The loop has a value wherever its body does, since it runs \cppinline{n} times.
 
 \paragraph{The standard.}
 A \cppinline{for} statement is equivalent to a \cppinline{while} loop, except where its body has a \cppinline{continue}, which the condition of Table~\ref{tab:sugar} rules out~\cite[{\texttt{stmt.for}}]{cpp23standard}.
 A \cppinline{while} loop tests its condition before each step~\cite[{\texttt{stmt.while}}]{cpp23standard}, so the body runs with \cppinline{i} from $0$ to $n-1$.
 The fold applies the step to \cppinline{x} and to the same indices in the same order, and the step's body is the loop's; the body may read \cppinline{i}, since the step receives the index.
+The step calls through a \cppinline{const} field where the loop calls a variable, and the fold moves its state where the loop copies it, which agree where the class of each object has at most one call operator, \cppinline{const}, and no constructor or assignment of its own (Section~\ref{app:clause:object}).
 This is the second link of the chain~\eqref{eq:chain} at this form, argued here and tested by a fixture that sets the loop beside its reading.
 
 \paragraph{Literature.}

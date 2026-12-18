@@ -67,7 +67,7 @@ A concept at concrete types is a \cppinline{bool}, true when its constraint is s
 
 \begin{lemma}[Clauses on bits]
 \label{lem:bits}
-Let a form that is not a loop, and evaluates each part a number of times fixed by its shape, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
+Let a form that is not a loop, and evaluates each part at most a number of times fixed by its shape, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
 Then the clause whose term is that function, read on bit sequences, is well typed when its parts are, and is adequate.
 \end{lemma}
 \begin{proof}
@@ -83,7 +83,7 @@ It is adequate because its term is the standard's function.
 \noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists; where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
 Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
 The hypothesis is the standard's, not IEEE~754's.
-At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard leaves a result that is not mathematically defined or not representable undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
+At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant, part of the form and not a value part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
@@ -99,7 +99,7 @@ integer and character types, \texttt{bool} & \texttt{== != < <= > >= <=>} & \tex
 integer and character types & unary \texttt{+}, \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
 integer types & \texttt{/ \%} by a constant other than $0$ and, at a signed type, other than $-1$; \texttt{<\kern0pt< >\kern0pt>} by a constant from $0$ to below the width of the promoted operand & \texttt{expr.mul}, \texttt{expr.shift} \\
 \texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
-unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *}, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
+unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *} with both operands of such a type, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
 unsigned types of at least the rank of \texttt{unsigned int} & \texttt{/ \%} behind a test of the divisor, \texttt{b == 0u ?\ c :\ a \% b} & \texttt{expr.cond}, \texttt{expr.mul} \\
 \texttt{bool} & \texttt{! \&\& ||}, the conditional & \texttt{expr.unary.op}, \texttt{expr.log.and}, \texttt{expr.log.or}, \texttt{expr.cond} \\
 integer and character types and \texttt{byte}, from one to another & conversion, modulo $2^w$ & \texttt{conv.integral}, \texttt{expr.static.cast} \\
@@ -201,7 +201,7 @@ The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\
 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
 By induction on the definitions, in their order, and within each on the tree of its body.
-A template is taken at each use, when the induction reaches the definition that makes the use, so that every definition the use names comes before.
+A template is taken at each use, when the induction reaches the definition that makes the use, so that every definition the use names comes before, and a use that its instance makes is taken there too, a nesting that is finite as each definition names only earlier ones.
 The statement carried is: at any values $\eta$ of the parameters, and at the types and records of the use, the normal form of a form's image is the image of the value that the standard gives the form, instantiated.
 No form has an effect (Definition~\ref{def:adequate}), so that value is a function of $\eta$ and of the values of the form's value parts, and the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
 

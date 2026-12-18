@@ -44,14 +44,14 @@ A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a pro
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
-Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}\cite[Corollary~5.3]{czajka2022parametricity}.
+Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}.
 \end{citedtheorem}
 
 \noindent In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F we found, so the theorems of System~F are cited here as stated.
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
-A closed normal term of a data type is a constructor term~\cite[Section~15.1.1]{girard1989proofs}\cite[Theorem~6.3]{bohm1985automatic}.
+A closed normal term of a data type is a constructor term~\cite[Theorem~6.3]{bohm1985automatic}, as Girard shows for the integers~\cite[Section~15.1.1]{girard1989proofs}.
 \end{citedtheorem}
 \begin{proof}
 Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
@@ -139,11 +139,11 @@ A \emph{translation} is such a list, and the image of a program under it is
 \llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses},
 \end{equation}
 in which $\mathit{clauses}$ gives each definition of a program whose forms all have a clause, and which uses only definitions before it, its term in this algebra, as a named definition of System~F, and $\mathit{check}$ keeps a named definition when it is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
-The image of a test is the image of its operand.
+The image of a test is the image of its operand, which $\mathit{check}$ keeps where it has the type $\mathit{Bool}$.
 A translation's list is finite and ordered, and it recognises a form on the tree by its shape and a condition decidable there, which replacing one of its parts by another of the same type, at every place the shape has that part, does not change.
 From the root of a tree down, a node is the first form on the list that it matches.
 The body of a function is a part of the form that defines it, and the shape of a form has no loop and no \cppinline{goto} below its root.
-A form that is a loop, or that evaluates one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, a number of times that another of its parts gives, its \emph{bound}, and the standard repeats it exactly that number of times.
+A form that is a loop, or that evaluates one of its parts more than once, a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, a number of times that another of its parts gives, its \emph{bound}, and the standard repeats it exactly that number of times.
 \end{definition}
 
 \begin{definition}[Structural clauses]
@@ -151,7 +151,7 @@ A form that is a loop, or that evaluates one of its parts a number of times that
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, and a translation chooses those of the other forms.
 A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 A call of a defined function has that function's name, applied to the images of the arguments.
-A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and its definition has the image of its initialiser.
+A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
 A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
 No other form has a part in the scope of a variable that it binds.
@@ -186,7 +186,7 @@ Where a clause gives a class of the library another image, as that of \cppinline
 A clause of a form that is not structural is \emph{adequate} when, at any values of its value parts and in every evaluation, constant or not, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
 Where the form calls a function object, as a fold calls its step, this is asked where the image of the operator gives each call its value.
 The clause of a form that depends on a type parameter is adequate when it is so for the instantiated form, at all types and records at which a use of its template would have an image, whether the program has that use or not.
-The structural clauses follow the standard by their definition, and a translation is adequate when each of its other clauses is.
+A structural clause is adequate in the same sense, and a translation is adequate when each of its clauses is.
 \end{definition}
 
 \begin{lemma}[Values]
@@ -254,7 +254,7 @@ Appendix~\ref{app:posture} takes the rules one by one.
 
 \noindent The posture is a semi-formal claim, of the kind the \Cpp{} Core Guidelines make, and it is not decidable: \RuleOne{} speaks of every effect of a function, a property of what it computes, which no algorithm decides for every program~\cite{rice1953classes}.
 Jlt is a constructive formalisation of it: the kernel of an adequate translation keeps the rules (Claim~\ref{lem:posture}).
-It is decidable once adequate lists are fixed: a reading is recognised by a decidable condition and $\mathit{desugar}$ ends (Definition~\ref{def:desugar} and Proposition~\ref{prop:fixedpoint}, below), and the kernel of a translation is decidable (Proposition~\ref{prop:decidable}).
+It is decidable once lists are fixed that meet Definitions~\ref{def:translation} and~\ref{def:desugar}: a reading is recognised by a decidable condition and $\mathit{desugar}$ ends (Definition~\ref{def:desugar} and Proposition~\ref{prop:fixedpoint}, below), and the kernel of a translation is decidable (Proposition~\ref{prop:decidable}).
 The results above hold for the kernel of every translation, since their proofs use only Definitions~\ref{def:translation} to~\ref{def:dictionary}, and adequacy where they say so, and so for FJlt and \FJltlist{}.
 Another clause gives another translation.
 \FJltlist{} is not empty: the program of \cppinline{flip} by value with the test \cppinline{static_assert(flip(byte{0}) == byte{255})}, and the template of Listing~\ref{lst:guess}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are built from the clauses of Appendix~\ref{app:kernel}, which are the paper's translation.
@@ -296,12 +296,12 @@ The step is determined, by (c) and the choice of the leftmost innermost form.
 
 \begin{claim}[The paper's lists]
 \label{hyp:adequacy}
-The clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:jlt} are adequate.
+The structural clauses, the clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:jlt} are adequate, and the readings meet conditions (a) to (f) of Definition~\ref{def:desugar}.
 \end{claim}
 
 \noindent Under it \FJltlist{} is such a kernel, decidable, and in the posture by Claim~\ref{lem:posture}.
 A clause may be recognised by any condition decidable on the tree (Definition~\ref{def:translation}), so Jlt is fixed by the standard and not by a list.
-Jlt is not shown decidable.
+Jlt itself, a union over all such lists, is not shown decidable.
 
 \begin{definition}[Kernel form, sugar]
 \label{def:kernelform}\label{def:sugar}
@@ -341,7 +341,7 @@ The inclusion of Jlt into the posture is the arrow $\mathit{admitted}$ of Figure
 
 \begin{corollary}[Meaning]
 \label{cor:meaning}
-Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$ is total on it: the image of each definition of a program of Jlt has exactly one normal form, a value where its type is a data type, and that of a test has the value $\mathit{true}$ or $\mathit{false}$.
+Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$, by any lists of Definition~\ref{def:jlt}, is total on it: the image of each definition of a program of Jlt has exactly one normal form, a value where its type is a data type, and that of a test has the value $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
 A program of Jlt has, under the lists of Definition~\ref{def:jlt}, one fixed point (Proposition~\ref{prop:fixedpoint}), and it is in their kernel.

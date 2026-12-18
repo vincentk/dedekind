@@ -34,7 +34,7 @@ A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a
 
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
-The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}\cite[Corollary~5.3]{czajka2022parametricity}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
+The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 For a program of the fragment the standard computes this meaning, given that each clause is adequate: this is proved by composition.
 That its own clauses are adequate the paper argues against the standard's text, and tests.
 So what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
