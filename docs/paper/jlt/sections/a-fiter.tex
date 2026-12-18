@@ -1,0 +1,38 @@
+% Appendix A: the first step of Section 3, System F, and the notation the
+% meaning is written in.
+\section{System~F}
+\label{app:fiter}
+\label{app:sketches}
+
+\phantomsection\label{app:sketches:target}
+
+\begin{figure}[htbp]
+\centering
+$\begin{array}{@{}r@{\;::=\;}l@{\qquad}l@{}}
+\sigma & X \mid \sigma \to \sigma \mid \forall X.\,\sigma & \text{type} \\
+t & x \mid f \mid \lambda x^{\sigma}.\,t \mid t\;t \mid \Lambda X.\,t \mid t\;\sigma & \text{term}
+\end{array}$\\[10pt]
+$\begin{array}{@{}l@{\;:=\;}l@{}}
+\mathit{Bool} & \forall X.\,X \to X \to X \qquad \mathit{Unit} := \forall X.\,X \to X \\
+\sigma \times \tau & \forall X.\,(\sigma \to \tau \to X) \to X \\
+\sigma + \tau & \forall X.\,(\sigma \to X) \to (\tau \to X) \to X \\
+\mathit{Nat} & \forall X.\,X \to (X \to X) \to X \\
+\mathit{Bits}^{w} & \mathit{Bool} \times (\mathit{Bool} \times (\cdots \times \mathit{Bool})), \text{ with } w \ge 1 \text{ factors} \\
+\{\ell_1 : \sigma_1, \ldots, \ell_k : \sigma_k\} & \sigma_1 \times (\cdots \times \sigma_k) \\[6pt]
+\mathit{true} & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X}.\,x \qquad \mathit{false} \text{ alike} \\
+\mathit{if}_{\rho}\;b\;t\;u & b\;\rho\;t\;u \\
+(t, u) & \Lambda X.\,\lambda p^{\sigma \to \tau \to X}.\,p\;t\;u \\
+\pi_1\;t & t\;\sigma\;(\lambda x^{\sigma}.\,\lambda y^{\tau}.\,x) \qquad \pi_2 \text{ alike} \\
+r.\ell_i & \text{the } i\text{-th projection of } r, \text{ and } \{\ell_1 = t_1, \ldots\} \text{ its pairs} \\
+\mathit{inl}\;t & \Lambda X.\,\lambda f^{\sigma \to X}.\,\lambda g^{\tau \to X}.\,f\;t \qquad \mathit{inr} \text{ alike} \\
+\mathit{case}_{\rho}\;t\;f\;g & t\;\rho\;f\;g \\
+() & \Lambda X.\,\lambda x^{X}.\,x \\
+n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
+\mathit{iter}_{\rho}\;n\;s\;z & n\;\rho\;z\;s \\
+\end{array}$
+\caption{The syntax of System~F~\cite[Chapter~11]{girard1989proofs}, with $f$ a name of a definition, then the notation of the meaning: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
+A record is a product whose components are reached by name, where a pair's are reached by position.
+The first factor of $\mathit{Bits}^w$ is the lowest bit.
+This orders the value's bits in the term, not the bytes of an object in memory.}
+\label{fig:fiter}
+\end{figure}

@@ -1,0 +1,11 @@
+import Jlt.Gcd
+import Jlt.Adequacy
+import Jlt.Templates
+import Jlt.Model
+
+/-!
+# The Jlt paper in Lean
+
+Each module proves results the paper states in prose.  A module's header
+names the listing or theorem of the paper that it checks.
+-/

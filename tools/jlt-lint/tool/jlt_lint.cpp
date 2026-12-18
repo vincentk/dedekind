@@ -87,7 +87,8 @@
 //                     views::iota(a, b), views::repeat(x, n), and anything
 //                     cut by views::take(r, n) (or by r | views::take(n)
 //                     where the pipe resolves to the standard's).
-//   inheritance       Jlt has no subtyping: a class with a base that is not
+//   inheritance       no clause for a base holding fields, and none for
+//                     dispatch: a class with a base that is not
 //                     an empty class, or with a virtual function, is a
 //                     finding.  An empty base (`: std::true_type`,
 //                     `: is_x<Y>`) is a registration spelled by inheritance,
@@ -416,6 +417,7 @@ class NameCollector : public clang::RecursiveASTVisitor<NameCollector> {
 struct Permits {
   bool everything = false;  // every built-in operator
   std::set<std::string> names;
+  bool known = false;       // listed here, even where it grants nothing
 };
 Permits permitsOfStd(llvm::StringRef name) {
   Permits p;
@@ -451,6 +453,16 @@ Permits permitsOfStd(llvm::StringRef name) {
   if (name == "regular") p.names = {"=", "==", "!="};  // and compared
   if (name.ends_with("range") || name == "view")
     p.names = {"begin", "end", "size", "empty"};
+  // Concepts and traits that relate or classify types and name no call: they
+  // grant nothing, and are read, not silenced.
+  static const std::set<std::string> none = {
+      "same_as", "derived_from", "common_with", "common_reference_with",
+      "destructible", "default_initializable", "move_constructible",
+      "copy_constructible", "is_same_v", "is_same", "is_base_of_v",
+      "is_class_v", "is_enum_v", "is_empty_v", "is_object_v", "is_void_v",
+      "is_pointer_v", "is_reference_v", "is_lvalue_reference_v", "is_const_v",
+      "is_aggregate_v", "is_standard_layout_v", "is_trivially_copyable_v"};
+  p.known = p.everything || !p.names.empty() || none.count(name.str());
   return p;
 }
 
@@ -643,9 +655,30 @@ std::string declKind(const clang::Decl* d) {
       return "Decl:AssociatedTypeEntry";
   if (const auto* e = llvm::dyn_cast<clang::EnumDecl>(d))
     if (!e->isScoped()) return "Enum:unscoped";
+  // A function that returns void has no value: the paper has no clause for
+  // it, and Rule 1's function has no effect but its result.  Constructors,
+  // destructors and conversions are not such functions.
+  if (const auto* f = llvm::dyn_cast<clang::FunctionDecl>(d))
+    if (f->getReturnType()->isVoidType() && !f->isDeleted() && !llvm::isa<clang::CXXConstructorDecl>(f) &&
+        !llvm::isa<clang::CXXDestructorDecl>(f) && !llvm::isa<clang::CXXDeductionGuideDecl>(f))
+      return "Decl:VoidFunction";
   if (const auto* c = llvm::dyn_cast<clang::EnumConstantDecl>(d))
     if (const auto* e = llvm::dyn_cast<clang::EnumDecl>(c->getDeclContext()); e && !e->isScoped())
       return "Enum:unscoped";
+  // The function object's clause (the paper's Appendix B) asks for a record
+  // of values: a union has an inactive member with no value, a mutable field
+  // is state a const call changes, a reference field is no value, and a
+  // bit-field's width is not its type's.  None has a clause.
+  if (const auto* r = llvm::dyn_cast<clang::RecordDecl>(d))
+    if (r->isUnion()) return "Decl:Union";
+  if (const auto* f = llvm::dyn_cast<clang::FieldDecl>(d)) {
+    if (f->isMutable()) return "Decl:MutableField";
+    if (f->isBitField()) return "Decl:BitField";
+    if (f->getType()->isReferenceType()) return "Decl:ReferenceField";
+  }
+  // A default argument: a call that leaves it out has no clause.
+  if (const auto* v = llvm::dyn_cast<clang::ParmVarDecl>(d))
+    if (v->hasDefaultArg() || v->hasUninstantiatedDefaultArg()) return "Decl:DefaultArgument";
   return std::string("Decl:") + d->getDeclKindName();
 }
 
@@ -678,6 +711,9 @@ std::string typeKind(clang::TypeLoc tl) {
       if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl();
           td && !inStd(td))
         return "Type:AliasTemplateSpecialization";
+  // An ellipsis parameter: its arguments have no type, so no clause.
+  if (const auto* fp = tl.getType()->getAs<clang::FunctionProtoType>())
+    if (fp->isVariadic()) return "Type:Variadic";
   return std::string("Type:") + tl.getType()->getTypeClassName();
 }
 
@@ -724,6 +760,10 @@ void gatherConcept(const clang::ConceptDecl* c, Vocabulary& v) {
     const Permits p = permitsOfStd(c->getName());
     v.everything |= p.everything;
     v.names.insert(p.names.begin(), p.names.end());
+    // A standard concept the list does not know may name calls (incrementable
+    // names ++): the check cannot read it, and is silent, so that a finding
+    // stays a proof (the paper's Section 4).
+    if (!p.known) v.opaque = true;
     return;
   }
   if (const clang::Expr* body = c->getConstraintExpr())
@@ -1091,7 +1131,9 @@ class Definition : public clang::ASTConsumer {
         Branch b{st->getThen()->getSourceRange(), {}};
         if (!typeConstraint(st->getCond())) return true;
         gather(st->getCond(), b.v);
-        if (!b.v.opaque) out.push_back(std::move(b));
+        // A condition this check cannot read silences its branch, as an
+        // unreadable constraint silences the whole template.
+        out.push_back(std::move(b));
         return true;
       }
       // A condition that constrains types: concept-ids joined by &&, each
@@ -1131,7 +1173,8 @@ class Definition : public clang::ASTConsumer {
     auto grantedInBranch = [&](const BodyOperations::Op& op) {
       for (const Branch& b : branches)
         if (sm.isPointWithin(op.loc, b.range.getBegin(), b.range.getEnd()) &&
-            (b.v.names.count(op.name) || (op.builtin && b.v.everything)))
+            (b.v.opaque || b.v.names.count(op.name) ||
+             (op.builtin && b.v.everything)))
           return true;
       return false;
     };
@@ -1360,6 +1403,40 @@ const clang::Decl* enclosingDecl(const clang::Stmt* s, clang::ASTContext& ctx) {
     parents = ctx.getParents(n);
   }
   return nullptr;
+}
+
+/// The division or remainder that a conditional holds behind a test of its
+/// divisor, `b == 0 ? c : a % b` or `b != 0 ? a % b : c`, or null: the
+/// conditional has a value at every a, b and c, as only one branch is
+/// evaluated ([expr.cond], the paper's Table 6).  The branch is the division
+/// itself, the divisor in it and in the test is one expression without effect,
+/// and the type is unsigned: at a signed type the least value by -1 has no
+/// value either.
+const clang::BinaryOperator* divisionBehindTest(const clang::ConditionalOperator* choice,
+                                                const clang::ASTContext& ctx) {
+  const auto* test = llvm::dyn_cast<clang::BinaryOperator>(choice->getCond()->IgnoreParenImpCasts());
+  if (!test || (test->getOpcode() != clang::BO_EQ && test->getOpcode() != clang::BO_NE)) return nullptr;
+  const clang::Expr* branch =
+      test->getOpcode() == clang::BO_EQ ? choice->getFalseExpr() : choice->getTrueExpr();
+  const auto* o = llvm::dyn_cast<clang::BinaryOperator>(branch->IgnoreParenImpCasts());
+  if (!o || (o->getOpcode() != clang::BO_Div && o->getOpcode() != clang::BO_Rem)) return nullptr;
+  if (!o->getType()->isUnsignedIntegerType()) return nullptr;
+  const clang::Expr* divisor = o->getRHS()->IgnoreParenImpCasts();
+  if (divisor->HasSideEffects(ctx)) return nullptr;
+  const auto same = [&](const clang::Expr* e) {
+    llvm::FoldingSetNodeID a, b;
+    divisor->Profile(a, ctx, true);
+    e->IgnoreParenImpCasts()->Profile(b, ctx, true);
+    return a == b;
+  };
+  const auto isZero = [&](const clang::Expr* e) {
+    if (e->isValueDependent()) return false;
+    const auto v = e->getIntegerConstantExpr(ctx);
+    return v && *v == 0;
+  };
+  const bool tested = (same(test->getLHS()) && isZero(test->getRHS())) ||
+                      (same(test->getRHS()) && isZero(test->getLHS()));
+  return tested ? o : nullptr;
 }
 
 /// Whether `c` states a range's count before a fold starts: category's
@@ -1933,7 +2010,7 @@ class ContextOrder : public clang::ASTConsumer,
 };
 
 // ---------------------------------------------------------------------------
-// inheritance: no subtyping
+// inheritance: no clause for a base holding fields, none for dispatch
 // ---------------------------------------------------------------------------
 
 /// Whether a base type is an empty class without virtual functions.  A
@@ -2398,6 +2475,23 @@ using TermSubst = std::map<Param, Term>;
 /// met it: an arrow's archetype specialises it for its domain (see admit).
 const clang::ClassTemplateDecl* representativeTrait = nullptr;
 
+/// An associated type read as an unknown type of its own, the translation's
+/// chi: X<P>::type at a parameter P, or at another such read, X<X<P>::type>
+/// ::type.  It stands where a parameter stands, as an arrow or as a side of
+/// an equation, under a parameter number of its own at a depth no template
+/// has.  The registry only grows: a number names the same read wherever it is
+/// met, and a template's facts reach the ones it uses.
+const unsigned associatedDepth = ~4u;
+std::vector<std::pair<const clang::ClassTemplateDecl*, Param>> associatedReads;
+Param associatedParam(const clang::ClassTemplateDecl* trait, Param of) {
+  for (unsigned i = 0; i < associatedReads.size(); ++i)
+    if (associatedReads[i].first->getCanonicalDecl() == trait->getCanonicalDecl() &&
+        associatedReads[i].second == of)
+      return {associatedDepth, i};
+  associatedReads.emplace_back(trait, of);
+  return {associatedDepth, static_cast<unsigned>(associatedReads.size() - 1)};
+}
+
 Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
   Term none;
   if (t.isNull() || depth > 16) return none;
@@ -2512,6 +2606,10 @@ Term classify(clang::QualType t, const TermSubst& s, int depth = 0) {
                        : none;
           if (a.kind == Term::Parameter)
             return with(Term{Term::Associated, a.p, ct}, a.strip);
+          // X<Y<P>::type>::type: an associated type of an associated type.
+          if (a.kind == Term::Associated && a.trait)
+            return with(Term{Term::Associated, associatedParam(a.trait, a.p), ct},
+                        a.strip);
           return none;
         }
     // typename F::Domain: a member type of a parameter.
@@ -2532,6 +2630,17 @@ struct Facts {
   std::set<Param> unit;                                 // E{}()
   std::map<Param, const clang::ClassTemplateDecl*> op;  // a binary op_of<E>
   std::map<Param, std::pair<Param, Param>> arrow;       // F : C_A -> C_B
+  // An end of an arrow that is a parameter itself, a plain carrier T, not
+  // the carrier C_E of a name E: F : T -> T asked by f(a) or F{}(a) at a
+  // value a of T.  The end is then T's own archetype.
+  std::set<Param> arrowFromPlain, arrowToPlain;
+  // The arrow a requirement registered at a plain parameter, or by a call of
+  // a constructed parameter: only its result's constraint gives it a
+  // codomain, as for a member call (lastMemberCall).
+  std::optional<Param> lastArrow;
+  // A constructed parameter is one type: called at one domain, and not a
+  // unit as well.  A second reading leaves the check undecided.
+  std::set<Param> arrowConstructed;
   std::map<Param, Param> carrierOf;                     // T same as C_E
   std::map<Param, std::optional<Param>> range;          // R, its elements
   std::set<Param> sized;                                // R is a sized_range
@@ -2587,6 +2696,12 @@ struct Facts {
     std::vector<std::string> fixed;  // beside args: "" for a parameter
   };
   std::vector<Law> laws;
+  // The parameters a law or a negation reads.  In a constraint a law is a
+  // predicate on types like a concept, with an empty record: a parameter
+  // nothing else gives an archetype takes a fresh carrier, at which the law
+  // is declared and no operation.  A negation has an empty record too, and
+  // nothing is declared for it (readAtom).
+  std::set<Param> lawRead;
   // An operation is recorded only once its result is constrained to the
   // carrier: until then it is unconfirmed (Copilot on #1211).
   std::set<Param> opUnconfirmed;
@@ -2907,6 +3022,31 @@ void readRequiredCall(const clang::Expr* e,
         return;
       }
     }
+    // F{}(a): an arrow built where it is called, on a value of a carrier or
+    // of a plain parameter: the kernel's own form of a required call, F a
+    // function object with a default value.
+    // X<F>::type{}(a): the same of an associated type, an unknown type as a
+    // parameter is, under its own number.
+    const bool associated = c.kind == Term::Associated && c.trait && c.strip == 0;
+    if (((c.kind == Term::Parameter && c.strip == 0) || associated) &&
+        call->getNumArgs() == 1) {
+      const Param fp = associated ? associatedParam(c.trait, c.p) : c.p;
+      const Term x = localTerm(call->getArg(0));
+      const bool plain = x.kind == Term::Parameter && x.strip == 0;
+      if (plain || (x.kind == Term::CarrierOf && x.strip == 0)) {
+        if (auto it = f.arrow.find(fp);
+            it != f.arrow.end() &&
+            (it->second.first != x.p || f.arrowFromPlain.count(fp) != plain)) {
+          f.undecided = "a constructed parameter called at two types" + f.where();
+          return;
+        }
+        if (!f.arrow.count(fp)) f.arrow[fp] = {x.p, Param{~0u, ~0u}};
+        if (plain) f.arrowFromPlain.insert(fp);
+        f.arrowConstructed.insert(fp);
+        f.lastArrow = fp;
+        return;
+      }
+    }
     // std::plus<>{}(a, b): the operator itself, on values of plain
     // parameters, read as a + b is.
     if (c.kind == Term::Other)
@@ -2948,6 +3088,19 @@ void readRequiredCall(const clang::Expr* e,
       // The codomain comes only from a result constraint; without one it
       // stays unknown, and no archetype is built.
       f.arrow[fn.p] = {x.p, Param{~0u, ~0u}};
+      return;
+    }
+    // f(a) at a value of a plain parameter T, a carrier itself.
+    if (x.kind == Term::Parameter && x.strip == 0 && fn.strip == 0) {
+      if (auto it = f.arrow.find(fn.p);
+          it != f.arrow.end() &&
+          (it->second.first != x.p || !f.arrowFromPlain.count(fn.p))) {
+        f.undecided = "an arrow called at two types" + f.where();
+        return;
+      }
+      if (!f.arrow.count(fn.p)) f.arrow[fn.p] = {x.p, Param{~0u, ~0u}};
+      f.arrowFromPlain.insert(fn.p);
+      f.lastArrow = fn.p;
       return;
     }
   }
@@ -3018,6 +3171,7 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
       }
       f.lastOp.reset();
       f.lastMemberCall.reset();
+      f.lastArrow.reset();
       f.lastOperator.reset();
       readRequiredCall(er->getExpr(), locals, s, f);
       // A call no rule reads is the requirement's reason: its result's
@@ -3149,6 +3303,23 @@ void readRequires(const clang::RequiresExpr* r, const TermSubst& s, Facts& f) {
         const Term to = classify(args.back().getArgument().getAsType(), s);
         const auto* call = llvm::dyn_cast<clang::CallExpr>(
             er->getExpr()->IgnoreParenImpCasts());
+        // -> same_as<T> or same_as<carrier_t<B>> on the arrow this
+        // requirement registered: its codomain, a plain parameter or a
+        // carrier.  A second result for one arrow must agree with the first.
+        if (f.lastArrow && to.strip == 0 &&
+            (to.kind == Term::CarrierOf || to.kind == Term::Parameter)) {
+          auto& ab = f.arrow[*f.lastArrow];
+          const bool plain = to.kind == Term::Parameter;
+          if (ab.second != Param{~0u, ~0u} &&
+              (ab.second != to.p || f.arrowToPlain.count(*f.lastArrow) != plain)) {
+            f.undecided = "an arrow with two result types" + f.where();
+            return;
+          }
+          ab.second = to.p;
+          if (plain) f.arrowToPlain.insert(*f.lastArrow);
+          if (converts) f.arrowConverts.insert(*f.lastArrow);
+          continue;
+        }
         if (call && to.kind == Term::CarrierOf && to.strip == 0)
           for (auto& [fp, ab] : f.arrow)
             if (call->getNumArgs() == 1) {
@@ -3235,6 +3406,8 @@ bool readLaw(const clang::Expr* e, const TermSubst& s, Facts& f) {
   if (std::all_of(law.fixed.begin(), law.fixed.end(),
                   [](const std::string& x) { return !x.empty(); }))
     return false;
+  for (std::size_t i = 0; i < law.args.size(); ++i)
+    if (law.fixed[i].empty()) f.lawRead.insert(law.args[i]);
   f.laws.push_back(law);
   return true;
 }
@@ -3599,6 +3772,24 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       // the slot is that type.  Only a type written in the template's own
       // constraint, where its parameters are the template's, or one that
       // names no parameter at all.
+      // same_as<X<F>::type, G>, same_as<X<F>::type, Y<G>::type>: an equation
+      // between unknown types, an associated type on a side at least.  Its
+      // two sides are one type, as the translation's unifier makes them.
+      if (n == "same_as" && args.size() == 2) {
+        const auto unknown = [](const Term& t) {
+          return t.kind == Term::Parameter || (t.kind == Term::Associated && t.trait);
+        };
+        if (unknown(args[0]) && unknown(args[1]) && exact(args[0]) && exact(args[1]) &&
+            (args[0].kind == Term::Associated || args[1].kind == Term::Associated)) {
+          const auto node = [](const Term& t) {
+            return t.kind == Term::Associated
+                       ? Term{Term::Parameter, associatedParam(t.trait, t.p), nullptr}
+                       : t;
+          };
+          f.sames.emplace_back(node(args[0]), node(args[1]));
+          return;
+        }
+      }
       if (n == "same_as" && args.size() == 2)
         for (unsigned i = 0; i < 2; ++i) {
           const Term& slot = args[i];
@@ -3636,6 +3827,31 @@ void readAtom(const clang::Expr* e, const TermSubst& s, Facts& f) {
       return;
     }
     return;  // a concept of the program is expanded by normalize
+  }
+  // A negation among the conjuncts of the template's own constraint, or of
+  // one a class argument implies, is an assumption that bounds the domain:
+  // it grants no operation, so nothing is read of it, whatever it negates.
+  // The archetype is the least type with what the other conjuncts grant, and
+  // a body admitted there is admitted at every type with as much or more,
+  // which the domain is a part of.  That the archetype lies in the domain
+  // the compiler checks at the use, where the whole constraint is evaluated:
+  // if it does not (C<T> && !C<T>), the appendix does not compile and the
+  // template is undecided.  A negation in the constraint of a callee is an
+  // obligation, which the archetype cannot show (see containsNegation).
+  if (const auto* u = llvm::dyn_cast<clang::UnaryOperator>(e);
+      u && u->getOpcode() == clang::UO_LNot) {
+    struct Reads : clang::RecursiveASTVisitor<Reads> {
+      std::vector<clang::QualType> found;
+      bool VisitTemplateTypeParmType(clang::TemplateTypeParmType* t) {
+        found.emplace_back(t, 0);
+        return true;
+      }
+    } reads;
+    reads.TraverseStmt(const_cast<clang::Expr*>(u->getSubExpr()));
+    for (const clang::QualType& q : reads.found)
+      if (const Term t = classify(q, s); t.kind == Term::Parameter)
+        f.lawRead.insert(t.p);
+    return;
   }
   if (readLaw(e, s, f)) return;
   std::string what = e->getStmtClassName();
@@ -4204,7 +4420,11 @@ bool overloaded(const clang::FunctionTemplateDecl* ft) {
 /// archetype is the carrier, which promises nothing but the copy every
 /// carrier has: System F's type variable.  A parameter met inside another
 /// type, const Power<C, F, N>&, is constrained by that type's template, which
-/// the archetype would have to satisfy: not bare.
+/// the archetype would have to satisfy: not bare.  Unless that template
+/// constrains nothing: in const Maybe<T>&, Maybe a class template without
+/// associated constraints, the class is used as written and T is as free as
+/// when bare, at any depth (Comprehension<U, GraphPredicate<F>>).  A body
+/// that then uses an operation or a member of T is not admitted.
 bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::TemplateTypeParmDecl* tp,
                        const Facts& f) {
   if (tp->hasTypeConstraint() || tp->isParameterPack()) return false;
@@ -4232,11 +4452,27 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
     for (const clang::AssociatedConstraint& c : ac)
       if (mentions([&](Mentions& m) { m.TraverseStmt(const_cast<clang::Expr*>(c.ConstraintExpr)); })) return false;
   }
-  const auto bare = [&](clang::QualType q) {
+  const std::function<bool(clang::QualType)> bare = [&](clang::QualType q) {
     q = q.getNonReferenceType().getUnqualifiedType();
     if (const auto* p = q->getAs<clang::TemplateTypeParmType>())
       if (p->getDepth() == tp->getDepth() && p->getIndex() == tp->getIndex()) return true;
-    return !mentions([&](Mentions& m) { m.TraverseType(q); });
+    if (!mentions([&](Mentions& m) { m.TraverseType(q); })) return true;
+    // Inside a class template that constrains nothing: each argument that
+    // mentions the parameter is a type in which it is bare again.
+    llvm::ArrayRef<clang::TemplateArgument> args;
+    const clang::ClassTemplateDecl* ct = classTemplateOf(q, args);
+    if (!ct) return false;
+    llvm::SmallVector<clang::AssociatedConstraint, 4> cac;
+    ct->getAssociatedConstraints(cac);
+    if (!cac.empty()) return false;
+    for (const clang::TemplateArgument& a : args) {
+      if (a.getKind() == clang::TemplateArgument::Type) {
+        if (!bare(a.getAsType())) return false;
+      } else if (mentions([&](Mentions& m) { m.TraverseTemplateArgument(a); })) {
+        return false;
+      }
+    }
+    return true;
   };
   const clang::FunctionDecl* fd = ft->getTemplatedDecl();
   for (const clang::ParmVarDecl* pv : fd->parameters())
@@ -4248,8 +4484,8 @@ bool unconstrainedBare(const clang::FunctionTemplateDecl* ft, const clang::Templ
 /// The appendix for one template: archetypes, the traits' entries at them,
 /// and a use that makes the compiler instantiate the body.  Empty, with
 /// `why` set, when some parameter has no archetype.
-std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
-                        std::string& why) {
+std::string appendixFor(const clang::TemplateDecl* ft, const Facts& f,
+                        std::string& why, const std::string& ns = "jlt_admit") {
   const clang::TemplateParameterList* ps = ft->getTemplateParameters();
   std::map<Param, std::string> carrier, arch;
   std::string types, entries;
@@ -4269,7 +4505,6 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     carrier[p] = name;
     return name;
   };
-  const std::string ns = "jlt_admit";
   // The equations of same_as, joined into classes: a class with a count atom
   // is the count, one with a plain parameter is its carrier, any other a
   // fresh carrier of its own.
@@ -4424,6 +4659,82 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       left.erase(next);
     }
   }
+  // A constructed parameter read two ways, F{}() and F{}(a), has no one
+  // archetype: the unit's would not take the argument.
+  for (const Param& q : f.arrowConstructed)
+    if (f.unit.count(q)) {
+      why = "a constructed parameter read as a unit and as an arrow";
+      return {};
+    }
+  // The archetype of an arrow, the parameter or the associated type q: a
+  // type of its own between its two ends.  Empty, with `why`, where an end
+  // has no archetype.
+  unsigned arrowTags = 0;
+  const auto arrowArch = [&](Param q) -> std::string {
+    const auto& ab = f.arrow.at(q);
+    if (ab.second == Param{~0u, ~0u}) {
+      why = "a required call without a result type";
+      return {};
+    }
+    // An end that is a parameter itself is that parameter's archetype,
+    // which it has only as a plain carrier: neither a count, nor a name
+    // with a unit, an operation or members of its own.
+    const auto end = [&](Param e, bool plain) -> std::string {
+      if (!plain) return carrierName(e);
+      if (!f.plain.count(e) || f.atoms.count(e) || f.unit.count(e) ||
+          f.op.count(e) || f.carrierOf.count(e) || f.range.count(e) ||
+          f.members.count(e) || f.arrow.count(e))
+        return {};
+      const std::string k =
+          "p" + std::to_string(e.first) + ":" + std::to_string(e.second) + ":";
+      const std::string t = parent.count(k) ? slotType(k) : carrierName(e);
+      return t.empty() || t[0] == '@' ? std::string() : t;
+    };
+    const std::string d = end(ab.first, f.arrowFromPlain.count(q));
+    const std::string r = end(ab.second, f.arrowToPlain.count(q));
+    if (d.empty() || r.empty()) {
+      why = "an arrow at a parameter that is not a plain carrier";
+      return {};
+    }
+    // Each parameter that is an arrow is a type of its own, one unknown
+    // of its hom-set: two parameters F and G with the same ends are two
+    // types, so that the check assumes no equality the signature does not
+    // state, and a law of (F, G) is not found at (G, F).
+    const std::string tag = "ArrowTag" + std::to_string(arrowTags++);
+    types += "struct " + tag + ";\n";
+    return "::jlt::archetype::arrow<" + d + ", " +
+           (f.arrowConverts.count(q) ? "::jlt::archetype::converts_to<" + r + ">"
+                                     : r) +
+           ", " + tag + ">";
+  };
+  // The unknowns an equation joins with q, q among them: a parameter or an
+  // associated type each.
+  const auto classOf = [&](Param q) -> std::vector<Param> {
+    const std::string k =
+        "p" + std::to_string(q.first) + ":" + std::to_string(q.second) + ":";
+    std::vector<Param> out{q};
+    if (parent.count(k))
+      for (const auto& [m, r] : paramOf)
+        if (r != q && find(m) == find(k)) out.push_back(r);
+    return out;
+  };
+  // The arrow of q's class: q where it is one, or an unknown an equation
+  // joins it with.  Two arrows of one class are one type, so they have the
+  // same ends; `why` where they have not.
+  const auto classArrow = [&](Param q) -> std::optional<Param> {
+    std::optional<Param> found;
+    for (const Param& r : classOf(q)) {
+      if (!f.arrow.count(r)) continue;
+      if (found && (f.arrow.at(*found) != f.arrow.at(r) ||
+                    f.arrowFromPlain.count(*found) != f.arrowFromPlain.count(r) ||
+                    f.arrowToPlain.count(*found) != f.arrowToPlain.count(r))) {
+        why = "an equation between two arrows of different ends";
+        return std::nullopt;
+      }
+      if (!found) found = r;
+    }
+    return found;
+  };
   for (const clang::TemplateTypeParmDecl* tp : order) {
     const Param p{tp->getDepth(), tp->getIndex()};
     const std::string pk =
@@ -4527,23 +4838,23 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
       if (!f.defaulted.count(p)) body += "  " + name + "() = delete;\n";
       types += "struct " + name + " {\n" + body + "};\n";
       a = name;
-    } else if (auto it = f.arrow.find(p); it != f.arrow.end()) {
-      if (it->second.second == Param{~0u, ~0u}) {
-        why = "a required call without a result type";
-        return {};
-      }
-      const std::string r = carrierName(it->second.second);
-      a = "::jlt::archetype::arrow<" + carrierName(it->second.first) + ", " +
-          (f.arrowConverts.count(p) ? "::jlt::archetype::converts_to<" + r + ">"
-                                    : r) +
-          ">";
-    } else if (f.plain.count(p)) {
+    } else if (const auto ap = classArrow(p); ap || !why.empty()) {
+      if (!ap) return {};
+      a = arrowArch(*ap);
+      if (a.empty()) return {};
+    } else if (f.plain.count(p) || f.lawRead.count(p)) {
       // A parameter in a class of same_as equations takes the class's
       // carrier, so that T and U equal through F::Domain are one type.
+      // A parameter only a law or a negation reads is a carrier too
+      // (Facts::lawRead).
       const std::string k =
           "p" + std::to_string(p.first) + ":" + std::to_string(p.second) + ":";
       a = parent.count(k) ? slotType(k) : carrierName(p);
-    } else if (unconstrainedBare(ft, tp, f)) {
+    } else if (const auto* fnt = llvm::dyn_cast<clang::FunctionTemplateDecl>(ft);
+               fnt ? unconstrainedBare(fnt, tp, f) : !tp->isParameterPack()) {
+      // For an alias, a variable or a class template no signature deduces
+      // it: what no rule reads gets the carrier, and a constraint that the
+      // carrier does not meet fails at the use, in the appendix: undecided.
       // Nothing constrains it, the signature names it bare: the carrier.
       a = carrierName(p);
     } else {
@@ -4557,6 +4868,73 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     const std::string name = "A" + std::to_string(arch.size());
     types += "using " + name + " = " + a + ";\n";
     arch[p] = ns + "::" + name;
+  }
+  // The associated types read as unknowns: each takes the archetype of its
+  // class, a parameter's where an equation joins it with one, its own arrow
+  // otherwise, and its trait is specialised at the archetype it is read at.
+  {
+    std::set<Param> reach;
+    std::function<void(Param)> reachFrom = [&](Param q) {
+      if (q.first != associatedDepth || !reach.insert(q).second) return;
+      reachFrom(associatedReads[q.second].second);
+    };
+    for (const auto& [q, ab] : f.arrow) reachFrom(q);
+    for (const auto& [x, y] : f.sames) {
+      if (x.kind == Term::Parameter) reachFrom(x.p);
+      if (y.kind == Term::Parameter) reachFrom(y.p);
+    }
+    for (bool progress = true; progress;) {
+      progress = false;
+      for (const Param& q : reach) {
+        if (arch.count(q)) continue;
+        std::string a;
+        for (const Param& r : classOf(q))
+          if (r != q && arch.count(r)) a = arch[r];
+        if (a.empty()) {
+          const auto ap = classArrow(q);
+          if (!why.empty()) return {};
+          if (!ap) continue;
+          a = arrowArch(*ap);
+          if (a.empty()) return {};
+          const std::string name = "A" + std::to_string(arch.size());
+          types += "using " + name + " = " + a + ";\n";
+          a = ns + "::" + name;
+        }
+        if (a == "@ATOM@") {
+          why = "an associated type an equation joins with a count";
+          return {};
+        }
+        arch[q] = a;
+        progress = true;
+      }
+    }
+    std::map<std::string, std::string> declared;
+    for (const Param& q : reach) {
+      const auto& [trait, of] = associatedReads[q.second];
+      if (!arch.count(q) || !arch.count(of) || arch[of] == "@ATOM@") {
+        why = "an associated type that no requirement gives an archetype";
+        return {};
+      }
+      // The same trait read two ways at one parameter: as an operation
+      // (op_of<E>) and as an unknown.
+      if (auto it = f.op.find(of);
+          it != f.op.end() && it->second->getCanonicalDecl() == trait->getCanonicalDecl()) {
+        why = "an associated type read as an operation and as an arrow";
+        return {};
+      }
+      const std::string head = qualifiedNamespace(trait) + "::" +
+                               trait->getName().str() + "<" + arch[of] + ">";
+      if (auto [it, fresh] = declared.try_emplace(head, arch[q]); !fresh) {
+        if (it->second != arch[q]) {
+          why = "an associated type given two types at one archetype";
+          return {};
+        }
+        continue;
+      }
+      entries += "namespace " + qualifiedNamespace(trait) + " {\ntemplate <>\nstruct " +
+                 trait->getName().str() + "<" + arch[of] + "> {\n  using type = " +
+                 arch[q] + ";\n};\n}\n";
+    }
   }
   // A required operator: declared at the fresh carriers of its operands, in
   // their tags' namespace, where argument-dependent lookup finds it.  An
@@ -4716,6 +5094,31 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     targs +=
         (targs.empty() ? "" : ", ") + arch[{tp->getDepth(), tp->getIndex()}];
   }
+  // An alias, a variable or a class template: the use instantiates it at
+  // the archetypes, and nothing below, which reads a function, applies.
+  if (!llvm::isa<clang::FunctionTemplateDecl>(ft)) {
+    if (types.find("@FIXED-ORDER@") != std::string::npos || !f.fixed.empty()) {
+      why = "an equation fixing a type, in a template that is not a function";
+      return {};
+    }
+    const std::string named = "::" + ft->getQualifiedNameAsString() + "<" + targs + ">";
+    std::string use;
+    if (llvm::isa<clang::TypeAliasTemplateDecl>(ft))
+      use = "namespace " + ns + " {\nusing use = " + named + ";\n}\n";
+    else if (llvm::isa<clang::VarTemplateDecl>(ft))
+      use = "namespace " + ns + " {\ninline constexpr const auto* use = &" + named + ";\n}\n";
+    else
+      // The whole class with its members, as the paper's table asks.
+      use = "template struct " + named + ";\n";
+    std::string text = "\n// jlt-lint: admission by type\n";
+    text += "namespace " + ns + " {\n" + types + "}\n" + entries + use;
+    if (text.find("@INTEGER-EQUATION@") != std::string::npos) {
+      why = "an equation between a member type and an integer parameter";
+      return {};
+    }
+    return text;
+  }
+  const auto* fn = llvm::cast<clang::FunctionTemplateDecl>(ft);
   const std::string instance =
       "&::" + ft->getQualifiedNameAsString() + "<" + targs + ">";
   std::string use = "inline constexpr auto* use = " + instance + ";\n";
@@ -4730,7 +5133,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
     named = named && !tp->getName().empty() && !tp->isParameterPack();
     tparams += (tparams.empty() ? "class " : ", class ") + tp->getName().str();
   }
-  const clang::FunctionDecl* fd = ft->getTemplatedDecl();
+  const clang::FunctionDecl* fd = fn->getTemplatedDecl();
   const clang::ASTContext& ctx = ft->getASTContext();
   const clang::SourceManager& sm = ctx.getSourceManager();
   const std::string offset =
@@ -4756,7 +5159,7 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
                "jlt_admit_result_" + offset + "<" + targs + ">;\n";
     }
   }
-  if (overloaded(ft)) {
+  if (overloaded(fn)) {
     if (inClass) {
       why = "an overloaded friend defined in its class";
       return {};
@@ -4837,7 +5240,8 @@ std::string appendixFor(const clang::FunctionTemplateDecl* ft, const Facts& f,
   // An overloaded name has no address to probe every integer type with, and
   // a callee may choose by the exact type (same_as<N, unsigned>): one type
   // checked is not every one (review of #1250).
-  if (overloaded(ft)) {
+  if (const auto* fnt = llvm::dyn_cast<clang::FunctionTemplateDecl>(ft);
+      fnt && overloaded(fnt)) {
     why = "an overloaded name with an integer parameter, which only one "
           "integer type would check";
     return {};
@@ -5370,6 +5774,271 @@ Outcome admit(const clang::FunctionTemplateDecl* ft, clang::ASTContext& ctx) {
   return judge(ft, f, ctx);
 }
 
+/// The check at the archetypes of an alias, a variable or a class template
+/// (the paper's admit, Section 4): the appendix instantiates it there, a
+/// class with all its members.  An error in the template's own text is a
+/// failure; an error in the appendix is an archetype that misses a stated
+/// constraint, and undecided, as for a function template.
+Outcome judgeTypeLevel(const clang::TemplateDecl* td, const Facts& f,
+                       clang::ASTContext& ctx) {
+  for (const clang::NamedDecl* p : *td->getTemplateParameters()) {
+    const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p);
+    if (!tp || tp->isParameterPack())
+      return {Outcome::Undecided, "a parameter that is not a type, or a pack"};
+  }
+  if (!f.opUnconfirmed.empty())
+    return {Outcome::Undecided,
+            "a required operation whose result is not constrained to its "
+            "carrier"};
+  std::string why;
+  const std::string appendix = appendixFor(td, f, why);
+  if (appendix.empty()) return {Outcome::Undecided, why};
+  if (!compilations) return {Outcome::Undecided, "no compilation database"};
+  const clang::SourceManager& sm = ctx.getSourceManager();
+  const clang::OptionalFileEntryRef main =
+      sm.getFileEntryRefForID(sm.getMainFileID());
+  if (!main) return {Outcome::Undecided, "no main file"};
+  const std::string path = main->getName().str();
+  if (dumpAppendix)
+    llvm::errs() << "---- " << td->getNameAsString() << appendix;
+  std::string original = sm.getBufferData(sm.getMainFileID()).str();
+  std::string include;
+  if (!archetypes.empty()) include = "#include \"" + archetypes + "\"\n";
+  unsigned shift = 0;
+  std::string tail = appendix;
+  const size_t gmf = original.find("\nmodule;\n");
+  const bool atStart = original.rfind("module;\n", 0) == 0;
+  if (!include.empty() && (gmf != std::string::npos || atStart)) {
+    const size_t after = atStart ? std::string("module;\n").size()
+                                 : gmf + std::string("\nmodule;\n").size();
+    original.insert(after, include);
+    shift = static_cast<unsigned>(include.size());
+  } else {
+    tail = include + appendix;
+  }
+  const std::string text = original + tail;
+  clang::tooling::ClangTool again(*compilations, {path});
+  again.mapVirtualFile(path, text);
+  again.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
+      "-Wno-error", clang::tooling::ArgumentInsertPosition::END));
+  Errors errors;
+  errors.appendixFrom = static_cast<unsigned>(original.size());
+  const clang::SourceRange r = td->getSourceRange();
+  errors.bodyFrom = static_cast<unsigned>(
+      sm.getFileOffset(sm.getExpansionLoc(r.getBegin())) + shift);
+  errors.bodyTo = static_cast<unsigned>(
+      sm.getFileOffset(sm.getExpansionLoc(r.getEnd())) + shift);
+  again.setDiagnosticConsumer(&errors);
+  const auto started = std::chrono::steady_clock::now();
+  again.run(clang::tooling::newFrontendActionFactory<clang::SyntaxOnlyAction>().get());
+  ++secondStageCost.compiles;
+  secondStageCost.seconds += std::chrono::duration<double>(
+                                 std::chrono::steady_clock::now() - started)
+                                 .count();
+  if (errors.n == 0) return {Outcome::Admitted, {}};
+  if (errors.inAppendix)
+    return {Outcome::Undecided, "the appendix did not compile: " + errors.first};
+  if (!errors.inBody)
+    return {Outcome::Undecided,
+            "an error outside the checked template: " + errors.first};
+  return {Outcome::NotAdmitted, errors.first};
+}
+
+/// Every error of a compile, with where it is: the main file's offset, or
+/// none for another file.
+class AllErrors : public clang::DiagnosticConsumer {
+ public:
+  struct E {
+    bool inMain;
+    unsigned at;
+    std::string text;
+  };
+  std::vector<E> errors;
+  void HandleDiagnostic(clang::DiagnosticsEngine::Level l,
+                        const clang::Diagnostic& d) override {
+    clang::DiagnosticConsumer::HandleDiagnostic(l, d);
+    if (l < clang::DiagnosticsEngine::Error) return;
+    llvm::SmallString<160> s;
+    d.FormatDiagnostic(s);
+    E e{false, 0, s.str().str()};
+    if (d.hasSourceManager() && d.getLocation().isValid()) {
+      const clang::SourceManager& sm = d.getSourceManager();
+      const clang::SourceLocation loc = sm.getExpansionLoc(d.getLocation());
+      e.inMain = sm.isInMainFile(loc);
+      if (e.inMain) e.at = sm.getFileOffset(loc);
+    }
+    errors.push_back(std::move(e));
+  }
+};
+
+Facts readTypeLevel(const clang::TemplateDecl* td);
+
+/// admit for the alias, variable and class templates of one file, in one
+/// compile: each template's appendix in a namespace of its own, and each
+/// error placed in the template whose text, or whose part of the appendix,
+/// holds it.  Where an error lies elsewhere, the templates it may belong to
+/// are judged one by one (judgeTypeLevel).
+std::vector<Outcome> judgeTypeLevels(const std::vector<const clang::TemplateDecl*>& tds,
+                                     clang::ASTContext& ctx) {
+  std::vector<Outcome> out(tds.size(), Outcome{Outcome::Undecided, "unjudged"});
+  std::vector<bool> done(tds.size(), false);
+  std::string appendix;
+  struct Part {
+    std::size_t k;
+    unsigned from, to;  // in the appendix
+  };
+  std::vector<Part> parts;
+  for (std::size_t k = 0; k < tds.size(); ++k) {
+    const clang::TemplateDecl* td = tds[k];
+    Facts f = readTypeLevel(td);
+    if (!f.undecided.empty()) {
+      out[k] = {Outcome::Undecided, f.undecided};
+      done[k] = true;
+      continue;
+    }
+    bool typesOnly = true;
+    for (const clang::NamedDecl* p : *td->getTemplateParameters()) {
+      const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p);
+      typesOnly = typesOnly && tp && !tp->isParameterPack();
+    }
+    if (!typesOnly) {
+      out[k] = {Outcome::Undecided, "a parameter that is not a type, or a pack"};
+      done[k] = true;
+      continue;
+    }
+    if (!f.opUnconfirmed.empty()) {
+      out[k] = {Outcome::Undecided,
+                "a required operation whose result is not constrained to its carrier"};
+      done[k] = true;
+      continue;
+    }
+    std::string why;
+    const std::string a = appendixFor(td, f, why, "jlt_admit_" + std::to_string(k));
+    if (a.empty()) {
+      out[k] = {Outcome::Undecided, why};
+      done[k] = true;
+      continue;
+    }
+    parts.push_back({k, static_cast<unsigned>(appendix.size()),
+                     static_cast<unsigned>(appendix.size() + a.size())});
+    appendix += a;
+  }
+  if (parts.empty()) return out;
+  if (!compilations) {
+    for (const Part& p : parts) out[p.k] = {Outcome::Undecided, "no compilation database"};
+    return out;
+  }
+  const clang::SourceManager& sm = ctx.getSourceManager();
+  const clang::OptionalFileEntryRef main = sm.getFileEntryRefForID(sm.getMainFileID());
+  if (!main) {
+    for (const Part& p : parts) out[p.k] = {Outcome::Undecided, "no main file"};
+    return out;
+  }
+  if (dumpAppendix) llvm::errs() << "---- type-level templates" << appendix;
+  std::string original = sm.getBufferData(sm.getMainFileID()).str();
+  std::string include;
+  if (!archetypes.empty()) include = "#include \"" + archetypes + "\"\n";
+  unsigned shift = 0, base = 0;
+  std::string tail = appendix;
+  const size_t gmf = original.find("\nmodule;\n");
+  const bool atStart = original.rfind("module;\n", 0) == 0;
+  if (!include.empty() && (gmf != std::string::npos || atStart)) {
+    const size_t after = atStart ? std::string("module;\n").size()
+                                 : gmf + std::string("\nmodule;\n").size();
+    original.insert(after, include);
+    shift = static_cast<unsigned>(include.size());
+  } else {
+    tail = include + appendix;
+    base = static_cast<unsigned>(include.size());
+  }
+  const unsigned appendixFrom = static_cast<unsigned>(original.size()) + base;
+  const std::string text = original + tail;
+  const std::string path = main->getName().str();
+  clang::tooling::ClangTool again(*compilations, {path});
+  again.mapVirtualFile(path, text);
+  again.appendArgumentsAdjuster(clang::tooling::getInsertArgumentAdjuster(
+      std::vector<std::string>{"-Wno-error", "-ferror-limit=0"},
+      clang::tooling::ArgumentInsertPosition::END));
+  AllErrors errors;
+  again.setDiagnosticConsumer(&errors);
+  const auto started = std::chrono::steady_clock::now();
+  again.run(clang::tooling::newFrontendActionFactory<clang::SyntaxOnlyAction>().get());
+  ++secondStageCost.compiles;
+  secondStageCost.seconds += std::chrono::duration<double>(
+                                 std::chrono::steady_clock::now() - started)
+                                 .count();
+  // Each template's text, in the compiled file.
+  std::vector<std::pair<unsigned, unsigned>> range(tds.size());
+  for (const Part& p : parts) {
+    const clang::SourceRange r = tds[p.k]->getSourceRange();
+    range[p.k] = {static_cast<unsigned>(sm.getFileOffset(sm.getExpansionLoc(r.getBegin())) + shift),
+                  static_cast<unsigned>(sm.getFileOffset(sm.getExpansionLoc(r.getEnd())) + shift)};
+  }
+  std::map<std::size_t, std::string> failed, missed;
+  bool elsewhere = false;
+  for (const AllErrors::E& e : errors.errors) {
+    bool placed = false;
+    if (e.inMain && e.at >= appendixFrom) {
+      const unsigned at = e.at - appendixFrom;
+      for (const Part& p : parts)
+        if (at >= p.from && at < p.to) {
+          missed.try_emplace(p.k, e.text);
+          placed = true;
+        }
+    } else if (e.inMain) {
+      for (const Part& p : parts)
+        if (e.at >= range[p.k].first && e.at <= range[p.k].second) {
+          failed.try_emplace(p.k, e.text);
+          placed = true;
+        }
+    }
+    elsewhere |= !placed;
+  }
+  for (const Part& p : parts) {
+    if (failed.count(p.k))
+      out[p.k] = {Outcome::NotAdmitted, failed[p.k]};
+    else if (missed.count(p.k))
+      out[p.k] = {Outcome::Undecided, "the appendix did not compile: " + missed[p.k]};
+    else if (elsewhere)
+      // An error no part holds may be this template's: judged alone.
+      out[p.k] = judgeTypeLevel(tds[p.k], readTypeLevel(tds[p.k]), ctx);
+    else
+      out[p.k] = {Outcome::Admitted, {}};
+  }
+  return out;
+}
+
+/// The facts of an alias, a variable or a class template, read as a function
+/// template's are; where they are undecided, with the survey's other causes.
+Facts readTypeLevel(const clang::TemplateDecl* td) {
+  const auto read = [&](Facts& into) {
+    for (const clang::NamedDecl* p : *td->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          findAtoms(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    findAtoms(td->getTemplateParameters()->getRequiresClause(), {}, into);
+    for (const clang::NamedDecl* p : *td->getTemplateParameters())
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          readConstraint(tc->getImmediatelyDeclaredConstraint(), {}, into);
+    readConstraint(td->getTemplateParameters()->getRequiresClause(), {}, into);
+  };
+  Facts f;
+  read(f);
+  if (!f.undecided.empty()) {
+    Facts all;
+    all.survey = true;
+    read(all);
+    all.flush();
+    std::string why = f.undecided;
+    std::set<std::string> said{f.undecided};
+    for (const std::string& c : all.causes)
+      if (said.insert(c).second) why += " | also: " + c;
+    f.undecided = why;
+  }
+  return f;
+}
+
 /// The check, in two views of one computation: `admit` reports the
 /// definitions not admitted and the undecided ones (the findings), `admitted`
 /// the admitted ones.  The outcomes are computed once per file.
@@ -5390,14 +6059,36 @@ class Admission : public clang::ASTConsumer {
     if (!computed) {
       struct Finder : clang::RecursiveASTVisitor<Finder> {
         std::vector<const clang::FunctionTemplateDecl*> found;
+        // Alias, variable and class templates at namespace scope, judged
+        // by judgeTypeLevels, constrained or not (Rule 2: an unconstrained
+        // parameter is used in no way); a member template is the class's,
+        // as a member function is.
+        std::vector<const clang::TemplateDecl*> typeLevel;
+        bool takeTypeLevel(const clang::TemplateDecl* td) {
+          if (!td->getDeclContext()->isFileContext() ||
+              !sm->isInMainFile(td->getLocation()) || !inScope(td))
+            return true;
+          typeLevel.push_back(td);
+          return true;
+        }
+        bool VisitTypeAliasTemplateDecl(clang::TypeAliasTemplateDecl* td) {
+          return takeTypeLevel(td);
+        }
+        bool VisitVarTemplateDecl(clang::VarTemplateDecl* td) {
+          if (!td->isThisDeclarationADefinition()) return true;
+          return takeTypeLevel(td);
+        }
+        bool VisitClassTemplateDecl(clang::ClassTemplateDecl* td) {
+          if (!td->isThisDeclarationADefinition()) return true;
+          return takeTypeLevel(td);
+        }
         const clang::SourceManager* sm;
         bool shouldVisitTemplateInstantiations() const { return false; }
         bool VisitFunctionTemplateDecl(clang::FunctionTemplateDecl* ft) {
           const clang::FunctionDecl* f = ft->getTemplatedDecl();
           if (!f || !f->doesThisDeclarationHaveABody() || f->isDeleted() ||
               llvm::isa<clang::CXXMethodDecl>(f) ||
-              !sm->isInMainFile(ft->getLocation()) || !inScope(ft) ||
-              !constrained(ft))
+              !sm->isInMainFile(ft->getLocation()) || !inScope(ft))
             return true;
           found.push_back(ft);
           return true;
@@ -5412,6 +6103,17 @@ class Admission : public clang::ASTConsumer {
         w << sm.getFilename(loc) << ':' << sm.getExpansionLineNumber(loc) << ':'
           << sm.getExpansionColumnNumber(loc) << ": " << ft->getNameAsString();
         cache.push_back({w.str(), admit(ft, ctx)});
+        ++secondStageCost.templates;
+      }
+      const std::vector<Outcome> typeLevel = judgeTypeLevels(finder.typeLevel, ctx);
+      for (std::size_t k = 0; k < finder.typeLevel.size(); ++k) {
+        const clang::TemplateDecl* td = finder.typeLevel[k];
+        const clang::SourceLocation loc = sm.getExpansionLoc(td->getLocation());
+        std::string where;
+        llvm::raw_string_ostream w(where);
+        w << sm.getFilename(loc) << ':' << sm.getExpansionLineNumber(loc) << ':'
+          << sm.getExpansionColumnNumber(loc) << ": " << td->getNameAsString();
+        cache.push_back({w.str(), typeLevel[k]});
         ++secondStageCost.templates;
       }
       llvm::errs() << "jlt-lint-cost: templates " << secondStageCost.templates
@@ -5432,10 +6134,84 @@ class Admission : public clang::ASTConsumer {
   Outcome::Kind view;  // one rung of the ladder per check
 };
 
+/// Whether a template has a specialisation, explicit or partial: its instances
+/// are then not all instances of one definition.
+bool hasSpecialisation(const clang::TemplateDecl* td) {
+  const auto any = [](auto* t) {
+    for (const auto* s : t->specializations())
+      if (s->getTemplateSpecializationKind() == clang::TSK_ExplicitSpecialization) return true;
+    return false;
+  };
+  if (const auto* f = llvm::dyn_cast_or_null<clang::FunctionTemplateDecl>(td)) return any(f);
+  if (const auto* c = llvm::dyn_cast_or_null<clang::ClassTemplateDecl>(td)) {
+    llvm::SmallVector<clang::ClassTemplatePartialSpecializationDecl*, 4> partial;
+    const_cast<clang::ClassTemplateDecl*>(c)->getPartialSpecializations(partial);
+    return !partial.empty() || any(c);
+  }
+  if (const auto* v = llvm::dyn_cast_or_null<clang::VarTemplateDecl>(td)) {
+    llvm::SmallVector<clang::VarTemplatePartialSpecializationDecl*, 4> partial;
+    const_cast<clang::VarTemplateDecl*>(v)->getPartialSpecializations(partial);
+    return !partial.empty() || any(v);
+  }
+  return false;
+}
+
+/// The templates that a constraint names, through the concepts it uses.
+class NamedTemplates : public clang::RecursiveASTVisitor<NamedTemplates> {
+ public:
+  std::set<const clang::Decl*> named;
+  void constraint(const clang::Expr* e) {
+    if (e) TraverseStmt(const_cast<clang::Expr*>(e));
+  }
+  void parameters(const clang::TemplateParameterList* ps) {
+    if (!ps) return;
+    for (const clang::NamedDecl* p : *ps)
+      if (const auto* tp = llvm::dyn_cast<clang::TemplateTypeParmDecl>(p))
+        if (const clang::TypeConstraint* tc = tp->getTypeConstraint())
+          constraint(tc->getImmediatelyDeclaredConstraint());
+    constraint(ps->getRequiresClause());
+  }
+  /// A function's constraints, and those of the class templates around it.
+  void of(const clang::FunctionDecl* f) {
+    if (const auto* ft = f->getDescribedFunctionTemplate()) parameters(ft->getTemplateParameters());
+    constraint(f->getTrailingRequiresClause().ConstraintExpr);
+    for (const clang::DeclContext* c = f->getDeclContext(); c; c = c->getParent())
+      if (const auto* ps = llvm::dyn_cast<clang::ClassTemplatePartialSpecializationDecl>(c))
+        parameters(ps->getTemplateParameters());
+      else if (const auto* r = llvm::dyn_cast<clang::CXXRecordDecl>(c))
+        if (const clang::ClassTemplateDecl* ct = r->getDescribedClassTemplate())
+          parameters(ct->getTemplateParameters());
+  }
+  bool VisitConceptSpecializationExpr(clang::ConceptSpecializationExpr* e) {
+    const clang::ConceptDecl* c = e->getNamedConcept();
+    if (c && named.insert(c->getCanonicalDecl()).second && !inStd(c)) constraint(c->getConstraintExpr());
+    return true;
+  }
+  bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
+    if (const auto* v = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(e->getDecl()))
+      named.insert(v->getSpecializedTemplate()->getCanonicalDecl());
+    return true;
+  }
+  bool VisitOverloadExpr(clang::OverloadExpr* e) {
+    for (const clang::NamedDecl* d : e->decls())
+      named.insert(d->getUnderlyingDecl()->getCanonicalDecl());
+    return true;
+  }
+  bool VisitTypeLoc(clang::TypeLoc tl) {
+    if (!tl.isNull())
+      if (const auto* ts = tl.getTypePtr()->getAs<clang::TemplateSpecializationType>())
+        if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl())
+          named.insert(td->getCanonicalDecl());
+    return true;
+  }
+};
+
 /// The syntax kinds under one declaration, as the inventory names them.
 class Kinds : public clang::RecursiveASTVisitor<Kinds> {
  public:
   std::set<std::string> kinds;
+  /// The divisions that a conditional holds behind a test of their divisor.
+  std::set<const clang::BinaryOperator*> tested;
   bool shouldVisitTemplateInstantiations() const { return false; }
   bool shouldVisitImplicitCode() const { return false; }
   bool TraverseDecl(clang::Decl* d) {
@@ -5447,7 +6223,14 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     else if (d && !d->isImplicit() && !(v && v->getDescribedVarTemplate()))
       kinds.insert(declKind(d));
     ++depth;
+    const auto* f = llvm::dyn_cast_or_null<clang::FunctionDecl>(d);
+    const bool generic = f && f->isTemplated() && f->doesThisDeclarationHaveABody();
+    if (generic) {
+      ++inGeneric;
+      constraints.of(f);
+    }
     const bool r = clang::RecursiveASTVisitor<Kinds>::TraverseDecl(d);
+    if (generic) --inGeneric;
     if (--depth == 0) {
       for (const auto* p : values) kinds.insert(sizes.count(p) ? "Value:size" : "Value:number");
       values.clear();
@@ -5475,8 +6258,25 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     --inType;
     return r;
   }
-  int depth = 0, inType = 0;
+  int depth = 0, inType = 0, inGeneric = 0;
   std::set<const clang::NonTypeTemplateParmDecl*> values, sizes;
+  /// A template that has a specialisation, used in a template's body at a
+  /// type parameter: the instance is then not the body with the types put in,
+  /// so the body may vary with the type in a way its signature does not show
+  /// (the paper's Definition Dictionary).  One that a constraint names is the
+  /// record's.  The library's own specialisations are argued by its clauses.
+  /// Fixture: involution.cpp (asks).
+  NamedTemplates constraints;
+  void specialised(const clang::TemplateDecl* td) {
+    if (inGeneric && td && !inStd(td) && !constraints.named.count(td->getCanonicalDecl()) &&
+        hasSpecialisation(td))
+      kinds.insert("Use:specialised");
+  }
+  bool VisitUnresolvedLookupExpr(clang::UnresolvedLookupExpr* e) {
+    for (const clang::NamedDecl* d : e->decls())
+      specialised(llvm::dyn_cast<clang::TemplateDecl>(d->getUnderlyingDecl()));
+    return true;
+  }
   /// \sugar{a range} The one form of sugar no syntax kind shows.  A
   /// parameter constrained by a standard range concept (Sugar:range), or a
   /// standard view other than the counted iota the kernel iterates over
@@ -5498,6 +6298,11 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
   bool VisitDeclRefExpr(clang::DeclRefExpr* e) {
     if (const auto* p = llvm::dyn_cast<clang::NonTypeTemplateParmDecl>(e->getDecl()); p && inType > 0)
       sizes.insert(p);
+    if (e->isValueDependent() || e->isTypeDependent()) {
+      if (const auto* v = llvm::dyn_cast<clang::VarTemplateSpecializationDecl>(e->getDecl()))
+        specialised(v->getSpecializedTemplate());
+      if (const auto* g = llvm::dyn_cast<clang::FunctionDecl>(e->getDecl())) specialised(g->getPrimaryTemplate());
+    }
     // The view objects themselves (views::transform), not their call
     // operators, whose names are operator().
     const clang::ValueDecl* d = e->getDecl();
@@ -5551,7 +6356,50 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     markTail(l->getBody());  // a lambda's returns are its own
     return true;
   }
+  /// A use at concrete types (the paper's Lemma Parameters): the record
+  /// holds the functions the instantiated calls select, so the forms of the
+  /// instantiated body are the use's.  A form there that has no clause by its
+  /// signature, a + b at int under a concept that asks for +, is the caller's
+  /// kind.  The program's own templates only: the library's are argued by
+  /// their own clauses.  Fixture: sugar-conditions.cpp (twice_int).
+  bool VisitCallExpr(clang::CallExpr* c) {
+    atUse(c->getDirectCallee());
+    return true;
+  }
+  bool VisitCXXConstructExpr(clang::CXXConstructExpr* c) {
+    atUse(c->getConstructor());
+    return true;
+  }
+  void atUse(const clang::FunctionDecl* f) {
+    static const std::set<std::string> bySignature{
+        "Op:signed-overflow", "Op:floating-arithmetic", "Op:division-by-value", "Op:shift-by-value",
+        "Op:float-to-integer", "Op:floating-conversion", "Call:StdNotConstexpr", "Call:Ends",
+        "Conversion:narrowing"};
+    if (!f || !ctx || !f->isTemplateInstantiation() || inStd(f) ||
+        ctx->getSourceManager().isInSystemHeader(f->getLocation()))
+      return;
+    const clang::FunctionDecl* def = nullptr;
+    const clang::Stmt* body = f->getBody(def);
+    if (!body) return;
+    std::set<const clang::FunctionDecl*> own;
+    std::set<const clang::FunctionDecl*>* s = seen ? seen : &own;
+    if (!s->insert(def).second) return;
+    Kinds k;
+    k.ctx = ctx;
+    k.seen = s;
+    k.TraverseStmt(const_cast<clang::Stmt*>(body));
+    for (const std::string& kind : k.kinds)
+      if (bySignature.count(kind)) kinds.insert(kind);
+  }
+  std::set<const clang::FunctionDecl*>* seen = nullptr;
   const clang::ASTContext* ctx = nullptr;
+  /// The width of an integer type narrower than int, which integral
+  /// promotion takes to int; 0 for any other type.
+  unsigned narrowWidth(clang::QualType t) const {
+    if (!ctx || t.isNull() || !t->isIntegerType() || t->isDependentType()) return 0;
+    const unsigned w = ctx->getIntWidth(t);
+    return w < ctx->getIntWidth(ctx->IntTy) ? w : 0;
+  }
   /// \sugar{an implicit conversion of an arithmetic value} A conversion
   /// between integer types that the destination cannot hold at every value
   /// of the source ([dcl.init.list]) is Conversion:narrowing, refused; a
@@ -6357,9 +7205,16 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     const clang::FunctionDecl* callee = nullptr;
     if (const auto* c = llvm::dyn_cast<clang::CallExpr>(st)) callee = c->getDirectCallee();
     if (const auto* c = llvm::dyn_cast<clang::CXXConstructExpr>(st)) callee = c->getConstructor();
+    // A call of a function that is not constexpr: the program's own is judged
+    // by its own definition (Call:NotConstexpr, kernel); the standard
+    // library's has no argued clause, and keeps state or meets the world
+    // (Call:StdNotConstexpr, refused).
     if (callee && !callee->isConstexpr() && !callee->getBuiltinID() && !callee->isImplicit() &&
         !clang::isLambdaCallOperator(callee) && !callee->isDeleted())
-      kinds.insert("Call:NotConstexpr");
+      kinds.insert(inStd(callee) || callee->getASTContext().getSourceManager().isInSystemHeader(
+                                         callee->getLocation())
+                       ? "Call:StdNotConstexpr"
+                       : "Call:NotConstexpr");
     // A builtin is exempt, being the compiler's own, except those that end
     // the program or have no defined behaviour when reached: they give no
     // value at any argument (__builtin_trap, __builtin_unreachable).
@@ -6368,11 +7223,16 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
                                               "__builtin_verbose_trap", "__builtin_unreachable",
                                               "__builtin_abort", "abort", "__builtin_exit",
                                               "exit", "_Exit", "quick_exit"};
-      if (ends.count(callee->getName().str())) kinds.insert("Call:NotConstexpr");
+      if (ends.count(callee->getName().str())) kinds.insert("Call:Ends");
     }
+    // A conditional is visited before its branches, so a division it holds
+    // behind a test of the divisor is known when the division is reached.
+    if (const auto* c = llvm::dyn_cast<clang::ConditionalOperator>(st); c && ctx)
+      if (const auto* o = divisionBehindTest(c, *ctx)) tested.insert(o);
     // Integer division and remainder by a value, and a shift by a value:
-    // the kernel has them by a constant only, where they are defined at
-    // every argument (Figure 2, Appendix D).
+    // the kernel has them by a constant, where they are defined at every
+    // argument, and a division also behind a test of its divisor (the
+    // paper's Table 6).
     if (const auto* o = llvm::dyn_cast<clang::BinaryOperator>(st)) {
       const auto op = o->getOpcode();
       const bool divides = op == clang::BO_Div || op == clang::BO_Rem ||
@@ -6383,8 +7243,12 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       if ((divides || shifts) && ctx && !o->isTypeDependent() && !r->isValueDependent() &&
           o->getLHS()->getType()->isIntegerType() && r->getType()->isIntegerType()) {
         const auto v = r->getIntegerConstantExpr(*ctx);
-        const unsigned width = ctx->getIntWidth(o->getLHS()->IgnoreParenImpCasts()->getType());
-        if (!v || (divides && *v == 0) || (divides && o->getType()->isSignedIntegerType() && *v == -1) ||
+        // The width the shift is computed at, after promotion ([expr.shift]).
+        const auto* ca = llvm::dyn_cast<clang::CompoundAssignOperator>(o);
+        const unsigned width = ctx->getIntWidth(ca ? ca->getComputationLHSType() : o->getLHS()->getType());
+        if (!v && divides && tested.count(o)) {
+          // sound: the kernel's conditional with the division in a branch
+        } else if (!v || (divides && *v == 0) || (divides && o->getType()->isSignedIntegerType() && *v == -1) ||
             (shifts && (v->isNegative() || *v >= width)))
           kinds.insert(divides ? "Op:division-by-value" : "Op:shift-by-value");
       }
@@ -6404,6 +7268,20 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       if (c->getType()->isIntegralOrEnumerationType() && !c->isTypeDependent() &&
           c->getSubExpr()->IgnoreParenImpCasts()->getType()->isRealFloatingType())
         kinds.insert("Op:float-to-integer");
+    // Any conversion to, from or between floating types, written or not:
+    // the paper's Table 6 gives none a clause; a value out of range is
+    // undefined, and one between representable values rounds as the
+    // implementation chooses ([conv.fpint], [conv.double]).
+    if (const auto* c = llvm::dyn_cast<clang::CastExpr>(st)) {
+      const auto k = c->getCastKind();
+      // From a floating value to an integer, written or not: no value where
+      // it does not fit ([conv.fpint]), refused; any other, open.
+      if (k == clang::CK_FloatingToIntegral)
+        kinds.insert("Op:float-to-integer");
+      else if (k == clang::CK_IntegralToFloating || k == clang::CK_FloatingCast ||
+               k == clang::CK_FloatingToBoolean)
+        kinds.insert("Op:floating-conversion");
+    }
     // A conversion between integer types written as a call, size_t(k): the
     // count's own modular arithmetic, decided kernel (2026-11-22); any other
     // functional cast keeps its kind.
@@ -6421,16 +7299,63 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       kinds.insert("Op:" + std::string(unary ? "u" : "") + sp);
       return true;
     }
-    // An operator by its spelling: + is not =, ! is not ++.
+    // An operator by its spelling: + is not =, ! is not ++.  Beside it, its
+    // signature where the standard does not define it at every argument
+    // (the paper's S5): arithmetic that can overflow, computed at a signed
+    // type, which a small unsigned type is promoted to ([expr.arith.conv],
+    // [basic.fundamental]); and any operator of the language at a floating
+    // type, whose only terms are std::strong_order and the bit conversions.
     if (const auto* o = llvm::dyn_cast<clang::BinaryOperator>(st)) {
       kinds.insert("Op:" +
                    clang::BinaryOperator::getOpcodeStr(o->getOpcode()).str());
+      const auto op = o->getOpcode();
+      if (!o->isTypeDependent() && !o->isValueDependent()) {
+        const clang::QualType l = o->getLHS()->IgnoreParenImpCasts()->getType();
+        const clang::QualType r = o->getRHS()->IgnoreParenImpCasts()->getType();
+        const bool overflows = op == clang::BO_Add || op == clang::BO_Sub || op == clang::BO_Mul ||
+                               op == clang::BO_AddAssign || op == clang::BO_SubAssign ||
+                               op == clang::BO_MulAssign;
+        const bool arithmetic = overflows || op == clang::BO_Div || op == clang::BO_DivAssign;
+        // Floating arithmetic has no value out of range ([expr.pre]):
+        // refused; any other operator at a floating type is open.
+        if (l->isRealFloatingType() || r->isRealFloatingType())
+          kinds.insert(arithmetic ? "Op:floating-arithmetic" : "Op:at-floating");
+        // Two constants: the compiler evaluates them, and rejects an
+        // overflow, so a value is shown; no refusal.
+        const bool constant = ctx && o->getLHS()->isIntegerConstantExpr(*ctx) &&
+                              o->getRHS()->isIntegerConstantExpr(*ctx) &&
+                              !llvm::isa<clang::CompoundAssignOperator>(o);
+        const clang::QualType at = llvm::isa<clang::CompoundAssignOperator>(o)
+                                       ? llvm::cast<clang::CompoundAssignOperator>(o)->getComputationResultType()
+                                       : o->getType();
+        // Operands promoted from narrower types cannot overflow int where
+        // the bits of the result fit: a sum or difference of two, or a
+        // product whose widths add up to less than int's ([conv.prom]).
+        const unsigned lw = narrowWidth(l), rw = narrowWidth(r);
+        const bool fits = ctx && lw && rw && !llvm::isa<clang::CompoundAssignOperator>(o) &&
+                          ((op == clang::BO_Mul ? lw + rw : std::max(lw, rw) + 1) < ctx->getIntWidth(ctx->IntTy));
+        if (overflows && !constant && !fits && at->isSignedIntegerType()) kinds.insert("Op:signed-overflow");
+      }
       return true;
     }
     if (const auto* o = llvm::dyn_cast<clang::UnaryOperator>(st)) {
       kinds.insert("Op:u" +
                    clang::UnaryOperator::getOpcodeStr(o->getOpcode()).str() +
                    (o->isPostfix() ? "post" : ""));
+      if (!o->isTypeDependent() && !o->isValueDependent()) {
+        const clang::QualType t = o->getSubExpr()->IgnoreParenImpCasts()->getType();
+        if (t->isRealFloatingType()) kinds.insert("Op:at-floating");
+        const auto op = o->getOpcode();
+        const bool overflows = op == clang::UO_Minus || op == clang::UO_PreInc || op == clang::UO_PostInc ||
+                               op == clang::UO_PreDec || op == clang::UO_PostDec;
+        const bool constant = ctx && o->getSubExpr()->isIntegerConstantExpr(*ctx) && op == clang::UO_Minus;
+        // ++ and -- on a type narrower than int are computed at int and
+        // converted back, modulo 2^w; the negative of a promoted narrow
+        // value fits.
+        if (overflows && !constant && !narrowWidth(t) &&
+            (op == clang::UO_Minus ? o->getType() : t)->isSignedIntegerType())
+          kinds.insert("Op:signed-overflow");
+      }
       return true;
     }
     if (const auto* r = llvm::dyn_cast<clang::ReturnStmt>(st))
@@ -6451,6 +7376,9 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       // The kernel's sum is the standard's variant of two types (#1222); a
       // variant of more is read as nested binary ones, sugar not
       // yet written.  std::expected is a sum with an API of its own: open.
+      if (const auto* ts = tl.getTypePtr()->getAs<clang::TemplateSpecializationType>();
+          ts && ts->isDependentType())
+        specialised(ts->getTemplateName().getAsTemplateDecl());
       if (const auto* ts = tl.getTypePtr()->getAs<clang::TemplateSpecializationType>())
         if (const clang::TemplateDecl* td = ts->getTemplateName().getAsTemplateDecl())
           if (td->getIdentifier() && inStd(td)) {

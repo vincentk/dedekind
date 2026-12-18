@@ -103,6 +103,10 @@ endif()
 add_custom_target(lint
     # The report is this run's or none: an earlier pass's report goes first.
     COMMAND ${CMAKE_COMMAND} -E rm -f ${CMAKE_BINARY_DIR}/jlt-lint/report.txt
+    # So are clang-tidy's findings, which the driver writes only when the
+    # environment names clang-tidy in JLT_TIDY (on main and on request: see
+    # build.yml); summary.py --tidy prints them where they are.
+    COMMAND ${CMAKE_COMMAND} -E rm -f ${_jlt_parts}/all-tidy.json
     # A second control beside Catch2: the ranges library of libc++, the standard
     # library that ships with the compiler, staged where the scope can name
     # its headers.
@@ -111,7 +115,7 @@ add_custom_target(lint
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/jlt_lint.py
             ${CMAKE_BINARY_DIR} ${_jlt_tool} --out ${_jlt_parts}
     COMMAND ${CMAKE_COMMAND} -E copy ${_jlt_parts}/all.txt ${CMAKE_BINARY_DIR}/jlt-lint/report.txt
-    # The paper's table of the listings' levels is the linter's: regenerated
+    # The proofs' table of their listings' levels is the linter's: regenerated
     # and compared, so it cannot drift from the code.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/levels.py
             ${CMAKE_BINARY_DIR} ${_jlt_tool} paper_listings
@@ -132,13 +136,19 @@ add_custom_target(lint
             ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_listing
             tools/jlt-lint/fixtures/sum.cpp
             --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sum.levels
+    # The paper's three listings (#1110): involutions and the successor,
+    # definition by definition.
+    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/levels.py
+            ${CMAKE_BINARY_DIR} ${_jlt_tool} jlt_paper
+            tools/jlt-lint/fixtures/involution.cpp
+            --expect ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/involution.levels
     # The fixture's outcome for every template, not only their count.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/outcomes.py
             ${_jlt_tool} ${CMAKE_SOURCE_DIR}/tools/jlt-lint/fixtures/rule2-by-type.cpp
     # Both generated tables are printed first, so that one run's log has
     # what both checks below would ask for.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/summary.py
-            --levels ${_jlt_parts}/all-levels.json
+            --levels ${_jlt_parts}/all-levels.json --tidy ${_jlt_parts}/all-tidy.json
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/table.py
             --report ${CMAKE_BINARY_DIR}/jlt-lint/report.txt
     # Where coverage is held back, every reason ranked by what fixing it alone

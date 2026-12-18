@@ -57,7 +57,6 @@ category/cartesian_bicategory.cppm: template <typename A, typename Meet> is_mono
 category/comprehension.cppm: template <std::regular S, std::semiregular Coalg> is_walk_v<unfold_view<S, Coalg>> = true
 category/comprehension.cppm: template <typename Fam, typename P, typename S, typename J> antitone_on_even_lengths< Compose<Compose<Fam, JoinWith<P, S>>, Counting<J>>> requires density_falls_on_even_lengths<Fam>::value = std::true_type
 category/comprehension.cppm: template <typename P> ascends_by_position<Where<P>> = std::true_type
-category/comprehension.cppm: template <typename T> is_maybe_v<Maybe<T>> = true
 category/discrete.cppm: template <typename A, typename B, typename Op> is_associative_v<ConstantMorphism<A, B>, Op> = true
 category/discrete.cppm: template <typename A, typename B> is_constant_arrow_v<ConstantMorphism<A, B>> = true
 category/equivalence.cppm: template <typename T, typename Rel> is_symmetric<T, Rel> requires IsChainDecidedSymmetric<T, Rel> = std::bool_constant<symmetric_on( Rel{}, chain_bottom<T>(), chain_top<T>())>

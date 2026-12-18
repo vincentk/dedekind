@@ -1,9 +1,25 @@
-\texttt{guessed\_concat} & not admitted & refused (an operation its constraints do not name, a loop with no stated end) \\
+\texttt{associative} & admitted & FJlt \\
+\texttt{unital} & admitted & FJlt \\
+\texttt{cod\_t} & not admitted & refused (not admitted by type) \\
+\texttt{op\_of} & admitted & FJlt \\
+\texttt{op\_t} & not admitted & refused (not admitted by type) \\
+\texttt{carrier\_t} & admitted & Jlt (an alias) \\
+\texttt{guessed\_concat} & not admitted & refused (an operation its constraints do not name) \\
 \texttt{concat} & admitted & Jlt (a range, an alias) \\
+\texttt{Squaring} & admitted & Jlt (an alias) \\
 \texttt{power} & admitted & Jlt (an alias) \\
+\texttt{idempotent} & admitted & FJlt \\
 \texttt{power} & admitted & Jlt (an alias) \\
-\texttt{guessed\_power} & admitted & refused (a choice its signature does not decide) \\
+\texttt{idempotent<paper\_listings::Xor>} & admitted & FJlt \\
+\texttt{guessed\_power} & admitted & undecided (a choice its signature does not decide) \\
 \texttt{named\_power} & admitted & Jlt (an alias) \\
+\texttt{idempotent<paper\_listings::Sum>} & admitted & FJlt \\
+\texttt{homomorphism} & admitted & FJlt \\
+\texttt{Via} & admitted & Jlt (an alias) \\
+\texttt{homomorphism<Via<A, F, B, G, C>, A, C>} & undecided & undecided (a template the archetype check does not judge) \\
+\texttt{homomorphism<paper\_listings::Via<paper\_listings::Concat, paper\_listings::IsEmpty, paper\_listings::All, paper\_listings::Not, paper\_listings::Any>, paper\_listings::Concat, paper\_listings::All>} & admitted & FJlt \\
 \texttt{free\_theorem} & admitted & Jlt (a range, a view, an alias) \\
-other definitions (64) & --- & FJlt \\
-other definitions (15): \texttt{Str}, \texttt{cod\_t}, \texttt{op\_t}, \texttt{carrier\_t}, \texttt{IsMagma}, \texttt{IsUnitalMagma}, \texttt{Bare}, \texttt{Squaring}, \texttt{HasPower}, \texttt{Maps}, \texttt{Size}, \texttt{IsEmpty}, \texttt{Via}, \texttt{NonEmpty}, \texttt{Flag} & --- & Jlt \\
+\texttt{idempotent<paper\_listings::Product>} & admitted & FJlt \\
+\texttt{idempotent<paper\_listings::Concat>} & admitted & FJlt \\
+other definitions (44) & --- & FJlt \\
+other definitions (19): \texttt{Str}, \texttt{IsMagma}, \texttt{IsUnitalMagma}, \texttt{op\_of<paper\_listings::All>}, \texttt{Bare}, \texttt{op\_of<paper\_listings::BareMonoid>}, \texttt{op\_of<paper\_listings::Sum>}, \texttt{op\_of<paper\_listings::Product>}, \texttt{op\_of<paper\_listings::Concat>}, \texttt{op\_of<paper\_listings::Any>}, \texttt{op\_of<paper\_listings::Xor>}, \texttt{op\_of<paper\_listings::Max>}, \texttt{HasPower}, \texttt{op\_of<paper\_listings::Sum2>}, \texttt{Maps}, \texttt{Size}, \texttt{IsEmpty}, \texttt{NonEmpty}, \texttt{Flag} & --- & Jlt \\

@@ -37,7 +37,25 @@ import admission  # noqa: E402
 LOCATION = re.compile(r"^(?P<path>\S+?):(?P<line>\d+):(?P<col>\d+)(?:: (?P<rest>.*))?$")
 # Reports, not deny-rules: rule2-constrained-templates is a proxy that only
 # reports (README), so it refuses nothing.
-NOT_DENY = {"axioms", "inventory", "definitions", "admitted", "undecided-by-type", "rule2-constrained-templates"}
+# rule1-constexpr reports and does not refuse: Rule 1 asks for no
+# constexpr, and the paper's clause of a function definition has none
+# (docs/paper/jlt, Appendix B).
+NOT_DENY = {"axioms", "inventory", "definitions", "admitted", "undecided-by-type", "rule2-constrained-templates",
+            "rule1-constexpr"}
+
+
+def refusing():
+    """The rules whose finding refuses a definition: graded Π or Δ in their
+    own files.  A refusal needs a proof of an obstacle: a rule of the
+    posture broken, or a form that on its own has an effect or no value
+    (the paper's Section 4).  A finding of any other rule, graded ⊥ or not
+    graded, leaves the definition undecided."""
+    out = set()
+    for f in (pathlib.Path(__file__).resolve().parent / "rules").glob("*.query"):
+        first = f.read_text().split("\n", 1)[0]
+        if first.startswith(("# grade: Π", "# grade: Δ")):
+            out.add(f.stem)
+    return out
 
 
 def classify(where, classes):
@@ -72,20 +90,34 @@ def classify(where, classes):
         m = LOCATION.match(l)
         admitted[(int(m["line"]), int(m["col"]))] = "undecided"
         causes[(int(m["line"]), int(m["col"]))] = (m["rest"] or "").partition(" undecided: ")[2]
+    hard = refusing()
     out = []
     for name, a, b, kinds in defs:
         cls = {k: classes.get(k, "open") for k in kinds}
         by_type = next((v for pos, v in admitted.items() if a <= pos <= b), None)
+        # A template the archetype check gives no outcome, a class template,
+        # a member template, an unconstrained or a variable template: it
+        # forms no substitution for it, so the definition is unjudged and
+        # undecided, not passed (the paper's Equation for admit, Section 4).
+        # A concept is no such template: its definition is a constant, the
+        # concept-id's clause (Appendix B), judged at each use.
+        unjudged = by_type is None and "Decl:Concept" not in kinds and (
+            "Decl:TemplateTypeParm" in kinds or "Decl:ClassTemplate" in kinds)
+        if unjudged:
+            by_type = "undecided"
         cause = next((v for pos, v in causes.items() if a <= pos <= b), None) if by_type == "undecided" else None
-        deny = sorted({r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"})
+        found = {r for pos, r, _ in findings if a <= pos <= b and r != "rule2-by-type"}
+        deny = sorted(found & hard)
+        doubt = sorted(found - hard)
         if deny:
             level, why = "refused", ", ".join(deny)
         elif by_type == "not admitted":
             level, why = "refused", "not admitted by type"
         elif "refused" in cls.values():
             level, why = "refused", ", ".join(k for k, c in cls.items() if c == "refused")
-        elif "open" in cls.values() or by_type == "undecided":
-            level, why = "undecided", ", ".join(k for k, c in cls.items() if c == "open") or "by type"
+        elif "open" in cls.values() or by_type == "undecided" or doubt:
+            level, why = "undecided", ", ".join(doubt + [k for k, c in cls.items() if c == "open"]) or (
+                "a template the archetype check does not judge" if cause is None and unjudged else "by type")
         elif "sugar" in cls.values():
             level, why = "Jlt", ", ".join(k.split(":")[1] for k, c in cls.items() if c == "sugar")
         else:
@@ -95,7 +127,9 @@ def classify(where, classes):
         # refused by one rule "alone" has none.
         said = {w.strip() for w in why.split(",")}
         also = sorted(k for k, c in cls.items() if c in ("refused", "open") and k not in said)
-        out.append((name, a[0], level, why, by_type, also, cause))
+        # The last field, the definition's last line, places another tool's
+        # findings in it (summary.py --tidy).
+        out.append((name, a[0], level, why, by_type, also, cause, b[0]))
     return out
 
 
@@ -161,7 +195,9 @@ def main():
     for name, line, level, why, by_type, *_ in rows:
         print(f"{line:5d}  {level:10s} {by_type or '':13s} {name}" + (f"  ({why})" if why else ""))
     if a.expect:
-        want = [tuple(l.split()) for l in a.expect.read_text().splitlines()
+        # The level is the last word: a name may hold spaces, as a
+        # specialisation's does, undoes<Succ, Pred, unsigned long>.
+        want = [tuple(l.rsplit(None, 1)) for l in a.expect.read_text().splitlines()
                 if l.strip() and not l.startswith("#")]
         got = [(name, level) for name, _, level, *_ in rows]
         if want != got:
