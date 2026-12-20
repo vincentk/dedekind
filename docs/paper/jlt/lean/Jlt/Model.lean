@@ -340,7 +340,7 @@ theorem test_wf : Tree.WF DB prog prog.length false [] test := by
 /-- The theorem applies, and the test's value is `false`: the two values are
 kept apart. -/
 theorem example_program :
-    ∃ v, Eval StB prog Fin.elim0 test v ∧ (∀ w, Eval StB prog Fin.elim0 test w → w = v) ∧
+    ∃ v, Eval StB own prog Fin.elim0 test v ∧ (∀ w, Eval StB own prog Fin.elim0 test w → w = v) ∧
       v = false := by
   obtain ⟨v, hv, hu, hn⟩ :=
     adequacy_test_one (T prog) prog (normalForms prog (ordered_of_WF DB prog wf)) (adequate prog) DB LB wf
@@ -387,7 +387,7 @@ theorem test2_den : den (St := StB) (meaning prog2) noFields Fin.elim0 test2 = s
   rw [meaning_eq prog2 O 0 _ rfl 1 rfl]
   simp [den, negReq, fwd, allSome, StB, SB]
 
-theorem example2 : ∃ v, Eval StB prog2 Fin.elim0 test2 v ∧ v = true := by
+theorem example2 : ∃ v, Eval StB own prog2 Fin.elim0 test2 v ∧ v = true := by
   obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog2) prog2
     (normalForms prog2 (ordered_of_WF DB prog2 wf2)) (adequate prog2) DB LB wf2 test2 test2_wf
   refine ⟨v, hv, ?_⟩
@@ -500,7 +500,7 @@ theorem test3_den : den (St := StN) (meaning prog3) noFields Fin.elim0 test3 = s
 
 /-- The theorem applies to a loop with a guarded division, and its value is
 `6`. -/
-theorem example3 : ∃ v, Eval StN prog3 Fin.elim0 test3 v ∧ v = 6 := by
+theorem example3 : ∃ v, Eval StN own prog3 Fin.elim0 test3 v ∧ v = 6 := by
   obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog3) prog3
     (normalForms prog3 (ordered_of_WF DN prog3 wf3)) (adequate prog3) DN LN wf3 test3 test3_wf
   refine ⟨v, hv, ?_⟩
@@ -585,7 +585,7 @@ theorem test4_den : den (St := StN) (meaning prog4) noFields Fin.elim0 test4 = s
 
 /-- The theorem applies to a loop whose step uses a template, whose division
 is guarded where a test is false, and its value is `1`. -/
-theorem example4 : ∃ v, Eval StN prog4 Fin.elim0 test4 v ∧ v = 1 := by
+theorem example4 : ∃ v, Eval StN own prog4 Fin.elim0 test4 v ∧ v = 1 := by
   obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog4) prog4
     (normalForms prog4 (ordered_of_WF DN prog4 wf4)) (adequate prog4) DN LN wf4 test4 test4_wf
   refine ⟨v, hv, ?_⟩
@@ -766,12 +766,124 @@ theorem test5_den : den (St := StT) (meaning prog5) noFields Fin.elim0 test5 = s
 
 /-- The theorem applies to a template used at two types, and the value is the
 count `5`. -/
-theorem example5 : ∃ v, Eval StT prog5 Fin.elim0 test5 v ∧ v = .inr 5 := by
-  obtain ⟨v, hv, _, _, hn⟩ := adequacy_test (T prog5) prog5
-    (normalForms prog5 (ordered_of_WF DT prog5 wf5)) (adequate prog5) YT ET DT LT wf5 wt5 test5
+theorem example5 : ∃ v, Eval StT own prog5 Fin.elim0 test5 v ∧ v = .inr 5 := by
+  obtain ⟨v, hv, _, _, hn⟩ := adequacy_test (T prog5) own prog5
+    (normalForms prog5 (ordered_of_WF DT prog5 wf5)) (adequate prog5) YT ET DT LT
+    (restricts_own _ _ _) wf5 wt5 test5
     test5_wf ⟨fun _ _ _ => .truth, fun _ _ => .truth⟩ .count (test5_typed _)
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StT) prog5 .own Fin.elim0 test5).trans test5_den
   rw [e] at hn; exact (Option.some.inj hn).symm
+
+/-! ### An overload that restricts a template
+
+`id(x) = x`, a template, and an overload of it, `id(x) = !!x`, which the
+compiler prefers at every use: another body, and the same value. -/
+
+def prog6 : List (Defn SB) :=
+  [ { params := 1, body := .param 0 },
+    { params := 1, body := .form .neg (fun _ => .form .neg (fun _ => .param 0)) } ]
+
+/-- The compiler calls the overload for the template. -/
+def preferred : Pick SB := fun f fs => (if f = 0 then 1 else f, fs)
+
+def test6 : Tree SB 0 := .use 0 1 negReq (fun _ => .form .tt Fin.elim0)
+
+theorem neg_eval {pk : Pick SB} {ds : List (Defn SB)} {p : Nat} {η : Fin p → Bool} {t : Tree SB p}
+    {v : Bool} (e : Eval StB pk ds η t v) : Eval StB pk ds η (.form F.neg (fun _ => t)) (!v) :=
+  @Eval.form SB StB pk ds p η F.neg (fun _ => t) (fun _ => v) (!v) (fun _ => e) rfl
+
+theorem negneg_eval {pk : Pick SB} {ds : List (Defn SB)} {p : Nat} {η : Fin p → Bool} {t : Tree SB p}
+    {v : Bool} (e : Eval StB pk ds η t v) :
+    Eval StB pk ds η (.form F.neg (fun _ => .form F.neg (fun _ => t))) v := by
+  cases v <;> exact neg_eval (neg_eval e)
+
+theorem restricts6 : Restricts (oneType StB) (fun _ => oneScheme) preferred prog6 := by
+  intro g d hd c fs _
+  match g, hd with
+  | 0, hd =>
+    cases hd
+    refine ⟨_, rfl, rfl, fun a => ?_⟩
+    have e1 : Eval StB preferred prog6 a.1 (.param 0) (a.1 0) := .param 0
+    have e2 := negneg_eval e1
+    funext v
+    exact propext ⟨fun h => deterministic e2 h ▸ e1, fun h => deterministic e1 h ▸ e2⟩
+  | 1, hd => exact ⟨d, hd, rfl, fun _ => rfl⟩
+
+theorem wf6 : WF DB prog6 := by
+  intro i d hd
+  match i, hd with
+  | 0, hd => cases hd; trivial
+  | 1, hd => cases hd; exact ⟨Or.inl trivial, fun _ => ⟨Or.inl trivial, fun _ => trivial⟩⟩
+
+theorem test6_wf : Tree.WF DB prog6 prog6.length false [] test6 :=
+  ⟨by decide, ⟨_, rfl, rfl⟩, fun r m => negReq_wf prog6 2 false r m,
+    fun _ => ⟨Or.inl trivial, fun j => j.elim0⟩⟩
+
+/-- The theorem applies: what the compiler computes through the overload is
+what the translation computes through the template. -/
+theorem example6 : ∃ v, Eval StB preferred prog6 Fin.elim0 test6 v ∧
+    (T (St := StB) prog6).nf (image (T prog6) .own Fin.elim0 test6) = (T (St := StB) prog6).img v := by
+  have all := @oneType_all SB StB (fun _ => oneScheme) (fun _ => ⟨()⟩)
+  obtain ⟨v, e, _, _, h⟩ := adequacy_test (T prog6) preferred prog6
+    (normalForms prog6 (ordered_of_WF DB prog6 wf6)) (adequate prog6) (oneType StB)
+    (fun _ => oneScheme) DB LB restricts6 wf6 (fun _ d _ _ => all d.body _ _) test6 test6_wf
+    (oneScheme.names ()) () (all test6 _ _)
+  exact ⟨v, e, h⟩
+
+/-! ### An overload that agrees with the wrong instance
+
+```cpp
+constexpr int h(long) { return 0; }
+template <typename T> concept H = std::copy_constructible<T> &&
+  requires(T a) { { h(a) } -> std::same_as<int>; };  // at int: h(long)
+constexpr int h(int) { return 1; }
+template <H T> constexpr int g(T x) { return h(x); } // at int: h(int)
+constexpr int g(int x) { return h(x); }              // equals g<int>
+```
+
+The required expression is `h(long)`, always `0`, here false.  The instance the
+compiler would make calls `h(int)`, always `1`, here true, and the overload
+agrees with it. -/
+
+/-- `h(long)`, as the concept finds it, and `h(int)`, as the body does. -/
+def hLong : Nat → (m : Nat) → Tree SB m := fun _ _ => .form .ff Fin.elim0
+def hInt : Nat → (m : Nat) → Tree SB m := fun _ _ => .form .tt Fin.elim0
+
+/-- The template `g`, and its overload at `int`. -/
+def g7 : Defn SB := { params := 1, body := .field 0 1 (fun _ => .param 0) }
+def o7 : Defn SB := { params := 1, body := .form .tt Fin.elim0 }
+def prog7 : List (Defn SB) := [g7, o7]
+
+def test7 : Tree SB 0 := .use 0 1 hLong (fun _ => .form .tt Fin.elim0)
+
+theorem tt_iff {pk : Pick SB} {ds : List (Defn SB)} {p : Nat} {η : Fin p → Bool}
+    (args : Fin 0 → Tree SB p) (v : Bool) : Eval StB pk ds η (.form F.tt args) v ↔ v = true := by
+  have e : Eval StB pk ds η (.form F.tt args) true :=
+    @Eval.form SB StB pk ds p η F.tt args Fin.elim0 true (fun j => j.elim0) rfl
+  exact ⟨fun h => deterministic h e, fun h => h ▸ e⟩
+
+/-- **Agreeing with the template's instance is not enough**: the overload gives
+the value that the instance with `h(int)` gives, at every argument, and the test
+is true under the standard while its meaning is the image of false.  So
+`Restricts` speaks of the body with the required expressions put in. -/
+theorem not_enough :
+    (∀ (vs : Fin 1 → Bool) (v : Bool), graph StB preferred prog7 o7 hInt vs v ↔
+      graph StB preferred prog7 g7 hInt vs v) ∧
+    Eval StB preferred prog7 Fin.elim0 test7 true ∧
+    (T (St := StB) prog7).nf (image (T prog7) .own Fin.elim0 test7) =
+      (T (St := StB) prog7).img false := by
+  refine ⟨fun vs v => (tt_iff _ v).trans (tt_iff _ v).symm, ?_, ?_⟩
+  · exact .use (vs := fun _ => true) (fun _ => (tt_iff _ true).mpr rfl) rfl rfl
+      ((tt_iff _ true).mpr rfl)
+  · have O : Ordered prog7 := by
+      intro g d hd
+      match g, hd with
+      | 0, hd => cases hd; exact fun _ => trivial
+      | 1, hd => cases hd; exact fun j => j.elim0
+    refine (image_den prog7 .own Fin.elim0 test7).trans ?_
+    simp only [test7, den]
+    rw [meaning_eq prog7 O 0 _ rfl 1 rfl]
+    simp [den, g7, hLong, allSome, StB, SB]
 
 end Jlt.Model

@@ -99,42 +99,52 @@ theorem stepArgs_map {α β : Type} {k : Nat} (g : α → β) (a b : α) (ws : F
 
 variable {St : Std S}
 
+/-- The compiler's choice at a use of a template: the definition it calls there
+and the required expressions it puts in, for the template and those of the use.
+Where the compiler prefers an overload or a specialisation, the choice is that
+one, and the translation reads the template all the same. -/
+abbrev Pick (S : Sig) := Nat → (Nat → (m : Nat) → Tree S m) → Nat × (Nat → (m : Nat) → Tree S m)
+
+/-- The choice without overloads: the template itself. -/
+def own : Pick S := fun f fs => (f, fs)
+
 /-- The value the standard gives a tree at values `η` of its parameters, in the
 program `ds`.  A call initialises the parameters with the arguments and
 evaluates the body (`[expr.call]`); a use of a template evaluates the
-instantiated body (`[temp.point]`).  A call the constraint names has no rule:
+instantiated body (`[temp.point]`) of the definition the compiler chooses, `pk`.  A call the constraint names has no rule:
 it occurs only in a template's body, which is evaluated once instantiated.  A
 conditional evaluates its condition and then only the branch it selects
 (`[expr.cond]`, `[stmt.if]`); a loop evaluates its bound, its start and the values
 it captures, then the step's body once for each index below the count, in
 order. -/
-inductive Eval (St : Std S) (ds : List (Defn S)) : {p : Nat} → (Fin p → St.Val) → Tree S p → St.Val → Prop where
-  | param {p : Nat} {η : Fin p → St.Val} (i : Fin p) : Eval St ds η (.param i) (η i)
+inductive Eval (St : Std S) (pk : Pick S) (ds : List (Defn S)) : {p : Nat} → (Fin p → St.Val) → Tree S p → St.Val → Prop where
+  | param {p : Nat} {η : Fin p → St.Val} (i : Fin p) : Eval St pk ds η (.param i) (η i)
   | form {p : Nat} {η : Fin p → St.Val} {φ : S.Form} {args : Fin (S.arity φ) → Tree S p}
       {vs : Fin (S.arity φ) → St.Val} {v : St.Val} :
-      (∀ j, Eval St ds η (args j) (vs j)) → St.op φ vs = some v →
-      Eval St ds η (.form φ args) v
+      (∀ j, Eval St pk ds η (args j) (vs j)) → St.op φ vs = some v →
+      Eval St pk ds η (.form φ args) v
   | call {p : Nat} {η : Fin p → St.Val} {f k : Nat} {args : Fin k → Tree S p}
       {vs : Fin k → St.Val} {d : Defn S} {v : St.Val} :
-      (∀ j, Eval St ds η (args j) (vs j)) → ds[f]? = some d →
-      (h : d.params = k) → Eval St ds (fun i => vs (Fin.cast h i)) d.body v →
-      Eval St ds η (.call f k args) v
+      (∀ j, Eval St pk ds η (args j) (vs j)) → ds[f]? = some d →
+      (h : d.params = k) → Eval St pk ds (fun i => vs (Fin.cast h i)) d.body v →
+      Eval St pk ds η (.call f k args) v
   | use {p : Nat} {η : Fin p → St.Val} {f k : Nat} {fs : Nat → (m : Nat) → Tree S m}
       {args : Fin k → Tree S p} {vs : Fin k → St.Val} {d : Defn S} {v : St.Val} :
-      (∀ j, Eval St ds η (args j) (vs j)) → ds[f]? = some d →
-      (h : d.params = k) → Eval St ds (fun i => vs (Fin.cast h i)) (Tree.inst fs d.body) v →
-      Eval St ds η (.use f k fs args) v
+      (∀ j, Eval St pk ds η (args j) (vs j)) → ds[(pk f fs).1]? = some d →
+      (h : d.params = k) →
+      Eval St pk ds (fun i => vs (Fin.cast h i)) (Tree.inst (pk f fs).2 d.body) v →
+      Eval St pk ds η (.use f k fs args) v
   | cond_t {p : Nat} {η : Fin p → St.Val} {c a b : Tree S p} {v w : St.Val} :
-      Eval St ds η c v → St.truth v = true → Eval St ds η a w → Eval St ds η (.cond c a b) w
+      Eval St pk ds η c v → St.truth v = true → Eval St pk ds η a w → Eval St pk ds η (.cond c a b) w
   | cond_f {p : Nat} {η : Fin p → St.Val} {c a b : Tree S p} {v w : St.Val} :
-      Eval St ds η c v → St.truth v = false → Eval St ds η b w → Eval St ds η (.cond c a b) w
+      Eval St pk ds η c v → St.truth v = false → Eval St pk ds η b w → Eval St pk ds η (.cond c a b) w
   | loop {p : Nat} {η : Fin p → St.Val} {f k : Nat} {n z : Tree S p} {cs : Fin k → Tree S p}
       {c v₀ : St.Val} {ws : Fin k → St.Val} {d : Defn S} {vs : Nat → St.Val} :
-      Eval St ds η n c → Eval St ds η z v₀ → (∀ j, Eval St ds η (cs j) (ws j)) →
+      Eval St pk ds η n c → Eval St pk ds η z v₀ → (∀ j, Eval St pk ds η (cs j) (ws j)) →
       ds[f]? = some d → (h : d.params = k + 2) → vs 0 = v₀ →
       (∀ i, i < St.count c →
-        Eval St ds (fun j => stepArgs (vs i) (St.index i) ws (Fin.cast h j)) d.body (vs (i + 1))) →
-      Eval St ds η (.loop f k n z cs) (vs (St.count c))
+        Eval St pk ds (fun j => stepArgs (vs i) (St.index i) ws (Fin.cast h j)) d.body (vs (i + 1))) →
+      Eval St pk ds η (.loop f k n z cs) (vs (St.count c))
 
 /-- A record, as data: the template's own record, whose fields are its
 constraint's; or the record of a use, the required expressions `fs` read
@@ -354,10 +364,11 @@ theorem inst_nf (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
 
 /-- **Lemma Values.**  The image of a tree at the images of the parameters has
 as its normal form the image of the value the standard gives the tree; at a
-use of a template, through its instantiated body. -/
+use of a template, through its instantiated body.  Here every use calls the
+template itself; `Jlt.Types.adequacy_test` adds the overloads. -/
 theorem values (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
-    {p : Nat} {η : Fin p → St.Val} {t : Tree S p} {v : St.Val} (e : Eval St ds η t v) :
+    {p : Nat} {η : Fin p → St.Val} {t : Tree S p} {v : St.Val} (e : Eval St own ds η t v) :
     ∀ R, T.nf (image T R (fun i => T.img (η i)) t) = T.img v := by
   induction e with
   | param i => intro R; simp [image, imageWith, F.nf_img]
@@ -422,8 +433,8 @@ theorem values (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     exact key _ (Nat.le_refl _)
 
 /-- The standard gives a tree at most one value. -/
-theorem deterministic {ds : List (Defn S)} {p : Nat} {η : Fin p → St.Val} {t : Tree S p}
-    {v : St.Val} (e : Eval St ds η t v) : ∀ {w}, Eval St ds η t w → v = w := by
+theorem deterministic {pk : Pick S} {ds : List (Defn S)} {p : Nat} {η : Fin p → St.Val} {t : Tree S p}
+    {v : St.Val} (e : Eval St pk ds η t v) : ∀ {w}, Eval St pk ds η t w → v = w := by
   induction e with
   | param i => intro w e'; cases e'; rfl
   | @form p η φ args vs v _ hop ih =>
@@ -489,8 +500,8 @@ the test a value, that value is unique, the meaning of the test is the image
 of that value, and a value whose image is the meaning is that value. -/
 theorem adequacy (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
-    {t : Tree S 0} {v : St.Val} (e : Eval St ds Fin.elim0 t v) :
-    (∀ w, Eval St ds Fin.elim0 t w → w = v) ∧
+    {t : Tree S 0} {v : St.Val} (e : Eval St own ds Fin.elim0 t v) :
+    (∀ w, Eval St own ds Fin.elim0 t w → w = v) ∧
     T.nf (image T .own Fin.elim0 t) = T.img v ∧
     (∀ u, T.nf (image T .own Fin.elim0 t) = T.img u → u = v) := by
   have hv : T.nf (image T .own Fin.elim0 t) = T.img v := by
@@ -606,10 +617,10 @@ theorem noUse_of_WF (D : Guards S) (ds : List (Defn S)) (n : Nat) {p : Nat} (t :
     · exact ihc j G (hc j) r m hu
 
 /-- Substituting evaluated trees for the parameters keeps the value. -/
-theorem eval_subst {ds : List (Defn S)} {q : Nat} {η : Fin q → St.Val}
-    {p : Nat} {w : Fin p → St.Val} {e : Tree S p} {v : St.Val} (he : Eval St ds w e v) :
-    ∀ (τ : Fin p → Tree S q), (∀ i, Eval St ds η (τ i) (w i)) →
-      Eval St ds η (Tree.subst τ e) v := by
+theorem eval_subst {pk : Pick S} {ds : List (Defn S)} {q : Nat} {η : Fin q → St.Val}
+    {p : Nat} {w : Fin p → St.Val} {e : Tree S p} {v : St.Val} (he : Eval St pk ds w e v) :
+    ∀ (τ : Fin p → Tree S q), (∀ i, Eval St pk ds η (τ i) (w i)) →
+      Eval St pk ds η (Tree.subst τ e) v := by
   induction he with
   | param i => intro τ hτ; exact hτ i
   | form _ hop ih => intro τ hτ; exact .form (fun j => ih j τ hτ) hop

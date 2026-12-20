@@ -24,13 +24,21 @@ namespace Jlt.Restriction
 
 open Jlt.Gcd (times times_succ')
 
+/-- `s` is the restriction of `g` along `i`: at every argument it gives the
+value that `g` gives at the image of that argument.  Where `i` includes a part
+`A` of the domain of `g`, `s` is the restriction of `g` to `A` (Halmos, Naive
+Set Theory, Section 8). -/
+def IsRestriction {A B C : Type} (i : A → B) (s : A → C) (g : B → C) : Prop :=
+  ∀ a, s a = g (i a)
+
 /-- A function of a count that meets the loop's two equations is a
 restriction of the loop. -/
-theorem restriction {w : Nat} (g : α → α) (s : α → BitVec w → α)
+theorem restriction {α : Type} {w : Nat} (g : α → α) (s : α → BitVec w → α)
     (zero : ∀ x, s x 0 = x)
     (succ : ∀ x n, n + 1 ≠ 0 → s x (n + 1) = g (s x n)) :
-    ∀ x n, s x n = times g x n.toNat := by
-  intro x
+    IsRestriction (fun a : α × BitVec w => (g, a.1, a.2.toNat)) (fun a => s a.1 a.2)
+      (fun b => times b.1 b.2.1 b.2.2) := by
+  intro (x, n)
   have key : ∀ k, k < 2 ^ w → s x (BitVec.ofNat w k) = times g x k := by
     intro k
     induction k with
@@ -44,7 +52,6 @@ theorem restriction {w : Nat} (g : α → α) (s : α → BitVec w → α)
         have := congrArg BitVec.toNat h
         simp [Nat.mod_eq_of_lt hk] at this
       rw [e, succ x _ ne, ih (by omega), times_succ']
-  intro n
   simpa using key n.toNat n.isLt
 
 /-- The overload of Listing 4. -/
@@ -57,7 +64,7 @@ theorem odd_iff (n : BitVec 64) : n &&& 1 = 1 ↔ n.toNat % 2 = 1 := by
 
 theorem listing4 (x : BitVec 8) (n : BitVec 64) :
     branch x n = times (~~~ ·) x n.toNat := by
-  refine restriction (~~~ ·) branch (fun x => ?_) (fun x n _ => ?_) x n
+  refine restriction (~~~ ·) branch (fun x => ?_) (fun x n _ => ?_) (x, n)
   · simp [branch]
   · have h : (n + 1).toNat % 2 = 1 ↔ ¬ n.toNat % 2 = 1 := by
       rw [BitVec.toNat_add]; simp; omega
