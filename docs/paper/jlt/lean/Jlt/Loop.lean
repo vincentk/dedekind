@@ -15,6 +15,19 @@ set_option autoImplicit false
 namespace Jlt.Loop
 open Jlt.Templates Jlt.Types Jlt.Model Jlt.Desugar
 
+/-- **The loop of the model is the loop of Listing 4.**  Where the step `f` gives
+`g` of the accumulator, whatever the index, the loop gives `times g z m`, so a
+function that `Jlt.Restriction.restriction` shows to be a restriction of `times`
+gives the value of the loop. -/
+theorem loop_times {S : Sig} {St : Std S} {pk : Pick S} {ds : List (Defn S)} {p : Nat}
+    {η : Fin p → St.Val} {f : Nat} {n z : Tree S p} {d : Defn S} {c v₀ : St.Val} {m : Nat}
+    (g : St.Val → St.Val) (hd : ds[f]? = some d) (h : d.params = 2)
+    (step : ∀ acc i, Eval St pk ds (fun j => stepArgs acc i Fin.elim0 (Fin.cast h j)) d.body (g acc))
+    (hn : Eval St pk ds η n c) (hm : St.count c = some m) (hz : Eval St pk ds η z v₀) :
+    Eval St pk ds η (.loop f 0 n z Fin.elim0) (Jlt.Gcd.times g v₀ m) :=
+  .loop (vs := fun i => Jlt.Gcd.times g v₀ i) hn hm hz (fun j => j.elim0) hd h rfl
+    (fun i _ => by rw [Jlt.Gcd.times_succ']; exact step _ _)
+
 inductive F where
   | lit (k : Nat) | inc | count
   deriving DecidableEq
@@ -30,8 +43,8 @@ instance : DecidableEq SL.Form := inferInstanceAs (DecidableEq F)
     | .lit k, _ => some k
     | .inc, vs => some (vs ⟨0, by decide⟩ + 1)
     | .count, vs => some (vs ⟨1, by decide⟩ + vs ⟨0, by decide⟩)
-  truth := fun v => v != 0
-  count := id
+  truth := fun v => some (v != 0)
+  count := some
   index := id
 
 /-- The step, a definition of the program: `s(x, i) = x + 1`. -/
@@ -51,7 +64,7 @@ theorem loop_adequate : AdequateReading StL own (prog.map (readDefn loopReading)
   intro vs v h
   cases h
   exact Eval.loop (St := StL) (c := vs ⟨0, by decide⟩) (v₀ := vs ⟨1, by decide⟩) (ws := Fin.elim0)
-    (vs := fun i => vs ⟨1, by decide⟩ + i) (.param _) (.param _) (fun j => j.elim0) rfl rfl rfl
+    (vs := fun i => vs ⟨1, by decide⟩ + i) (m := vs ⟨0, by decide⟩) (.param _) rfl (.param _) (fun j => j.elim0) rfl rfl rfl
     (fun i _ => @Eval.form SL StL own _ 2 _ F.inc _ (fun _ => vs ⟨1, by decide⟩ + i) _
       (fun _ => .param 0) rfl)
 
@@ -71,6 +84,8 @@ def kernel : F → Bool | .count => false | _ => true
 def DL : Guards SL where
   free := fun φ => kernel φ = true
   guards := fun _ _ _ _ => False
+
+instance : OneKind (kernelStd StL kernel) := ⟨fun _ => ⟨_, rfl⟩, fun _ => ⟨_, rfl⟩⟩
 
 theorem LL : Domains (oneType (kernelStd StL kernel)) DL where
   free_total := fun φ _ _ h _ vs _ => by
@@ -98,7 +113,7 @@ theorem example8 :
     let ds := desugarProg [loopReading] prog
     let T := Model.T (St := kernelStd StL kernel) ds
     T.nf (image T .own Fin.elim0 (desugar [loopReading] test)) = T.img (7 : Nat) := by
-  have all := @oneType_all SL (kernelStd StL kernel) (fun _ => oneScheme) (fun _ => ⟨()⟩)
+  have all := @oneType_all SL (kernelStd StL kernel) _ (fun _ => oneScheme) (fun _ => ⟨()⟩)
   have hR : AdequateList StL own prog [loopReading] own :=
     ⟨own, fun _ _ => rfl, loop_adequate, rfl⟩
   have lit : ∀ k, Eval StL own prog Fin.elim0 (.form (F.lit k) Fin.elim0) k := fun k =>

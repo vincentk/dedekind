@@ -77,13 +77,16 @@ structure Defn (S : Sig) where
 
 /-- The standard's side: a value of a form at values of its value parts, or
 `none` where the standard gives it no value or an effect; the truth of a
-value, as a condition reads it; the number a loop's bound counts; and the
-value of an index. -/
+value, as a condition reads it, and the number a loop's bound counts, each
+`none` at a value of another type, as a byte is no condition; and the value of
+an index.  Values here are what the images tell apart (`NormalForms.img_inj`),
+bit patterns and records of them: `char` 97 and `unsigned char` 97 are one
+value. -/
 structure Std (S : Sig) where
   Val : Type
   op : (φ : S.Form) → (Fin (S.arity φ) → Val) → Option Val
-  truth : Val → Bool
-  count : Val → Nat
+  truth : Val → Option Bool
+  count : Val → Option Nat
   index : Nat → Val
 
 /-- The arguments of a loop's step: the accumulator, the index, and the
@@ -135,16 +138,16 @@ inductive Eval (St : Std S) (pk : Pick S) (ds : List (Defn S)) : {p : Nat} → (
       Eval St pk ds (fun i => vs (Fin.cast h i)) (Tree.inst (pk f fs).2 d.body) v →
       Eval St pk ds η (.use f k fs args) v
   | cond_t {p : Nat} {η : Fin p → St.Val} {c a b : Tree S p} {v w : St.Val} :
-      Eval St pk ds η c v → St.truth v = true → Eval St pk ds η a w → Eval St pk ds η (.cond c a b) w
+      Eval St pk ds η c v → St.truth v = some true → Eval St pk ds η a w → Eval St pk ds η (.cond c a b) w
   | cond_f {p : Nat} {η : Fin p → St.Val} {c a b : Tree S p} {v w : St.Val} :
-      Eval St pk ds η c v → St.truth v = false → Eval St pk ds η b w → Eval St pk ds η (.cond c a b) w
+      Eval St pk ds η c v → St.truth v = some false → Eval St pk ds η b w → Eval St pk ds η (.cond c a b) w
   | loop {p : Nat} {η : Fin p → St.Val} {f k : Nat} {n z : Tree S p} {cs : Fin k → Tree S p}
-      {c v₀ : St.Val} {ws : Fin k → St.Val} {d : Defn S} {vs : Nat → St.Val} :
-      Eval St pk ds η n c → Eval St pk ds η z v₀ → (∀ j, Eval St pk ds η (cs j) (ws j)) →
+      {c v₀ : St.Val} {m : Nat} {ws : Fin k → St.Val} {d : Defn S} {vs : Nat → St.Val} :
+      Eval St pk ds η n c → St.count c = some m → Eval St pk ds η z v₀ → (∀ j, Eval St pk ds η (cs j) (ws j)) →
       ds[f]? = some d → (h : d.params = k + 2) → vs 0 = v₀ →
-      (∀ i, i < St.count c →
+      (∀ i, i < m →
         Eval St pk ds (fun j => stepArgs (vs i) (St.index i) ws (Fin.cast h j)) d.body (vs (i + 1))) →
-      Eval St pk ds η (.loop f k n z cs) (vs (St.count c))
+      Eval St pk ds η (.loop f k n z cs) (vs m)
 
 /-- A record, as data: the template's own record, whose fields are its
 constraint's; or the record of a use, the required expressions `fs` read
@@ -197,21 +200,26 @@ def stepN (T : Tgt S St) (f : Nat) {k : Nat} (ws : Fin k → T.Tm) (z : T.Tm) : 
   | 0 => z
   | m + 1 => T.call f (k + 2) (stepArgs (stepN T f ws z m) (T.img (St.index m)) ws)
 
-/-- What System F gives, by the cited theorems; a name for these hypotheses
-only, as terms here are abstract and untyped.
+/-- What is taken from System F, as hypotheses; the cited theorems and the
+paper's structural clauses give them.  Terms here are abstract and untyped, and
+some are images of no typed term.  `nf` is read as a choice of one term from each
+class of β-equal terms, the normal form where there is one; that such classes of
+normal forms are single is confluence, which holds of untyped terms too.
 (C1) The normal form of a term is determined by the normal forms of its
-parts; two records whose fields, applied, have the same
-normal forms at all arguments make the same use (normalisation, confluence).
+parts; two records whose fields, applied, have the same normal forms at all
+arguments, variables among them, make the same use, as both are functions of
+those arguments (`nf_rec`: congruence under the abstractions, no η).
 (C2) β: a definition's name applied has the normal form of its body at the
-arguments, and a template applied to a record that of its body in that
-record; a conditional on the image of a value has the normal form of the
-branch the value's truth selects; an iteration whose bound is the image of a
-value has that of as many steps as the value counts: Girard's recursion from
-iteration (Proofs and Types, Section 11.5.1), with the index kept in `Bits^w`
-as in the paper's fold clause, where `k` steps of the increment from `0`
-normalise to the image of `k`.  `nf_rec` identifies a record with the record
-of its fields applied, an η-expansion: normal forms here are βη-normal forms
-(the paper's Definition βη-equal).
+arguments, and a template applied to a record that of its body in that record; a
+conditional on the image of a truth value has that of the branch it selects, and
+says nothing at an image of another type, where the paper's term reduces to
+neither branch.
+(C2') `beta_loop`: an iteration whose bound is the image of a count has the normal
+form of as many steps: Girard's recursion from iteration (Proofs and Types,
+Section 11.5.1), with the index kept in `Bits^w` as in the paper's fold clause.
+Part of it is no theorem of System F but the correctness of that clause, which
+the paper argues: that its `nat` of a bit sequence counts as the standard does,
+and that `k` increments from `0` normalise to the image of `k`.
 (C3) The image of a value is in normal form, and distinct values have
 distinct images (Definition Atom, Theorem Canonical forms). -/
 structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where
@@ -231,9 +239,10 @@ structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where
     T.nf (T.call f k ts) = T.nf (image T .own (fun i => ts (Fin.cast h i)) d.body)
   beta_use : ∀ f d k R ts, ds[f]? = some d → (h : d.params = k) →
     T.nf (T.use f k R ts) = T.nf (image T R (fun i => ts (Fin.cast h i)) d.body)
-  beta_cond_t : ∀ v a b, St.truth v = true → T.nf (T.cond (T.img v) a b) = T.nf a
-  beta_cond_f : ∀ v a b, St.truth v = false → T.nf (T.cond (T.img v) a b) = T.nf b
-  beta_loop : ∀ f k c z ws, T.nf (T.loop f k (T.img c) z ws) = T.nf (stepN T f ws z (St.count c))
+  beta_cond_t : ∀ v a b, St.truth v = some true → T.nf (T.cond (T.img v) a b) = T.nf a
+  beta_cond_f : ∀ v a b, St.truth v = some false → T.nf (T.cond (T.img v) a b) = T.nf b
+  beta_loop : ∀ f k c m z ws, St.count c = some m →
+    T.nf (T.loop f k (T.img c) z ws) = T.nf (stepN T f ws z m)
   nf_img : ∀ v, T.nf (T.img v) = T.img v
   img_inj : ∀ v w, T.img v = T.img w → v = w
 
@@ -408,14 +417,14 @@ theorem values (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     simp only [image, imageWith] at *
     rw [F.nf_cond, ihc R, F.beta_cond_f v _ _ hf]
     exact ihb R
-  | @loop p η f k n z cs c v₀ ws d vs _ _ _ hd h h0 _ ihn ihz ihc ihs =>
+  | @loop p η f k n z cs c v₀ m₀ ws d vs _ hm _ _ hd h h0 _ ihn ihz ihc ihs =>
     intro R
     simp only [image, imageWith] at *
     rw [F.nf_loop, ihn R, ihz R]
     have hc : (fun j => T.nf (imageWith T R (fieldImg T R) (fun i => T.img (η i)) (cs j))) =
         (fun j => T.img (ws j)) := funext (fun j => ihc j R)
-    rw [hc, F.beta_loop]
-    have key : ∀ m, m ≤ St.count c →
+    rw [hc, F.beta_loop f k c m₀ _ _ hm]
+    have key : ∀ m, m ≤ m₀ →
         T.nf (stepN T f (fun j => T.img (ws j)) (T.img v₀) m) = T.img (vs m) := by
       intro m
       induction m with
@@ -473,18 +482,20 @@ theorem deterministic {pk : Pick S} {ds : List (Defn S)} {p : Nat} {η : Fin p �
     cases e' with
     | cond_t hc' ht' _ => rw [← ihc hc'] at ht'; rw [hf] at ht'; cases ht'
     | cond_f hc' _ hb' => exact ihb hb'
-  | @loop p η f k n z cs c v₀ ws d vs _ _ _ hd h h0 _ ihn ihz ihc ihs =>
+  | @loop p η f k n z cs c v₀ m₀ ws d vs _ hm _ _ hd h h0 _ ihn ihz ihc ihs =>
     intro w e'
     cases e' with
-    | @loop _ _ _ _ _ _ _ c' v₀' ws' d' vs' hn' hz' hc' hd' h' h0' hs' =>
+    | @loop _ _ _ _ _ _ _ c' v₀' m₀' ws' d' vs' hn' hm' hz' hc' hd' h' h0' hs' =>
       have ec : c = c' := ihn hn'
       subst ec
+      rw [hm] at hm'
+      cases hm'
       have ev : v₀ = v₀' := ihz hz'
       have ew : ws = ws' := funext (fun j => ihc j (hc' j))
       subst ew
       rw [hd] at hd'
       cases hd'
-      have key : ∀ m, m ≤ St.count c → vs m = vs' m := by
+      have key : ∀ m, m ≤ m₀ → vs m = vs' m := by
         intro m
         induction m with
         | zero => intro _; rw [h0, h0', ev]
@@ -628,7 +639,7 @@ theorem eval_subst {pk : Pick S} {ds : List (Defn S)} {q : Nat} {η : Fin q → 
   | use _ hd h hb iha _ => intro τ hτ; exact .use (fun j => iha j τ hτ) hd h hb
   | cond_t _ ht _ ihc iha => intro τ hτ; exact .cond_t (ihc τ hτ) ht (iha τ hτ)
   | cond_f _ hf _ ihc ihb => intro τ hτ; exact .cond_f (ihc τ hτ) hf (ihb τ hτ)
-  | loop _ _ _ hd h h0 hs ihn ihz ihc _ =>
-    intro τ hτ; exact .loop (ihn τ hτ) (ihz τ hτ) (fun j => ihc j τ hτ) hd h h0 hs
+  | loop _ hm _ _ hd h h0 hs ihn ihz ihc _ =>
+    intro τ hτ; exact .loop (ihn τ hτ) hm (ihz τ hτ) (fun j => ihc j τ hτ) hd h h0 hs
 
 end Jlt.Templates

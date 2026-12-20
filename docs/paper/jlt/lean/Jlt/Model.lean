@@ -48,7 +48,10 @@ def noFields : Oracle St := fun _ _ _ => none
 /-- A conditional's meaning: the branch the condition's truth selects. -/
 def condO (c a b : Option St.Val) : Option St.Val :=
   match c with
-  | some v => if St.truth v then a else b
+  | some v => match St.truth v with
+    | some true => a
+    | some false => b
+    | none => none
   | none => none
 
 /-- `m` steps of a loop from `z`, with `call` the meaning of the step and
@@ -62,7 +65,9 @@ def iterO {k : Nat} (call : (Fin (k + 2) → Option St.Val) → Option St.Val) (
 def loopO {k : Nat} (call : (Fin (k + 2) → Option St.Val) → Option St.Val) (n z : Option St.Val)
     (ws : Fin k → Option St.Val) : Option St.Val :=
   match n with
-  | some c => iterO call ws z (St.count c)
+  | some c => match St.count c with
+    | some m => iterO call ws z m
+    | none => none
   | none => none
 
 /-- The meaning of a tree in the meanings `env` of the definitions, with the
@@ -243,9 +248,10 @@ theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St :
   beta_cond_f := fun v a b h => by
     show condO (some v) a b = b
     simp [condO, h]
-  beta_loop := fun f k c z ws => by
-    show iterO (meaning ds f (k + 2) noFields) ws z (St.count c) = stepN (T ds) f ws z (St.count c)
-    generalize St.count c = m
+  beta_loop := fun f k c m z ws hc => by
+    show loopO (meaning ds f (k + 2) noFields) (some c) z ws = stepN (T ds) f ws z m
+    simp only [loopO, hc]
+    clear hc
     induction m with
     | zero => rfl
     | succ m ih => show meaning ds f (k + 2) noFields _ = meaning ds f (k + 2) noFields _; rw [ih]
@@ -271,9 +277,11 @@ def StB : Std SB where
     | .tt, _ => some true
     | .ff, _ => some false
     | .neg, vs => some (!(vs ⟨0, by show 0 < 1; decide⟩))
-  truth := id
-  count := fun _ => 0
+  truth := some
+  count := fun _ => some 0
   index := fun _ => false
+
+instance : OneKind StB := ⟨fun v => ⟨v, rfl⟩, fun _ => ⟨0, rfl⟩⟩
 
 theorem total : ∀ φ vs, ∃ v, StB.op φ vs = some v := by
   intro φ vs; cases φ <;> exact ⟨_, rfl⟩
@@ -414,9 +422,11 @@ inductive FN where
       else some (vs ⟨0, by decide⟩ / vs ⟨1, by decide⟩)
     | .nz, vs => some (if vs ⟨0, by decide⟩ = 0 then 0 else 1)
     | .eqz, vs => some (if vs ⟨0, by decide⟩ = 0 then 1 else 0)
-  truth := fun v => v != 0
-  count := id
+  truth := fun v => some (v != 0)
+  count := some
   index := id
+
+instance : OneKind StN := ⟨fun v => ⟨v != 0, rfl⟩, fun v => ⟨v, rfl⟩⟩
 
 /-- The divisor among the parts of `/`. -/
 def divisor : Fin 1 → Fin 2 := fun _ => ⟨1, by decide⟩
@@ -613,8 +623,8 @@ inductive FT where
     | .lt, vs => match vs ⟨0, by decide⟩, vs ⟨1, by decide⟩ with
       | .inr a, .inr b => some (.inl (decide (a < b)))
       | _, _ => none
-  truth := fun | .inl b => b | .inr _ => false
-  count := fun | .inr n => n | .inl _ => 0
+  truth := fun | .inl b => some b | .inr _ => none
+  count := fun | .inr n => some n | .inl _ => none
   index := .inr
 
 /-- The names of the two sets. -/
@@ -632,7 +642,9 @@ inductive Kind where
     | .lt, as, b => (∀ j, as j = .count) ∧ b = .truth
   truth := .truth
   count := .count
-  index_mem := fun _ i _ _ => ⟨i, rfl⟩
+  truth_some := fun _ ⟨b, h⟩ => ⟨b, by rw [h]⟩
+  count_some := fun _ ⟨n, h⟩ => ⟨n, by rw [h]⟩
+  index_mem := fun _ _ i _ _ _ => ⟨i, rfl⟩
 
 def DT : Guards ST where
   free := fun _ => True
@@ -824,7 +836,7 @@ theorem test6_wf : Tree.WF DB prog6 prog6.length false [] test6 :=
 what the translation computes through the template. -/
 theorem example6 : ∃ v, Eval StB preferred prog6 Fin.elim0 test6 v ∧
     (T (St := StB) prog6).nf (image (T prog6) .own Fin.elim0 test6) = (T (St := StB) prog6).img v := by
-  have all := @oneType_all SB StB (fun _ => oneScheme) (fun _ => ⟨()⟩)
+  have all := @oneType_all SB StB _ (fun _ => oneScheme) (fun _ => ⟨()⟩)
   obtain ⟨v, e, _, _, h⟩ := adequacy_test (T prog6) preferred prog6
     (normalForms prog6 (ordered_of_WF DB prog6 wf6)) (adequate prog6) (oneType StB)
     (fun _ => oneScheme) DB LB restricts6 wf6 (fun _ d _ _ => all d.body _ _) test6 test6_wf

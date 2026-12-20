@@ -50,15 +50,17 @@ variable {S : Sig} {St : Std S}
 /-- Types, and their sets of values: `mem τ` is the characteristic predicate of
 the set of `τ`; `form φ as b` says that `φ` takes parts of the types `as` to a
 result of the type `b`, at more than one choice of types where the form is
-generic; a condition is of type `truth`, a bound and an index of type `count`,
-and the indices below a count are counts. -/
+generic; a condition is of type `truth`, whose values have a truth, a bound and
+an index of type `count`, whose values count something, and the indices below a count are counts. -/
 structure TypeSystem (St : Std S) where
   Ty : Type
   mem : Ty → St.Val → Prop
   form : (φ : S.Form) → (Fin (S.arity φ) → Ty) → Ty → Prop
   truth : Ty
   count : Ty
-  index_mem : ∀ c i, mem count c → i < St.count c → mem count (St.index i)
+  truth_some : ∀ v, mem truth v → ∃ b, St.truth v = some b
+  count_some : ∀ v, mem count v → ∃ m, St.count v = some m
+  index_mem : ∀ c m i, mem count c → St.count c = some m → i < m → mem count (St.index i)
 
 /-- What a constraint names, typed: the types of the parameters and of the
 result of each field, by its number and its number of arguments. -/
@@ -154,7 +156,7 @@ structure Domains (Y : TypeSystem St) (D : Guards S) : Prop where
   free_total : ∀ φ as b, D.free φ → Y.form φ as b → ∀ vs, (∀ j, Y.mem (as j) (vs j)) →
     ∃ v, St.op φ vs = some v
   sound : ∀ φ as b g sel t, D.guards φ g sel t → Y.form φ as b → ∀ vs v,
-    (∀ j, Y.mem (as j) (vs j)) → St.op g (fun j => vs (sel j)) = some v → St.truth v = t →
+    (∀ j, Y.mem (as j) (vs j)) → St.op g (fun j => vs (sel j)) = some v → St.truth v = some t →
     ∃ w, St.op φ vs = some w
   result : ∀ φ as b, Y.form φ as b → ∀ vs v, (∀ j, Y.mem (as j) (vs j)) →
     St.op φ vs = some v → Y.mem b v
@@ -194,7 +196,13 @@ arguments of the use's types it gives the value that the template's body gives
 with the required expressions put in.  The last words matter: the instance the
 compiler would make of the template may name another function than the required
 expression does, and then agreeing with that instance is not enough
-(`Jlt.Model.not_enough`). -/
+(`Jlt.Model.not_enough`).
+
+Two ways in which this asks more than the paper's "wherever the compiler chooses
+it": it speaks of every choice of types and every record, whether the program has
+that use or not; and `pk` sees the template and its required expressions and not
+the types, so an overload for one type of a template whose constraint names no call
+is out of reach. -/
 def Restricts (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (pk : Pick S) (ds : List (Defn S)) : Prop :=
   ∀ (g : Nat) (d : Defn S), ds[g]? = some d → ∀ (c : (E g).Choice) (fs : Nat → (m : Nat) → Tree S m),
     Fields Y E pk ds g d c fs →
@@ -215,7 +223,7 @@ def noFields : Nat → (m : Nat) → Tree S m := fun _ _ => .call 0 0 Fin.elim0
 /-- The conditions in force hold: each has a value, with its truth. -/
 def Holds (St : Std S) (ds : List (Defn S)) (fs : Nat → (m : Nat) → Tree S m) {p : Nat}
     (η : Fin p → St.Val) (G : List (Tree S p × Bool)) : Prop :=
-  ∀ cb ∈ G, ∃ v, Eval St own ds η (Tree.inst fs cb.1) v ∧ St.truth v = cb.2
+  ∀ cb ∈ G, ∃ v, Eval St own ds η (Tree.inst fs cb.1) v ∧ St.truth v = some cb.2
 
 /-- A plain definition before `n` has a value at all arguments of its types. -/
 theorem plain_total (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (pk : Pick S) (ds : List (Defn S))
@@ -298,19 +306,18 @@ theorem tree_total (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (D : Guards S) 
     intro G ⟨hc, ha, hb⟩ Γ τ ht hfs η hη hG
     cases ht with
     | cond tc ta tb =>
-    obtain ⟨v, ev, pv, _⟩ := ihc G hc Γ _ tc (fun r m hu => hfs r m (Or.inl hu)) η hη hG
-    have hG' : Holds St ds fs η ((c, St.truth v) :: G) := by
+    obtain ⟨v, ev, pv, mv⟩ := ihc G hc Γ _ tc (fun r m hu => hfs r m (Or.inl hu)) η hη hG
+    obtain ⟨bv, htv⟩ := Y.truth_some v mv
+    have hG' : Holds St ds fs η ((c, bv) :: G) := by
       intro cb hcb
       rcases List.mem_cons.mp hcb with rfl | hcb
-      · exact ⟨v, ev, rfl⟩
+      · exact ⟨v, ev, htv⟩
       · exact hG cb hcb
-    cases htv : St.truth v with
+    cases bv with
     | true =>
-      rw [htv] at hG'
       obtain ⟨w, ew, pw, hm⟩ := iha _ ha Γ τ ta (fun r m hu => hfs r m (Or.inr (Or.inl hu))) η hη hG'
       exact ⟨w, .cond_t ev htv ew, .cond_t pv htv pw, hm⟩
     | false =>
-      rw [htv] at hG'
       obtain ⟨w, ew, pw, hm⟩ := ihb _ hb Γ τ tb (fun r m hu => hfs r m (Or.inr (Or.inr hu))) η hη hG'
       exact ⟨w, .cond_f ev htv ew, .cond_f pv htv pw, hm⟩
   | loop f k m z cs ihn ihz ihc =>
@@ -318,39 +325,40 @@ theorem tree_total (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (D : Guards S) 
     cases ht with
     | loop c t0 t1 tr tn tz tc =>
     obtain ⟨b, eb, pb, mb⟩ := ihn G hn Γ _ tn (fun r k hu => hfs r k (Or.inl hu)) η hη hG
+    obtain ⟨m₀, hm₀⟩ := Y.count_some b mb
     obtain ⟨v₀, ez, pz, mz⟩ := ihz G hz Γ _ tz (fun r k hu => hfs r k (Or.inr (Or.inl hu))) η hη hG
     have hw := fun j => ihc j G (hc j) Γ _ (tc j)
       (fun r k hu => hfs r k (Or.inr (Or.inr ⟨j, hu⟩))) η hη hG
     let ws := fun j => Classical.choose (hw j)
     have hb := plain_total Y E pk ds n tot f hf d hd hno c
-    have args_mem : ∀ i, i < St.count b → ∀ acc, Y.mem τ acc → ∀ j : Fin d.params,
+    have args_mem : ∀ i, i < m₀ → ∀ acc, Y.mem τ acc → ∀ j : Fin d.params,
         Y.mem ((E f).dom c j.val) (stepArgs acc (St.index i) ws (Fin.cast h2 j)) := by
       intro i hi acc hacc j
       simp only [stepArgs, Fin.val_cast]
       split
       · next h => rw [h, t0]; exact hacc
       · split
-        · next h => rw [h, t1]; exact Y.index_mem b i mb hi
+        · next h => rw [h, t1]; exact Y.index_mem b m₀ i mb hm₀ hi
         · have : Y.mem ((E f).dom c (j.val - 2 + 2)) (ws ⟨j.val - 2, by omega⟩) :=
             (Classical.choose_spec (hw ⟨j.val - 2, by omega⟩)).2.2
           have e : j.val - 2 + 2 = j.val := by omega
           rw [e] at this; exact this
-    have next : ∀ i, ∀ acc : {v // Y.mem τ v}, ∃ w : {v // Y.mem τ v}, i < St.count b →
+    have next : ∀ i, ∀ acc : {v // Y.mem τ v}, ∃ w : {v // Y.mem τ v}, i < m₀ →
         Eval St own ds (fun j => stepArgs acc.1 (St.index i) ws (Fin.cast h2 j)) d.body w.1 ∧
         Eval St pk ds (fun j => stepArgs acc.1 (St.index i) ws (Fin.cast h2 j)) d.body w.1 := by
       intro i acc
-      by_cases hi : i < St.count b
+      by_cases hi : i < m₀
       · obtain ⟨w, ew, pw, mw⟩ := hb _ (args_mem i hi acc.1 acc.2)
         exact ⟨⟨w, tr ▸ mw⟩, fun _ => ⟨ew, pw⟩⟩
       · exact ⟨acc, fun h => absurd h hi⟩
     let vs : Nat → {v // Y.mem τ v} :=
       fun i => Nat.rec ⟨v₀, mz⟩ (fun i acc => Classical.choose (next i acc)) i
-    exact ⟨(vs (St.count b)).1,
-      .loop (vs := fun i => (vs i).1) eb ez (fun j => (Classical.choose_spec (hw j)).1) hd h2 rfl
+    exact ⟨(vs (m₀)).1,
+      .loop (vs := fun i => (vs i).1) eb hm₀ ez (fun j => (Classical.choose_spec (hw j)).1) hd h2 rfl
         (fun i hi => (Classical.choose_spec (next i (vs i)) hi).1),
-      .loop (vs := fun i => (vs i).1) pb pz (fun j => (Classical.choose_spec (hw j)).2.1) hd h2 rfl
+      .loop (vs := fun i => (vs i).1) pb hm₀ pz (fun j => (Classical.choose_spec (hw j)).2.1) hd h2 rfl
         (fun i hi => (Classical.choose_spec (next i (vs i)) hi).2),
-      (vs (St.count b)).2⟩
+      (vs (m₀)).2⟩
 
 /-- **Corollary Defined**, with templates and types: in a well-typed program
 whose definitions use only earlier ones, where every form with a guard occurs
@@ -385,14 +393,23 @@ theorem adequacy_test (T : Tgt S St) (pk : Pick S) (ds : List (Defn S)) (F : Nor
 
 /-! ## One type -/
 
-/-- The system with one type, of all values. -/
-def oneType (St : Std S) : TypeSystem St where
+/-- Every value has a truth and counts something, as where all are numbers. -/
+class OneKind (St : Std S) : Prop where
+  truth : ∀ v, ∃ b, St.truth v = some b
+  count : ∀ v, ∃ m, St.count v = some m
+
+variable [OneKind St]
+
+/-- The system with one type, of all values, where they are of one kind. -/
+def oneType (St : Std S) [OneKind St] : TypeSystem St where
   Ty := Unit
   mem := fun _ _ => True
   form := fun _ _ _ => True
   truth := ()
   count := ()
-  index_mem := fun _ _ _ _ => trivial
+  truth_some := fun v _ => OneKind.truth v
+  count_some := fun v _ => OneKind.count v
+  index_mem := fun _ _ _ _ _ _ => trivial
 
 /-- The scheme with one choice and that type. -/
 def oneScheme : Scheme Unit where
@@ -424,7 +441,7 @@ theorem adequacy_test_one (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T
     (ht : t.WF D ds ds.length false []) :
     ∃ v, Eval St own ds Fin.elim0 t v ∧ (∀ w, Eval St own ds Fin.elim0 t w → w = v) ∧
       T.nf (image T .own Fin.elim0 t) = T.img v := by
-  have all := @oneType_all S St (fun _ => oneScheme) (fun _ => ⟨()⟩)
+  have all := @oneType_all S St _ (fun _ => oneScheme) (fun _ => ⟨()⟩)
   obtain ⟨v, e, hu, _, hv⟩ := adequacy_test T own ds F A (oneType St) (fun _ => oneScheme) D L
     (restricts_own _ _ ds) W
     (fun _ d _ c => all d.body _ _) t ht (oneScheme.names ()) () (all t _ _)

@@ -18,12 +18,23 @@ program, follows from a statement about the reading alone.  `desugar` reads
 the forms of a list, the last on the paper's list first, and no form of the
 list is left (`desugar_clean`).  `adequacy_sugar` is Theorem Adequacy on Jlt.
 
-Differences from the paper.  `desugar` here replaces all occurrences of a form at
-once, where the paper replaces the leftmost innermost form whose reading applies;
-that the two reach the same fixed point is not proved.  A reading is of a form
-whose parts are all evaluated: a conditional and a loop are nodes of their own.
-Where a reading needs a function of its own, as the step of a loop, that is a
-definition of the program from the start.
+Differences from the paper.
+- `Steps.less`, that a step makes the numbers smaller, is what the paper derives
+  from (a), (b) and the choice of an innermost form.  It is assumed here, and no
+  `Steps` is built from trees: `fixed_point` is the order-theoretic half.
+- `desugar` replaces all occurrences of a form at once, in the order of the list,
+  where the paper replaces the leftmost innermost form whose reading applies.
+  That the two reach the same fixed point is not proved.
+- A reading is of a form whose parts are all evaluated, and it is a fixed tree
+  over them.  So the readings that bind a variable or add a definition, as those
+  of an assignment, a loop with any body and a lambda, and the `if` statement with
+  a guarded branch, are not covered.  A function that a reading needs, as the step
+  of a loop, is a definition of the program from the start.
+- `AdequateReading` speaks of the reading alone; the paper's condition, that no
+  test of a program changes its value, follows from it (`desugar_eval`).
+- `SamePick` assumes that overload resolution finds the same definitions after a
+  reading: the paper's condition (e).  Conditions (d) and (f) are not modelled.
+  `adequacy_sugar` takes as a hypothesis what (f) gives, that the test has a value.
 -/
 
 set_option autoImplicit false
@@ -239,7 +250,7 @@ theorem read_eval (R : Reading S) (pk pk' : Pick S) (hp : SamePick R pk pk') (ds
     exact ihb
   | cond_t _ ht _ ihc iha => exact .cond_t ihc ht iha
   | cond_f _ hf _ ihc ihb => exact .cond_f ihc hf ihb
-  | loop _ _ _ hd h h0 _ ihn ihz ihc ihs => exact .loop ihn ihz ihc (get _ _ hd) h h0 ihs
+  | loop _ hm _ _ hd h h0 _ ihn ihz ihc ihs => exact .loop ihn hm ihz ihc (get _ _ hd) h h0 ihs
 
 /-! ## A list of readings -/
 
@@ -361,7 +372,7 @@ theorem eval_kernel (kernel : S.Form → Bool) {pk : Pick S} {ds : List (Defn S)
   | use _ hd h _ iha ihb => exact .use iha hd h ihb
   | cond_t _ ht _ ihc iha => exact .cond_t ihc ht iha
   | cond_f _ hf _ ihc ihb => exact .cond_f ihc hf ihb
-  | loop _ _ _ hd h h0 _ ihn ihz ihc ihs => exact .loop ihn ihz ihc hd h h0 ihs
+  | loop _ hm _ _ hd h h0 _ ihn ihz ihc ihs => exact .loop ihn hm ihz ihc hd h h0 ihs
 
 /-- **Theorem Adequacy on Jlt.**  A test `t` that has the value `v` under the
 standard (Corollary Defined, with condition (f)), in a program that adequate
