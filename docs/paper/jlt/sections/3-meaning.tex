@@ -258,7 +258,8 @@ An effect has no adequate clause, an operation that no constraint names has no c
 Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
 
-\noindent The posture is a semi-formal claim, of the kind the \Cpp{} Core Guidelines make, and it is not known to be decidable in general: \RuleOne{} speaks of every effect of a function, and no algorithm decides, for every program, a non-trivial property of what the program computes~\cite{rice1953classes}.
+\noindent The posture is a semi-formal claim, of the kind the \Cpp{} Core Guidelines make.
+Read as a statement about what a program does, it is undecidable: \RuleOne{} speaks of every effect of a function, and no algorithm decides, for every program, a non-trivial property of what the program computes~\cite{rice1953classes}.
 Jlt is a constructive formalisation of it: the kernel of an adequate translation keeps the rules (Claim~\ref{lem:posture}).
 It is decidable once lists are fixed that meet Definitions~\ref{def:translation} and~\ref{def:desugar}: a reading is recognised by a decidable condition and $\mathit{desugar}$ ends (Definition~\ref{def:desugar} and Proposition~\ref{prop:fixedpoint}, below), and the kernel of a translation is decidable (Proposition~\ref{prop:decidable}).
 The results above hold for the kernel of every translation, since their proofs use only Definitions~\ref{def:translation} to~\ref{def:dictionary}, and adequacy where they say so, and so for FJlt and \FJltlist{}.
