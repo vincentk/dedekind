@@ -2,7 +2,9 @@ import Jlt.Gcd
 import Jlt.Adequacy
 import Jlt.Templates
 import Jlt.Types
+import Jlt.Desugar
 import Jlt.Model
+import Jlt.Loop
 import Jlt.Restriction
 
 /-!
