@@ -97,7 +97,7 @@ Each step from \Cpp{23} to System~F is known; what is new is their assembly for 
 \begin{itemize}
 \item A specification of translations of standard \Cpp{} into System~F, by clauses and their adequacy (Section~\ref{sec:meaning}).
 For every translation that meets it, the theorems of System~F carry over to its kernel: evaluation ends with exactly one normal form, a value at a data type, a test is true or false, and a template commutes with every homomorphism of its concept.
-Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable; the posture's rules, which the \Cpp{} Core Guidelines in part recommend, no tool can decide.
+Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable; the posture's rules, which the \Cpp{} Core Guidelines in part recommend, are not known to be decidable in general.
 \item Jlt, the programs that adequate clauses carry into a kernel, with sugar read by a map to a fixed point, and argued to lie in the posture, Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
 On Jlt the standard computes the $\mathit{meaning}$, by composition (Theorem~\ref{thm:composition}).
 The paper gives clauses and readings of its own, with the counted loop read in full as the standard's fold, argues each adequate against the standard's text, and tests them in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
