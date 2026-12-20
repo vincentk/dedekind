@@ -363,6 +363,7 @@ A form of a program of Jlt has a value at every value of its value parts: no und
 \end{corollary}
 \begin{proof}
 By induction on the definitions, in their order, and on their trees: a kernel form has a value by Definition~\ref{def:adequate} and Lemma~\ref{lem:parameters}, and a form of sugar by condition (f).
+The part on the kernel is checked in Lean (\texttt{Jlt.Types.defined})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \paragraph{The claim.}
@@ -380,10 +381,9 @@ The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by
 \end{equation}
 \end{theorem}
 \begin{proof}
-Let the program's fixed point under an adequate list of readings $R$ be in the kernel of an adequate translation $C$, as for some such lists it is (Definition~\ref{def:jlt}).
-First the sugar: each step of $\mathit{desugar}$ replaces a form by its reading, which changes the value of no test (Definition~\ref{def:desugar}), and there are finitely many steps (Proposition~\ref{prop:fixedpoint}), so $\mathit{std}\,p = \mathit{std}\,p'$.
-Then the fixed point: the operand of $p'$ is a tree without parameters, and the induction that proves Lemma~\ref{lem:parameters} gives its image, as normal form, the image of the value that the standard gives it.
-A test's operand is a \cppinline{bool}, so its image is $\mathit{true}$ or $\mathit{false}$ (Definition~\ref{def:atom}).
+Each step of $\mathit{desugar}$ keeps the value of every test (Definition~\ref{def:desugar}), and there are finitely many (Proposition~\ref{prop:fixedpoint}).
+The fixed point is in the kernel, where Lemma~\ref{lem:parameters} applies.
+Checked in Lean (\texttt{Jlt.Desugar.adequacy\_sugar})~\cite{Krautler_dedekind_2026} for tests that have a value and for readings of forms whose parts are all evaluated, and the readings that bind a variable are argued in Appendix~\ref{app:jlt}.
 \end{proof}
 
 \noindent So Jlt lies in the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
@@ -458,9 +458,9 @@ Right: its image, the \texttt{if} statement read as a conditional, with $\mathit
 \end{listing}
 
 Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
-Let $f$ add one to a count, $g$ be \cppinline{~} at a byte and, for a byte $x$, let $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
-Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinline{~} is an involution: in the image, a closed byte is a constructor term (Theorem~\ref{thm:canonical}), and ${\sim}{\sim}x$ reduces to $x$ at each of the 256, which the listings' test program checks in \Cpp{} as well.
-Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Appendix~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
+Let $f$ add one to a count, $g$ be \cppinline{~}, and $h$ send a count $k$ to ${\sim}x$ when $k$ is odd and to $x$ otherwise.
+As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation gives the branch.
+Lean checks the same by induction on the count (\texttt{Jlt.Restriction.listing4})~\cite{Krautler_dedekind_2026}.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 So the overload is a restriction of the loop (Definition~\ref{def:dictionary}), and which of the two answers a call, which depends on the order of declarations, does not change the value.
 In general, an overload $s$ of a loop over $g$ is a restriction of it when it meets the loop's two equations, $s\,x\,0 = x$ and, where $n+1$ does not wrap, $s\,x\,(n+1) = g\,(s\,x\,n)$ (\texttt{Jlt.Restriction.restriction}, checked in Lean~\cite{Krautler_dedekind_2026}).

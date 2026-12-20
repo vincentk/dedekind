@@ -200,24 +200,9 @@ The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\
 \label{app:posture}
 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
-By induction on the definitions, in their order, and within each on the tree of its body.
-A template is taken at each use, when the induction reaches the definition that makes the use, so that every definition the use names comes before, and a use that its instance makes is taken there too, a nesting that is finite as each definition names only earlier ones.
-The statement carried is: at any values $\eta$ of the parameters, and at the types and records of the use, the normal form of a form's image is the image of the value that the standard gives the form, instantiated.
-No form has an effect (Definition~\ref{def:adequate}), so that value is a function of $\eta$ and of the values of the form's value parts, and the unspecified order in which parameters are initialised changes nothing~\cite[{\texttt{expr.call}}]{cpp23standard}.
-
-A parameter has its value in $\eta$, a \cppinline{return} the value of its operand~\cite[{\texttt{stmt.return}}]{cpp23standard}, an object and a field theirs by the record, and a constant variable that of its initialiser, an earlier definition.
-At a call of a definition the standard initialises the parameters with the arguments' values~\cite[{\texttt{expr.call}}]{cpp23standard}, the image reduces to the body's at their images, and the induction applies to that earlier definition.
-
-A form that is not structural has an adequate clause, for the instantiated form where it depends on a type parameter, and by the induction the images of its parts have the images of their values as normal forms.
-The operator of a function object that it calls is an earlier definition, whose calls have their values by the induction.
-So its image has the normal form of the clause's term at those values (Theorems~\ref{thm:compositional} and~\ref{thm:sn}), which is the image of its value.
-
-A call that a constraint names has as image the field $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, applied to the images of its arguments.
-It reduces, one $\beta$-step for each parameter, to the image of $e_r$ at those arguments.
-A dependent call is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, and where the use has an image it is $e_r$ there, its conversions included (Definition~\ref{def:dictionary}), so the cases above apply to $e_r$, a tree of the concept at the types of the use, whose calls are of definitions before the use.
-
-At a use of another template, a field built from the caller's records reduces in the same way to the field at the concrete types, the instantiated body names the instance at those types, and the induction applies to that template at that use.
-Where the body names another of several overloads or a specialisation, the one whose clause is given has an image at those types, so the induction applies to it, and the one named gives the same value, as a restriction of it (Definition~\ref{def:dictionary}).
+By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
+At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definition~\ref{def:dictionary}).
+Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, with what the theorems of System~F give taken as hypotheses and its types left out.
 \end{proof}
 
 \noindent The conditions on a use are not idle.
