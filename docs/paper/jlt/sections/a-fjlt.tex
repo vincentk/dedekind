@@ -5,7 +5,7 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
+The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} to~\ref{def:restriction}, and the clauses spelled out below.
 On its list the division behind a test of its divisor comes before the conditional.
 Table~\ref{tab:clauses} lists those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
@@ -201,7 +201,7 @@ The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\
 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
 By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
-At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definition~\ref{def:dictionary}).
+At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
 Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, with what the theorems of System~F give taken as hypotheses and its types left out.
 \end{proof}
 

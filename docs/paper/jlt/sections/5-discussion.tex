@@ -41,7 +41,7 @@ Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}.
 A concept is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of the two.
 Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
 FJlt takes the strict side, by taking a program as resolved, so that it has one image.
-Where overlapping definitions are restrictions of one template (Definition~\ref{def:dictionary}), the choice among them does not change the value, and coherence does not need the overlap to be forbidden.
+Where overlapping definitions are restrictions of one template (Definition~\ref{def:restriction}), the choice among them does not change the value, and coherence does not need the overlap to be forbidden.
 Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, recovers it outside the compiler.
 
 \paragraph{The calculus next door.}
