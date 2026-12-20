@@ -459,6 +459,8 @@ Then $h$ carries $f$ to $g$, because $k$ and $k+1$ differ in parity and \cppinli
 Counting up from zero $n$ times gives $n$, and the parity of $n$ is its lowest bit (Appendix~\ref{app:clause:fold}), so the equation gives $\mathit{times}_{\sim}\;x\;n = h\,n$, which is the branch.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 So the overload is a restriction of the loop (Definition~\ref{def:dictionary}), and which of the two answers a call, which depends on the order of declarations, does not change the value.
+In general, an overload $s$ of a loop over $g$ is a restriction of it when it meets the loop's two equations, $s\,x\,0 = x$ and, where $n+1$ does not wrap, $s\,x\,(n+1) = g\,(s\,x\,n)$ (\texttt{Jlt.Restriction.restriction}, checked in Lean~\cite{Krautler_dedekind_2026}).
+Neither runs the loop, so a \cppinline{static_assert} can test both at sample values, large counts included, which may refute an overload but does not prove it a restriction.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record.
 The theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.

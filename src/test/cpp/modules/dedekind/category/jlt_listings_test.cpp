@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <initializer_list>
 #include <limits>
 #include <optional>
 #include <ranges>
@@ -2732,6 +2733,31 @@ static_assert(!paper::IsInvolution<std::bit_not<size_t>, size_t> &&
               lib::IsInvolution<std::bit_not<size_t>, size_t>);
 static_assert(!paper::IsInvolution<std::bit_not<bool>, bool> &&
               !lib::IsInvolution<std::bit_not<bool>, bool>);
+// Listing 4's overload is a restriction of the loop when it meets the loop's
+// two equations: no steps change nothing, and one step more is one more use of
+// the arrow, wherever the count does not wrap (Jlt.Restriction.restriction,
+// proved in Lean).  Neither equation runs the loop, so counts near the largest
+// cost no more than small ones.  This tests the two at sample points, which can
+// refute an overload and prove none: on both sides of every power of two.
+template <typename F, typename T>
+constexpr bool meets_loop_equations(F f, std::initializer_list<T> xs) {
+  using jlt_paper::times;
+  for (const T x : xs) {
+    if (times(f, x, 0uz) != x) return false;
+    for (int k = 0; k < std::numeric_limits<size_t>::digits; ++k) {
+      for (const size_t n : {(1uz << k) - 1, 1uz << k}) {
+        if (times(f, x, n + 1) != f(times(f, x, n))) return false;
+      }
+    }
+  }
+  return true;
+}
+static_assert(meets_loop_equations(std::bit_not<std::byte>{},
+                                   {std::byte{0x00}, std::byte{0x01},
+                                    std::byte{0x55}, std::byte{0x80},
+                                    std::byte{0xAA}, std::byte{0xFF}}));
+// The case for a declared involution, at both truth values.
+static_assert(meets_loop_equations(paper::Not{}, {true, false}));
 }  // namespace involution_probe
 
 // The paper's listings, called again outside constant evaluation (the

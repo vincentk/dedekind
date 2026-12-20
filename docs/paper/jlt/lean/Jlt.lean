@@ -2,6 +2,7 @@ import Jlt.Gcd
 import Jlt.Adequacy
 import Jlt.Templates
 import Jlt.Model
+import Jlt.Restriction
 
 /-!
 # The Jlt paper in Lean
