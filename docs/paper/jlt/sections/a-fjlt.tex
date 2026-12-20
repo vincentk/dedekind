@@ -236,7 +236,7 @@ The image of the function is a closed term, and the image of a value determines 
 \RuleTwo{}.
 An operation on a value of a type parameter lies in the shape of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
 What is left is to copy the value and to pass it on, to another function, a field or the caller, which \cppinline{std::copy_constructible} names, and to use another template, whose record is built from what the constraints of the caller name.
-That template is the same one at every type, as one with a specialisation has no clause there, and among overloads the constraint settles the choice.
+That template is the same one at every type, as the constraint settles the choice among overloads and specialisations, or the others are restrictions of the one whose clause is given, and give its value.
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
 
 \RuleThree{}.
