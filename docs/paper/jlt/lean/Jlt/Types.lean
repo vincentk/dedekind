@@ -16,6 +16,17 @@ and of the fields of its record are arrows from it: whatever mentions `T`
 factors through the choice.  So `T` ranges over names of sets and never over
 templates.
 
+This is weaker than what the paper asks.  Write `t(c)` for "the body is well
+typed at the choice `c`".  `WT` is the meet of `t(c)` over all choices `c`.  The
+paper types the body once, with `T` open, and what is typed so is typed at every
+choice, by substitution: the paper's condition lies below the meet, and the
+theorems here, which assume only the meet, cover it.  The converse fails: where
+the constraint allows counts only, `x + 1` is typed at every choice and not with
+`T` open.  The open check is one finite check.  The meet runs over all choices,
+often infinitely many, and a search through them can refute it, at one choice
+that fails, and never confirm it.  That the image is well typed with `T` open is
+a statement about System F and is not made here; nor is the substitution step.
+
 `inst_typed`: a template's body with a use's required expressions put in has
 the type that the choice gives, so putting types in preserves them.  `defined`
 and `adequacy_test` are Corollary Defined and the whole of Theorem Adequacy:
