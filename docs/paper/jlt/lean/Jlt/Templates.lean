@@ -14,9 +14,8 @@ two distinct values.  A conditional evaluates only the branch it selects, a
 loop repeats a step, with the values it captures, a counted number of times
 (`iter` on the side of System F), and a form without a value somewhere, as `/`
 at divisor `0`, has guards and occurs only where a condition in force, true or
-false, is one of them (`Domains`).
-`defined` and `adequacy_test` give Corollary Defined and the whole of Theorem
-Adequacy with templates.
+false, is one of them (`Guards`).  Types, and with them Corollary Defined and
+the whole of Theorem Adequacy with templates, are in `Jlt.Types`.
 -/
 
 set_option autoImplicit false
@@ -500,7 +499,7 @@ theorem adequacy (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
       funext (fun i => i.elim0)] at this
   exact ⟨fun w e' => (deterministic e e').symm, hv, fun u hu => F.img_inj u v (hu.symm.trans hv)⟩
 
-/-! ## The standard gives every test a value: Corollary Defined, with templates -/
+/-! ## Well-formed programs -/
 
 /-- Whether a tree has a call of field `r` at `m` arguments, also inside the
 required expressions of a use it makes. -/
@@ -538,16 +537,13 @@ theorem inst_of_noUse (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree 
     rw [ihn (fun r m hu => h r m (Or.inl hu)), ihz (fun r m hu => h r m (Or.inr (Or.inl hu)))]
     congr; funext j; exact ihc j (fun r m hu => h r m (Or.inr (Or.inr ⟨j, hu⟩)))
 
-/-- Where a form of the standard has a value: everywhere (`free`), or where one
-of its guards, a form at some of its parts, has the given truth.  A guard of
-`/` is a test that its divisor is not `0`, true; another, that it is `0`,
-false. -/
-structure Domains (St : Std S) where
+/-- Which forms have a value everywhere (`free`), and for the others the
+guards: a form at some of the parts, with its truth.  A guard of `/` is a test
+that its divisor is not `0`, true; another, that it is `0`, false.  These are
+data that a check reads; `Jlt.Types.Domains` states what they promise. -/
+structure Guards (S : Sig) where
   free : S.Form → Prop
   guards : (φ g : S.Form) → (Fin (S.arity g) → Fin (S.arity φ)) → Bool → Prop
-  free_total : ∀ φ, free φ → ∀ vs, ∃ v, St.op φ vs = some v
-  sound : ∀ φ g sel b, guards φ g sel b → ∀ vs v,
-    St.op g (fun j => vs (sel j)) = some v → St.truth v = b → ∃ w, St.op φ vs = some w
 
 /-- A tree of a definition before `n`'s place: calls of plain definitions and
 uses of templates before it, with as many arguments as they have parameters,
@@ -558,7 +554,7 @@ a form that is not free only where a condition in force, with its truth, is
 one of its guards at its parts (a conditional's condition is in force, true
 in the first branch and false in the second); a loop's step a plain
 definition before it, with two parameters more than the values it captures. -/
-def Tree.WF (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Bool) :
+def Tree.WF (D : Guards S) (ds : List (Defn S)) (n : Nat) (fields : Bool) :
     {p : Nat} → List (Tree S p × Bool) → Tree S p → Prop
   | _, _, .param _ => True
   | _, G, .call f k args =>
@@ -579,12 +575,12 @@ def Tree.WF (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Bool) :
       m.WF D ds n fields G ∧ z.WF D ds n fields G ∧ ∀ j, (cs j).WF D ds n fields G
 
 /-- Each definition's body uses only definitions before it. -/
-def WF (D : Domains St) (ds : List (Defn S)) : Prop :=
+def WF (D : Guards S) (ds : List (Defn S)) : Prop :=
   ∀ (i : Nat) (d : Defn S), ds[i]? = some d → d.body.WF D ds i true []
 
 /-- A tree well formed without fields calls no field, in required
 expressions neither. -/
-theorem noUse_of_WF (D : Domains St) (ds : List (Defn S)) (n : Nat) {p : Nat} (t : Tree S p) :
+theorem noUse_of_WF (D : Guards S) (ds : List (Defn S)) (n : Nat) {p : Nat} (t : Tree S p) :
     ∀ G, t.WF D ds n false G → ∀ r m, ¬ t.Uses r m := by
   induction t with
   | param i => intro _ _ _ _ h; exact h
@@ -623,134 +619,5 @@ theorem eval_subst {ds : List (Defn S)} {q : Nat} {η : Fin q → St.Val}
   | cond_f _ hf _ ihc ihb => intro τ hτ; exact .cond_f (ihc τ hτ) hf (ihb τ hτ)
   | loop _ _ _ hd h h0 hs ihn ihz ihc _ =>
     intro τ hτ; exact .loop (ihn τ hτ) (ihz τ hτ) (fun j => ihc j τ hτ) hd h h0 hs
-
-/-- What the induction over definitions carries: a definition's body,
-instantiated with required expressions that have values where the body uses
-them, has a value at every argument. -/
-def Total (ds : List (Defn S)) (g : Nat) : Prop :=
-  ∀ (d : Defn S), ds[g]? = some d → ∀ fs : Nat → (m : Nat) → Tree S m,
-    (∀ r m, d.body.Uses r m → ∀ η' : Fin m → St.Val, ∃ v, Eval St ds η' (fs r m) v) →
-    ∀ η, ∃ v, Eval St ds η (Tree.inst fs d.body) v
-
-/-- Some required expressions, for a tree that has no call of a field. -/
-def noFields : Nat → (m : Nat) → Tree S m := fun _ _ => .call 0 0 Fin.elim0
-
-/-- The conditions in force hold: each has a value, which is true. -/
-def Holds (ds : List (Defn S)) (fs : Nat → (m : Nat) → Tree S m) {p : Nat}
-    (η : Fin p → St.Val) (G : List (Tree S p × Bool)) : Prop :=
-  ∀ cb ∈ G, ∃ v, Eval St ds η (Tree.inst fs cb.1) v ∧ St.truth v = cb.2
-
-/-- A plain definition before `n` has a value at every argument. -/
-theorem plain_total (ds : List (Defn S)) (n : Nat) (tot : ∀ g < n, Total (St := St) ds g)
-    (f : Nat) (hf : f < n) (d : Defn S) (hd : ds[f]? = some d) (hno : ∀ r m, ¬ d.body.Uses r m) :
-    ∀ η, ∃ v, Eval St ds η d.body v := by
-  intro η
-  obtain ⟨v, hb⟩ := tot f hf d hd noFields (fun r m hu => absurd hu (hno r m)) η
-  rw [inst_of_noUse noFields d.body hno] at hb
-  exact ⟨v, hb⟩
-
-theorem tree_total (D : Domains St) (ds : List (Defn S)) (n : Nat) (fields : Bool)
-    (tot : ∀ g < n, Total (St := St) ds g)
-    (fs : Nat → (m : Nat) → Tree S m) {p : Nat} (t : Tree S p) :
-    ∀ (G : List (Tree S p × Bool)), t.WF D ds n fields G →
-    (∀ r m, t.Uses r m → ∀ η' : Fin m → St.Val, ∃ v, Eval St ds η' (fs r m) v) →
-    ∀ η, Holds ds fs η G → ∃ v, Eval St ds η (Tree.inst fs t) v := by
-  induction t with
-  | param i => intro _ _ _ η _; exact ⟨η i, .param i⟩
-  | @form p φ args ih =>
-    intro G ⟨hg, hw⟩ hfs η hG
-    have hv := fun j => ih j G (hw j) (fun r m hu => hfs r m ⟨j, hu⟩) η hG
-    let vs := fun j => Classical.choose (hv j)
-    have hvs : ∀ j, Eval St ds η (Tree.inst fs (args j)) (vs j) :=
-      fun j => Classical.choose_spec (hv j)
-    have hop : ∃ v, St.op φ vs = some v := by
-      rcases hg with hfree | ⟨g, sel, b, hgs, hmem⟩
-      · exact D.free_total φ hfree vs
-      · obtain ⟨u, he, ht⟩ := hG _ hmem
-        cases he with
-        | form hargs hop' =>
-          have : (fun j => vs (sel j)) = _ := funext (fun j => deterministic (hvs (sel j)) (hargs j))
-          rw [← this] at hop'
-          exact D.sound φ g sel b hgs vs u hop' ht
-    obtain ⟨v, hop⟩ := hop
-    exact ⟨v, .form hvs hop⟩
-  | call g k args ih =>
-    intro G ⟨hg, ⟨d, hd, hk, hno⟩, hw⟩ hfs η hG
-    have hv := fun j => ih j G (hw j) (fun r m hu => hfs r m ⟨j, hu⟩) η hG
-    let vs := fun j => Classical.choose (hv j)
-    obtain ⟨v, hb⟩ := plain_total ds n tot g hg d hd hno (fun i => vs (Fin.cast hk i))
-    exact ⟨v, .call (fun j => Classical.choose_spec (hv j)) hd hk hb⟩
-  | field r k args ih =>
-    intro G ⟨_, hw⟩ hfs η hG
-    have hv := fun j => ih j G (hw j) (fun r m hu => hfs r m (Or.inr ⟨j, hu⟩)) η hG
-    let ws := fun j => Classical.choose (hv j)
-    obtain ⟨v, he⟩ := hfs r k (Or.inl ⟨rfl, rfl⟩) ws
-    exact ⟨v, eval_subst he _ (fun j => Classical.choose_spec (hv j))⟩
-  | use g k gs args ihg ih =>
-    intro G ⟨hg, ⟨d, hd, hk⟩, hgs, hw⟩ hfs η hG
-    have hv := fun j => ih j G (hw j) (fun r m hu => hfs r m (Or.inr ⟨j, hu⟩)) η hG
-    let vs := fun j => Classical.choose (hv j)
-    have hfs' : ∀ r m, d.body.Uses r m → ∀ η' : Fin m → St.Val,
-        ∃ v, Eval St ds η' (Tree.inst fs (gs r m)) v :=
-      fun r m _ η' => ihg r m [] (hgs r m)
-        (fun r' m' hu' => hfs r' m' (Or.inl ⟨r, m, hu'⟩)) η' (fun c hc => by cases hc)
-    obtain ⟨v, hb⟩ := tot g hg d hd _ hfs' (fun i => vs (Fin.cast hk i))
-    exact ⟨v, .use (fun j => Classical.choose_spec (hv j)) hd hk hb⟩
-  | cond c a b ihc iha ihb =>
-    intro G ⟨hc, ha, hb⟩ hfs η hG
-    obtain ⟨v, ev⟩ := ihc G hc (fun r m hu => hfs r m (Or.inl hu)) η hG
-    have hG' : Holds ds fs η ((c, St.truth v) :: G) := by
-      intro cb hcb
-      rcases List.mem_cons.mp hcb with rfl | hcb
-      · exact ⟨v, ev, rfl⟩
-      · exact hG cb hcb
-    cases htv : St.truth v with
-    | true =>
-      rw [htv] at hG'
-      obtain ⟨w, ew⟩ := iha _ ha (fun r m hu => hfs r m (Or.inr (Or.inl hu))) η hG'
-      exact ⟨w, .cond_t ev htv ew⟩
-    | false =>
-      rw [htv] at hG'
-      obtain ⟨w, ew⟩ := ihb _ hb (fun r m hu => hfs r m (Or.inr (Or.inr hu))) η hG'
-      exact ⟨w, .cond_f ev htv ew⟩
-  | loop f k m z cs ihn ihz ihc =>
-    intro G ⟨hf, ⟨d, hd, h2, hno⟩, hn, hz, hc⟩ hfs η hG
-    obtain ⟨c, ec⟩ := ihn G hn (fun r k hu => hfs r k (Or.inl hu)) η hG
-    obtain ⟨v₀, ez⟩ := ihz G hz (fun r k hu => hfs r k (Or.inr (Or.inl hu))) η hG
-    have hw := fun j => ihc j G (hc j) (fun r k hu => hfs r k (Or.inr (Or.inr ⟨j, hu⟩))) η hG
-    let ws := fun j => Classical.choose (hw j)
-    have hb := plain_total ds n tot f hf d hd hno
-    let step : Nat → St.Val → St.Val := fun i acc =>
-      Classical.choose (hb (fun j => stepArgs acc (St.index i) ws (Fin.cast h2 j)))
-    let vs : Nat → St.Val := fun i => Nat.rec v₀ (fun i acc => step i acc) i
-    exact ⟨vs (St.count c), .loop ec ez (fun j => Classical.choose_spec (hw j)) hd h2 rfl
-      (fun i _ => Classical.choose_spec (hb (fun j => stepArgs (vs i) (St.index i) ws (Fin.cast h2 j))))⟩
-
-/-- **Corollary Defined**, with templates: in a program whose definitions use
-only earlier ones, where every form with a guard occurs only where its guard
-holds, every definition has a value at every argument, a template once
-instantiated with required expressions that have values. -/
-theorem defined (D : Domains St) (ds : List (Defn S)) (W : WF D ds) : ∀ g, Total (St := St) ds g := by
-  intro g
-  refine Nat.strongRecOn g ?_
-  intro g ih d hd fs hfs η
-  exact tree_total D ds g true (fun f hf => ih f hf) fs d.body [] (W g d hd) hfs η
-    (fun c hc => by cases hc)
-
-/-- **Theorem Adequacy**, whole, with templates: a test of a program whose
-definitions use only earlier ones has exactly one value under the standard,
-and its meaning is the image of that value. -/
-theorem adequacy_test (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
-    (A : Adequate T) (D : Domains St) (W : WF D ds) (t : Tree S 0)
-    (ht : t.WF D ds ds.length false []) :
-    ∃ v, Eval St ds Fin.elim0 t v ∧ (∀ w, Eval St ds Fin.elim0 t w → w = v) ∧
-      T.nf (image T .own Fin.elim0 t) = T.img v := by
-  have hno := noUse_of_WF D ds ds.length t [] ht
-  obtain ⟨v, e⟩ := tree_total D ds ds.length false
-    (fun g _ => defined D ds W g) noFields t [] ht
-    (fun r m hu => absurd hu (hno r m)) Fin.elim0 (fun c hc => by cases hc)
-  rw [inst_of_noUse noFields t hno] at e
-  obtain ⟨hu, hv, _⟩ := adequacy T ds F A.agrees e
-  exact ⟨v, e, hu, hv⟩
 
 end Jlt.Templates

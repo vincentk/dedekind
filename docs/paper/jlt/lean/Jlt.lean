@@ -1,6 +1,7 @@
 import Jlt.Gcd
 import Jlt.Adequacy
 import Jlt.Templates
+import Jlt.Types
 import Jlt.Model
 import Jlt.Restriction
 

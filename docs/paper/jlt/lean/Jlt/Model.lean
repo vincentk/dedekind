@@ -1,4 +1,4 @@
-import Jlt.Templates
+import Jlt.Types
 
 /-!
 # The hypotheses of `Jlt.Templates` have a model, with definitions and templates
@@ -24,7 +24,7 @@ false.
 set_option autoImplicit false
 
 namespace Jlt.Model
-open Jlt.Templates
+open Jlt.Templates Jlt.Types
 
 variable {S : Sig} {St : Std S}
 
@@ -165,7 +165,7 @@ def Ordered (ds : List (Defn S)) : Prop :=
 
 /-- A well-formed program is ordered: the model covers every program the
 theorems of `Jlt.Templates` apply to. -/
-theorem below_of_WF (D : Domains St) (ds : List (Defn S)) (n : Nat) (b : Bool) {p : Nat} (t : Tree S p) :
+theorem below_of_WF (D : Guards S) (ds : List (Defn S)) (n : Nat) (b : Bool) {p : Nat} (t : Tree S p) :
     ∀ G, t.WF D ds n b G → Tree.Below n t := by
   induction t with
   | param _ => intro _ _; trivial
@@ -178,7 +178,7 @@ theorem below_of_WF (D : Domains St) (ds : List (Defn S)) (n : Nat) (b : Bool) {
   | loop f k m z cs ihn ihz ihc =>
     intro G ⟨hf, _, hn, hz, hc⟩; exact ⟨hf, ihn G hn, ihz G hz, fun j => ihc j G (hc j)⟩
 
-theorem ordered_of_WF (D : Domains St) (ds : List (Defn S)) (W : WF D ds) : Ordered ds :=
+theorem ordered_of_WF (D : Guards S) (ds : List (Defn S)) (W : WF D ds) : Ordered ds :=
   fun g d hd => below_of_WF D ds g true d.body [] (W g d hd)
 
 theorem den_below (ds : List (Defn S)) (g : Nat) {p : Nat} (t : Tree S p) (hb : Tree.Below g t) :
@@ -279,11 +279,14 @@ theorem total : ∀ φ vs, ∃ v, StB.op φ vs = some v := by
   intro φ vs; cases φ <;> exact ⟨_, rfl⟩
 
 /-- No form of `StB` has a guard. -/
-def DB : Domains StB where
+def DB : Guards SB where
   free := fun _ => True
   guards := fun _ _ _ _ => False
-  free_total := fun φ _ vs => total φ vs
-  sound := fun _ _ _ _ h => h.elim
+
+theorem LB : Domains (oneType StB) DB where
+  free_total := fun φ _ _ _ _ vs _ => total φ vs
+  sound := fun _ _ _ _ _ _ h => h.elim
+  result := fun _ _ _ _ _ _ _ _ => trivial
 
 /-- The required expression of field `0` at one argument: its negation. -/
 def negReq : Nat → (m : Nat) → Tree SB m
@@ -340,7 +343,7 @@ theorem example_program :
     ∃ v, Eval StB prog Fin.elim0 test v ∧ (∀ w, Eval StB prog Fin.elim0 test w → w = v) ∧
       v = false := by
   obtain ⟨v, hv, hu, hn⟩ :=
-    adequacy_test (T prog) prog (normalForms prog (ordered_of_WF DB prog wf)) (adequate prog) DB wf
+    adequacy_test_one (T prog) prog (normalForms prog (ordered_of_WF DB prog wf)) (adequate prog) DB LB wf
       test test_wf
   refine ⟨v, hv, hu, ?_⟩
   have e : (T (St := StB) prog).nf (image (T prog) .own Fin.elim0 test) = some false :=
@@ -385,8 +388,8 @@ theorem test2_den : den (St := StB) (meaning prog2) noFields Fin.elim0 test2 = s
   simp [den, negReq, fwd, allSome, StB, SB]
 
 theorem example2 : ∃ v, Eval StB prog2 Fin.elim0 test2 v ∧ v = true := by
-  obtain ⟨v, hv, _, hn⟩ := adequacy_test (T prog2) prog2
-    (normalForms prog2 (ordered_of_WF DB prog2 wf2)) (adequate prog2) DB wf2 test2 test2_wf
+  obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog2) prog2
+    (normalForms prog2 (ordered_of_WF DB prog2 wf2)) (adequate prog2) DB LB wf2 test2 test2_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StB) prog2 .own Fin.elim0 test2).trans test2_den
   rw [e] at hn; exact (Option.some.inj hn).symm
@@ -425,17 +428,20 @@ def nGuards : (φ g : FN) → (Fin (SN.arity g) → Fin (SN.arity φ)) → Bool 
   | .div, .eqz, sel, b => sel = divisor ∧ b = false
   | _, _, _, _ => False
 
-def DN : Domains StN where
+def DN : Guards SN where
   free := fun | .div => False | _ => True
   guards := nGuards
-  free_total := fun φ h vs => by
+
+theorem LN : Domains (oneType StN) DN where
+  result := fun _ _ _ _ _ _ _ _ => trivial
+  free_total := fun φ _ _ h _ vs _ => by
     cases φ with
     | lit k => exact ⟨_, rfl⟩
     | div => exact h.elim
     | nz => exact ⟨_, rfl⟩
     | eqz => exact ⟨_, rfl⟩
-  sound := fun φ g sel b hg vs v hop ht => by
-    cases φ <;> cases g <;> simp only [nGuards] at hg
+  sound := fun φ _ _ g sel b hg _ vs v _ hop ht => by
+    cases φ <;> cases g <;> simp only [DN, nGuards] at hg
     · obtain ⟨rfl, rfl⟩ := hg
       simp only [StN, divisor] at hop ht ⊢
       cases hop
@@ -495,8 +501,8 @@ theorem test3_den : den (St := StN) (meaning prog3) noFields Fin.elim0 test3 = s
 /-- The theorem applies to a loop with a guarded division, and its value is
 `6`. -/
 theorem example3 : ∃ v, Eval StN prog3 Fin.elim0 test3 v ∧ v = 6 := by
-  obtain ⟨v, hv, _, hn⟩ := adequacy_test (T prog3) prog3
-    (normalForms prog3 (ordered_of_WF DN prog3 wf3)) (adequate prog3) DN wf3 test3 test3_wf
+  obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog3) prog3
+    (normalForms prog3 (ordered_of_WF DN prog3 wf3)) (adequate prog3) DN LN wf3 test3 test3_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StN) prog3 .own Fin.elim0 test3).trans test3_den
   rw [e] at hn; exact (Option.some.inj hn).symm
@@ -580,10 +586,192 @@ theorem test4_den : den (St := StN) (meaning prog4) noFields Fin.elim0 test4 = s
 /-- The theorem applies to a loop whose step uses a template, whose division
 is guarded where a test is false, and its value is `1`. -/
 theorem example4 : ∃ v, Eval StN prog4 Fin.elim0 test4 v ∧ v = 1 := by
-  obtain ⟨v, hv, _, hn⟩ := adequacy_test (T prog4) prog4
-    (normalForms prog4 (ordered_of_WF DN prog4 wf4)) (adequate prog4) DN wf4 test4 test4_wf
+  obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog4) prog4
+    (normalForms prog4 (ordered_of_WF DN prog4 wf4)) (adequate prog4) DN LN wf4 test4 test4_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StN) prog4 .own Fin.elim0 test4).trans test4_den
+  rw [e] at hn; exact (Option.some.inj hn).symm
+
+/-! ### Two types, and a template used at both
+
+Values are truth values and counts.  `lt` has no value at a truth value, and no
+guard is needed for that: no well-typed tree asks for one.
+`pick<T>(c, a, b) = c ? a : b` is a template over any `T`, and
+`main() = pick<count>(pick<truth>(tt, lt(1, 2), tt), 5, 7)` uses it at each of
+the two types. -/
+
+inductive FT where
+  | tt | lit (k : Nat) | lt
+
+@[reducible] def ST : Sig := { Form := FT, arity := fun | .lt => 2 | _ => 0 }
+
+@[reducible] def StT : Std ST where
+  Val := Bool ⊕ Nat
+  op := fun
+    | .tt, _ => some (.inl true)
+    | .lit k, _ => some (.inr k)
+    | .lt, vs => match vs ⟨0, by decide⟩, vs ⟨1, by decide⟩ with
+      | .inr a, .inr b => some (.inl (decide (a < b)))
+      | _, _ => none
+  truth := fun | .inl b => b | .inr _ => false
+  count := fun | .inr n => n | .inl _ => 0
+  index := .inr
+
+/-- The names of the two sets. -/
+inductive Kind where
+  | truth | count
+
+@[reducible] def YT : TypeSystem StT where
+  Ty := Kind
+  mem := fun
+    | .truth, v => ∃ b, v = .inl b
+    | .count, v => ∃ n, v = .inr n
+  form := fun
+    | .tt, _, b => b = .truth
+    | .lit _, _, b => b = .count
+    | .lt, as, b => (∀ j, as j = .count) ∧ b = .truth
+  truth := .truth
+  count := .count
+  index_mem := fun _ i _ _ => ⟨i, rfl⟩
+
+def DT : Guards ST where
+  free := fun _ => True
+  guards := fun _ _ _ _ => False
+
+/-- Every form has a value at parts of its own types. -/
+theorem LT : Domains YT DT where
+  free_total := fun φ as b _ hf vs hm => by
+    cases φ with
+    | tt => exact ⟨_, rfl⟩
+    | lit k => exact ⟨_, rfl⟩
+    | lt =>
+      have h0 := hm ⟨0, by decide⟩
+      have h1 := hm ⟨1, by decide⟩
+      rw [hf.1] at h0 h1
+      obtain ⟨m, e0⟩ := h0
+      obtain ⟨n, e1⟩ := h1
+      exact ⟨.inl (decide (m < n)), by simp only [e0, e1]⟩
+  sound := fun _ _ _ _ _ _ h => h.elim
+  result := fun φ as b hf vs v hm hop => by
+    cases φ with
+    | tt => cases hf; cases hop; exact ⟨_, rfl⟩
+    | lit k => cases hf; cases hop; exact ⟨_, rfl⟩
+    | lt =>
+      have h0 := hm ⟨0, by decide⟩
+      have h1 := hm ⟨1, by decide⟩
+      rw [hf.1] at h0 h1
+      obtain ⟨m, e0⟩ := h0
+      obtain ⟨n, e1⟩ := h1
+      obtain ⟨_, rfl⟩ := hf
+      simp only [e0, e1] at hop
+      cases hop; exact ⟨_, rfl⟩
+
+/-- Without the types it has none: `lt` at two truth values. -/
+theorem lt_partial : ¬ ∀ vs, ∃ v, StT.op .lt vs = some v := fun h => by
+  obtain ⟨_, e⟩ := h (fun _ => .inl true)
+  cases e
+
+def three {α : Type} (a b c : α) : Fin 3 → α :=
+  fun j => if j.val = 0 then a else if j.val = 1 then b else c
+
+def pickBody : Tree ST 3 := .cond (.param 0) (.param 1) (.param 2)
+
+/-- The record of a template whose constraint names no call: no field is called,
+and each is taken to be a constant. -/
+def noReq : Nat → (m : Nat) → Tree ST m := fun _ _ => .form .tt Fin.elim0
+
+def lit (k : Nat) : Tree ST 0 := .form (.lit k) Fin.elim0
+
+def prog5 : List (Defn ST) := [ { params := 3, body := pickBody } ]
+
+def test5 : Tree ST 0 :=
+  .use 0 3 noReq (three
+    (.use 0 3 noReq (three (.form .tt Fin.elim0) (.form .lt (two (lit 1) (lit 2)))
+      (.form .tt Fin.elim0)))
+    (lit 5) (lit 7))
+
+/-- `pick` has a choice for each type: `T` is one name of a set, and the
+constraint allows them all. -/
+def ET : Nat → Scheme Kind := fun _ =>
+  { Choice := Kind
+    dom := fun T i => if i = 0 then .truth else T
+    cod := fun T => T
+    names := fun _ => ⟨fun _ _ _ => .truth, fun _ _ => .truth⟩ }
+
+theorem wf5 : WF DT prog5 := by
+  intro i d hd
+  match i, hd with
+  | 0, hd => cases hd; exact ⟨trivial, trivial, trivial⟩
+
+theorem noReq_wf (r m : Nat) : Tree.WF DT prog5 1 false [] (noReq r m) :=
+  ⟨Or.inl trivial, fun j => j.elim0⟩
+
+theorem lit_wf (k : Nat) : Tree.WF DT prog5 1 false [] (lit k) :=
+  ⟨Or.inl trivial, fun j => j.elim0⟩
+
+theorem test5_wf : Tree.WF DT prog5 prog5.length false [] test5 := by
+  refine ⟨by decide, ⟨_, rfl, rfl⟩, noReq_wf, ?_⟩
+  intro j; simp only [three]; split
+  · refine ⟨by decide, ⟨_, rfl, rfl⟩, noReq_wf, ?_⟩
+    intro j; simp only [three]; split
+    · exact ⟨Or.inl trivial, fun j => j.elim0⟩
+    · split
+      · refine ⟨Or.inl trivial, ?_⟩
+        intro j; simp only [two]; split <;> exact lit_wf _
+      · exact ⟨Or.inl trivial, fun j => j.elim0⟩
+  · split <;> exact lit_wf _
+
+theorem wt5 : WT YT ET prog5 := by
+  intro i d hd T
+  match i, hd with
+  | 0, hd =>
+    cases hd
+    have h := fun i => HasTy.param (Y := YT) (E := ET) (N := (ET 0).names T)
+      (Γ := fun i : Fin 3 => (ET 0).dom T i.val) i
+    exact .cond (h 0) (h 1) (h 2)
+
+theorem lit_typed (N : Names Kind) (k : Nat) : HasTy YT ET N Fin.elim0 (lit k) .count :=
+  .form (as := fun _ => Kind.count) rfl (fun j => j.elim0)
+
+theorem tt_typed (N : Names Kind) {p : Nat} (Γ : Fin p → Kind) :
+    HasTy YT ET N Γ (.form FT.tt Fin.elim0) .truth :=
+  .form (as := fun _ => Kind.truth) rfl (fun j => j.elim0)
+
+theorem test5_typed (N : Names Kind) : HasTy YT ET N Fin.elim0 test5 .count := by
+  refine .use (f := 0) Kind.count (fun r m => tt_typed N _) ?_
+  intro j
+  match j with
+  | 0 =>
+    refine .use (f := 0) Kind.truth (fun r m => tt_typed N _) ?_
+    intro j
+    match j with
+    | 0 => exact tt_typed N _
+    | 1 =>
+      refine .form (as := fun _ => Kind.count) ⟨fun _ => rfl, rfl⟩ ?_
+      intro j
+      match j with
+      | 0 => exact lit_typed N 1
+      | 1 => exact lit_typed N 2
+    | 2 => exact tt_typed N _
+  | 1 => exact lit_typed N 5
+  | 2 => exact lit_typed N 7
+
+theorem pick_eq (fo : Oracle StT) (ts : Fin 3 → Option StT.Val) :
+    meaning (St := StT) prog5 0 3 fo ts = condO (St := StT) (ts 0) (ts 1) (ts 2) := by
+  rw [meaning_eq prog5 (ordered_of_WF DT prog5 wf5) 0 _ rfl 3 rfl]; rfl
+
+theorem test5_den : den (St := StT) (meaning prog5) noFields Fin.elim0 test5 = some (.inr 5) := by
+  simp only [test5, den, pick_eq]
+  simp [den, pick_eq, condO, allSome, three, two, lit]
+
+/-- The theorem applies to a template used at two types, and the value is the
+count `5`. -/
+theorem example5 : ∃ v, Eval StT prog5 Fin.elim0 test5 v ∧ v = .inr 5 := by
+  obtain ⟨v, hv, _, _, hn⟩ := adequacy_test (T prog5) prog5
+    (normalForms prog5 (ordered_of_WF DT prog5 wf5)) (adequate prog5) YT ET DT LT wf5 wt5 test5
+    test5_wf ⟨fun _ _ _ => .truth, fun _ _ => .truth⟩ .count (test5_typed _)
+  refine ⟨v, hv, ?_⟩
+  have e := (image_den (St := StT) prog5 .own Fin.elim0 test5).trans test5_den
   rw [e] at hn; exact (Option.some.inj hn).symm
 
 end Jlt.Model
