@@ -74,8 +74,8 @@ static_assert(flip(true) == flip(false));
 // Not printed: the answer is true.
 static_assert(flip(true) == true && flip(false) == true);
 
-// The second names what its body uses, and no more: ~ on a T, giving a T.
-// The body copies nothing, so the constraint does not ask for a copy.
+// The second names what its body uses, and no more: ~ on a T, giving a T, and
+// the copy that passing a T and returning one take.
 template <typename T>
 concept HasBitFlip = std::copy_constructible<T> && requires(T a) {
   { ~a } -> std::same_as<T>;
@@ -171,8 +171,7 @@ static_assert(gcd(5u, 0u) == 5u && gcd(0u, 5u) == 5u && gcd(2971215073u, 1836311
 // byte.  An overload, which the compiler prefers to the template, and an if,
 // which is sugar for the conditional.  It agrees with the loop because ~
 // twice is no change.  It stands above every call it could be chosen for, so
-// the order of declarations does not change what is selected (the paper's
-// condition W6): declared below the call of Listing 3, it would take that
+// the order of declarations does not change what is selected: declared below the call of Listing 3, it would take that
 // call from the loop.
 constexpr byte times(std::bit_not<byte>, byte x, size_t n) {
   if ((n & 1) == 1) return ~x;
@@ -236,6 +235,13 @@ struct Pred {
 static_assert(IsEndomorphism<Succ, size_t> && !IsInvolution<Succ, size_t> &&
               IsEndomorphism<std::bit_not<bool>, bool>);
 
+// Not printed: the free theorem of times (the paper's Section 3.4) at one
+// point, with the loop on both sides: "is odd" carries ++ on counts to ! on
+// truth values, so it carries three steps of one to three of the other.  It
+// stands above the case for an involution, which would answer on the right.
+constexpr bool odd(size_t n) { return (n & 1) == 1; }
+static_assert(odd(times(Succ{}, 6uz, 3uz)) == times(Not{}, odd(6uz), 3uz));
+
 // ---- Not printed: a second case of times, for an involution, which looks
 // only at the parity of n.  The compiler chooses it by the declaration above,
 // and it is right only if that declaration is true.
@@ -251,7 +257,6 @@ static_assert(times(std::logical_not<bool>{}, true, 1'000'000uz) == true);
 // involution; and a flag toggled n times is set exactly when n is odd.
 static_assert(times(std::logical_not<bool>{}, true, 3uz) == false);
 static_assert(times(Succ{}, 5uz, 3uz) == 8uz);
-constexpr bool odd(size_t n) { return (n & 1) == 1; }
 static_assert(times(Not{}, false, 7uz) == odd(7uz));
 
 // ---- Table 1: flip by const reference, which is sugar, and its reading in

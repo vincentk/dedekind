@@ -59,6 +59,7 @@ The products and sums of Figure~\ref{fig:fiter} nest data types, so their argume
 By induction on the data type $D$ we prove more: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
 A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
 By it and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.
+No abstraction is missing: a free variable applied to arguments has a type that ends in another type variable, and where only some of the $x_i$ are bound, none of them, applied to arguments, has the type that is left, at a sum because $\sigma$ is closed and so is not $\tau \to Y$.
 As the types of the free variables end in other type variables, that variable is one of the $x_i$.
 At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ this gives their constructor terms, as in the proofs cited.
 At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is $f\,a$ or $g\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$ whose free variables meet the hypothesis.
@@ -110,6 +111,7 @@ e & x \mid f \mid \varphi(\tau_1, \ldots, e_1, \ldots) & \text{expression} \\[6p
 \multicolumn{3}{@{}l}{\quad \texttt{\textasciitilde}\,e \;\longmapsto\; \mathit{compl}_8\;\llbracket e\rrbracket \qquad \text{at } e \text{ of type } \texttt{byte}}
 \end{array}$
 \caption{The resolved syntax of a program, one sort per line, and a clause, a term of System~F (Figure~\ref{fig:fiter}) with a hole for each part.
+A statement is written as an expression.
 $\varphi$ is a form, $T$ a type parameter, $x$ a variable and $f$ a name of a definition as resolved.}
 \label{fig:syntax}
 \end{figure}
@@ -148,7 +150,7 @@ A form that is a loop, or that evaluates one of its parts more than once, a numb
 
 \begin{definition}[Structural clauses]
 \label{def:structural}
-The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, and a translation chooses those of the other forms.
+The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:dictionary} leaves, and a translation chooses those of the other forms.
 A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 A call of a defined function has that function's name, applied to the images of the arguments.
 A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
@@ -169,11 +171,11 @@ A constraint \emph{names} a call in the body that is such an $e_r$ with argument
 Besides these, the structural forms and the use of another template, a form whose shape has an operation on a value of a type parameter, or of a type built from one, has no clause.
 Neither has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
 An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1974naive} of a template when, wherever the compiler chooses it, it gives the value that the template gives.
-A name in the body that no constraint names may reach one of several overloads, or a specialisation.
-The template's constraint settles which where each of them, for that number of arguments, takes its values at type parameters of its own, and the constraint includes its constraint or the negation of it; the use then has the clause of the one chosen.
-Otherwise a translation may give the use the clause of one of them, which is adequate when the others are restrictions of it.
+A name in the body that no constraint names may reach, at one use or another, one of several overloads, or a specialisation.
+The template's constraint settles which where each of them, for that number of arguments, takes its values at type parameters of its own, and the constraint includes its constraint or the negation of it, and the use then has the clause of the one chosen.
+Otherwise a translation may give the use the clause of one of them, which is adequate (Definition~\ref{def:adequate}) when the others are restrictions of it.
 At a use, at concrete types or at the type parameters of another template, the field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the required expression at those types, its conversions included.
-The use has an image only where each field has one and where the instantiated body is the tree of the template's with the types put in: a call that a constraint names is $e_r$ at its arguments, every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where a translation gives it the clause of one of several, to any of them, and no conversion is added.
+The use has an image only where each field has one and where the instantiated body is the tree of the template's with the types put in: a call that a constraint names is $e_r$ at its arguments, every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where a translation gives it the clause of one of several, to any of them, if the use of that one at those types has an image, and no conversion is added.
 \end{definition}
 
 \begin{citedtheorem}[Compositional]
@@ -366,6 +368,7 @@ By induction on the definitions, in their order, and on their trees: a kernel fo
 \phantomsection\label{sec:meaning:claim}
 
 For a test $p$, let $\mathit{std}\,p$ be the value, $\mathit{true}$ or $\mathit{false}$, that the standard gives its operand, and $p'$ that test in the program's fixed point under $\mathit{desugar}$.
+A program is well-formed, so that value is $\mathit{true}$~\cite[{\texttt{dcl.pre}}]{cpp23standard}, and the theorem says that the image evaluates to it.
 
 \begin{theorem}[Adequacy]
 \label{thm:composition}

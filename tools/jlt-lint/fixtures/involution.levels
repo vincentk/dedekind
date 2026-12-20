@@ -37,8 +37,8 @@ Flip Jlt
 Not Jlt
 Succ FJlt
 Pred FJlt
-times FJlt
 odd FJlt
+times FJlt
 flip_as_read FJlt
 Step FJlt
 times_as_read FJlt

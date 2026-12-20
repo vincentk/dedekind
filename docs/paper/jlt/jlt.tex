@@ -49,7 +49,7 @@ The kernel is the domain of a translation, a finite list of clauses, one for eac
 The sugar is read into the kernel by a map to a fixed point.
 On the fragment the standard computes this meaning, given that each clause of the translation is adequate: this is proved by composition.
 That its own clauses are adequate the paper argues against the standard's text, and tests by the compiler's constant evaluation.
-How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time: about two fifths of the experimental library that motivated this work, about a third of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
+How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time and admits about two fifths of the experimental library that motivated this work, about a third of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
 \end{abstract}
 
 \input{sections/1-introduction}
@@ -67,5 +67,6 @@ The author wishes to thank Bernhard Kräutler, Gisela Reichmuth, Simon Schwarz, 
 \input{sections/a-fjlt}
 \input{sections/a-jlt}
 
+\clearpage % the last table of the appendices stays before the references
 \printbibliography
 \end{document}

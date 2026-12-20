@@ -83,7 +83,7 @@ It is adequate because its term is the standard's function.
 \noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists; where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
 Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
 The hypothesis is the standard's, not IEEE~754's.
-At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
+At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as we read it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant, part of the form and not a value part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
@@ -217,6 +217,7 @@ It reduces, one $\beta$-step for each parameter, to the image of $e_r$ at those 
 A dependent call is resolved at the point of instantiation~\cite[{\texttt{temp.point}}, {\texttt{temp.dep.candidate}}]{cpp23standard}, and where the use has an image it is $e_r$ there, its conversions included (Definition~\ref{def:dictionary}), so the cases above apply to $e_r$, a tree of the concept at the types of the use, whose calls are of definitions before the use.
 
 At a use of another template, a field built from the caller's records reduces in the same way to the field at the concrete types, the instantiated body names the instance at those types, and the induction applies to that template at that use.
+Where the body names another of several overloads or a specialisation, the one whose clause is given has an image at those types, so the induction applies to it, and the one named gives the same value, as a restriction of it (Definition~\ref{def:dictionary}).
 \end{proof}
 
 \noindent The conditions on a use are not idle.
