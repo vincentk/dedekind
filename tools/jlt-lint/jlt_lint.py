@@ -367,7 +367,14 @@ def lint_part(build, tool, part):
     ordered = sorted(groups.items())
     started = time.monotonic()
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lint, ordered))
+        # The library's largest files first: they cost the most, and one that
+        # starts last runs alone while the other workers wait (the report is
+        # in file order all the same).
+        first = sorted(ordered, key=lambda g: (not g[0][0].startswith("src/main/"),
+                                               -(ROOT / g[0][0]).stat().st_size
+                                               if (ROOT / g[0][0]).exists() else 0))
+        running = {key: pool.submit(lint, (key, entries)) for key, entries in first}
+        results = [running[key].result() for key, _ in ordered]
     # Where the time goes: the slowest files, and the second stage's share.
     total = sum(c[0] for c in costs)
     compiled = sum(int(c[3]) for c in costs if c[3] != "-")
