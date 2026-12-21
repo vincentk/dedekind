@@ -1,0 +1,28 @@
+% !TEX root = ../jlt.tex
+\clearpage
+\section{What Lean Checks}
+\label{app:lean}
+
+The Lean development~\cite{Krautler_dedekind_2026} is a model in which System~F and the standard are both abstract: a target with terms, application and normal forms, and a standard that gives a form a value or none.
+Table~\ref{tab:lean} lists, for each result of the paper that cites it, the theorem, what the theorem assumes, and what the model leaves out.
+The names are in the namespace \texttt{Jlt}, no theorem uses an axiom, and the hypotheses on the target and the standard are jointly satisfiable (\texttt{Model}), in a model that is not one of System~F.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
+\toprule
+result & theorem & assumed & left out \\
+\midrule
+Lemma~\ref{lem:parameters}, where every use calls the template itself & \texttt{Templates.values} & congruence and $\beta$ for the structural, dictionary, conditional and fold clauses, the last including that the clause counts as the standard does; the images of distinct values are distinct normal forms & types; overloads \\
+Lemma~\ref{lem:parameters} with overloads; Corollary~\ref{cor:stddefined} on the kernel & \texttt{Types.defined}, \texttt{Types.adequacy\_test} & as above; each form has a value at all values of its types, a guarded one where its guard holds; the overloads chosen are restrictions & types other than as sets, which is weaker than typing in System~F \\
+Proposition~\ref{prop:fixedpoint} & \texttt{Desugar.Steps.fixed\_point} & a determined step lowers the places in the order of the proof & that a step of $\mathit{desugar}$ does so, which the paper derives from conditions (a) and (b) \\
+Theorem~\ref{thm:composition} & \texttt{Desugar.adequacy\_sugar} & the test has a value, which condition (f) gives; condition (e); the overloads chosen are restrictions & condition (d); readings that bind a variable, add a definition or guard a branch; that replacing all occurrences at once reaches the fixed point of Definition~\ref{def:desugar} \\
+Proposition~\ref{prop:local} & \texttt{Desugar.desugarProg\_local} & none: it holds by construction & readings that change a declaration or add a definition \\
+\texttt{gcd} of Listing~\ref{lst:loop} & \texttt{Gcd.gcd\_eq} & none & the listing itself: the theorem is of a transcription, at $32$ bits \\
+the overload of Listing~\ref{lst:branch} & \texttt{Restriction.listing4}, \texttt{Restriction.restriction} & none & the listing itself: at a byte and a count of $64$ bits \\
+\bottomrule
+\end{tabularx}
+\caption{The theorems of the Lean development that the paper cites, with their hypotheses and what the model leaves out.}
+\label{tab:lean}
+\end{table}

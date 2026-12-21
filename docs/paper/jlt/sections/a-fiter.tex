@@ -37,7 +37,20 @@ This orders the value's bits in the term, not the bytes of an object in memory.}
 \label{fig:fiter}
 \end{figure}
 
+\begin{definition}[Term, closed term]
+\label{def:fiter}
+A \emph{term} is a term of System~F~\cite[Chapter~11]{girard1989proofs}, written with the notation of Figure~\ref{fig:fiter}~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}, in which bit sequences of a fixed length are products of booleans.
+A term is \emph{closed} when it has no free variable, of terms or of types, and a named definition without a cycle abbreviates a closed term.
+\end{definition}
+
+\begin{definition}[Constructor term, data type]
+\label{def:datatype}
+A \emph{constructor term}, or \emph{canonical form}, is one built from $\mathit{true}$, $\mathit{false}$, $()$, the numerals, pairs and injections of Figure~\ref{fig:fiter}.
+A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types, $\mathit{Bits}^w$ among them.
+\end{definition}
+
 \paragraph{Reduction and equality.}
+\phantomsection\label{def:normal}
 A \emph{$\beta$-step} replaces, anywhere in a term, a \emph{redex} $(\lambda x^{\sigma}.\,v)\,u$ by $v[u/x]$, or $(\Lambda X.\,v)\,\sigma$ by $v[\sigma/X]$~\cite[Sections~3.4 and~11.1]{girard1989proofs}.
 Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
 An \emph{$\eta$-step} replaces $\lambda x^{\sigma}.\,t\,x$ by $t$, where $x$ is not free in $t$~\cite[Definition~3.3.1]{barendregt1984lambda}, or $\Lambda X.\,t\,X$ by $t$, where $X$ is not free in $t$~\cite[Section~4]{wadler1989theorems}\cite[Section~2]{plotkin1993logic}.
@@ -48,7 +61,8 @@ A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-step
 In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F the author found, so the theorems of System~F are cited as stated.
 
 \begin{proof}[Proof of Theorem~\ref{thm:canonical} at nested data types]
-Section~\ref{sec:meaning} cites the cases at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and their argument is extended here to the products and sums of Figure~\ref{fig:fiter}, which nest data types.
+Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
+Their argument is extended here to the products and sums of Figure~\ref{fig:fiter}, which nest data types.
 By induction on the data type $D$ more is proved: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
 A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
 By it and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.

@@ -7,14 +7,14 @@
 
 The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
 On its list the division behind a test of its divisor comes before the conditional.
-Table~\ref{tab:clauses} lists those that the listings use, with the sections of the standard their arguments read.
+Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates} list those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 The width of a floating type is the number of bits of its value representation; a type with padding bits, as an extended \cppinline{long double}, has no unsigned type of its width, and so no clause for \cppinline{std::bit_cast}.
 That a floating value keeps its bits when it is copied, at a NaN too, is an assumption on the implementation.
 
-\begin{table}[p]
+\begin{table}[htbp]
 \centering
-\footnotesize
+\small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
 \toprule
 form & image & the standard \\
@@ -35,6 +35,18 @@ a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{B
 \multicolumn{3}{@{}l}{\emph{records}} \\
 a class with fields, and at most one call operator, \texttt{const}; its object; a field, \texttt{p.b}; its call & a record type, with a definition for the operator; a record; the field selected; the definition, applied (Section~\ref{app:clause:object}) & \texttt{dcl.init.aggr}, \texttt{expr.ref}, \texttt{over.call}, \texttt{expr.prim.this} \\
 the library's function object \texttt{bit\_not<byte>}: its type, its object, its call & $\mathit{Unit}$; $()$; $\mathit{compl}_8$ & \texttt{bitwise.operations.not} \\
+\bottomrule
+\end{tabularx}
+\caption{The kernel forms of the paper's translation that the listings use, their clauses, and the sections of the standard~\cite{cpp23standard} their arguments read: atoms, definitions and records.}
+\label{tab:clauses}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+form & image & the standard \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{templates (Definition~\ref{def:dictionary})}} \\
 a type parameter \texttt{T} & the type variable $T$ & \texttt{temp.param} \\
@@ -49,8 +61,8 @@ a concept at concrete types as a value, \texttt{HasBitFlip<bool>} & $\mathit{tru
 a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, at the types of Section~\ref{app:clause:fold} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) & \texttt{alg.fold}, \texttt{range.iota.view} \\
 \bottomrule
 \end{tabularx}
-\caption{The kernel forms of the paper's translation that the listings use, their clauses, and the sections of the standard~\cite{cpp23standard} their arguments read.}
-\label{tab:clauses}
+\caption{The kernel forms of the listings, continued: templates and a bound.}
+\label{tab:clauses:templates}
 \end{table}
 
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}
@@ -64,7 +76,7 @@ A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an
 A template whose body has a value of a type parameter, or of a type built from one, and whose constraint does not include \cppinline{std::copy_constructible} of that type parameter has no clause.
 A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$.
 
-\paragraph{The rows of Table~\ref{tab:clauses}.}
+\paragraph{The rows of Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates}.}
 \phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.
 Each required expression is to yield a value of its type, not a reference, as \cppinline{same_as} checks \cppinline{decltype((e))}~\cite[{\texttt{expr.prim.req.compound}}]{cpp23standard}.
 At \cppinline{byte}, the required \cppinline{~a} has the image $\mathit{compl}_8\;a$, so the record is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, which is $\beta\eta$-equal to $\{\mathit{compl} = \mathit{compl}_8\}$, and the image of \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
@@ -237,7 +249,7 @@ A template that returns a \cppinline{float} from a call whose constraint states 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
 By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
 At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
-Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses that Section~\ref{sec:meaning} names after the lemma and in the proof of Corollary~\ref{cor:stddefined}.
+Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean}.
 \end{proof}
 
 \subsection{The kernel and the three rules}

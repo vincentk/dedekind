@@ -306,6 +306,28 @@ def desugar (Rs : List (Reading S)) {p : Nat} (t : Tree S p) : Tree S p :=
 def desugarProg (Rs : List (Reading S)) (ds : List (Defn S)) : List (Defn S) :=
   Rs.foldl (fun ds R => ds.map (readDefn R)) ds
 
+/-- The readings of a list at one definition. -/
+def desugarDefn (Rs : List (Reading S)) (d : Defn S) : Defn S :=
+  Rs.foldl (fun d R => readDefn R d) d
+
+/-- Proposition Local, in this model: the program is read definition by
+definition.  Here a reading keeps the parameters of a definition and adds none,
+so this holds by construction; the paper argues it for the leftmost innermost
+strategy and for readings that change a declaration. -/
+theorem desugarProg_local (Rs : List (Reading S)) :
+    ∀ ds : List (Defn S), desugarProg Rs ds = ds.map (desugarDefn Rs) := by
+  induction Rs with
+  | nil =>
+    intro ds
+    have e : desugarDefn ([] : List (Reading S)) = id := funext fun _ => rfl
+    show ds = ds.map _
+    rw [e, List.map_id]
+  | cons R Rs ih =>
+    intro ds
+    have e : desugarDefn (R :: Rs) = desugarDefn Rs ∘ readDefn R := funext fun _ => rfl
+    show desugarProg Rs (ds.map (readDefn R)) = _
+    rw [ih, List.map_map, e]
+
 /-- Condition (b): a reading builds no form whose reading is its own or comes
 later on the paper's list, so is done before it here. -/
 def Earlier : List (Reading S) → List (Reading S) → Prop
