@@ -237,7 +237,7 @@ A template that returns a \cppinline{float} from a call whose constraint states 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
 By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
 At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
-Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses that Section~\ref{sec:meaning} names after the lemma.
+Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses that Section~\ref{sec:meaning} names after the lemma and in the proof of Corollary~\ref{cor:stddefined}.
 \end{proof}
 
 \subsection{The kernel and the three rules}

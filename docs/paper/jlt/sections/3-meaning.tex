@@ -5,8 +5,7 @@
 % over.  Desugar is a map to a fixed point.  FJlt and Jlt are
 % fixed by the standard, through adequate clauses and readings; the paper's
 % lists give the decidable witnesses FJlt_list and Jlt_list inside them.  A template commutes with every
-% homomorphism of its concept.  The claim is a chain of three links, proved at
-% proved for Jlt by composition; that given clauses are adequate is argued.
+% homomorphism of its concept.  The claim is a chain of three links, proved for Jlt by composition; that given clauses are adequate is argued.
 % BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
 \section{The \texorpdfstring{$\mathit{meaning}$}{meaning} of Jlt in System~F}
@@ -115,7 +114,7 @@ A form has a clause where its value is a function of its parts' bits (Lemma~\ref
 \label{def:translation}
 A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, fixed once for all programs, such that:
 \begin{enumerate}
-\item[(a)] A form is recognised on the tree by its shape and a condition decidable there.
+\item[(a)] A form is recognised on the tree by its \emph{shape}, a finite pattern of nodes whose leaves are its parts, and a condition decidable there.
 The condition does not depend on what the parts are: where a part is replaced, at every place the shape has it, by another of the same type, the node is still that form.
 From the root of a tree down, a node is the first form on the list that it matches.
 \item[(b)] The body of a function is a part of the form that defines it, and the shape of a form has no loop and no \cppinline{goto} below its root.
@@ -182,7 +181,7 @@ So \cppinline{flip<byte>(byte{0})} has the image $\mathit{flip}\;\mathit{Bits}^8
 \begin{citedtheorem}[Compositional]
 \label{thm:compositional}
 A translation is compositional: the image of a definition is determined by the images of its parts.
-Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees whose forms have a clause to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
+Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees, parsed into forms by condition~(a), whose forms have a clause to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
 \end{citedtheorem}
 
 \begin{definition}[Adequate]
@@ -209,8 +208,8 @@ Then the image of its body, at the images of those values and at the types and r
 \end{lemma}
 
 \noindent Appendix~\ref{app:values} has the proof, by induction on the definitions and their trees.
-Lean checks it (\texttt{Jlt.Templates.values})~\cite{Krautler_dedekind_2026} in a model in which System~F and the standard are both abstract and types are left out.
-Its hypotheses are congruence and $\beta$ for the structural, dictionary, conditional and fold clauses, the last including that the clause counts as the standard does, and that the images of distinct values are distinct normal forms, which hold together in a model (\texttt{Jlt.Model}).
+Lean checks it where every use calls the template itself (\texttt{Jlt.Templates.values})~\cite{Krautler_dedekind_2026}, in a model in which System~F and the standard are both abstract and types are left out, and with overloads under the hypotheses of Corollary~\ref{cor:stddefined} (\texttt{Jlt.Types.defined}).
+Its hypotheses are congruence and $\beta$ for the structural, dictionary, conditional and fold clauses, the last including that the clause counts as the standard does, and that the images of distinct values are distinct normal forms, which are jointly satisfiable (\texttt{Jlt.Model}).
 In the proof, a field of a template's record, applied, reduces to the image of the call that the instantiated body makes.
 
 \noindent Adequacy is a property of a clause, fixed by the standard.
@@ -333,7 +332,7 @@ Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$, by any l
 \end{corollary}
 \begin{proof}
 By Proposition~\ref{prop:fixedpoint}, Corollary~\ref{cor:inherited} and Theorem~\ref{thm:canonical}, and Jlt lies in \Cpp{23} by Proposition~\ref{prop:chain}.
-A witness is the program whose one definition is \cppinline{static_assert(true)}, whose clause $\mathit{true}$ is adequate~\cite[{\texttt{lex.bool}}]{cpp23standard}.
+A witness is the program whose one definition is \cppinline{static_assert(true)}, whose clause $\mathit{true}$ is adequate~\cite[{\texttt{lex.bool}}]{cpp23standard}, given that the structural clauses are (Claim~\ref{hyp:adequacy}).
 \end{proof}
 
 \begin{corollary}[Defined on Jlt]
@@ -369,7 +368,8 @@ Of the readings that bind a variable or guard a branch, the counted loop is argu
 
 \noindent So Jlt lies in the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
 Every adequate pair of lists gives a test the value the standard gives it, so the $\mathit{meaning}$ of a test does not depend on the choice, while that of another definition is relative to the lists.
-What is not proved is that given clauses and readings are adequate, which is a claim about the standard's text, for the paper's lists Claim~\ref{hyp:adequacy}.
+What is not proved is that any given clause or reading is adequate.
+That is a claim about the standard's text, for the paper's lists Claim~\ref{hyp:adequacy}.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Equation~\eqref{eq:adequacy} compares the execution of a program with the evaluation of its image, and not their resolutions.
 For the paper's lists, Equation~\eqref{eq:adequacy} composes the last two links of a chain:
 \begin{equation}
