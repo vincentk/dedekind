@@ -53,18 +53,8 @@ Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989pr
 \label{thm:canonical}
 A closed normal term of a data type is a constructor term~\cite[Theorem~6.3]{bohm1985automatic}, as Girard shows for the integers~\cite[Section~15.1.1]{girard1989proofs}.
 \end{citedtheorem}
-\begin{proof}
-Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
-The products and sums of Figure~\ref{fig:fiter} nest data types, so their argument is extended here.
-By induction on the data type $D$ we prove more: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
-A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
-By it and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.
-No abstraction is missing: a free variable applied to arguments has a type that ends in another type variable, and where only some of the $x_i$ are bound, none of them, applied to arguments, has the type that is left, at a sum because $\sigma$ is closed and so is not $\tau \to Y$.
-As the types of the free variables end in other type variables, that variable is one of the $x_i$.
-At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ this gives their constructor terms, as in the proofs cited.
-At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is $f\,a$ or $g\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$ whose free variables meet the hypothesis.
-By induction they are constructor terms, so $t$ is $(a, b)$, $\mathit{inl}\,a$ or $\mathit{inr}\,b$.
-\end{proof}
+\noindent Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
+The products and sums of Figure~\ref{fig:fiter} nest data types, and Appendix~\ref{app:fiter} extends their argument to these, by induction on the data type.
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
@@ -81,12 +71,8 @@ At a data type that normal form is a constructor term (Theorem~\ref{thm:canonica
 Each value is read off exactly one constructor term.
 \end{definition}
 
-\noindent Loosely speaking, a closed term of System~F at a function type between data types is a total map whose evaluation takes finitely many steps (Theorem~\ref{thm:sn}).
-A Turing machine also has finite parts, finitely many states~\cite[\S1]{turing1936computable}, but that alone does not make it halt: Turing machines compute what the untyped $\lambda$-calculus computes~\cite{turing1937computability}, partial functions included, while the terms of System~F all halt and leave some total recursive functions out~\cite[Section~15.1.2]{girard1989proofs}.
-A machine stores bits, reads them as values, and acts on the bits: in System~F that layer is $\mathit{Bits}^w$, the sequences of $w$ booleans, which at $w = 1$ is $\mathit{Bool}$, and a value of a data type is read off its constructor term (Definition~\ref{def:eval}).
-The input and output of such a term are finite bit sequences (Theorem~\ref{thm:canonical}), which fit in the memory of a sufficiently large physical machine~\cite[\S\S2.4--2.5, 12.4--12.5]{vonneumann1993edvac}.
-Its number of steps is not always feasible~\cite[Section~7.4]{girard1989proofs}, and for programs of interest, such as those of hard real-time systems, tools derive upper bounds on their running time on a given machine~\cite{wilhelm2008wcet}.
-In \Cpp{}, this memory consists of one or more sequences of contiguous bytes, in which atoms, arrays, products and sums lie~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{intro.memory}, \texttt{intro.object}, \texttt{dcl.array}, \texttt{class.union.general}]{cpp23standard}.
+\noindent Loosely speaking, a closed term of System~F at a function type between data types is a total map on finite bit sequences whose evaluation takes finitely many steps (Theorems~\ref{thm:sn} and~\ref{thm:canonical}).
+Appendix~\ref{app:fiter} sets it beside the Turing machine and the machine model of \Cpp{}.
 
 \paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}

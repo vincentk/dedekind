@@ -35,73 +35,15 @@ For a program $p$ in which each definition uses only those before it, Propositio
 \chi(p) \;=\; \textstyle\bigwedge_{d \in p} \chi(d) .
 \end{equation}
 
-\begin{definition}[Linter]
-\label{def:linter}
-A \emph{kind} is a kind of node of Clang's syntax tree, such as \texttt{CallExpr} or \texttt{FieldDecl}~\cite{clangast}, refined where the admission table asks by a predicate on the node's types and constants, as an addition computed at a signed type; and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
-The \emph{admission table} is a map $\mathit{class}$ from kinds to the classes kernel, sugar, scaffolding (a kind with no image of its own, such as a namespace), refused and open, which gives open to a kind it does not list.
-It names for each kernel kind a clause and for each sugar kind a reading: one of Appendices~\ref{app:kernel} and~\ref{app:jlt}, or one of the linter's own, stated and argued at its entry in the repository~\cite{Krautler_dedekind_2026}.
-A \emph{deny-rule} $r$ is a pattern over the tree, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
-A rule is \emph{refusing} when each finding proves an \emph{obstacle}: a rule that speaks of the text, \RuleTwo{} or \RuleThree{}, broken, or a form of $d$ that, taken on its own, has an unstructured effect or has no value at some value of its parts.
-A rule is \emph{undeciding} otherwise, and a kind is refused on the same proof.
-A definition with an obstacle of the first sort is outside Jlt; one with an obstacle of the second sort is in Jlt only through a clause for a wider form that rules the effect or the value out, as a guard does, and the linter looks for none.
-An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others~\cite[\S5]{siek2000concept}.
-The archetypes of jlt-lint add the copy that every value has, and not default construction, so the linter does not check that a constraint names the copy, as Definition~\ref{def:dictionary} asks.
-The three \emph{factors} of the linter are
-\begin{align}
-\mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} , \label{eq:kinds} \\
-\mathit{deny}(d) &\mathrel{:=} \textstyle\bigcup_{r \in R}\, r(d) , \label{eq:deny} \\
-\mathit{admit}(d) &\mathrel{:=}
-\begin{cases}
-\text{passes,} & \text{if } d[T_i \mathrel{:=} \mathit{arch}(C_i)]_i \text{ compiles,} \\
-\text{fails,} & \text{if it does not,} \\
-\text{unjudged,} & \text{if the linter cannot form it,}
-\end{cases} \label{eq:admit}
-\end{align}
-where $R$ is the rule book's refusing rules, a finding of an undeciding rule adds open to $\mathit{kinds}(d)$, and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
-For a definition without type parameters the substitution changes nothing, and it passes, since the front end accepted it.
-The verdict is
-\begin{equation}
-\label{eq:lint}
-\mathit{lint} \mathrel{:=} \mathit{level} \circ \langle \mathit{kinds}, \mathit{deny}, \mathit{admit} \rangle ,
-\end{equation}
-where
-\begin{equation}
-\label{eq:level}
-\mathit{level}(K, F, J) \mathrel{:=}
-\begin{cases}
-\text{refused,} & \text{if } F \neq \emptyset, \text{ or refused} \in K, \text{ or } J = \text{fails,} \\
-\text{undecided,} & \text{else if open} \in K, \text{ or } J = \text{unjudged,} \\
-\text{admitted at Jlt,} & \text{else if sugar} \in K, \\
-\text{admitted at FJlt,} & \text{otherwise.}
-\end{cases}
-\end{equation}
-\end{definition}
-
-\begin{table}[htb]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-factor & to & limit \\
-\midrule
-$\mathit{kinds}$ & a set of classes & a kind is coarser than a form: a call is one kind, whatever it calls \\
-$\mathit{deny}$ & a set of findings, each a rule and a line & most rules see one definition, and a callee by its declaration \\
-$\mathit{admit}$ & passes, fails or unjudged & it forms the substitution for function templates.
-A member of a class template uses the class's parameters, so judging it needs the whole class at the archetypes, with its other members.
-The linter does not do this yet, and until it does such a template is unjudged, and so undecided. \\
-\bottomrule
-\end{tabularx}
-\caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), what each gives a definition, and the limit of each.}
-\label{tab:factors}
-\end{table}
-
-\begin{proposition}[Total]
-\label{prop:total}
-On the definitions of a program that the compiler's front end accepts, $\mathit{lint}$ is total, and it ends within the compiler's limits.
-\end{proposition}
-\begin{proof}
-The table is finite, a kind it does not list is open, a pattern either matches or does not, and the compiler either accepts a template at its archetypes or does not, within the limits an implementation sets on instantiation and constant evaluation~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
-\end{proof}
+\noindent The linter gives a definition one of three verdicts, admitted, refused or undecided, by three \emph{factors} (Definition~\ref{def:linter}, Appendix~\ref{app:linter}).
+$\mathit{kinds}$ classes each node of Clang's syntax tree by its \emph{kind}~\cite{clangast}, through an admission table, as kernel, sugar, scaffolding, refused or open, and the table names a clause for each kernel kind and a reading for each sugar kind.
+$\mathit{deny}$ runs the patterns of the rule book over the tree.
+A rule is \emph{refusing} when each of its findings proves an \emph{obstacle}: a rule that speaks of the text, \RuleTwo{} or \RuleThree{}, broken, or a form that, taken on its own, has an unstructured effect or has no value at some value of its parts.
+$\mathit{admit}$ compiles a template at the \emph{archetypes} of its concepts, types with the calls a concept names and no others~\cite[\S5]{siek2000concept}, and a template for which the linter cannot form that substitution is \emph{unjudged}.
+A definition is refused where a refusing rule has a finding, where one of its kinds is refused, or where it fails at its archetypes.
+Otherwise it is undecided where one of its kinds is open or it is unjudged, and admitted else, at Jlt where it has sugar and at FJlt where it has none.
+The archetypes of jlt-lint add the copy that every value has, so the linter does not check that a constraint names the copy, as Definition~\ref{def:dictionary} asks.
+On the definitions that the compiler's front end accepts, $\mathit{lint}$ is total (Proposition~\ref{prop:total}).
 
 \paragraph{The linter and the arrow \textit{admitted}.}
 Write $\mathit{shown}$ for the inclusion into the posture of the definitions that $\mathit{lint}$ admits.
