@@ -5,17 +5,17 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
+The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
 On its list the division behind a test of its divisor comes before the conditional.
 Table~\ref{tab:clauses} lists those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 The width of a floating type is the number of bits of its value representation; a type with padding bits, as an extended \cppinline{long double}, has no unsigned type of its width, and so no clause for \cppinline{std::bit_cast}.
 That a floating value keeps its bits when it is copied, at a NaN too, is an assumption on the implementation.
 
-\begin{table}[htbp]
+\begin{table}[p]
 \centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.23\linewidth}@{}}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
 \toprule
 form & image & the standard \\
 \midrule
@@ -95,7 +95,7 @@ It is adequate because its term is the standard's function.
 \noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists; where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
 Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
 The hypothesis is the standard's, not IEEE~754's.
-At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as we read it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
+At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as the paper reads it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant, part of the form and not a value part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and the paper's clauses read the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
@@ -267,5 +267,5 @@ The loop runs exactly that number of times, so the part is its bound and not mer
 Euclid's loop, written as one \cppinline{for} statement, ends within \cppinline{b} steps, but not in exactly \cppinline{b}, so it has no clause with the bound \cppinline{b}.
 \end{proof}
 
-\noindent For a program of Jlt the same follows by condition (d) of Definition~\ref{def:desugar}: a form of sugar keeps the rules, and a loop is read as a form whose bound is a part of the loop and is met exactly (Proposition~\ref{prop:chain}).
+\noindent For a program of Jlt the same follows by condition (d) of Definition~\ref{def:desugar}: a form of sugar keeps the rules, and a loop is read as a form whose bound is a part of the loop and is met exactly (Appendix~\ref{app:reading:loop}).
 That $\mathit{desugar}$ ends (Proposition~\ref{prop:fixedpoint}) is a fact about the rewriting, and not about the loops of the program.

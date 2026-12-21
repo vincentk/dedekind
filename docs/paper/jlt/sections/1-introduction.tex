@@ -30,7 +30,7 @@ The diagram commutes at the tests: on Jlt the standard, $\mathit{std}$, gives th
 A hooked arrow is the inclusion of a subset, labelled by the condition its programs satisfy, and a half head marks a partial map.
 A solid line is defined, by the paper or, for $\mathit{std}$, by the standard.
 The dashed one is proved on Jlt (Theorem~\ref{thm:composition}), and a dotted one is an implementation, assumed to conform and used here for testing.
-Argued, not proved, are that the programs built from the paper's own clauses are in Jlt (Claim~\ref{hyp:adequacy}) and the inclusion $\mathit{admitted}$ of Jlt into the posture (Claim~\ref{lem:posture}).}
+Argued, not proved, are that the programs built from the paper's own clauses are in Jlt (Claim~\ref{hyp:adequacy}) and the inclusion $\mathit{admitted}$ of Jlt into the posture (Claim~\ref{lem:posture}, and for sugar condition~(d) of Definition~\ref{def:desugar}).}
 \label{fig:arrows}
 \end{figure}
 
@@ -61,7 +61,7 @@ Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, 
 Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}.
 The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
-the standard's, in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
+the standard's, in its own two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
 Equation~\eqref{eq:paths} holds at every test of a program of Jlt: there the standard's value is the $\mathit{meaning}$, whichever adequate lists carry the program into a kernel (Theorem~\ref{thm:composition}).
 Without the limits of an implementation, $\mathit{std}$ gives every such test a value (Corollary~\ref{cor:stddefined}).
@@ -71,18 +71,22 @@ Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011fin
 Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.
 
 \paragraph{Contributions.}
-Each step from \Cpp{23} to System~F is known; what is new is their assembly for \Cpp{} as shipped, each step with a proof or a citation.
+Each step from \Cpp{23} to System~F is known.
+What is new is their assembly for \Cpp{} as shipped, each step with a proof or a citation.
 \begin{itemize}
 \item A specification of translations of standard \Cpp{} into System~F, by clauses and their adequacy (Section~\ref{sec:meaning}).
 For every translation that meets it, the theorems of System~F carry over to its kernel: evaluation ends with exactly one normal form, a value at a data type, a test is true or false, and a template commutes with every homomorphism of its concept.
-Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable; the posture's rules, which the \Cpp{} Core Guidelines in part recommend, are undecidable as statements about what a program does.
+Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable.
+The posture's rules, which the \Cpp{} Core Guidelines in part recommend, are undecidable as statements about what a program does.
 \item Jlt, the programs that adequate clauses carry into a kernel, with sugar read by a map to a fixed point, and argued to lie in the posture, Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
 On Jlt the standard computes the $\mathit{meaning}$, by composition (Theorem~\ref{thm:composition}).
-The composition is checked in Lean~4~\cite{Krautler_dedekind_2026}, in a model in which System~F and the standard are both abstract: what the theorems of System~F and the structural and fold clauses give, and that a step of $\mathit{desugar}$ descends, are hypotheses, and the readings that bind a variable, those of a loop and an assignment among them, are left to prose.
+The composition is checked in Lean~4~\cite{Krautler_dedekind_2026}, in a model in which System~F and the standard are both abstract, under hypotheses that Section~\ref{sec:meaning} names where each result is stated.
+The readings that bind a variable, those of a loop and an assignment among them, are left to prose.
 The paper gives clauses and readings of its own, with the counted loop read in full as the standard's fold, argues those the listings use adequate against the standard's text, states the rest with the sections of the standard they rest on, and tests them in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
 A form is added by one more clause, and no theorem is proved again.
-\item A linter, a total and decidable map from the definitions of a program to three verdicts, admitted, refused or undecided, which approximates membership in Jlt one definition at a time, and with it a measurement of three code bases (Section~\ref{sec:check}).
+\item A linter, a total, computable map from the definitions of a program to three verdicts, admitted, refused or undecided, built to approximate membership in Jlt one definition at a time, and with it a measurement of three code bases (Section~\ref{sec:check}).
 Its type check builds the archetypes of a template from its constraints.
-This automates the test of concept covering that Siek and Lumsdaine did by hand~\cite[\S\S5,~7]{siek2000concept}.
-That its verdicts are right is conjectured and tested; under that conjecture, the admitted share is a lower bound on what lies in the fragment.
+This automates the test of concept covering, that a template's body uses only what its concepts require, which Siek and Lumsdaine did by hand~\cite[\S\S5,~7]{siek2000concept}.
+That its verdicts are right is conjectured and tested.
+Under that conjecture, the admitted share is a lower bound on what lies in the fragment.
 \end{itemize}

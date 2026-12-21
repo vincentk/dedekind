@@ -6,7 +6,10 @@
 Section~\ref{sec:check} outlines the linter, and this appendix defines it.
 
 \paragraph{What a linter may read of other definitions.}
-Given the resolved program and an adequate list of readings and an adequate translation, whether the fixed point of a definition is in that translation's kernel depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:use}), and, where a reading's condition looks beyond the definition, as the overload condition and the exclusion of \cppinline{decltype} of Table~\ref{tab:sugar} do, on the calls and declarations that condition names, and on nothing else of their bodies, and a linter may judge it alone.
+Fix the resolved program, an adequate list of readings and an adequate translation.
+Whether the fixed point of a definition is in that translation's kernel depends on three things outside the definition.
+They are the types of the definitions it uses, for a template that it uses what the names of that template's body refer to there (Definition~\ref{def:use}), and, where a reading's condition looks beyond the definition, as the overload condition and the exclusion of \cppinline{decltype} of Appendix~\ref{app:jlt:forms} do, the calls and declarations that the condition names.
+It depends on nothing else of their bodies, so a linter may judge a definition alone.
 
 \begin{definition}[Linter]
 \label{def:linter}
@@ -21,7 +24,7 @@ An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls
 The archetypes of jlt-lint add the copy that every value has, and not default construction, so the linter does not check that a constraint names the copy, as Definition~\ref{def:dictionary} asks.
 The three \emph{factors} of the linter are
 \begin{align}
-\mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} , \label{eq:kinds} \\
+\mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} \cup \{\, \text{open} \mid r(d) \neq \emptyset \text{ for an undeciding } r \,\} , \label{eq:kinds} \\
 \mathit{deny}(d) &\mathrel{:=} \textstyle\bigcup_{r \in R}\, r(d) , \label{eq:deny} \\
 \mathit{admit}(d) &\mathrel{:=}
 \begin{cases}
@@ -30,7 +33,7 @@ The three \emph{factors} of the linter are
 \text{unjudged,} & \text{if the linter cannot form it,}
 \end{cases} \label{eq:admit}
 \end{align}
-where $R$ is the rule book's refusing rules, a finding of an undeciding rule adds open to $\mathit{kinds}(d)$, and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
+where $R$ is the rule book's refusing rules, and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
 For a definition without type parameters the substitution changes nothing, and it passes, since the front end accepted it.
 The verdict is
 \begin{equation}
@@ -80,8 +83,10 @@ The table is finite, a kind it does not list is open, a pattern either matches o
 
 \paragraph{The archetype check.}
 Among the hypotheses of Conjecture~\ref{conj:archetypes} that the linter checks are these: a call by name in a constrained body is qualified, so that lookup in the arguments' namespaces finds nothing more; an operator is written as an operator; and no branch is chosen by \cppinline{if constexpr}.
-A template's verdict judges the template; a use is judged at its instance, where the functions the record holds are known (Lemma~\ref{lem:parameters}).
+A template's verdict judges the template; a use is judged at its instance, where the functions the record holds are known (Definition~\ref{def:use}).
 Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
+
+\noindent Table~\ref{tab:cases} gives four definitions of the listings, each with the factor that decides it.
 
 \begin{table}[!htbp]
 \centering
