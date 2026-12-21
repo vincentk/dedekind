@@ -9,15 +9,13 @@
 \label{sec:limits}
 
 \paragraph{The compiler does not check a template's definition against its constraints.}
-Definition checking was the half of the \Cpp{0x} design~\cite{gregor2006concepts} that \Cpp{20} did not take up (Section~\ref{sec:intro}).
-So \RuleTwo{} is held outside the compiler.
-The archetypes of Section~\ref{sec:check} bring one part of it back in, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
+The archetypes of Section~\ref{sec:check} bring one part of the definition check of the \Cpp{0x} design~\cite{gregor2006concepts} back, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
 Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
 Their design kept that dispatch; Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change where it is used.
 
 \paragraph{Declaration order.}
 The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice.
-Two overloads may compute different things, so that one is a restriction of the other has to be shown for each pair, by a free theorem where one applies, as Equation~\eqref{eq:free} does for \cppinline{times}.
+That one overload is a restriction of another has to be shown for each pair, as Equation~\eqref{eq:free} does for \cppinline{times}.
 A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
 
 \paragraph{A trait is taken at its word.}
@@ -25,10 +23,9 @@ The standard's own words are that a type \emph{satisfies} a concept, which the c
 What modelling asks beyond satisfying, the posture puts in a trait: a declared fact, a truth value or a type, found by name and not checked.
 Here a declared fact does what a concept does and no more: facts are joined by conjunction, and a specialisation may be chosen by one.
 Where a trait chooses a case of a function, that the case agrees with the general one rests on the trait being true, as no free theorem says so.
-More is outside the paper.
 
 \paragraph{Undefined behaviour.}
-A program of FJlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}): addition on \cppinline{int} has no clause, as the standard leaves it undefined on overflow, while addition on an unsigned type, which wraps, could have one.
+A program of Jlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}).
 What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.
 Outside Jlt, a well-typed \Cpp{} program can meet undefined behaviour that no rule of the paper sees, and constant evaluation refuses some of it where run time does not.
 
@@ -37,8 +34,7 @@ Outside Jlt, a well-typed \Cpp{} program can meet undefined behaviour that no ru
 
 
 \paragraph{Type classes.}
-Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}.
-A concept is satisfied structurally, which has no counterpart in a nominal type-class system, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of the two.
+Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}, and a concept, unlike their type class, is satisfied structurally, a difference Bernardy et al.~\cite{bernardy2010generic} weigh in their comparison of the two.
 Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
 FJlt takes the strict side, by taking a program as resolved, so that it has one image.
 Where overlapping definitions are restrictions of one template (Definition~\ref{def:restriction}), the choice among them does not change the value, and coherence does not need the overlap to be forbidden.
@@ -57,11 +53,10 @@ The safety profiles aimed at \Cpp{29}~\cite{sutter2025profiles,sutter2026london}
 
 \paragraph{Functional programming in \Cpp{}.}
 In practice it is taught as idiom: lambdas, algorithms in place of loops, and values kept immutable by convention~\cite{cukic2018functional,parent2013seasoning}.
-Carmack, writing for practitioners, finds that ``the lack of any language support in \Cpp{} for maintaining purity is not ideal'' and sees ``a sound case for a pure keyword in future C/\Cpp{} standards''~\cite{carmack2012functional}.
+Carmack, writing for practitioners, sees ``a sound case for a pure keyword in future C/\Cpp{} standards''~\cite{carmack2012functional}.
 Libraries have brought the idioms of functional languages to \Cpp{}, FC++ early among them~\cite{mcnamara2004fcpp}, and Stepanov and McJones state the laws of regular types and of concepts in prose~\cite{stepanov2009elements}; none of these says which programs are inside.
 The nearest ancestor of \RuleOne{} is \cppinline{constexpr} as first designed: its functions ``define a functional sub-language'', without loops or assignment, which the compiler enforced~\cite{dosreis2010constexpr}.
 \Cpp{14} admitted loops and local state~\cite{smith2013relaxing}; the posture keeps that wider syntax and reads it back into such a sub-language, as sugar.
-\RuleThree{} is the totality that Turner argues for~\cite{turner2004total}.
 
 \paragraph{Formal semantics of \Cpp{}.}
 The standard is prose, and parts of the language have a formal semantics.
@@ -74,14 +69,13 @@ The author found none that covers concepts, specialisation and constant evaluati
 \paragraph{The nearest tool.}
 Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
 It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
+The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings on the same code bases is left to later work.
 
 \subsection{Conclusion}
 \label{sec:conclusion}
 
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
-For the kernel, the image is well typed by definition, and termination, one normal form and parametricity carry over from System~F.
-That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:composition}).
-That the paper's clauses and readings keep their forms' values, so that the programs built from them are in Jlt, is argued and tested, not proved (Claim~\ref{hyp:adequacy}).
+That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:composition}), and that the paper's own clauses and readings are adequate is argued and tested, not proved (Claim~\ref{hyp:adequacy}).
 What is assumed is that the compiler conforms, and that it keeps the bits of a NaN that it copies.
 The compiler holds no rule in full; the rest is held by the author, a linter and a reviewer.
 The linter refuses what it sees outside Jlt, and what it cannot settle it names.
