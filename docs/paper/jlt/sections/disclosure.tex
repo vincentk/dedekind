@@ -4,19 +4,14 @@
 This paper and the code it reports on made substantial use of AI assistance, disclosed here as the journal's policy asks: assistance, not authorship.
 The author is a single human person, named in the byline, who bears full responsibility for content, scope, correctness and editorial judgement; every mistake that remains is the author's.
 
-\emph{Tools, and how each was gated.}
+\emph{Tools.}
 Anthropic's Claude, the Opus and Fable models through the Claude Code CLI, was used throughout, including for cold reads of the draft in sessions without the writing session's context.
-It worked in issues, pull requests, slices and commits, in an environment constrained by strong type checking, substantial test coverage, formatters, Doxygen and the linter of Section~\ref{sec:check}; every pull request was gated by continuous integration and by review, usually one by the author and several by Copilot, and merged by hand.
-In the author's experience the linter's gate was necessary: without it the assistant reverted to idiomatic \Cpp{} outside the posture.
-GitHub Copilot's reviewer was used for pull-request review only, in the deepest mode available, with the draft paper as context.
-Google's Gemini answered quick questions of the research kind, proofread, and read the drafts; its reviews were fed back to Claude with the author's opinion of them.
-The bibliography was given to the assistants as context and as the authority for claims, and builds were offloaded to continuous integration to keep them reproducible, visible and on the record.
-
-\emph{Modes.}
-The assistants were used in agreement, to help structure a hypothesis, and in opposition, asked to refute or weaken one; the cold reads, the review threads and the second opinions were of the second kind, and the author decided what survived.
+GitHub Copilot's reviewer was used for pull-request review, and Google's Gemini for quick questions of the research kind, for proofreading and for reading drafts.
+In the author's experience mechanical checks were necessary to mitigate limited context sizes: module structures, type checks and tests for \Cpp{}, Lean for proofs, and the linter's gate for the posture.
+Without such checks the assistant reverted to plausible, idiomatic statements.
+The assistants were used in agreement, to help structure a hypothesis, and in opposition, asked to refute or weaken one, and the author decided what survived.
 
 \emph{Tasks and places.}
 Draft generation of prose, listings, tables and figures; the theorems' statements and proofs, drafted from the design decisions recorded in discussion and revised by the author; the test that holds the listings; verification of every citation against its source; and responses in review threads.
 Every section: no part was written without assistance, and none accepted without the author's reading.
 The repository~\cite{Krautler_dedekind_2026} and its pull requests hold the record: commit messages, review threads and, while GitHub keeps them, build logs.
-
