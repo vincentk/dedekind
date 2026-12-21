@@ -3,15 +3,6 @@
 \section{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}}
 \label{app:jlt}
 
-\paragraph{The conditions on a reading (Definition~\ref{def:desugar}).}
-(a) A reading is recognised on the tree where no clause applies, by the shape of its form and a condition decidable there, and a step of $\mathit{desugar}$ changes whether a reading is recognised only at the forms the step builds, each then of a reading earlier on the list than the one the step applies.
-(b) It replaces the form by parts of that form, and by forms that have a clause or a reading earlier on the list.
-(c) It is the only reading of its form.
-(d) It is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does by Claim~\ref{lem:posture}.
-So a form that names its own definition keeps the rules by itself, and a loop is read as a form with a bound that is a part of the loop, which runs exactly that number of times.
-(e) It gives a program of \Cpp{23}, with its names qualified, resolved as the compiler resolves it.
-(f) It is of a form that has a value at every value of its value parts whenever those definitions give one, as an adequate clause gives it (Definition~\ref{def:adequate}).
-
 \begin{proposition}[Chain]
 \label{prop:chain}
 (a) Iterated to its fixed point, $\mathit{desugar}$ is the identity on the kernel, and idempotent.
@@ -93,3 +84,5 @@ an \texttt{if} statement, \texttt{if (c) return a; else return b;} or \texttt{if
 \paragraph{Gaps.}
 That a reading has its form's value is argued and tested for each form, and proved for none.
 The list grows by conditions (a) to (f), one form at a time.
+
+\clearpage % the table of sugar stays in this appendix

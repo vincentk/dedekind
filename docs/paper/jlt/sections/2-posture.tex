@@ -51,7 +51,8 @@ flip = λx : Bits⁸. compl₈ x
 \end{minipage}
 \caption{A bit flip, in place (top) and pure (bottom).
 Right: their $\mathit{meaning}$ in System~F.
-A bit flip is an involution: flipping twice gives the argument back.}
+A bit flip is an involution: flipping twice gives the argument back.
+The right column is written in the notation of Figure~\ref{fig:fiter} (Appendix~\ref{app:fiter}), and Appendix~\ref{app:clause:bits} defines $\mathit{compl}_8$.}
 \label{lst:flip}
 \end{listing}
 
@@ -209,6 +210,6 @@ So Jlt gives a loop or recursion a $\mathit{meaning}$ only where it can be read 
 
 In Listing~\ref{lst:loop}, \cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
 \cppinline{gcd_loop} ends at every argument, but that takes a proof, and it states no bound, so it has no $\mathit{meaning}$.
-\cppinline{gcd} states one: two steps of \cppinline{Euclid} more than halve \cppinline{b}, so where \cppinline{unsigned} has $32$ bits, $64$ steps bring it to $0$, where a further step changes nothing, and \cppinline{gcd} gives the greatest common divisor at every argument (\texttt{Jlt.Gcd.gcd\_eq}, checked in Lean for a transcription of the listing~\cite{Krautler_dedekind_2026}).
+\cppinline{gcd} states one: two steps of \cppinline{Euclid} at least halve \cppinline{b}, so where \cppinline{unsigned} has $32$ bits, $64$ steps bring it to $0$, where a further step changes nothing, and \cppinline{gcd} gives the greatest common divisor at every argument (\texttt{Jlt.Gcd.gcd\_eq}, checked in Lean for a transcription of the listing~\cite{Krautler_dedekind_2026}).
 A call of the library's \cppinline{std::gcd} is a form of its own (Definition~\ref{def:program}), and a translation may give it the image of this \cppinline{gcd}.
 \Cpp{} accepts all three listings, and three of their definitions have no $\mathit{meaning}$.

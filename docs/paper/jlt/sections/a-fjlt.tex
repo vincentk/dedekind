@@ -5,7 +5,7 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} to~\ref{def:restriction}, and the clauses spelled out below.
+The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
 On its list the division behind a test of its divisor comes before the conditional.
 Table~\ref{tab:clauses} lists those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
@@ -61,17 +61,11 @@ A variable shared between calls has a clause only if it is constant~\cite[{\text
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
 
 \paragraph{The body of a template (Definition~\ref{def:dictionary}).}
-With a value of a type parameter, or of a type built from one, the body of the template may do three things:
-\begin{enumerate}
-\item[(a)] Pass it on, copy it and return it, where the constraint includes \cppinline{std::copy_constructible} of that type parameter, and assign it, where it includes \cppinline{std::copyable}.
-A template whose body has such a value and whose constraint does not include the first has no clause.
-\item[(b)] Make a call that the constraint \emph{names}, some $e_r$ with arguments of the types of $\overline{a}$.
-Its clause is the field, applied to the images of the arguments.
-\item[(c)] Use another template, or a structural form.
-\end{enumerate}
-A form whose shape has any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
+A template whose body has a value of a type parameter, or of a type built from one, and whose constraint does not include \cppinline{std::copy_constructible} of that type parameter has no clause.
+A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$.
 
-\noindent\phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.
+\paragraph{The rows of Table~\ref{tab:clauses}.}
+\phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.
 Each required expression is to yield a value of its type, not a reference, as \cppinline{same_as} checks \cppinline{decltype((e))}~\cite[{\texttt{expr.prim.req.compound}}]{cpp23standard}.
 At \cppinline{byte}, the required \cppinline{~a} has the image $\mathit{compl}_8\;a$, so the record is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, which is $\beta\eta$-equal to $\{\mathit{compl} = \mathit{compl}_8\}$, and the image of \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
 A use whose required expression has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.
@@ -213,29 +207,19 @@ where $\hat{s}$ is the image of a call of \cppinline{s}, $\mathit{call}_S\;\llbr
 \cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
 \cppinline{views::iota(0uz, n)} is \mbox{\cppinline{iota_view(0uz, n)}}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition, $0 \le n$ with $n$ reachable from $0$, holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
 The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order; the index stays below $n$, so $\mathit{inc}_w$ never wraps and agrees with the \cppinline{size_t} the standard increments.
-The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Claim~\ref{lem:posture}).
+The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Definition~\ref{def:translation}, condition~(c)).
 
-\paragraph{The parity of a count.}
+\paragraph{The parity of a count (Listing~\ref{lst:branch}).}
 The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.
 
 \paragraph{An overload of a loop.}
 An overload $s$ of a loop over $g$ is a restriction of it when it meets the loop's two equations, $s\,x\,0 = x$ and, where $n+1$ does not wrap, $s\,x\,(n+1) = g\,(s\,x\,n)$ (\texttt{Jlt.Restriction.restriction}, checked in Lean~\cite{Krautler_dedekind_2026}).
 Neither runs the loop, so a \cppinline{static_assert} can test both at sample values, large counts included, which may refute an overload but does not prove it a restriction.
 
-\subsection{The kernel and the three rules}
-\label{app:posture}
+\subsection{Uses}
+\label{app:uses}
 
-\begin{proof}[Proof of Lemma~\ref{lem:parameters}]
-By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
-At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
-Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, with what the theorems of System~F give taken as hypotheses and its types left out.
-\end{proof}
-
-\paragraph{Restrictions and uses (Definitions~\ref{def:restriction} and~\ref{def:use}).}
-A name in the body of a template that no constraint names may reach, at one use or another, one of several overloads, or a specialisation.
-The template's constraint settles which where each of them, for that number of arguments, takes its values at type parameters of its own, and the constraint includes its constraint or the negation of it, and the name then has the clause of the one chosen.
-Otherwise a translation may give it the clause of one of them, which is adequate (Definition~\ref{def:adequate}) when the others are restrictions of it.
-The use has an image only where each field has one and the instantiated body is the tree of the template's with the types put in:
+In full, the instantiated body of a use (Definition~\ref{def:use}) is the tree of the template's with the types put in when:
 \begin{enumerate}
 \item[(a)] A call that a constraint names is $e_r$ at its arguments.
 \item[(b)] Every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where it has the clause of one of several (Definition~\ref{def:restriction}), to any of them, if the use of that one at those types has an image.
@@ -246,6 +230,18 @@ The use has an image only where each field has one and the instantiated body is 
 A function object that takes a \cppinline{float} and returns an \cppinline{unsigned} satisfies \cppinline{IsEndomorphism} at \cppinline{unsigned}, since its argument converts.
 The record then holds the conversion together with the call, and without a clause for the conversion the use has no image.
 A template that returns a \cppinline{float} from a call whose constraint states an \cppinline{unsigned} converts only once instantiated, and the check of types does not see it, as both are $\mathit{Bits}^{32}$: there the use has no image because a conversion is added.
+
+\subsection{The proof of Lemma~\ref{lem:parameters}}
+\label{app:values}
+
+\begin{proof}[Proof of Lemma~\ref{lem:parameters}]
+By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
+At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
+Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses that Section~\ref{sec:meaning} names after the lemma.
+\end{proof}
+
+\subsection{The kernel and the three rules}
+\label{app:posture}
 
 \begin{proof}[Argument for Claim~\ref{lem:posture}]
 Let a program be in the kernel of an adequate translation, so that each of its forms has an adequate clause.

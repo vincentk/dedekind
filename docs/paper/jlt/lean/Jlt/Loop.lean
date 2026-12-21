@@ -15,7 +15,7 @@ set_option autoImplicit false
 namespace Jlt.Loop
 open Jlt.Templates Jlt.Types Jlt.Model Jlt.Desugar
 
-/-- **The loop of the model is the loop of Listing 4.**  Where the step `f` gives
+/-- **The loop of the model is the loop of Listing 3.**  Where the step `f` gives
 `g` of the accumulator, whatever the index, the loop gives `times g z m`, so a
 function that `Jlt.Restriction.restriction` shows to be a restriction of `times`
 gives the value of the loop. -/

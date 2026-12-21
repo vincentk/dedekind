@@ -25,7 +25,7 @@ structure Pair where
   b : UInt32
 
 /-- `Euclid`: one step of Euclid's algorithm, the division behind a test of
-its divisor (Table 6). -/
+its divisor (the table of clauses on bits, Appendix B). -/
 def euclid (p : Pair) : Pair :=
   { a := if p.b == 0 then p.a else p.b
     b := if p.b == 0 then 0 else p.a % p.b }

@@ -49,8 +49,7 @@ In Lean~4, confluence and strong normalisation are mechanised for the simply typ
 
 \paragraph{Canonical forms at nested data types.}
 \begin{proof}[Proof of Theorem~\ref{thm:canonical}]
-Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
-The products and sums of Figure~\ref{fig:fiter} nest data types, so their argument is extended here.
+Section~\ref{sec:meaning} cites the cases at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and their argument is extended here to the products and sums of Figure~\ref{fig:fiter}, which nest data types.
 By induction on the data type $D$ we prove more: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
 A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
 By it and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.
@@ -61,7 +60,8 @@ At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is 
 By induction they are constructor terms, so $t$ is $(a, b)$, $\mathit{inl}\,a$ or $\mathit{inr}\,b$.
 \end{proof}
 
-\noindent At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
+\paragraph{Free theorems at a data type.}
+At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
 
 \paragraph{Terms and machines.}
 A closed term of System~F at a function type between data types is a total map whose evaluation takes finitely many steps (Theorem~\ref{thm:sn}).

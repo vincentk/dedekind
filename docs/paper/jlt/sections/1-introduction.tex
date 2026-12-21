@@ -28,15 +28,17 @@ Ironclad \Cpp{} by contrast proved memory safety for its subset, on a calculus w
 \caption{A program of Jlt is a program of \Cpp{23} that keeps the rules and is admitted.
 The diagram commutes at the tests: on Jlt the standard, $\mathit{std}$, gives the value that evaluation in System~F gives (Theorem~\ref{thm:composition}).
 A hooked arrow is the inclusion of a subset, labelled by the condition its programs satisfy, and a half head marks a partial map.
-A solid line is defined, by the paper or, for $\mathit{std}$, by the standard; a dashed one is proved on Jlt, where that the programs built from the paper's clauses are in Jlt is argued, and so is $\mathit{admitted}$, the inclusion into the posture (Claim~\ref{lem:posture}); a dotted one is an implementation, assumed to conform and used here for testing.}
+A solid line is defined, by the paper or, for $\mathit{std}$, by the standard.
+The dashed one is proved on Jlt (Theorem~\ref{thm:composition}), and a dotted one is an implementation, assumed to conform and used here for testing.
+Argued, not proved, are that the programs built from the paper's own clauses are in Jlt (Claim~\ref{hyp:adequacy}) and the inclusion $\mathit{admitted}$ of Jlt into the posture (Claim~\ref{lem:posture}).}
 \label{fig:arrows}
 \end{figure}
 
 This paper joins the two for generic programming with \Cpp{23} templates as shipped.
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
-For a program of the fragment the standard computes this meaning, given that each clause is adequate: this is proved by composition.
-That its own clauses are adequate the paper argues against the standard's text, and tests.
+For a program of the fragment the standard computes this meaning, given that each clause and each reading is adequate: this is proved by composition.
+That its own clauses and readings are adequate the paper argues against the standard's text, and tests.
 So what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name, except where a library opts a type in by a trait, as \cppinline{enable_view} does~\cite[\texttt{range.view}]{cpp23standard}.
@@ -46,6 +48,7 @@ Figure~\ref{fig:arrows} draws this paper's languages and their maps and distingu
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
 They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
+A translation is a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ is a list of \emph{readings}, each of which replaces one form by others, and a clause or a reading is \emph{adequate} when the standard gives its form the value that the term or the replacement gives.
 Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and a fourth is the inclusion of Jlt:
 \begin{align}
 \mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{admitted} \label{eq:inclusion} \\
@@ -60,7 +63,8 @@ The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
 the standard's, in its own two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
-Equation~\eqref{eq:paths} holds at every test of Jlt, by any adequate lists that carry its program into a kernel, so that there $\mathit{meaning}$ does not depend on the lists (Theorem~\ref{thm:composition}), and $\mathit{std}$, without the limits of an implementation, gives every test of Jlt a value (Corollary~\ref{cor:stddefined}).
+Equation~\eqref{eq:paths} holds at every test of a program of Jlt: there the standard's value is the $\mathit{meaning}$, whichever adequate lists carry the program into a kernel (Theorem~\ref{thm:composition}).
+Without the limits of an implementation, $\mathit{std}$ gives every such test a value (Corollary~\ref{cor:stddefined}).
 The paper's claim is that its own clauses and readings are adequate, so that the programs built from them are in Jlt (Claim~\ref{hyp:adequacy}).
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
@@ -74,8 +78,8 @@ For every translation that meets it, the theorems of System~F carry over to its 
 Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable; the posture's rules, which the \Cpp{} Core Guidelines in part recommend, are undecidable as statements about what a program does.
 \item Jlt, the programs that adequate clauses carry into a kernel, with sugar read by a map to a fixed point, and argued to lie in the posture, Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
 On Jlt the standard computes the $\mathit{meaning}$, by composition (Theorem~\ref{thm:composition}).
-The composition is checked in Lean~4~\cite{Krautler_dedekind_2026}, with the theorems of System~F and the descent of a step of $\mathit{desugar}$ taken as hypotheses, and the readings that bind a variable, those of a loop and an assignment among them, left to prose.
-The paper gives clauses and readings of its own, with the counted loop read in full as the standard's fold, argues each adequate against the standard's text, and tests them in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
+The composition is checked in Lean~4~\cite{Krautler_dedekind_2026}, in a model in which System~F and the standard are both abstract: what the theorems of System~F and the structural and fold clauses give, and that a step of $\mathit{desugar}$ descends, are hypotheses, and the readings that bind a variable, those of a loop and an assignment among them, are left to prose.
+The paper gives clauses and readings of its own, with the counted loop read in full as the standard's fold, argues those the listings use adequate against the standard's text, states the rest with the sections of the standard they rest on, and tests them in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
 A form is added by one more clause, and no theorem is proved again.
 \item A linter, a total and decidable map from the definitions of a program to three verdicts, admitted, refused or undecided, which approximates membership in Jlt one definition at a time, and with it a measurement of three code bases (Section~\ref{sec:check}).
 Its type check builds the archetypes of a template from its constraints.

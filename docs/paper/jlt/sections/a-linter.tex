@@ -5,6 +5,7 @@
 
 Section~\ref{sec:check} outlines the linter, and this appendix defines it.
 
+\paragraph{What a linter may read of other definitions.}
 Given the resolved program and an adequate list of readings and an adequate translation, whether the fixed point of a definition is in that translation's kernel depends on the types of the definitions it uses and, for a template that it uses, on what the names of that template's body refer to there (Definition~\ref{def:use}), and, where a reading's condition looks beyond the definition, as the overload condition and the exclusion of \cppinline{decltype} of Table~\ref{tab:sugar} do, on the calls and declarations that condition names, and on nothing else of their bodies, and a linter may judge it alone.
 
 \begin{definition}[Linter]
@@ -49,7 +50,9 @@ where
 \end{equation}
 \end{definition}
 
-\begin{table}[htb]
+\noindent Table~\ref{tab:factors} gives what each factor returns and its limit.
+
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
@@ -76,18 +79,18 @@ The table is finite, a kind it does not list is open, a pattern either matches o
 \end{proof}
 
 \paragraph{The archetype check.}
-Among the hypotheses of Conjecture~\ref{conj:archetypes} that the linter checks: a call by name in a constrained body is qualified, so that lookup in the arguments' namespaces finds nothing more; an operator is written as an operator; and no branch is chosen by \cppinline{if constexpr}.
+Among the hypotheses of Conjecture~\ref{conj:archetypes} that the linter checks are these: a call by name in a constrained body is qualified, so that lookup in the arguments' namespaces finds nothing more; an operator is written as an operator; and no branch is chosen by \cppinline{if constexpr}.
 A template's verdict judges the template; a use is judged at its instance, where the functions the record holds are known (Lemma~\ref{lem:parameters}).
 Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}
 \toprule
 definition & deciding factor & verdict \\
 \midrule
-\texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Appendix~\ref{app:clause:template} & admitted, FJlt \\
+\texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Table~\ref{tab:clauses} & admitted, FJlt \\
 \texttt{flip} by \texttt{const byte\&} (Listing~\ref{lst:flip}) & $\mathit{kinds}$: the reference parameter is sugar & admitted, Jlt \\
 \texttt{times} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: its loop is sugar; $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism} & admitted, Jlt \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
@@ -99,7 +102,7 @@ The repository pins the verdict of every definition of the listings.}
 \end{table}
 
 \paragraph{The rule book.}
-Most are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
+Most of the deny-rules are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
 A rule that finds more than it can prove leaves a definition undecided: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
 Each rule has a fixture of cases it must find and cases it must pass.
