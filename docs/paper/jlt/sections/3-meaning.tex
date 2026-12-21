@@ -136,11 +136,7 @@ The image of a test is the image of its operand, which $\mathit{check}$ keeps wh
 \begin{definition}[Structural clauses]
 \label{def:structural}
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:restriction} leaves, and a translation chooses those of the other forms.
-A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
-A call of a defined function has that function's name, applied to the images of the arguments.
-A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
-A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
-A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
+The \emph{structural} clauses are those of a function definition with its parameters by value, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
 No other form has a part in the scope of a variable that it binds.
 \end{definition}
 
@@ -156,42 +152,32 @@ the constraint has & the record has \\
 \midrule
 an expression $e_r$, its type by \texttt{same\_as} & a field, a function of the parameters $\overline{a}$ of $e_r$ \\
 \texttt{copy\_constructible}, \texttt{copyable} & nothing: variables may be used repeatedly \\
-a law, a negation & nothing \\
+a trait, a negation & nothing \\
 a disjunction & no record, and the template has no clause \\
 \bottomrule
 \end{tabular}
 \end{center}
-With a value of a type parameter, or of a type built from one, the body of the template may do three things:
-\begin{enumerate}
-\item[(a)] Pass it on, copy it and return it, where the constraint includes \cppinline{std::copy_constructible} of that type parameter, and assign it, where it includes \cppinline{std::copyable}.
-A template whose body has such a value and whose constraint does not include the first has no clause.
-\item[(b)] Make a call that the constraint \emph{names}, some $e_r$ with arguments of the types of $\overline{a}$.
-Its clause is the field, applied to the images of the arguments.
-\item[(c)] Use another template, or a structural form.
-\end{enumerate}
-A form whose shape has any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
+With a value of a type parameter, or of a type built from one, the body of the template may pass it on, copy it and return it, where the constraint includes \cppinline{std::copy_constructible}, assign it, where it includes \cppinline{std::copyable}, make a call that the constraint \emph{names}, whose clause is the field applied to the images of the arguments, and use another template or a structural form.
+A form with any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it (Appendix~\ref{app:kernel}).
 A class template, an alias template and a concept give a type at each list of type arguments, which may be type parameters, and are expanded there as abbreviations, so that every image is a term of System~F.
 \end{definition}
 
 \begin{definition}[Restriction]
 \label{def:restriction}
 An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1974naive} of a template when, wherever the compiler chooses it, it gives the value that the template gives.
-A name in the body of a template that no constraint names may reach, at one use or another, one of several overloads, or a specialisation.
-The template's constraint settles which where each of them, for that number of arguments, takes its values at type parameters of its own, and the constraint includes its constraint or the negation of it, and the name then has the clause of the one chosen.
-Otherwise a translation may give it the clause of one of them, which is adequate (Definition~\ref{def:adequate}) when the others are restrictions of it.
+Appendix~\ref{app:posture} says when a template's constraint settles the choice among overloads, and when a translation may give a name the clause of one of them.
 \end{definition}
 
 \begin{definition}[Use]
 \label{def:use}
 A \emph{use} of a template names it at types, concrete or type parameters of another template, and applies the template's image to them and to records, where the standard instantiates the template's body~\cite[{\texttt{temp.inst}}]{cpp23standard}.
 A field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the required expression at those types, its conversions included.
-The use has an image only where each field has one and the instantiated body is the tree of the template's with the types put in:
-\begin{enumerate}
-\item[(a)] A call that a constraint names is $e_r$ at its arguments.
-\item[(b)] Every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where it has the clause of one of several (Definition~\ref{def:restriction}), to any of them, if the use of that one at those types has an image.
-\item[(c)] No conversion is added.
-\end{enumerate}
+The use \emph{has an image} only where each field has one and the instantiated body is the tree of the template's with the types put in: no name refers elsewhere and no conversion is added (Appendix~\ref{app:posture}).
 \end{definition}
+
+\noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has the clause $\Lambda T.\,\lambda q.\,\lambda x.\,q.\mathit{compl}\;x$, an abstraction over the type and over the record of its concept.
+Its use at \cppinline{byte} has the record $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, the image of the required \cppinline{~a} there.
+So \cppinline{flip<byte>(0_b)} has the image $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$ applied to the image of \cppinline{0_b}, which evaluates to the byte with every bit set, the value the standard gives.
 
 \begin{citedtheorem}[Compositional]
 \label{thm:compositional}

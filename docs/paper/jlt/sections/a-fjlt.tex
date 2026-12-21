@@ -53,6 +53,24 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \label{tab:clauses}
 \end{table}
 
+\paragraph{The structural clauses (Definition~\ref{def:structural}).}
+A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
+A call of a defined function has that function's name, applied to the images of the arguments.
+A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
+A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
+A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
+
+\paragraph{The body of a template (Definition~\ref{def:dictionary}).}
+With a value of a type parameter, or of a type built from one, the body of the template may do three things:
+\begin{enumerate}
+\item[(a)] Pass it on, copy it and return it, where the constraint includes \cppinline{std::copy_constructible} of that type parameter, and assign it, where it includes \cppinline{std::copyable}.
+A template whose body has such a value and whose constraint does not include the first has no clause.
+\item[(b)] Make a call that the constraint \emph{names}, some $e_r$ with arguments of the types of $\overline{a}$.
+Its clause is the field, applied to the images of the arguments.
+\item[(c)] Use another template, or a structural form.
+\end{enumerate}
+A form whose shape has any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
+
 \noindent\phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.
 Each required expression is to yield a value of its type, not a reference, as \cppinline{same_as} checks \cppinline{decltype((e))}~\cite[{\texttt{expr.prim.req.compound}}]{cpp23standard}.
 At \cppinline{byte}, the required \cppinline{~a} has the image $\mathit{compl}_8\;a$, so the record is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, which is $\beta\eta$-equal to $\{\mathit{compl} = \mathit{compl}_8\}$, and the image of \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
@@ -208,6 +226,17 @@ By induction on the definitions, in their order, and on their trees: a form has 
 At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
 Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, with what the theorems of System~F give taken as hypotheses and its types left out.
 \end{proof}
+
+\paragraph{Restrictions and uses (Definitions~\ref{def:restriction} and~\ref{def:use}).}
+A name in the body of a template that no constraint names may reach, at one use or another, one of several overloads, or a specialisation.
+The template's constraint settles which where each of them, for that number of arguments, takes its values at type parameters of its own, and the constraint includes its constraint or the negation of it, and the name then has the clause of the one chosen.
+Otherwise a translation may give it the clause of one of them, which is adequate (Definition~\ref{def:adequate}) when the others are restrictions of it.
+The use has an image only where each field has one and the instantiated body is the tree of the template's with the types put in:
+\begin{enumerate}
+\item[(a)] A call that a constraint names is $e_r$ at its arguments.
+\item[(b)] Every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where it has the clause of one of several (Definition~\ref{def:restriction}), to any of them, if the use of that one at those types has an image.
+\item[(c)] No conversion is added.
+\end{enumerate}
 
 \noindent The conditions on a use are not idle.
 A function object that takes a \cppinline{float} and returns an \cppinline{unsigned} satisfies \cppinline{IsEndomorphism} at \cppinline{unsigned}, since its argument converts.
