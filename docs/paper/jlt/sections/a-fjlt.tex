@@ -218,6 +218,10 @@ The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed,
 \paragraph{The parity of a count.}
 The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.
 
+\paragraph{An overload of a loop.}
+An overload $s$ of a loop over $g$ is a restriction of it when it meets the loop's two equations, $s\,x\,0 = x$ and, where $n+1$ does not wrap, $s\,x\,(n+1) = g\,(s\,x\,n)$ (\texttt{Jlt.Restriction.restriction}, checked in Lean~\cite{Krautler_dedekind_2026}).
+Neither runs the loop, so a \cppinline{static_assert} can test both at sample values, large counts included, which may refute an overload but does not prove it a restriction.
+
 \subsection{The kernel and the three rules}
 \label{app:posture}
 
