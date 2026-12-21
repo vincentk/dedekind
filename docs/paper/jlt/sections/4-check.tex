@@ -159,7 +159,7 @@ Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of 
 definition & deciding factor & verdict \\
 \midrule
 \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Appendix~\ref{app:clause:template} & admitted, FJlt \\
-\texttt{flip} by \texttt{const byte\&} (Table~\ref{tab:example}) & $\mathit{kinds}$: the reference parameter is sugar & admitted, Jlt \\
+\texttt{flip} by \texttt{const byte\&} (Listing~\ref{lst:flip}) & $\mathit{kinds}$: the reference parameter is sugar & admitted, Jlt \\
 \texttt{times} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: its loop is sugar; $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism} & admitted, Jlt \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
 \bottomrule
