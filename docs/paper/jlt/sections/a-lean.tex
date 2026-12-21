@@ -19,10 +19,12 @@ Lemma~\ref{lem:parameters} with overloads; Corollary~\ref{cor:stddefined} on the
 Proposition~\ref{prop:fixedpoint} & \texttt{Desugar.Steps.fixed\_point} & a determined step lowers the places in the order of the proof & that a step of $\mathit{desugar}$ does so, which the paper derives from conditions (a) and (b) \\
 Theorem~\ref{thm:composition} & \texttt{Desugar.adequacy\_sugar} & as in the two rows above, of the fixed point; the test has a value, which condition (f) gives; condition (e); a reading has the value of its form at all values of its parts, which is stronger than the adequacy of Definition~\ref{def:desugar} & condition (d); readings that bind a variable, add a definition or guard a branch; that replacing all occurrences at once reaches the fixed point of Definition~\ref{def:desugar} \\
 Proposition~\ref{prop:local} & \texttt{Desugar.desugarProg\_local} & none: it holds by construction & readings that change a declaration or add a definition; the leftmost innermost order \\
-\texttt{gcd} of Listing~\ref{lst:loop} & \texttt{Gcd.gcd\_eq} & none & the listing itself: the theorem is of a transcription, at $32$ bits \\
-the overload of Listing~\ref{lst:branch} & \texttt{Restriction.listing4}, \texttt{Restriction.restriction} & none & the listing itself: at a byte and a count of $64$ bits \\
 \bottomrule
 \end{tabularx}
 \caption{The theorems of the Lean development that the paper cites, with their hypotheses and what the model leaves out.}
 \label{tab:lean}
 \end{table}
+
+\noindent Two further theorems are of the listings and assume nothing.
+\texttt{Gcd.gcd\_eq} is of a transcription of \texttt{gcd} of Listing~\ref{lst:loop}, at $32$ bits.
+\texttt{Restriction.listing4} and \texttt{Restriction.restriction} are of the overload of Listing~\ref{lst:branch}, at a byte and a count of $64$ bits.
