@@ -25,13 +25,7 @@ A term is \emph{closed} when it has no free variable, of terms or of types, and 
 
 \begin{definition}[$\beta$-equal, normal form]
 \label{def:normal}
-A \emph{$\beta$-step} replaces, anywhere in a term, a \emph{redex} $(\lambda x^{\sigma}.\,v)\,u$ by $v[u/x]$, or $(\Lambda X.\,v)\,\sigma$ by $v[\sigma/X]$~\cite[Sections~3.4 and~11.1]{girard1989proofs}.
-Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
-An \emph{$\eta$-step} replaces $\lambda x^{\sigma}.\,t\,x$ by $t$, where $x$ is not free in $t$~\cite[Definition~3.3.1]{barendregt1984lambda}, or $\Lambda X.\,t\,X$ by $t$, where $X$ is not free in $t$~\cite[Section~4]{wadler1989theorems}\cite[Section~2]{plotkin1993logic}.
-Two terms are \emph{$\beta\eta$-equal} when a chain of $\beta$- and $\eta$-steps, each taken in either direction, leads from one to the other.
-A term is \emph{$\eta$-normal} when no $\eta$-step applies to it.
-A term is \emph{normal} when it contains no redex, and a \emph{normal form} of a term is a normal term it reduces to by $\beta$-steps.
-A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-steps begins with it~\cite[Section~4.4]{girard1989proofs}.
+$\beta$-steps and $\eta$-steps, $\beta$- and $\beta\eta$-equality, normal and $\eta$-normal terms, normal forms and strong normalisation are the standard ones~\cite[Sections~3.4, 4.4 and~11.1]{girard1989proofs}\cite[Definition~3.3.1]{barendregt1984lambda}, and Appendix~\ref{app:fiter} recalls them.
 \end{definition}
 
 \begin{definition}[Constructor term, data type]
@@ -47,8 +41,6 @@ A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a pro
 Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}.
 \end{citedtheorem}
 
-\noindent In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F we found, so the theorems of System~F are cited here as stated.
-
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
 A closed normal term of a data type is a constructor term~\cite[Theorem~6.3]{bohm1985automatic}, as Girard shows for the integers~\cite[Section~15.1.1]{girard1989proofs}.
@@ -61,7 +53,7 @@ The products and sums of Figure~\ref{fig:fiter} nest data types, and Appendix~\r
 Every closed term of System~F is related to itself by the logical relation at its type~\cite[Section~8]{reynolds1983types}, for relations closed under $\beta\eta$-conversion~\cite[Theorem~3.7]{czajka2022parametricity}\cite[Lemma~2]{plotkin1993logic}\cite[Proposition~4]{wadler2007girard}\cite[Chapter~48]{harper2016practical}.
 \end{citedtheorem}
 \noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones~\cite[Lemmas~5.11 and~5.22]{czajka2022parametricity}\cite[Proposition~14]{wadler2007girard}.
-At a data type its two sides have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
+At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
 
 \begin{definition}[Evaluation]
 \label{def:eval}
@@ -111,10 +103,6 @@ A \emph{value part} of a form is a part that is an expression or a statement, th
 \end{definition}
 
 \noindent A form has a clause where its value is a function of its parts' bits (Lemma~\ref{lem:bits}).
-At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and the paper's clauses read the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
-A pair of bit sequences is their concatenation, up to the nesting of pairs, and a record is a product reached by name (Figure~\ref{fig:fiter}).
-In memory a class's fields lie in declared order, with padding possible between them~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{class.mem.general}]{cpp23standard}.
-A base neither virtual nor with virtual functions extends the record, wherever it lies~\cite[\texttt{class.derived.general}]{cpp23standard}: no rule excludes it, though the paper's list has no clause for it.
 
 \begin{definition}[Clause]
 \label{def:clause}

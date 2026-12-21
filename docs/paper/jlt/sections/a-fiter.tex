@@ -37,6 +37,16 @@ This orders the value's bits in the term, not the bytes of an object in memory.}
 \label{fig:fiter}
 \end{figure}
 
+\paragraph{Reduction and equality.}
+A \emph{$\beta$-step} replaces, anywhere in a term, a \emph{redex} $(\lambda x^{\sigma}.\,v)\,u$ by $v[u/x]$, or $(\Lambda X.\,v)\,\sigma$ by $v[\sigma/X]$~\cite[Sections~3.4 and~11.1]{girard1989proofs}.
+Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
+An \emph{$\eta$-step} replaces $\lambda x^{\sigma}.\,t\,x$ by $t$, where $x$ is not free in $t$~\cite[Definition~3.3.1]{barendregt1984lambda}, or $\Lambda X.\,t\,X$ by $t$, where $X$ is not free in $t$~\cite[Section~4]{wadler1989theorems}\cite[Section~2]{plotkin1993logic}.
+Two terms are \emph{$\beta\eta$-equal} when a chain of $\beta$- and $\eta$-steps, each taken in either direction, leads from one to the other.
+A term is \emph{$\eta$-normal} when no $\eta$-step applies to it.
+A term is \emph{normal} when it contains no redex, and a \emph{normal form} of a term is a normal term it reduces to by $\beta$-steps.
+A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-steps begins with it~\cite[Section~4.4]{girard1989proofs}.
+In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F we found, so the theorems of System~F are cited as stated.
+
 \paragraph{Canonical forms at nested data types.}
 \begin{proof}[Proof of Theorem~\ref{thm:canonical}]
 Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
@@ -50,6 +60,8 @@ At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ this gives their construc
 At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is $f\,a$ or $g\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$ whose free variables meet the hypothesis.
 By induction they are constructor terms, so $t$ is $(a, b)$, $\mathit{inl}\,a$ or $\mathit{inr}\,b$.
 \end{proof}
+
+\noindent At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
 
 \paragraph{Terms and machines.}
 A closed term of System~F at a function type between data types is a total map whose evaluation takes finitely many steps (Theorem~\ref{thm:sn}).

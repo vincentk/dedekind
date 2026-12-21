@@ -86,6 +86,7 @@ The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as we read it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant, part of the form and not a value part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
+At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and the paper's clauses read the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
 
 \begin{table}[htbp]
@@ -157,6 +158,9 @@ The object \cppinline{S{f}} gives the record $\{f = \llbracket f\rrbracket\}$, a
 A class without a call operator gives the record type alone, and \cppinline{p.b} selects the field \cppinline{b} of the image of \cppinline{p}.
 A class without fields gives $\mathit{Unit}$, and its object $()$.
 A class inside a template, such as the step of a fold, is read with the template's type parameters and records, so that $\mathit{call}_S$ begins with $\Lambda T$ and $\lambda q$ as the template's image does (Definition~\ref{def:dictionary}), and is closed.
+A pair of bit sequences is their concatenation, up to the nesting of pairs, and a record is a product reached by name (Figure~\ref{fig:fiter}).
+In memory a class's fields lie in declared order, with padding possible between them~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{class.mem.general}]{cpp23standard}.
+A base neither virtual nor with virtual functions extends the record, wherever it lies~\cite[\texttt{class.derived.general}]{cpp23standard}: no rule excludes it, though the paper's list has no clause for it.
 
 \paragraph{The standard.}
 A call \cppinline{s(a, j)} of an object of class type is interpreted as \cppinline{s.operator()(a, j)}~\cite[{\texttt{over.call}}]{cpp23standard}.
