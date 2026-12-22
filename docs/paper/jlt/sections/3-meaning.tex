@@ -163,14 +163,15 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 A name in the body of a template that no constraint names is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
 The template's constraint \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
 The name then has the clause of the candidate chosen, which is the same at every use.
-Otherwise a translation may give the name the clause of one candidate.
+Otherwise a translation may give the name the clause of one candidate, and the program is \emph{coherent}~\cite{racordon2025coherence} when at each such name the other candidates are restrictions (Definition~\ref{def:restriction}) of that one.
+A program in which every choice is settled is coherent.
 \end{definition}
 
 
 \begin{citedtheorem}[Compositional]
 \label{thm:compositional}
 A translation is compositional: the image of a node is the clause of the form it is read as, at the images of its parts.
-Precisely, $\mathit{clauses}$ is the parse of condition~(a) followed by the unique homomorphism from the terms over the forms of the list, a free algebra, to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
+Precisely, $\mathit{clauses}$ is the parse of condition~(a) followed by the unique homomorphism from the terms over the forms of the list, a free algebra, to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
 \end{citedtheorem}
 
 \begin{definition}[Adequate]
@@ -181,20 +182,19 @@ Where a clause gives a class of the library another image, as that of \cppinline
 A clause of a form that is not structural is \emph{adequate} when, at any values of its value parts and in every evaluation, constant or not, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
 Where the form calls a function object, as a fold calls its step, this is asked where the image of the operator gives each call its value.
 The clause of a form that depends on a type parameter is adequate when it is so for the instantiated form, at all types and records at which a use of its template would have an image, whether the program has that use or not.
-Where the constraint does not settle the choice among overloads (Definition~\ref{def:choice}), the clause given to the name is adequate when the other candidates are restrictions (Definition~\ref{def:restriction}) of the one it is of.
 The structural clauses are adequate when the standard gives a call the value of the function's body at the values of its arguments, a constant the value of its initialiser and a field the value its object was built with, and no effect~\cite[{\texttt{expr.call}}, {\texttt{stmt.return}}]{cpp23standard}.
-A translation is adequate when each of its clauses is.
+A translation is adequate when its clauses are.
 \end{definition}
 
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is its domain: the programs on which $\mathit{clauses}$ and $\mathit{check}$ are defined.
-FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
+FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:choice}) in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
 \end{definition}
 
 \begin{lemma}[Values]
 \label{lem:parameters}
-Let a program be in the kernel of an adequate translation, and take a definition of it, with values for its parameters, and for a template a use at concrete types that has an image.
+Let a coherent program be in the kernel of an adequate translation, and take a definition of it, with values for its parameters, and for a template a use at concrete types that has an image.
 Then the image of its body, at the images of those values and at the types and records of that use, has as its normal form the image of the value that the standard gives the body, instantiated for a template.
 \end{lemma}
 
@@ -211,7 +211,7 @@ Given its resolved tree, whether a program is in the kernel of a given translati
 \end{proposition}
 \begin{proof}
 A match of a form is decided on the tree, the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:translation}).
-A term with its types written out is checked by rules directed by its syntax~\cite[Section~1]{wells1999typability}.
+Rules directed by its syntax check a term with its types written out~\cite[Section~1]{wells1999typability}.
 \end{proof}
 
 \begin{corollary}[Inherited]
@@ -269,7 +269,7 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ gives the fixed point: a program is in Jlt when, for some adequate list of readings and some adequate translation, its fixed point under the readings lies in the translation's kernel.
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ gives the fixed point: a program is in Jlt when, for some adequate list of readings and some adequate translation, its fixed point under the readings is coherent and lies in the translation's kernel.
 \Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
 \end{definition}
 
@@ -292,9 +292,9 @@ Jlt itself is a union over all adequate lists, and is not shown decidable, as ad
 A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
 What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
 The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:choice}, and adequacy where they say so.
-Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{flip} under \texttt{HasBitFlip}, with a test of its use at \cppinline{byte} above, is a program of it.
+Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{flip} under \texttt{HasBitFlip}, with a test of its use at \cppinline{byte} above, is a coherent program of it.
 
-\noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
+\noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} the coherent programs of \FJltlist{} are in FJlt and the programs of \Jltlist{} with a coherent fixed point in Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
 
 \noindent That Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, is argued, not proved: by condition~(d), by induction on the definitions and their trees (Appendix~\ref{app:posture}).
 Table~\ref{tab:sugar} (Appendix~\ref{app:jlt}) lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop.
@@ -317,7 +317,7 @@ A form of a program of Jlt has a value at every value of its value parts: no und
 \end{corollary}
 \begin{proof}
 By induction on the definitions, in their order, and on their trees: a kernel form has a value by Definition~\ref{def:adequate} and Lemma~\ref{lem:parameters}, and a form of sugar by condition (f) of Definition~\ref{def:desugar}.
-The part on the kernel is checked in Lean (\texttt{Jlt.Types.defined}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
+Lean checks the part on the kernel (\texttt{Jlt.Types.defined}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \paragraph{The claim.}
@@ -417,7 +417,7 @@ Let $f$ add one to a count, $g$ be \cppinline{~}, and, for a byte $b$, $h$ send 
 As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation reduces the branch to two facts: that $n$ steps of $f$ from $0$ give $n$, and that the parity of a count is its lowest bit (Appendix~\ref{app:clause:fold}).
 Lean checks the same by induction on the count, at a byte and a count of 64 bits (\texttt{Jlt.Restriction.listing4}), and a criterion for any overload of a loop (\texttt{Jlt.Restriction.restriction}, Appendix~\ref{app:clause:fold})~\cite{Krautler_dedekind_2026}.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-So, under Claim~\ref{hyp:adequacy}, the overload is a restriction of the loop (Definition~\ref{def:restriction}), and which of the two answers a call, which depends on the order of declarations, does not change the value.
+So, under Claim~\ref{hyp:adequacy}, the overload is a restriction of the loop (Definition~\ref{def:restriction}), the program is coherent, and which of the two answers a call, by the order of declarations, does not change the value.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record.
 The theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.

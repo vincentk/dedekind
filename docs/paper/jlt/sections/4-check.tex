@@ -21,7 +21,7 @@ Membership of a definition is relative to the definitions it uses: its image nam
 
 \begin{proposition}[By definitions]
 \label{prop:bydefinitions}
-A program in which each definition uses only definitions before it is in the kernel of a translation exactly when each of its definitions is, and its fixed point under a list of readings is in that kernel exactly when the fixed point of each definition is.
+A program in which each definition uses only definitions before it is in the kernel of a translation exactly when each of its definitions is, and its fixed point under a list of readings is in that kernel exactly when each definition's is.
 \end{proposition}
 \begin{proof}
 By Theorem~\ref{thm:compositional}: each definition uses only those before it and abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
@@ -69,7 +69,7 @@ By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives th
 
 \begin{conjecture}[Sound]
 \label{conj:sound}
-The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds, so that an admitted definition is in Jlt, and each finding of a refusing rule or of a refused kind, and each failure of a template at its archetypes, is an obstacle.
+The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds, so that an admitted definition of a coherent program (Definition~\ref{def:choice}) is in Jlt, and each finding of a refusing rule or of a refused kind, and each failure of a template at its archetypes, is an obstacle.
 Then the share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
 \end{conjecture}
 \begin{conjecture}[Archetypes]
@@ -85,6 +85,7 @@ It holds of a kind that shows a form with no value, as an addition at a signed t
 A refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:sound}: the body then uses an operation that no constraint names, a breach of \RuleTwo{}, so the template is outside the posture, and outside Jlt (Claim~\ref{lem:posture}).
 That the failure is the body's and not the tool's is part of the conjecture.
 What the linter cannot prove is undecided.
+It does not test coherence, which is left to a proof, as for Listing~\ref{lst:branch}.
 The linter decides form by form: a definition each of whose forms has an adequate clause is in Jlt, and one that is in Jlt only through a wider form, as a division behind a test of its divisor, is not admitted.
 
 \noindent Of the listings, \texttt{flip} under \texttt{HasBitFlip} and \texttt{flip} by \texttt{const byte\&} are admitted at FJlt, and \texttt{times} at Jlt, its loop being sugar.
