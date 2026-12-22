@@ -111,6 +111,9 @@ definition & deciding factor & verdict \\
 \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Table~\ref{tab:clauses:templates} & admitted, FJlt \\
 \texttt{flip} by \texttt{const byte\&} (Listing~\ref{lst:flip}) & $\mathit{kinds}$: kernel or scaffolding, the type of its parameter being looked through (Section~\ref{app:clause:reference}) & admitted, FJlt \\
 \texttt{times} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: its loop is sugar; $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism} & admitted, Jlt \\
+\texttt{Euclid} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: kernel, its division being behind a test of its divisor & admitted, FJlt \\
+\texttt{gcd} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: kernel, a call of \texttt{times} with a stated count & admitted, FJlt \\
+\texttt{gcd\_loop} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: a division by a value, which is refused, in a \texttt{while} & refused \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
 \bottomrule
 \end{tabularx}

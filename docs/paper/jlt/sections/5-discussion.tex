@@ -15,7 +15,7 @@ Their design kept that dispatch.
 Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change.
 
 \paragraph{Declaration order.}
-The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice.
+The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice, and the body of a template sees the overloads declared before it (Definition~\ref{def:choice}).
 That one overload is a restriction of another has to be shown for each pair, as Section~\ref{sec:meaning} does for \cppinline{times}.
 A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
 
