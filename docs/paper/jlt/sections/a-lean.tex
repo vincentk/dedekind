@@ -25,7 +25,10 @@ Proposition~\ref{prop:local} & \texttt{Desugar.desugarProg\_local} & none: it ho
 \label{tab:lean}
 \end{table}
 
-\noindent Three further theorems are not in the table.
+\noindent In the model a call of a definition, as resolved, is a call, and reads that definition.
+The overloads of the second row are those of Definition~\ref{def:choice}: a use of a template that the compiler answers with another definition, where the image reads the template.
+
+Three further theorems are not in the table.
 \texttt{Gcd.gcd\_eq} is of a transcription of \texttt{gcd} of Listing~\ref{lst:loop}, at $32$ bits, and assumes nothing.
 \texttt{Restriction.listing4} is of the overload of Listing~\ref{lst:branch}, at a byte and a count of $64$ bits, and assumes nothing.
 \texttt{Restriction.restriction} is the criterion it instantiates, at any type and width, under its two hypotheses, on the count zero and on a step.

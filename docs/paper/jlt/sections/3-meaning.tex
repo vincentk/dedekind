@@ -415,9 +415,11 @@ Right: its image, the \texttt{if} statement read as a conditional, with $\mathit
 Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
 Let $f$ add one to a count, $g$ be \cppinline{~}, and, for a byte $b$, $h$ send a count $k$ to ${\sim}b$ when $k$ is odd and to $b$ otherwise.
 As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation reduces the branch to two facts: that $n$ steps of $f$ from $0$ give $n$, and that the parity of a count is its lowest bit (Appendix~\ref{app:clause:fold}).
-Lean checks the same by induction on the count, at a byte and a count of 64 bits (\texttt{Jlt.Restriction.listing4}), and a criterion for any overload of a loop (\texttt{Jlt.Restriction.restriction}, Appendix~\ref{app:clause:fold})~\cite{Krautler_dedekind_2026}.
+Lean checks the same by induction on the count (\texttt{Jlt.Restriction.listing4}), and a criterion for any overload of a loop (\texttt{Jlt.Restriction.restriction}, Appendix~\ref{app:clause:fold})~\cite{Krautler_dedekind_2026}.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-So, under Claim~\ref{hyp:adequacy}, the overload is a restriction of the loop (Definition~\ref{def:restriction}), the program is coherent, and which of the two answers a call, by the order of declarations, does not change the value.
+That line calls the overload, as resolved, and has its image.
+In the body of a template the name has the loop's image, and at a byte the compiler may call the overload.
+Under Claim~\ref{hyp:adequacy} the overload is a restriction of the loop (Definition~\ref{def:restriction}), so such a program is coherent.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record.
 The theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
