@@ -8,7 +8,7 @@ Section~\ref{sec:check} outlines the linter, and this appendix defines it.
 \paragraph{What a linter may read of other definitions.}
 Fix the resolved program, an adequate list of readings and an adequate translation.
 Whether the fixed point of a definition is in that translation's kernel depends on three things outside the definition.
-They are the types of the definitions it uses, for a template that it uses what the names of that template's body refer to there (Definition~\ref{def:use}), and, where a reading's condition looks beyond the definition, as the overload condition and the exclusion of \cppinline{decltype} of Appendix~\ref{app:jlt:forms} do, the calls and declarations that the condition names.
+They are the types of the definitions it uses, for a template that it uses what the names of that template's body refer to there (Definition~\ref{def:use}), and, where a reading's condition looks beyond the definition, as that of a lambda does (Appendix~\ref{app:jlt:forms}), the calls and declarations that the condition names.
 It depends on nothing else of their bodies, so a linter may judge a definition alone.
 
 \begin{definition}[Linter]
@@ -86,7 +86,7 @@ The table is finite, a kind it does not list is open, a pattern either matches o
 In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of those it uses, and reading one definition changes the image of no other.
 \end{proposition}
 \begin{proof}
-A reading is applied at a node, given the declarations in scope, and a class it adds counts with the definition of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
+A reading is applied at a node, given the declarations in scope, and a class it adds counts as a definition just before that of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
 The image of a definition is built from its own tree and names the definitions it uses (Theorem~\ref{thm:compositional}).
 Reading one of those changes the image of no type of its declaration (condition~(c)), and the names of the other resolve as before, or to restrictions of the same definitions (condition~(e)), so the other keeps its image and its type.
 \end{proof}

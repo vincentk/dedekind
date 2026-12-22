@@ -117,7 +117,7 @@ The image of a test is the image of its operand, kept by $\mathit{check}$ at the
 \label{def:structural}
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:choice} leaves, and a translation chooses those of the other forms.
 The \emph{structural} clauses are those of a function definition with its parameters by value or by reference to \cppinline{const}, a type that has the image of the type referred to, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
-No other form has a part in the scope of a variable that it binds.
+No form other than these and a template (Definition~\ref{def:dictionary}) has a part in the scope of a variable that it binds.
 \end{definition}
 
 \begin{definition}[Dictionary clause]
@@ -199,7 +199,7 @@ Then the image of its body, at the images of those values and at the types and r
 \end{lemma}
 
 \noindent Appendix~\ref{app:values} has the proof, by induction on the definitions and their trees.
-Lean checks it in a model in which System~F and the standard are both abstract (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.defined})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean} (Appendix~\ref{app:lean}).
+Lean checks it in a model in which System~F and the standard are both abstract (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean} (Appendix~\ref{app:lean}).
 
 \noindent A type is never in or out of the kernel as a whole.
 An operator at given types is.
@@ -243,7 +243,7 @@ Appendix~\ref{app:posture} takes the rules one by one.
 \begin{definition}[Desugar]
 \label{def:desugar}
 A \emph{reading}, with a translation, is of a form that has no clause, and gives, at a node that matches the form, a tree built from the node's parts and from forms that have a clause or a reading earlier on the list, given the declarations in scope at the node.
-The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings: it applies them one after another, the last on the list first, each at every node that matches its form, the parts of a node before the node, and what it gives is the program's \emph{fixed point}.
+The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite list of readings: it applies them one after another, the last on the list first, each at every node that matches its form, the parts of a node before the node, and what it gives is the program's \emph{fixed point}.
 The list has six properties.
 (a) A form has at most one reading.
 (b) Applied, a reading leaves no node that matches its form, and makes none match a form later on the list.
@@ -258,7 +258,7 @@ A reading is \emph{adequate}, with a translation, when replacing its form by its
 
 \begin{proposition}[Fixed point]
 \label{prop:fixedpoint}
-$\mathit{desugar}$ ends, and the fixed point of a program is unique and has no form with a reading.
+$\mathit{desugar}$ ends, and the fixed point of a program has no form with a reading.
 \end{proposition}
 \begin{proof}
 A reading is applied by recursion on the tree, so each pass ends.
@@ -335,7 +335,7 @@ The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by
 \end{equation}
 \end{theorem}
 \begin{proof}
-Each reading, applied, keeps the value of every test (Definition~\ref{def:desugar}), and there are finitely many (Proposition~\ref{prop:fixedpoint}).
+Each reading, applied, keeps the value of every test, and the list is finite (Definition~\ref{def:desugar}).
 The fixed point is in the kernel, where Lemma~\ref{lem:parameters} applies.
 Checked in Lean (\texttt{Jlt.Desugar.adequacy\_sugar})~\cite{Krautler_dedekind_2026} for tests that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
 Of the readings that bind a variable or guard a branch, the counted loop is argued in Appendix~\ref{app:reading:loop}, and the others are stated with their conditions in Table~\ref{tab:sugar}.

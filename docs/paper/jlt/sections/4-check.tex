@@ -118,13 +118,13 @@ The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.
 The code of the paper is built and tested in the repository's continuous integration, with Clang~23 at \texttt{-O2}, on Linux and on macOS, and the repository holds the configuration.
 Table~\ref{tab:summary} counts the verdicts over the listings of the paper, with the linter's fixture for them, and three code bases: the author's library dedekind (the row \emph{library}), written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
 Every build checks the whole library and compares this table with the one it computes.
-The table gives shares of definitions, each judged given what it uses, and is to be read as a figure of test coverage is: what counts is its direction.
-The build holds the number admitted in each body of code by a ratchet, so that it does not fall.
+The table gives shares of definitions, each judged given what it uses, and is to be read as a figure of test coverage is.
+The paper reports its level at one commit, and the build holds the number admitted in each body of code by a ratchet, so that it does not fall.
 Under Conjecture~\ref{conj:sound} a share admitted is a lower bound on what is written in the fragment, as an undecided definition may be in it, and it is not the share that has a meaning, which needs the definitions used to be in as well.
 The findings of every rule are pinned per file and held by a ratchet, so that none is added without a reason written in the change.
 Since the linter became a gate in continuous integration, about a quarter of the changes merged also changed its gates.
 The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
 $\mathit{admit}$ judges about a fifth of its templates, a gap in the tool: it does not read the member functions of class templates, where this library does its work.
-Of the library's definitions about half are undecided, some two fifths of these because $\mathit{admit}$ does not judge their template, the same gap, and the others for a form the admission table leaves open or the finding of a rule that does not refuse.
+Of the library's definitions about half are undecided, and nine in ten of these are templates that $\mathit{admit}$ does not judge, the same gap, which for two fifths of them is the only reason.
 Where a definition is undecided, that it means what its signature says rests on the deny-rules and on review.
 
