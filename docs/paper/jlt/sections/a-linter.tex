@@ -117,7 +117,7 @@ definition & deciding factor & verdict \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
 \bottomrule
 \end{tabularx}
-\caption{Four definitions of the listings, each with the factor that decides it.
+\caption{Seven definitions of the listings, each with the factor that decides it.
 The repository pins the verdict of every definition of the listings.}
 \label{tab:cases}
 \end{table}
@@ -127,3 +127,13 @@ Most of the deny-rules are patterns in the matcher language of \texttt{clang-que
 A rule that finds more than it can prove leaves a definition undecided: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
 Each rule has a fixture of cases it must find and cases it must pass.
+
+\paragraph{The code bases.}
+The rows of Table~\ref{tab:summary} are sets of files, and a definition is counted in the file that holds it, once, however many files include that one.
+The listings are the linter's fixture that holds the listings of the paper and the library's test of them.
+The library is every file of its module directory.
+The standard ranges are the headers of \texttt{\_\_ranges/} of libc++~\cite{libcxx23}, copied as the compiler in use ships them, on every platform.
+Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its headers and its sources apart.
+The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
+$\mathit{admit}$ judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
+For two fifths of the library's undecided templates that gap is the only reason.

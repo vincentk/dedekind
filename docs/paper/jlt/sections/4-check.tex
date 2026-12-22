@@ -124,8 +124,9 @@ Every build checks the whole library and compares this table with the one it com
 The table gives shares of definitions, each judged given what it uses, and is to be read as a figure of test coverage is.
 The paper reports its level at one commit, and the build holds by a ratchet the findings of every rule, pinned per file, and the number admitted in each body of code, so that neither moves the wrong way without a reason written in the change.
 Under Conjecture~\ref{conj:sound} a share admitted is a lower bound on what is written in the fragment, as an undecided definition may be in it, and it is not the share that has a meaning, which needs the definitions used to be in as well.
-The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
-$\mathit{admit}$ judges about a fifth of its templates, a gap in the tool: it does not read the member functions of class templates, where this library does its work.
-Of the library's definitions about half are undecided, and nine in ten of these are templates that $\mathit{admit}$ does not judge, the same gap, which for two fifths of them is the only reason.
+The lists are those of the paper with the linter's own, and they are open: most admitted definitions of the library use at least one clause or reading that is argued in the repository and not in the paper, and adding one there raises the share, which is the intended use.
+Each rule is tested on cases it must find and cases it must pass, and the verdict of every definition of the listings is pinned and was read by hand.
+No sample of the admitted definitions of the three code bases was read.
+Of the library's definitions about half are undecided, and nine in ten of these are templates that $\mathit{admit}$ does not judge, a gap in the tool: it does not read the member functions of class templates (Appendix~\ref{app:linter}).
 Where a definition is undecided, that it means what its signature says rests on the deny-rules and on review.
 
