@@ -102,15 +102,15 @@ Appendix~\ref{app:linter} says how the rules are written and tested, and the rep
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l rrrrr c@{}}
+\begin{tabular}{@{}l rrrr c@{}}
 \toprule
- & definitions & FJlt & Jlt & refused & undecided & templates \\
- & & \multicolumn{4}{c}{in per cent of the definitions} & passes / fails / unjudged \\
+ & definitions & admitted & refused & undecided & templates \\
+ & & \multicolumn{3}{c}{in per cent of the definitions} & passes / fails / unjudged \\
 \midrule
 \lintinput generated/summary-table.tex
 \bottomrule
 \end{tabular}
-\caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them admitted at FJlt, admitted at Jlt, refused and undecided, in per cent, and of its templates, constrained or not, the number $\mathit{admit}$ passes, fails and cannot judge.
+\caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them admitted, at FJlt or at Jlt, refused and undecided, in per cent, and of its function templates, constrained or not, the number $\mathit{admit}$ passes, fails and cannot judge.
 The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler; Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
 The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.}
 \label{tab:summary}

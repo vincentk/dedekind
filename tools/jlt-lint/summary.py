@@ -6,8 +6,9 @@ computation as Table 6) and sums them for each body of code: the listings,
 the library, and two libraries not written under the rules: the ranges
 library of the standard library in use, which constrains its templates by
 concepts, and Catch2, which does not, its headers and its sources apart.  Per body:
-the number of definitions, the share of them in FJlt, in Jlt, refused and
-undecided, in per cent so that the rows compare, and of the function
+the number of definitions, the share of them admitted (in FJlt or in Jlt,
+which the paper's table gives as one share, the split being relative to the
+linter's lists), refused and undecided, in per cent so that the rows compare, and of the function
 templates how many the type check admits, does not admit, or leaves
 undecided.
 
@@ -95,10 +96,12 @@ def percent(k, n):
 
 
 def row(name, n, level, by_type):
-    """One body of code: its number of definitions, each level as a share of
-    them in per cent, so that rows compare, and its function templates by the
-    type check's outcome, as counts."""
-    return (f"{name} & {n} & " + " & ".join(percent(level[k], n) for k in LEVELS) + " & "
+    """One body of code: its number of definitions, the admitted (FJlt and Jlt
+    together), the refused and the undecided as shares of them in per cent, so
+    that rows compare, and its function templates by the type check's outcome,
+    as counts."""
+    shares = [level["FJlt"] + level["Jlt"], level["refused"], level["undecided"]]
+    return (f"{name} & {n} & " + " & ".join(percent(k, n) for k in shares) + " & "
             + " / ".join(str(by_type[k]) for k in BY_TYPE) + " \\\\")
 
 
