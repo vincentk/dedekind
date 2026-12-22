@@ -73,11 +73,12 @@ Then, where constraints name the copies that bodies make, the share of a code ba
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}
-Under the hypotheses the linter checks (Appendix~\ref{app:linter}), a template passes at its archetypes exactly when the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
+Under the hypotheses the linter checks (Appendix~\ref{app:linter}), where a template whose constraints name the copies its body makes passes at its archetypes, the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
 \end{conjecture}
 
-\noindent Theorem~\ref{thm:certified} gives the cases in which an admitted definition is in Jlt without Conjecture~\ref{conj:sound}: the definitions built from forms with clauses of the paper, under Claim~\ref{hyp:adequacy} and, at a template, the half of Conjecture~\ref{conj:archetypes} from passing to well typed.
-That the linter's kinds pick out such definitions is part of Conjecture~\ref{conj:sound}, since a kind is coarser than a form, and the theorem does not reach the definitions admitted through sugar.
+\noindent Theorem~\ref{thm:certified} is about a definition, not about the linter's verdict: a definition built from forms with clauses of the paper is in \FJltlist{}, and under Claim~\ref{hyp:adequacy} in Jlt.
+At a template, its last hypothesis is what $\mathit{admit}$ tests, by Conjecture~\ref{conj:archetypes}.
+That an admitted definition is such a definition, or is carried to one by sugar, is Conjecture~\ref{conj:sound}, since a kind is coarser than a form.
 That a finding is an obstacle holds of a refusing deny-rule that shows a rule broken, as the rule that a generic body uses only what its constraints name.
 It holds of a kind that shows a form with no value, as an addition at a signed type whose operands are not constants.
 A refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:archetypes}, and what the linter cannot prove is undecided.
