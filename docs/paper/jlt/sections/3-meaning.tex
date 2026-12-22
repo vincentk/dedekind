@@ -292,7 +292,7 @@ Jlt itself is a union over all adequate lists, and is not shown decidable, as ad
 A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
 What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
 The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:choice}, and adequacy where they say so.
-Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{flip} under \texttt{HasBitFlip}, with a test of its use at \cppinline{byte} above, is a coherent program of it.
+Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{HasBitFlip} and \texttt{flip} of Listing~\ref{lst:guess}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are a coherent program of it.
 
 \noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} the coherent programs of \FJltlist{} are in FJlt and the programs of \Jltlist{} with a coherent fixed point in Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
 
@@ -308,7 +308,7 @@ Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$, by any l
 \end{corollary}
 \begin{proof}
 By Proposition~\ref{prop:fixedpoint}, Corollary~\ref{cor:inherited} and Theorem~\ref{thm:canonical}, and Jlt lies in \Cpp{23} by Proposition~\ref{prop:chain}.
-A witness, under Claim~\ref{hyp:adequacy}, is the program of \FJltlist{} named after that claim.
+A witness is the program \cppinline{static_assert(true)}: its one form, the literal, has no parts, and the standard gives it one value~\cite[{\texttt{lex.bool}}]{cpp23standard}, the value of its clause.
 \end{proof}
 
 \begin{corollary}[Defined on Jlt]
