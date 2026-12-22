@@ -12,11 +12,11 @@ It parses a file with the compiler's front end, so what it reads is the program 
 
 \begin{definition}[Definition in FJlt and Jlt]
 \label{def:definition}
-The image of a definition or a test (Definition~\ref{def:program}) is one named definition of System~F: a closed term, or a type.
+The image of a definition or a test (Definition~\ref{def:program}) is a closed named term of System~F, a type abbreviation, or both for a class with a call operator.
 Fix an adequate translation and an adequate list of readings for the program.
 A definition is in FJlt when the translation has a clause for each of its forms and its image is well typed, given the types of the definitions it uses.
 Its \emph{fixed point} is what $\mathit{desugar}$ makes of it, given the declarations of the definitions it uses, and it is in Jlt when that is in FJlt.
-Membership of a definition is relative to the definitions it uses: its image names them, and it has a meaning only in a program in which they are in as well.
+Membership of a definition is relative to the definitions it uses: its image names them, and it has a meaning only where they are in as well.
 \end{definition}
 
 \begin{proposition}[By definitions]
@@ -110,7 +110,7 @@ Appendix~\ref{app:linter} says how the rules are written and tested, and the rep
 \lintinput generated/summary-table.tex
 \bottomrule
 \end{tabular}
-\caption{For each body of code the number of its definitions, the share of them admitted at FJlt, admitted at Jlt, refused and undecided, in per cent, and of its templates, constrained or not, the number $\mathit{admit}$ passes, fails and cannot judge.
+\caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them admitted at FJlt, admitted at Jlt, refused and undecided, in per cent, and of its templates, constrained or not, the number $\mathit{admit}$ passes, fails and cannot judge.
 The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler; Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
 The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.}
 \label{tab:summary}

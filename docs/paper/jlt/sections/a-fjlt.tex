@@ -73,7 +73,7 @@ The two differ as types of \Cpp{} and not in their images, and nothing is rewrit
 A call of a defined function has that function's name, applied to the images of the arguments.
 A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
 A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
-A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
+A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a named term that takes the object first.
 
 \paragraph{The body of a template (Definition~\ref{def:dictionary}).}
 \phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
@@ -182,7 +182,7 @@ A class \cppinline{S} with fields, none \cppinline{mutable} or \cppinline{volati
 its object \cppinline{S{f}}, and a call \cppinline{s(a, j)} of such an object.
 
 \paragraph{Image.}
-The class gives the record type of its fields, $\{f : \llbracket F\rrbracket\}$, and one definition for its call operator, which takes the object first and reads a field through it:
+The class gives the record type of its fields, $\{f : \llbracket F\rrbracket\}$, and one named term for its call operator, which takes the object first and reads a field through it:
 \[
 \mathit{call}_S = \lambda o^{\{f : \llbracket F\rrbracket\}}.\,\lambda a^{\llbracket U\rrbracket}.\,\lambda j^{\mathit{Bits}^w}.\,\llbracket e\rrbracket[o.f/f] .
 \]

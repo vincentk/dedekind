@@ -86,7 +86,7 @@ The table is finite, a kind it does not list is open, a pattern either matches o
 In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of those it uses, and reading one definition changes the image of no other.
 \end{proposition}
 \begin{proof}
-A reading is applied at a node, given the declarations in scope, and a class it adds counts as a definition just before that of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
+A reading is applied at a node, given the declarations in scope, and a class it adds is read as if defined just before the definition of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
 The image of a definition is built from its own tree and names the definitions it uses (Theorem~\ref{thm:compositional}).
 Reading one of those changes the image of no type of its declaration (condition~(c)), and the names of the other resolve as before, or to restrictions of the same definitions (condition~(e)), so the other keeps its image and its type.
 \end{proof}
