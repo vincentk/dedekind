@@ -11,7 +11,7 @@
 # template, and its if is sugar.
 operator""_b Jlt
 flip refused
-flip Jlt
+flip FJlt
 flip refused
 HasBitFlip FJlt
 flip FJlt

@@ -140,7 +140,7 @@ READABLE = {
     "range": "a range",
     "view": "a view",
     "CXXMemberCallExpr": "a member call",
-    "LValueReference": "a reference parameter",
+    "LValueReference": "a reference",
     "TypeAlias": "an alias",
     "TypeAliasTemplate": "an alias",
     "AliasTemplateSpecialization": "an alias",

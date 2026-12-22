@@ -137,8 +137,8 @@ Stmt:InitListExpr kernel
 Stmt:CXXTemporaryObjectExpr kernel
 # A function definition by value, T f(U x) { return e; }.
 # clause: f = lambda x:[[U]]. [[e]], a named abstraction (Appendix B)
-# condition: parameters by value (by const reference is the reading of
-#   Type:LValueReference), a result by value, no input but its arguments
+# condition: parameters by value or by reference to const
+#   (Type:ConstReferenceParameter), a result by value, no input but its arguments
 #   and no effect but its result (Rule 1), no call back into itself
 #   (Rule 3); its parts, types, parameters and body, are judged by their
 #   own kinds
@@ -150,8 +150,8 @@ Stmt:CXXTemporaryObjectExpr kernel
 # standard: [dcl.fct.def.general], [expr.call]
 Decl:Function kernel
 # clause: the bound variable x:[[U]] of the abstraction (Appendix B)
-# condition: by value, or by const reference (Type:LValueReference's
-#   reading); no default argument, whose call has no clause
+# condition: by value, or by reference to const
+#   (Type:ConstReferenceParameter); no default argument, whose call has no clause
 # enforced by: rule1-lvalue-reference-params,
 #   rule1-rvalue-reference-params, rule1-forwarding-reference-params,
 #   Decl:DefaultArgument (open)
@@ -378,16 +378,24 @@ Type:DeducedTemplateSpecialization sugar
 # enforced by: nothing to enforce
 # standard: [temp.local]
 Type:InjectedClassName sugar
-# A parameter by constant reference, const T&.
-# reading: a parameter by value (Appendix C)
-# condition: const; T not deduced from the argument (an array deduces
-#   otherwise); a parameter, or a const accessor's result (its own
-#   reading); not a field, not a local bound to local state
-# enforced by: rule1-lvalue-reference-params (not const),
+# A reference that is not a parameter's to const: a const accessor's
+# result, a local bound to a constant.
+# reading: the value referred to (the linter's own)
+# condition: const; a const accessor's result, or a local; not a field,
+#   not a local bound to local state
+# enforced by: rule1-lvalue-reference-params (a parameter, not const),
 #   rule1-no-reference-returns (a result), rule1-local-state (a local);
-#   none (T deduced; a reference field)
-# standard: [dcl.ref], [dcl.init.ref], [temp.deduct.call]
+#   none (a reference field)
+# standard: [dcl.ref], [dcl.init.ref]
 Type:LValueReference sugar
+# A parameter by reference to const, const T&: its type has the image of
+# T, [[const T&]] = [[T]], and nothing is read (Appendix B, the structural
+# clauses).  Looked through, as Type:Paren is.
+# condition: a parameter; const; T not deduced from the argument (an array
+#   deduces otherwise)
+# enforced by: the kind itself (a parameter, const); none (T deduced)
+# standard: [dcl.init.ref], [temp.deduct.call]
+Type:ConstReferenceParameter scaffolding
 Type:Paren scaffolding
 Stmt:ParenExpr scaffolding
 # A local, T x = e; rest.

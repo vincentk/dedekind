@@ -717,6 +717,34 @@ std::string typeKind(clang::TypeLoc tl) {
   return std::string("Type:") + tl.getType()->getTypeClassName();
 }
 
+/// The parameters by reference to const, const T&, of the declarations a
+/// visitor has seen, by the place of their type as written.  Such a type has
+/// the image of T (the paper's Appendix B, the structural clauses): the
+/// reference binds to the argument ([dcl.init.ref]), no definition changes
+/// its argument, and nothing else observes the reference (Rule 1).  So it is
+/// a kind of its own, Type:ConstReferenceParameter, where every other
+/// reference is Type:LValueReference: a parameter by reference to a type
+/// that is not const, which rule1-lvalue-reference-params finds, a local, a
+/// field, and a result.
+struct ConstReferenceParameters {
+  std::set<std::pair<const void*, const clang::Type*>> at;
+  void note(const clang::ParmVarDecl* p) {
+    const clang::TypeSourceInfo* ti = p ? p->getTypeSourceInfo() : nullptr;
+    if (!ti) return;
+    const clang::TypeLoc tl = ti->getTypeLoc();
+    if (const auto r = tl.getAs<clang::LValueReferenceTypeLoc>())
+      if (r.getPointeeLoc().getType().isConstQualified())
+        at.insert(std::pair<const void*, const clang::Type*>(tl.getOpaqueData(), tl.getTypePtr()));
+  }
+  std::string kind(clang::TypeLoc tl) const {
+    std::string k = typeKind(tl);
+    if (k == "Type:LValueReference" &&
+        at.count(std::pair<const void*, const clang::Type*>(tl.getOpaqueData(), tl.getTypePtr())))
+      return "Type:ConstReferenceParameter";
+    return k;
+  }
+};
+
 /// The vocabulary a template's constraints grant: every name a requirement
 /// mentions, the constraints followed through their concepts, plus the
 /// standard permissions.  `opaque` when a constraint could not be read.
@@ -2415,11 +2443,16 @@ class Inventory : public clang::ASTConsumer,
       ++counts[stmtKind(st)];
     return true;
   }
-  bool VisitTypeLoc(clang::TypeLoc tl) {
-    if (inside && !tl.isNull())
-      ++counts[typeKind(tl)];
+  bool VisitParmVarDecl(clang::ParmVarDecl* p) {
+    references.note(p);
     return true;
   }
+  bool VisitTypeLoc(clang::TypeLoc tl) {
+    if (inside && !tl.isNull())
+      ++counts[references.kind(tl)];
+    return true;
+  }
+  ConstReferenceParameters references;
 
  private:
   static bool isScopeNamespace(const clang::Decl* d) {
@@ -7370,9 +7403,14 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
       kinds.insert(stmtKind(st));
     return true;
   }
+  bool VisitParmVarDecl(clang::ParmVarDecl* p) {
+    references.note(p);
+    return true;
+  }
+  ConstReferenceParameters references;
   bool VisitTypeLoc(clang::TypeLoc tl) {
     if (!tl.isNull()) {
-      kinds.insert(typeKind(tl));
+      kinds.insert(references.kind(tl));
       // The kernel's sum is the standard's variant of two types (#1222); a
       // variant of more is read as nested binary ones, sugar not
       // yet written.  std::expected is a sum with an API of its own: open.
