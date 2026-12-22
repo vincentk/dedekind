@@ -45,7 +45,7 @@ A deny-rule is \emph{refusing} when each of its \emph{findings}, a match with it
 $\mathit{admit}$ compiles a template at the \emph{archetypes} of its concepts, types with the calls a concept names and no others~\cite[\S5]{siek2000concept}, and a template for which the linter cannot form that substitution is \emph{unjudged}.
 A definition is refused where a refusing deny-rule has a finding, where one of its kinds is refused, or where it fails at its archetypes.
 Otherwise it is undecided where one of its kinds is open or it is unjudged, and otherwise admitted, at Jlt where it has sugar and at FJlt where it has none.
-The archetypes of jlt-lint add the copy that every value has, so the linter does not check that a constraint names the copy, as Definition~\ref{def:dictionary} asks.
+The archetypes of jlt-lint have the copy and the assignment that every value of the kernel has (Appendix~\ref{app:clause:copy}), and nothing else that no concept names.
 On the definitions that the compiler's front end accepts, the verdict, a map $\mathit{lint}$ (Equation~\eqref{eq:lint}), is total (Proposition~\ref{prop:total}, Appendix~\ref{app:linter}).
 
 \paragraph{The linter and the arrow \textit{admitted}.}
@@ -69,12 +69,12 @@ By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives th
 
 \begin{conjecture}[Sound]
 \label{conj:sound}
-The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds of the definitions whose constraints name the copies they make, so that an admitted definition is in Jlt, and each finding of a refusing rule or of a refused kind is an obstacle.
-Then, where constraints name the copies that bodies make, the share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
+The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds, so that an admitted definition is in Jlt, and each finding of a refusing rule or of a refused kind, and each failure of a template at its archetypes, is an obstacle.
+Then the share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
 \end{conjecture}
 \begin{conjecture}[Archetypes]
 \label{conj:archetypes}
-Under the hypotheses the linter checks (Appendix~\ref{app:linter}), where a template whose constraints name the copies its body makes passes at its archetypes, the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
+Under the hypotheses the linter checks (Appendix~\ref{app:linter}), where a template passes at its archetypes, the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
 \end{conjecture}
 
 \noindent Theorem~\ref{thm:certified} is about a definition, not about the linter's verdict: a definition built from forms with clauses of the paper is in \FJltlist{}, and under Claim~\ref{hyp:adequacy} in Jlt.
@@ -82,7 +82,9 @@ At a template, its last hypothesis is what $\mathit{admit}$ tests, by Conjecture
 That an admitted definition is such a definition, or is carried to one by sugar, is Conjecture~\ref{conj:sound}, since a kind is coarser than a form.
 That a finding is an obstacle holds of a refusing deny-rule that shows a rule broken, as the rule that a generic body uses only what its constraints name.
 It holds of a kind that shows a form with no value, as an addition at a signed type whose operands are not constants.
-A refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:archetypes}, and what the linter cannot prove is undecided.
+A refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:sound}: the body then uses an operation that no constraint names, a breach of \RuleTwo{}, so the template is outside the posture, and outside Jlt (Claim~\ref{lem:posture}).
+That the failure is the body's and not the tool's is part of the conjecture.
+What the linter cannot prove is undecided.
 The linter decides form by form: a definition each of whose forms has an adequate clause is in Jlt, and one that is in Jlt only through a wider form, as a division behind a test of its divisor, is not admitted.
 
 \noindent Of the listings, \texttt{flip} under \texttt{HasBitFlip} and \texttt{flip} by \texttt{const byte\&} are admitted at FJlt, and \texttt{times} at Jlt, its loop being sugar.

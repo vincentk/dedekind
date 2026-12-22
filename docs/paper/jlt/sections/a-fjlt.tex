@@ -76,7 +76,11 @@ A variable shared between calls has a clause only if it is constant~\cite[{\text
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a definition that takes the object first.
 
 \paragraph{The body of a template (Definition~\ref{def:dictionary}).}
-A template whose body has a value of a type parameter, or of a type built from one, and whose constraint does not include \cppinline{std::copy_constructible} of that type parameter has no clause.
+\phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
+A type with an image is an atom, a class of Section~\ref{app:clause:object}, a class of the library with a clause, or a type parameter that stands for one of these.
+An atom is a scalar type, and the standard gives such a class a copy constructor that copies member by member~\cite[{\texttt{class.copy.ctor}}]{cpp23standard}, so a copy has the image of what it copies.
+It gives the class an assignment likewise, unless a field is \cppinline{const}~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and a use that copies or assigns at a type that cannot does not compile, so it is no program.
+So a constraint may include \cppinline{std::copy_constructible} or \cppinline{std::copyable}, and need not.
 A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$.
 
 \paragraph{The rows of Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates}.}
@@ -269,7 +273,7 @@ The image of the function is a closed term, and the image of a value determines 
 
 \RuleTwo{}.
 An operation on a value of a type parameter lies in the term of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
-What is left is to copy the value and to pass it on, to another function, a field or the caller, which \cppinline{std::copy_constructible} names, and to use another template, whose record is built from what the constraints of the caller name.
+What is left is to copy the value and to pass it on, to another function, a field or the caller, which every value of the kernel allows (Section~\ref{app:clause:copy}), and to use another template, whose record is built from what the constraints of the caller name.
 That template is the same one at every type, as the constraint settles the choice among overloads and specialisations, or the others are restrictions of the one whose clause is given, and give its value.
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
 

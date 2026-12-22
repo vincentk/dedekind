@@ -21,7 +21,7 @@ A rule is \emph{refusing} when each finding proves an \emph{obstacle}: a rule th
 A rule is \emph{undeciding} otherwise, and a kind is refused on the same proof.
 A definition with an obstacle of the first sort is outside Jlt; one with an obstacle of the second sort is in Jlt only through a clause for a wider form that rules the effect or the value out, as a guard does, and the linter looks for none.
 An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others~\cite[\S5]{siek2000concept}.
-The archetypes of jlt-lint add the copy that every value has, and not default construction, so the linter does not check that a constraint names the copy, as Definition~\ref{def:dictionary} asks.
+The archetypes of jlt-lint have the copy and the assignment that every value of the kernel has (Section~\ref{app:clause:copy}), and not default construction.
 The three \emph{factors} of the linter are
 \begin{align}
 \mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} \cup \{\, \text{open} \mid r(d) \neq \emptyset \text{ for an undeciding } r \,\} , \label{eq:kinds} \\
