@@ -234,7 +234,7 @@ Neither runs the loop, so a \cppinline{static_assert} can test both at sample va
 In full, the instantiated body of a use (Definition~\ref{def:use}) is the tree of the template's with the types put in when:
 \begin{enumerate}
 \item[(a)] A call that a constraint names is $e_r$ at its arguments.
-\item[(b)] Every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where it has the clause of one of several (Definition~\ref{def:restriction}), to any of them, if the use of that one at those types has an image.
+\item[(b)] Every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where it has the clause of one of several (Definition~\ref{def:choice}), to any of them, if the use of that one at those types has an image.
 \item[(c)] No conversion is added.
 \end{enumerate}
 

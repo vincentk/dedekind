@@ -115,7 +115,7 @@ The image of a test is the image of its operand, kept by $\mathit{check}$ at the
 
 \begin{definition}[Structural clauses]
 \label{def:structural}
-The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:restriction} leaves, and a translation chooses those of the other forms.
+The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:choice} leaves, and a translation chooses those of the other forms.
 The \emph{structural} clauses are those of a function definition with its parameters by value, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
 No other form has a part in the scope of a variable that it binds.
 \end{definition}
@@ -156,9 +156,14 @@ So \cppinline{flip<byte>(byte{0})} has the image $\mathit{flip}\;\mathit{Bits}^8
 \begin{definition}[Restriction]
 \label{def:restriction}
 An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1974naive} of a template when, wherever the compiler chooses it, it gives the value that the template's body gives with the required expressions of that use put in (Definition~\ref{def:use}).
-A name in the body of a template that no constraint names may reach, at one use or another, one of several overloads, or a specialisation.
-The template's constraint settles which where each of them, for that number of arguments, takes its values at type parameters of its own, and the constraint includes its constraint or the negation of it, and the name then has the clause of the one chosen.
-Otherwise a translation may give it the clause of one of them.
+\end{definition}
+
+\begin{definition}[Choice among overloads]
+\label{def:choice}
+A name in the body of a template that no constraint names is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
+The template's constraint \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
+The name then has the clause of the candidate chosen, which is the same at every use.
+Otherwise a translation may give the name the clause of one candidate.
 \end{definition}
 
 
@@ -176,7 +181,7 @@ Where a clause gives a class of the library another image, as that of \cppinline
 A clause of a form that is not structural is \emph{adequate} when, at any values of its value parts and in every evaluation, constant or not, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
 Where the form calls a function object, as a fold calls its step, this is asked where the image of the operator gives each call its value.
 The clause of a form that depends on a type parameter is adequate when it is so for the instantiated form, at all types and records at which a use of its template would have an image, whether the program has that use or not.
-Where the constraint does not settle the choice among overloads (Definition~\ref{def:restriction}), the clause given to the name is adequate when the others are restrictions of the one it is of.
+Where the constraint does not settle the choice among overloads (Definition~\ref{def:choice}), the clause given to the name is adequate when the other candidates are restrictions (Definition~\ref{def:restriction}) of the one it is of.
 The structural clauses are adequate when the standard gives a call the value of the function's body at the values of its arguments, a constant the value of its initialiser and a field the value its object was built with, and no effect~\cite[{\texttt{expr.call}}, {\texttt{stmt.return}}]{cpp23standard}.
 A translation is adequate when each of its clauses is.
 \end{definition}
@@ -286,7 +291,7 @@ Its membership is decidable once lists are fixed that meet Definitions~\ref{def:
 Jlt itself is a union over all adequate lists, and is not shown decidable, as adequacy is a statement about the standard's text.
 A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
 What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
-The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:restriction}, and adequacy where they say so.
+The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:choice}, and adequacy where they say so.
 Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{flip} under \texttt{HasBitFlip}, with a test of its use at \cppinline{byte} above, is a program of it.
 
 \noindent Iterated to its fixed point, $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
