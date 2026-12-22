@@ -12,7 +12,7 @@
 One part of the definition check of the \Cpp{0x} design~\cite{gregor2006concepts} comes back with the archetypes of Section~\ref{sec:check}, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
 Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
 Their design kept that dispatch.
-Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change at its use.
+Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change at a use.
 
 \paragraph{Declaration order.}
 The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice.

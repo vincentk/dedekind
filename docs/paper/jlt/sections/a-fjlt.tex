@@ -79,8 +79,9 @@ A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an
 \phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
 A type with an image is an atom, a class of Section~\ref{app:clause:object}, a class of the library with a clause, or a type parameter that stands for one of these.
 An atom is a scalar type, and the standard gives such a class a copy constructor that copies member by member~\cite[{\texttt{class.copy.ctor}}]{cpp23standard}, so a copy has the image of what it copies.
+Its move constructor moves member by member, and to move a scalar is to copy it, so a move has that image too and leaves the original as it was.
 It gives the class an assignment likewise, unless a field is \cppinline{const}~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and a use that copies or assigns at a type that cannot does not compile, so it is no program.
-So a constraint may include \cppinline{std::copy_constructible} or \cppinline{std::copyable}, and need not.
+A concept is satisfied by structure, not by name~\cite[{\texttt{temp.concept}}]{cpp23standard}: each of these types satisfies \cppinline{std::copy_constructible}, and \cppinline{std::copyable} where no field is \cppinline{const}, whether or not a constraint includes the concept.
 A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$.
 
 \paragraph{The rows of Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates}.}
@@ -116,7 +117,7 @@ Table~\ref{tab:bits} lists the operators at which the standard meets the hypothe
 The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as the paper reads it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
-Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant, part of the form and not a value part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
+Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant of the form's term, and so no part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and the paper's clauses read the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
 

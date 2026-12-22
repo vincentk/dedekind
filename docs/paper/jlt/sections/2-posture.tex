@@ -74,7 +74,7 @@ The second reads its argument and returns the result, and its $\mathit{meaning}$
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
-A template's body uses a type parameter, and a value of that type, only in the ways its constraints name.
+A template's body uses a type parameter, and a value of that type, only in the ways its constraints name, and to pass the value on, copy or move it and return it, where the copy or the moved value equals the original.
 
 \begin{listing}[htb]
 \begin{minipage}[t]{0.48\linewidth}
@@ -119,7 +119,8 @@ Right: their $\mathit{meaning}$ in System~F.}
 \end{listing}
 
 The \Cpp{} Core Guidelines recommend a concept for every template argument~\cite[T.10]{cppcoreguidelines}.
-A constraint may name passing a value on, copying it and returning it too, as \cppinline{std::copy_constructible} does, and need not, since every value of the fragment can be copied (Appendix~\ref{app:clause:copy}).
+Passing a value on, copying or moving it and returning it write no name, so there is none to find anew at each type.
+A copy that equals its original is what \cppinline{std::copy_constructible} requires of a type~\cite[{\texttt{concept.copyconstructible}}]{cpp23standard}, whether or not a constraint includes it (Appendix~\ref{app:clause:copy}).
 A \mbox{\cppinline{concept}} is a predicate on types that the compiler decides~\cite[{\texttt{temp.concept}}]{cpp23standard}\cite[Section~6.3]{stroustrup2020thriving}.
 The standard does not check a template's body against its constraints (Section~\ref{sec:intro}).
 The rule gives \emph{parametricity}~\cite[Sections~7 and~8]{reynolds1983types}\cite{wadler1989theorems}: choose any relation between two types, such that what the constraints name at the one is related to what they name at the other; then the template takes related arguments to related results.

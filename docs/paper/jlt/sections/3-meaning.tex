@@ -53,7 +53,7 @@ The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, wi
 The tree of a program is a term of that signature: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its children.
 A \emph{form} is a term of the signature over variables, with a condition decidable on the tree.
 A node \emph{matches} the form when its subtree is that term with trees in place of the variables and the condition holds, and those trees are the \emph{parts} of the form at the node.
-A form may be a family of such terms, one for each number of parts, as a call is for each number of arguments.
+A form may be a family of such terms under one condition, indexed by data decidable on the tree: the number of its parts, as a call has for each number of arguments, the value of a literal, a constant operand, or the required expression that a call is (Definition~\ref{def:dictionary}).
 A \emph{definition} is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one, or that is a test, a \cppinline{static_assert}.
 A member function is a part of its class's definition.
 A class declared in a function counts as a definition just before that function's, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
@@ -87,7 +87,7 @@ A \emph{value part} of a form is a part that is an expression or a statement, th
 \begin{definition}[Clause]
 \label{def:clause}
 A \emph{clause} of a form is a term of System~F with its types written out and a hole for each variable of the form, none for a form without variables, as a literal.
-Where the form is a family, so is its clause, one term for each number of parts.
+Where the form is a family, so is its clause, a term for each index, computed from it.
 A set of clauses with at most one for each form makes the types and terms of System~F an algebra of the forms it has one for: a form takes the types and terms of its parts to its clause with those in its holes, bound variables renamed where needed~\cite[Section~1.2]{harper2016practical}.
 A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads, being distinct definitions, have distinct names.
 \end{definition}
@@ -96,10 +96,10 @@ A name of a definition, as resolved, goes to the name that definition has in Sys
 
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, fixed once for all programs, such that:
+A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, a family counting as one, fixed once for all programs, such that:
 \begin{enumerate}
-\item[(a)] A node that matches a form still matches it when a part is replaced by another tree of the same sort and type.
-From the root of a tree down, a node is read as the first form on the list that it matches.
+\item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
+The \emph{parse} reads each node of a tree, from the root down, as the first form on the list that it matches, and gives a term whose operators are the forms of the list.
 \item[(b)] The body of a function is a part of the form that defines it, and the term of a form has no loop and no \cppinline{goto} below its root.
 \item[(c)] A form that is a loop, or that evaluates one of its parts a number of times, more than once, that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
 \end{enumerate}
@@ -117,7 +117,7 @@ The image of a test is the image of its operand, kept by $\mathit{check}$ at the
 \label{def:structural}
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:choice} leaves, and a translation chooses those of the other forms.
 The \emph{structural} clauses are those of a function definition with its parameters by value or by reference to \cppinline{const}, a type that has the image of the type referred to, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
-No form other than these and a template (Definition~\ref{def:dictionary}) has a part in the scope of a variable that it binds.
+No form but these and a template (Definition~\ref{def:dictionary}) binds a variable over a part.
 \end{definition}
 
 \begin{definition}[Dictionary clause]
@@ -169,8 +169,8 @@ Otherwise a translation may give the name the clause of one candidate.
 
 \begin{citedtheorem}[Compositional]
 \label{thm:compositional}
-A translation is compositional: the image of a definition is determined by the images of its parts.
-Precisely, $\mathit{clauses}$ is the unique homomorphism from the trees, parsed into forms by condition~(a), whose forms have a clause to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
+A translation is compositional: the image of a node is the clause of the form it is read as, at the images of its parts.
+Precisely, $\mathit{clauses}$ is the parse of condition~(a) followed by the unique homomorphism from the terms over the forms of the list, a free algebra, to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, also where forms bind variables~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it wherever $\mathit{check}$ passes.
 \end{citedtheorem}
 
 \begin{definition}[Adequate]
@@ -203,7 +203,7 @@ Lean checks it in a model in which System~F and the standard are both abstract (
 
 \noindent A type is never in or out of the kernel as a whole.
 An operator at given types is.
-So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, with both operands value parts, has none: the sum that wraps is total on bits, and the standard leaves signed overflow undefined.
+So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, with both operands value parts, has none: the sum that wraps is total on bits, and signed overflow is undefined.
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
@@ -229,7 +229,7 @@ Then (a) holds by Theorem~\ref{thm:sn}, (b) by Definition~\ref{def:translation} 
 
 \begin{claim}[Posture]
 \label{lem:posture}
-A kernel keeps the rules: no program of FJlt breaks \RuleOne{}, \RuleTwo{} or \RuleThree{}.
+A kernel keeps the rules: no program of FJlt breaks one of the three.
 \end{claim}
 \begin{proof}[Argument]
 A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its forms has a clause (Definition~\ref{def:translation}).
@@ -281,7 +281,7 @@ A form is \emph{sugar} when it has no clause and has a reading.
 
 \begin{claim}[The paper's lists]
 \label{hyp:adequacy}
-The structural clauses, the clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:jlt} are adequate, and the readings meet the conditions of Definition~\ref{def:desugar}.
+The structural clauses, the clauses of Appendix~\ref{app:kernel} and the readings of Appendix~\ref{app:jlt} are adequate, and the readings meet Definition~\ref{def:desugar}.
 \end{claim}
 
 \noindent The posture is a semi-formal claim, of the kind the \Cpp{} Core Guidelines make.
