@@ -38,9 +38,9 @@ The same reading turns the assignment above and the \cppinline{return x;} after 
 (a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and \cppinline{s} assigns neither \cppinline{i} nor \cppinline{n}.
 That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in \FJltlist{}, whose clauses have no such form.
 (b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}), and the assignment, whose reading is earlier on the list.
-The declarations and assignments of \cppinline{s}, one after another, belong to the shape of the loop, as without a \cppinline{return} after them they have no reading of their own.
+The declarations and assignments of \cppinline{s}, one after another, belong to the term of the loop's form, as without a \cppinline{return} after them they have no reading of their own.
 The step's body is a new list of them that ends in \cppinline{return x;}, and each has its reading there.
-(c) No other reading on the list applies to a \cppinline{for} statement of this shape.
+(c) No other reading on the list applies to a \cppinline{for} statement of this form.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned, and the loop runs exactly \cppinline{n} times (\RuleThree{}).
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library, and the reading includes \cppinline{<algorithm>} and \cppinline{<ranges>}.
 (f) The loop has a value wherever its body does, since it runs \cppinline{n} times.

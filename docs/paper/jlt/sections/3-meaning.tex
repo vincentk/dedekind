@@ -49,8 +49,11 @@ Each value is read off exactly one constructor term.
 \label{def:program}
 A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23} as the compiler has resolved it: every name, overload and template argument is decided, and a name that depends on a template parameter is decided at each use of the template~\cite{brick2026}.
 Its syntax is that of Figure~\ref{fig:syntax}, with its definitions in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
-The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, and variables are bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
-A \emph{form} is a \emph{shape}, a finite pattern of operations of the grammar, with a condition decidable on the tree, and its \emph{parts} are the subtrees at the leaves of the shape.
+The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, with variables bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
+The tree of a program is a term of that signature: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its children.
+A \emph{form} is a term of the signature over variables, with a condition decidable on the tree.
+A node \emph{matches} the form when its subtree is that term with trees in place of the variables and the condition holds, and those trees are the \emph{parts} of the form at the node.
+A form may be a family of such terms, one for each number of parts, as a call is for each number of arguments.
 A \emph{definition} is a declaration at namespace scope that defines a function, a class, a concept, a variable, a type alias, or a template of one, or that is a test, a \cppinline{static_assert}.
 A member function is a part of its class's definition.
 A class declared in a function counts as a definition just before that function's, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
@@ -69,7 +72,7 @@ e & x \mid f \mid \varphi(\tau_1, \ldots, e_1, \ldots) & \text{expression} \\[6p
 \end{array}$
 \caption{The resolved syntax of a program, one sort per line, and a clause (Definition~\ref{def:clause}).
 A statement is written as an expression.
-$\varphi$ is a form, $T$ a type parameter, $x$ a variable and $f$ a name of a definition as resolved.}
+$\varphi$ is an operator, $T$ a type parameter, $x$ a variable and $f$ a name of a definition as resolved.}
 \label{fig:syntax}
 \end{figure}
 
@@ -83,8 +86,8 @@ A \emph{value part} of a form is a part that is an expression or a statement, th
 
 \begin{definition}[Clause]
 \label{def:clause}
-A \emph{clause} of a form is a term of System~F with its types written out and a hole for each part of the form, none for a form without parts, as a literal.
-There is one clause for a form, whatever its parts are.
+A \emph{clause} of a form is a term of System~F with its types written out and a hole for each variable of the form, none for a form without variables, as a literal.
+Where the form is a family, so is its clause, one term for each number of parts.
 A set of clauses with at most one for each form makes the types and terms of System~F an algebra of the forms it has one for: a form takes the types and terms of its parts to its clause with those in its holes, bound variables renamed where needed~\cite[Section~1.2]{harper2016practical}.
 A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads, being distinct definitions, have distinct names.
 \end{definition}
@@ -95,10 +98,9 @@ A name of a definition, as resolved, goes to the name that definition has in Sys
 \label{def:translation}
 A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, fixed once for all programs, such that:
 \begin{enumerate}
-\item[(a)] A form is recognised on the tree by its shape and its condition.
-The condition does not depend on what the parts are: where a part is replaced, at every place the shape has it, by another of the same type, the node is still that form.
-From the root of a tree down, a node is the first form on the list that it matches.
-\item[(b)] The body of a function is a part of the form that defines it, and the shape of a form has no loop and no \cppinline{goto} below its root.
+\item[(a)] A node that matches a form still matches it when a part is replaced by another tree of the same sort and type.
+From the root of a tree down, a node is read as the first form on the list that it matches.
+\item[(b)] The body of a function is a part of the form that defines it, and the term of a form has no loop and no \cppinline{goto} below its root.
 \item[(c)] A form that is a loop, or that evaluates one of its parts a number of times, more than once, that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
 \end{enumerate}
 The image of a program under it is
@@ -203,7 +205,7 @@ So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, wit
 Given its resolved tree, whether a program is in the kernel of a given translation, \FJltlist{} among them, is decidable.
 \end{proposition}
 \begin{proof}
-A form is recognised on the tree, the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:translation}).
+A match of a form is decided on the tree, the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:translation}).
 A term with its types written out is checked by rules directed by its syntax~\cite[Section~1]{wells1999typability}.
 \end{proof}
 
@@ -237,7 +239,7 @@ Appendix~\ref{app:posture} takes the rules one by one.
 \label{def:desugar}
 A \emph{reading}, with a translation, replaces one form that has no clause by other forms.
 The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings with six properties.
-(a) A reading is recognised on the tree where no clause applies, by the shape of its form and a condition decidable there, and a step of $\mathit{desugar}$ changes whether a reading is recognised only at the forms the step builds, each then of a reading earlier on the list than the one the step applies.
+(a) A reading is recognised on the tree where no clause applies, at a node that matches its form, and a step of $\mathit{desugar}$ changes whether a reading is recognised only at the forms the step builds, each then of a reading earlier on the list than the one the step applies.
 (b) It replaces the form by parts of that form, and by forms that have a clause or a reading earlier on the list.
 (c) It is the only reading of its form.
 (d) It is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does by Claim~\ref{lem:posture}.
@@ -282,7 +284,7 @@ Read as a statement about what a program does, it is undecidable: \RuleOne{} spe
 Jlt is a constructive formalisation of the posture.
 Its membership is decidable once lists are fixed that meet Definitions~\ref{def:translation} and~\ref{def:desugar} (Propositions~\ref{prop:decidable} and~\ref{prop:fixedpoint}).
 Jlt itself is a union over all adequate lists, and is not shown decidable, as adequacy is a statement about the standard's text.
-A form may be recognised by any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
+A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
 What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
 The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:restriction}, and adequacy where they say so.
 Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{flip} under \texttt{HasBitFlip}, with a test of its use at \cppinline{byte} above, is a program of it.

@@ -91,7 +91,7 @@ A concept at concrete types is a \cppinline{bool}, true when its constraint is s
 
 \begin{lemma}[Clauses on bits]
 \label{lem:bits}
-Let a form that is not a loop, and evaluates each part at most a number of times fixed by its shape, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
+Let a form that is not a loop, and evaluates each part at most a number of times fixed by its term, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
 Then the clause whose term is that function, read on bit sequences, is well typed when its parts are, and is adequate.
 \end{lemma}
 \begin{proof}
@@ -265,7 +265,7 @@ Parameters are by value, so a call changes none of its arguments, and a variable
 The image of the function is a closed term, and the image of a value determines the value, so the value of a call is determined by its arguments, and by no state.
 
 \RuleTwo{}.
-An operation on a value of a type parameter lies in the shape of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
+An operation on a value of a type parameter lies in the term of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
 What is left is to copy the value and to pass it on, to another function, a field or the caller, which \cppinline{std::copy_constructible} names, and to use another template, whose record is built from what the constraints of the caller name.
 That template is the same one at every type, as the constraint settles the choice among overloads and specialisations, or the others are restrictions of the one whose clause is given, and give its value.
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
@@ -273,7 +273,7 @@ The image says the same: it is well typed with the type parameter abstract, and 
 \RuleThree{}.
 A definition uses only definitions before it (Definition~\ref{def:translation}), so none reaches itself.
 This holds of a call through a record too: in an operator whose body uses a template at a record that holds this operator, the operator's image would contain its own name, and it is not closed.
-A loop lies in the shape of no form but its own, so it has a clause of its own, which repeats its step by $\mathit{iter}$.
+A loop lies in the term of no form but its own, so it has a clause of its own, which repeats its step by $\mathit{iter}$.
 The count is a datum that drives the computation~\cite[p.~137]{bohm1985automatic}, and another part of the form gives it, so it is stated in the program and fixed before the first step.
 The loop runs exactly that number of times, so the part is its bound and not merely some number above it.
 Euclid's loop, written as one \cppinline{for} statement, ends within \cppinline{b} steps, but not in exactly \cppinline{b}, so it has no clause with the bound \cppinline{b}.
