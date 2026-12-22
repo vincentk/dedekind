@@ -7,7 +7,7 @@ Section~\ref{sec:meaning} states the conditions on a reading, and this appendix 
 
 \begin{proposition}[Chain]
 \label{prop:chain}
-(a) Iterated to its fixed point, $\mathit{desugar}$ is the identity on the kernel, and idempotent.
+(a) $\mathit{desugar}$ is the identity on the kernel, and idempotent.
 (b) \FJltlist{} $\subseteq$ \Jltlist{}, and FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}.
 (c) \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt, when the paper's clauses and readings are adequate (Claim~\ref{hyp:adequacy}).
 \end{proposition}
@@ -35,12 +35,13 @@ In \cppinline{times}, \cppinline{s} is \cppinline{x = f(x);}, so the step's body
 The same reading turns the assignment above and the \cppinline{return x;} after it into the \cppinline{return} of the fold.
 
 \paragraph{Conditions.}
-(a) It is recognised on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and \cppinline{s} assigns neither \cppinline{i} nor \cppinline{n}.
+The form is matched on the tree: \cppinline{i} is declared in the loop's head with the value $0$, compared with \cppinline{<} against \cppinline{n}, a variable of type \cppinline{size_t}, and incremented by \cppinline{++} only, and \cppinline{s} assigns neither \cppinline{i} nor \cppinline{n}.
 That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in \FJltlist{}, whose clauses have no such form.
+(a) No other reading on the list applies to a \cppinline{for} statement of this form.
 (b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}), and the assignment, whose reading is earlier on the list.
 The declarations and assignments of \cppinline{s}, one after another, belong to the term of the loop's form, as without a \cppinline{return} after them they have no reading of their own.
 The step's body is a new list of them that ends in \cppinline{return x;}, and each has its reading there.
-(c) No other reading on the list applies to a \cppinline{for} statement of this form.
+(c) The class of the step is declared inside the function, and the type of no declaration changes.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned, and the loop runs exactly \cppinline{n} times (\RuleThree{}).
 (e) The reading is \Cpp{23}: \cppinline{fold_left} and \cppinline{views::iota} are in its library, and the reading includes \cppinline{<algorithm>} and \cppinline{<ranges>}.
 (f) The loop has a value wherever its body does, since it runs \cppinline{n} times.
@@ -58,8 +59,7 @@ That a loop over mutable locals is a fold over their states is the observation t
 \subsection{The forms of the listings}
 \label{app:jlt:forms}
 
-Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value.
-No row applies where the program takes \cppinline{decltype} of a variable, a parameter or a function that the row reads, since its type may change with the reading though its value does not.
+Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
 A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
 \begin{table}[!htb]
@@ -69,7 +69,6 @@ A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desu
 \toprule
 sugar & read as & condition \\
 \midrule
-a parameter by constant reference, \texttt{const T\&} & a parameter by value & at every call of the name, overload resolution chooses the same function once every \texttt{const T\&} is read as \texttt{T}~\cite[{\texttt{over.match}}]{cpp23standard}; \texttt{T} satisfies \texttt{std::copy\_constructible}, which the compiler decides, and models it, which is part of the reading's adequacy~\cite[{\texttt{res.on.requirements}}]{cpp23standard}; the kernel returns by value and compares no addresses, so nothing else observes the reference \\
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
 an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
@@ -82,6 +81,32 @@ an \texttt{if} statement, \texttt{if (c) return a; else return b;} or \texttt{if
 \caption{The sugar of the listings, each form with the kernel program it is read as and the condition for that reading to keep every value.}
 \label{tab:sugar}
 \end{table}
+
+\begin{table}[!htb]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+sugar & derived clause & type of \Cpp{} changed \\
+\midrule
+an alias, \texttt{using S = T;} & $\llbracket\texttt{T}\rrbracket$ & none \\
+a user-defined literal, \texttt{0\_b} & the image of \texttt{byte\{0\}}, its bits & none \\
+an implicit conversion of \texttt{e} & the clause of the conversion at $\llbracket\texttt{e}\rrbracket$ & none \\
+a local declared or assigned, \texttt{T x = e; s} & $(\lambda x.\,\llbracket\texttt{s}\rrbracket)\,\llbracket\texttt{e}\rrbracket$ & a class is added, inside the definition \\
+a counted \texttt{for} & the clause of the fold (Section~\ref{app:clause:fold}) at the bound $\llbracket\texttt{n}\rrbracket$ and at the step $\lambda x.\,\lambda i.\,\llbracket\texttt{s return x;}\rrbracket$ & a class is added, inside the definition \\
+a lambda, \texttt{[=](U a) \{ return e; \}} & the record of the images of its captures, with $\lambda a.\,\llbracket\texttt{e}\rrbracket$ as its operator & the closure type, to a class with the same image \\
+an \texttt{if} statement & the clause of the conditional & none \\
+\bottomrule
+\end{tabularx}
+\caption{The derived clauses of the sugar of Table~\ref{tab:sugar}, up to $\beta$-equality and the unfolding of the definitions a reading adds, and the types of \Cpp{} that a reading changes.
+No reading changes the image of a type (Definition~\ref{def:desugar}, condition~(c)).}
+\label{tab:derived}
+\end{table}
+
+\noindent A parameter by reference to \cppinline{const} is not on the list: its type has the image of the type referred to (Section~\ref{app:clause:reference}), so there is nothing to read.
+Of the types that a reading changes, only the closure type of a lambda can reach a later definition, through a deduced return type.
+The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e).
+A form that names its own definition keeps the rules by itself, as condition~(d) asks only of the definitions before it.
 
 \paragraph{Gaps.}
 That a reading has its form's value is argued for the counted loop, stated with its condition for the other forms, tested for each, and proved for none.

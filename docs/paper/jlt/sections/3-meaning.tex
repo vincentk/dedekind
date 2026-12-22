@@ -116,7 +116,7 @@ The image of a test is the image of its operand, kept by $\mathit{check}$ at the
 \begin{definition}[Structural clauses]
 \label{def:structural}
 The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:choice} leaves, and a translation chooses those of the other forms.
-The \emph{structural} clauses are those of a function definition with its parameters by value, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
+The \emph{structural} clauses are those of a function definition with its parameters by value or by reference to \cppinline{const}, a type that has the image of the type referred to, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
 No other form has a part in the scope of a variable that it binds.
 \end{definition}
 
@@ -242,34 +242,34 @@ Appendix~\ref{app:posture} takes the rules one by one.
 
 \begin{definition}[Desugar]
 \label{def:desugar}
-A \emph{reading}, with a translation, replaces one form that has no clause by other forms.
-The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings with six properties.
-(a) A reading is recognised on the tree where no clause applies, at a node that matches its form, and a step of $\mathit{desugar}$ changes whether a reading is recognised only at the forms the step builds, each then of a reading earlier on the list than the one the step applies.
-(b) It replaces the form by parts of that form, and by forms that have a clause or a reading earlier on the list.
-(c) It is the only reading of its form.
+A \emph{reading}, with a translation, is of a form that has no clause, and gives, at a node that matches the form, a tree built from the node's parts and from forms that have a clause or a reading earlier on the list, given the declarations in scope at the node.
+The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a list of readings: it applies them one after another, the last on the list first, each at every node that matches its form, the parts of a node before the node, and what it gives is the program's \emph{fixed point}.
+The list has six properties.
+(a) A form has at most one reading.
+(b) Applied, a reading leaves no node that matches its form, and makes none match a form later on the list.
+(c) A reading changes the image of the type of no declaration.
 (d) It is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does by Claim~\ref{lem:posture}.
-So a form that names its own definition keeps the rules by itself, and a loop is read as a form with a bound that is a part of the loop, which runs exactly that number of times.
-(e) It gives a program of \Cpp{23}, with its names qualified, resolved as the compiler resolves it.
+(e) It gives a program of \Cpp{23}, with its names qualified, in which the compiler resolves each name to the definition it resolved it to before, or to a restriction of the same definition (Definition~\ref{def:restriction}).
 (f) It is of a form that has a value at every value of its value parts whenever those definitions give one, as an adequate clause gives it (Definition~\ref{def:adequate}).
-Applied to a program, $\mathit{desugar}$ replaces the leftmost innermost form whose reading applies, and leaves a program without one as it is.
-A reading is \emph{adequate}, with a translation, when replacing its form by its reading, in a program that $\mathit{desugar}$, iterated, carries into the kernel of that translation, changes the value the standard gives to no test of the program, and a list of readings is adequate when each of its readings is.
+This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except that a reading may depend on the declarations in scope.
+The \emph{derived clause} of a form with a reading is the image of what it is read as, over the variables of the form (Table~\ref{tab:derived}).
+A reading is \emph{adequate}, with a translation, when replacing its form by its reading, in a program that $\mathit{desugar}$ carries into the kernel of that translation, changes the value the standard gives to no test of the program, and a list of readings is adequate when each of its readings is.
 \end{definition}
 
 \begin{proposition}[Fixed point]
 \label{prop:fixedpoint}
-Iterated, $\mathit{desugar}$ ends, and a program's fixed point is unique.
+$\mathit{desugar}$ ends, and the fixed point of a program is unique and has no form with a reading.
 \end{proposition}
 \begin{proof}
-Give a form whose reading applies its place on the list, counted from one, and every other form the place $0$.
-The form that a step removes is innermost, so its parts have the place $0$, however often the reading uses them, and the forms it adds, and those it makes recognisable, have smaller places than its own (a, b).
-By (a) the step changes the place of no other form, so the multiset of the places of the program's forms decreases~\cite{dershowitz1979multiset}.
-The step is determined, by (c) and the choice of the leftmost innermost form.
-Lean checks the order-theoretic half (\texttt{Jlt.Desugar.Steps.fixed\_point}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
+A reading is applied by recursion on the tree, so each pass ends.
+After the pass of a reading no node matches its form, and no later pass brings one back, as it builds only forms earlier on the list and makes no other match~(b).
+The fixed point is determined, as a form has one reading~(a).
+Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt.Desugar.desugar\_clean}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ is iterated to its fixed point: a program is in Jlt when, for some adequate list of readings and some adequate translation, its fixed point under the readings lies in the translation's kernel.
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ gives the fixed point: a program is in Jlt when, for some adequate list of readings and some adequate translation, its fixed point under the readings lies in the translation's kernel.
 \Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
 \end{definition}
 
@@ -294,7 +294,7 @@ What is relative to the lists is whether a form is a kernel form or sugar, and a
 The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:choice}, and adequacy where they say so.
 Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{flip} under \texttt{HasBitFlip}, with a test of its use at \cppinline{byte} above, is a program of it.
 
-\noindent Iterated to its fixed point, $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
+\noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} \FJltlist{} $\subseteq$ FJlt and \Jltlist{} $\subseteq$ Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
 
 \noindent That Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, is argued, not proved: by condition~(d), by induction on the definitions and their trees (Appendix~\ref{app:posture}).
 Table~\ref{tab:sugar} (Appendix~\ref{app:jlt}) lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop.
@@ -335,7 +335,7 @@ The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by
 \end{equation}
 \end{theorem}
 \begin{proof}
-Each step of $\mathit{desugar}$ keeps the value of every test (Definition~\ref{def:desugar}), and there are finitely many (Proposition~\ref{prop:fixedpoint}).
+Each reading, applied, keeps the value of every test (Definition~\ref{def:desugar}), and there are finitely many (Proposition~\ref{prop:fixedpoint}).
 The fixed point is in the kernel, where Lemma~\ref{lem:parameters} applies.
 Checked in Lean (\texttt{Jlt.Desugar.adequacy\_sugar})~\cite{Krautler_dedekind_2026} for tests that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
 Of the readings that bind a variable or guard a branch, the counted loop is argued in Appendix~\ref{app:reading:loop}, and the others are stated with their conditions in Table~\ref{tab:sugar}.

@@ -15,7 +15,7 @@ It parses a file with the compiler's front end, so what it reads is the program 
 The image of a definition or a test (Definition~\ref{def:program}) is one named definition of System~F: a closed term, or a type.
 Fix an adequate translation and an adequate list of readings for the program.
 A definition is in FJlt when the translation has a clause for each of its forms and its image is well typed, given the types of the definitions it uses.
-Its \emph{fixed point} is what $\mathit{desugar}$, iterated, makes of it, given the declarations of the definitions it uses, and it is in Jlt when that is in FJlt.
+Its \emph{fixed point} is what $\mathit{desugar}$ makes of it, given the declarations of the definitions it uses, and it is in Jlt when that is in FJlt.
 \end{definition}
 
 \begin{proposition}[By definitions]
@@ -84,7 +84,9 @@ It holds of a kind that shows a form with no value, as an addition at a signed t
 A refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:archetypes}, and what the linter cannot prove is undecided.
 The linter decides form by form: a definition each of whose forms has an adequate clause is in Jlt, and one that is in Jlt only through a wider form, as a division behind a test of its divisor, is not admitted.
 
-\noindent Of the listings, \texttt{flip} under \texttt{HasBitFlip} is admitted at FJlt, \texttt{flip} by \texttt{const byte\&} and \texttt{times} at Jlt, the reference parameter and the loop being sugar, and the unconstrained \texttt{flip} is refused, by the rule that a generic body uses only what its constraints name (Table~\ref{tab:cases}, Appendix~\ref{app:linter}).
+\noindent Of the listings, \texttt{flip} under \texttt{HasBitFlip} is admitted at FJlt and \texttt{times} at Jlt, its loop being sugar.
+\texttt{flip} by \texttt{const byte\&} is in \FJltlist{} (Section~\ref{app:clause:reference}), and the linter reports it at Jlt, as its table classes every reference to \texttt{const} as sugar, that of a parameter with the others.
+The unconstrained \texttt{flip} is refused, by the rule that a generic body uses only what its constraints name (Table~\ref{tab:cases}, Appendix~\ref{app:linter}).
 
 \paragraph{The rule book.}
 For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.

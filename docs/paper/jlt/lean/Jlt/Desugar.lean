@@ -3,11 +3,21 @@ import Jlt.Types
 /-!
 # Sugar: Proposition Fixed point, Proposition Chain and Theorem Adequacy on Jlt
 
-`Steps`: one step of `desugar` on programs, kept abstract.  A step removes one
-form with a reading and adds forms, or makes forms recognisable, only at places
-earlier on the list (Definition Desugar, a and b).  Then iterating it ends, at
-one fixed point (`fixed_point`), and the iteration is the identity on programs
-without sugar and idempotent (`fix_kernel`, `fix_idem`).
+The paper's Definition Desugar is macro elimination in the sense of
+M. Felleisen, "On the expressive power of programming languages", Science of
+Computer Programming 17 (1991), Definitions 3.3 and 3.11, with the kernel as the
+smaller language.  Its conditions on the map are here: E1, that no sugar is
+left, is `desugar_clean`; E2, that the kernel is left as it is, holds of `read`
+by its definition, at a form that is not the reading's; E4, that a construct is
+replaced by a term over the smaller language at the translations of its parts,
+is the definition of `read`.  Its condition on evaluation, E3, follows from
+`desugar_eval`, which is stronger: every tree keeps its value.
+
+`Steps`: one step of a rewriting, kept abstract, as an earlier draft of the
+paper defined `desugar`.  A step removes one form with a reading and adds forms
+only at places earlier on the list.  Then iterating it ends, at one fixed point
+(`fixed_point`), and the iteration is the identity on programs without sugar and
+idempotent (`fix_kernel`, `fix_idem`).  The paper no longer cites these.
 
 `Reading`: a form and the tree it is read as, a tree over the form's value
 parts.  `read` puts the reading in for the form wherever it occurs, in
@@ -16,15 +26,16 @@ gives the value of its form at all values of its parts, every tree keeps its
 value.  So adequacy of a reading, which the paper states of every test of a
 program, follows from a statement about the reading alone.  `desugar` reads
 the forms of a list, the last on the paper's list first, and no form of the
-list is left (`desugar_clean`).  `adequacy_sugar` is Theorem Adequacy on Jlt.
+list is left (`desugar_clean`), which is the paper's Proposition Fixed point.
+`desugarProg_local` is the first half of Proposition Local.  `adequacy_sugar` is
+Theorem Adequacy on Jlt.
 
 Differences from the paper.
-- `Steps.less`, that a step makes the numbers smaller, is what the paper derives
-  from (a), (b) and the choice of an innermost form.  It is assumed here, and no
-  `Steps` is built from trees: `fixed_point` is the order-theoretic half.
-- `desugar` replaces all occurrences of a form at once, in the order of the list,
-  where the paper replaces the leftmost innermost form whose reading applies.
-  That the two reach the same fixed point is not proved.
+- `desugar` replaces all occurrences of a form at once, the last reading on the
+  paper's list first, as Definition Desugar does.  A form here has no condition,
+  and a reading does not depend on the declarations in scope.
+- Condition (c), that a reading changes the image of the type of no declaration,
+  holds here by construction: `readDefn` keeps the parameters of a definition.
 - A reading is of a form whose parts are all evaluated, and it is a fixed tree
   over them.  So the readings that bind a variable or add a definition, as those
   of an assignment, a loop with any body and a lambda, and the `if` statement with
@@ -33,7 +44,8 @@ Differences from the paper.
 - `AdequateReading` speaks of the reading alone; the paper's condition, that no
   test of a program changes its value, follows from it (`desugar_eval`).
 - `SamePick` assumes that overload resolution finds the same definitions after a
-  reading: the paper's condition (e).  Conditions (d) and (f) are not modelled.
+  reading: the paper's condition (e), without its case of a restriction of the
+  same definition.  Conditions (d) and (f) are not modelled.
   `adequacy_sugar` takes as a hypothesis what (f) gives, that the test has a value.
 -/
 
@@ -84,7 +96,8 @@ inductive Steps.Reach (D : Steps P) : P → P → Prop where
   | refl (p : P) : D.Reach p p
   | head {p q r : P} : D.step p = some q → D.Reach q r → D.Reach p r
 
-/-- **Proposition Fixed point.** -/
+/-- A rewriting whose steps lower the numbers ends, at one fixed point.  The
+paper's Proposition Fixed point is `desugar_clean`. -/
 theorem Steps.fixed_point (D : Steps P) (p : P) :
     ∃ q, D.Reach p q ∧ D.step q = none ∧ ∀ r, D.Reach p r → D.step r = none → r = q := by
   have acc : Acc (fun a b => Less D.n (D.count a) (D.count b)) p := InvImage.accessible _ (less_wf _ _)
@@ -140,7 +153,9 @@ structure Reading (S : Sig) where
 
 variable [DecidableEq S.Form]
 
-/-- The reading put in for its form, wherever it occurs. -/
+/-- The reading put in for its form, wherever it occurs, the parts of a node
+before the node.  At a form of the reading it is Felleisen's E4, at every other
+form his E2. -/
 def read (R : Reading S) : {p : Nat} → Tree S p → Tree S p
   | _, .param i => .param i
   | _, .call f k args => .call f k (fun j => read R (args j))
@@ -299,7 +314,8 @@ theorem read_without (R : Reading S) (φ : S.Form) (hR : Without φ R.tree) {p :
     exact ⟨ihn (h.imp id (fun h => h.1)), ihz (h.imp id (fun h => h.2.1)),
       fun j => ihc j (h.imp id (fun h => h.2.2 j))⟩
 
-/-- The readings of a list, the last on the paper's list at the head. -/
+/-- `desugar` of Definition Desugar: the readings of a list, one after another,
+the last on the paper's list at the head. -/
 def desugar (Rs : List (Reading S)) {p : Nat} (t : Tree S p) : Tree S p :=
   Rs.foldl (fun t R => read R t) t
 
@@ -310,10 +326,11 @@ def desugarProg (Rs : List (Reading S)) (ds : List (Defn S)) : List (Defn S) :=
 def desugarDefn (Rs : List (Reading S)) (d : Defn S) : Defn S :=
   Rs.foldl (fun d R => readDefn R d) d
 
-/-- Proposition Local, in this model: the program is read definition by
-definition.  Here a reading keeps the parameters of a definition and adds none,
-so this holds by construction; the paper argues it for the leftmost innermost
-strategy and for readings that change a declaration. -/
+/-- The first half of Proposition Local, in this model: the program is read
+definition by definition.  Here a reading keeps the parameters of a definition
+and adds none, so this holds by construction.  The second half, that reading one
+definition changes the image of no other, the paper argues from conditions (c)
+and (e). -/
 theorem desugarProg_local (Rs : List (Reading S)) :
     ∀ ds : List (Defn S), desugarProg Rs ds = ds.map (desugarDefn Rs) := by
   induction Rs with
@@ -334,7 +351,7 @@ def Earlier : List (Reading S) → List (Reading S) → Prop
   | _, [] => True
   | done, R :: Rs => (∀ Q ∈ R :: done, Without Q.form R.tree) ∧ Earlier (R :: done) Rs
 
-/-- No form of the list is left. -/
+/-- **Proposition Fixed point.**  No form of the list is left: Felleisen's E1. -/
 theorem desugar_clean (Rs : List (Reading S)) : ∀ (done : List (Reading S)), Earlier done Rs →
     ∀ {p : Nat} (t : Tree S p), (∀ Q ∈ done, Without Q.form t) →
     ∀ Q, Q ∈ done ∨ Q ∈ Rs → Without Q.form (desugar Rs t) := by

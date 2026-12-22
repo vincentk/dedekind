@@ -29,7 +29,7 @@ another operator of Table~\ref{tab:bits}: \texttt{\&} at an integer type, \textt
 \midrule
 \multicolumn{3}{@{}l}{\emph{definitions and calls}} \\
 a variable; a call of a defined function & the variable; the definition, applied & \texttt{expr.call} \\
-a function definition, its parameters by value and not \texttt{volatile} & a named abstraction & \texttt{expr.call}, \texttt{stmt.return} \\
+a function definition, its parameters by value or by reference to \texttt{const}, not \texttt{volatile} & a named abstraction & \texttt{expr.call}, \texttt{stmt.return}, \texttt{dcl.init.ref} \\
 a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ & \texttt{dcl.pre} \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{records}} \\
@@ -66,7 +66,10 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \end{table}
 
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}
-A function definition, its parameters by value and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
+A function definition, its parameters by value or by reference to \cppinline{const} and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
+\phantomsection\label{app:clause:reference}The type \cppinline{const T&} of a parameter has the image of \cppinline{T}.
+The reference binds to the argument~\cite[{\texttt{dcl.init.ref}}]{cpp23standard}, no definition changes its argument, and the kernel returns by value, keeps no reference in a field and compares no addresses, so nothing observes the reference (\RuleOne{}).
+The two differ as types of \Cpp{} and not in their images, and nothing is rewritten, so a later definition that names the function finds it as declared.
 A call of a defined function has that function's name, applied to the images of the arguments.
 A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
 A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
@@ -261,7 +264,7 @@ Let a program be in the kernel of an adequate translation, so that each of its f
 \RuleOne{}.
 The body of a function is a part of its definition, so its statements and expressions are forms, and an adequate clause gives a form no effect (Definition~\ref{def:adequate}).
 For a template this holds at every use that has an image, whether the program has that use or not.
-Parameters are by value, so a call changes none of its arguments, and a variable that a definition names is constant (Definition~\ref{def:structural}).
+Parameters are by value or by reference to \cppinline{const}, so a call changes none of its arguments, and a variable that a definition names is constant (Definition~\ref{def:structural}).
 The image of the function is a closed term, and the image of a value determines the value, so the value of a call is determined by its arguments, and by no state.
 
 \RuleTwo{}.
@@ -280,4 +283,4 @@ Euclid's loop, written as one \cppinline{for} statement, ends within \cppinline{
 \end{proof}
 
 \noindent For a program of Jlt the same follows by condition (d) of Definition~\ref{def:desugar}: a form of sugar keeps the rules, and a loop is read as a form whose bound is a part of the loop and is met exactly (Appendix~\ref{app:reading:loop}).
-That $\mathit{desugar}$ ends (Proposition~\ref{prop:fixedpoint}) is a fact about the rewriting, and not about the loops of the program.
+That $\mathit{desugar}$ ends (Proposition~\ref{prop:fixedpoint}) is a fact about the readings, and not about the loops of the program.

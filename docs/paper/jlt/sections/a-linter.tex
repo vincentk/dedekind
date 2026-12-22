@@ -83,18 +83,15 @@ The table is finite, a kind it does not list is open, a pattern either matches o
 
 \begin{proposition}[Local]
 \label{prop:local}
-In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of the fixed points of those it uses.
+In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of those it uses, and reading one definition changes the image of no other.
 \end{proposition}
 \begin{proof}
-By induction along the order of the definitions.
-$\mathit{desugar}$ takes the leftmost innermost form whose reading applies, so it stays at the first definition $d$ that has one until none applies there.
-A step at $d$ replaces a form of $d$ by its parts and by forms earlier on the list (Definition~\ref{def:desugar}, condition~(b)), and a class it adds counts with $d$ (Definition~\ref{def:program}).
-Where it reads $d$'s declaration, as at a parameter by constant reference, it also rebuilds the calls of $d$ in later definitions, as the compiler resolves them (condition~(e)), from that declaration alone.
-By condition~(a) it makes no reading apply at a form it did not build, so none in a definition before $d$, which does not use $d$.
-So when $\mathit{desugar}$ reaches a definition, those before it are at their fixed points, and its steps there depend on that definition and on their declarations.
+A reading is applied at a node, given the declarations in scope, and a class it adds counts with the definition of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
+The image of a definition is built from its own tree and names the definitions it uses (Theorem~\ref{thm:compositional}).
+Reading one of those changes the image of no type of its declaration (condition~(c)), and the names of the other resolve as before, or to restrictions of the same definitions (condition~(e)), so the other keeps its image and its type.
 \end{proof}
 
-\noindent In the Lean model a reading keeps each declaration and adds no definition, so there the program is read one definition at a time by construction~\cite{Krautler_dedekind_2026}.
+\noindent In the Lean model a reading keeps each declaration and adds no definition, so there the first half holds by construction~\cite{Krautler_dedekind_2026}.
 The lemma is \texttt{Jlt.Desugar.desugarProg\_local}.
 
 \paragraph{The archetype check.}
@@ -112,7 +109,7 @@ Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of 
 definition & deciding factor & verdict \\
 \midrule
 \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Table~\ref{tab:clauses:templates} & admitted, FJlt \\
-\texttt{flip} by \texttt{const byte\&} (Listing~\ref{lst:flip}) & $\mathit{kinds}$: the reference parameter is sugar & admitted, Jlt \\
+\texttt{flip} by \texttt{const byte\&} (Listing~\ref{lst:flip}) & $\mathit{kinds}$: the table classes a reference to \texttt{const} as sugar, that of a parameter included & admitted, Jlt \\
 \texttt{times} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: its loop is sugar; $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism} & admitted, Jlt \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
 \bottomrule
