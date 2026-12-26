@@ -82,7 +82,7 @@ An atom is a scalar type, and the standard gives such a class a copy constructor
 Its move constructor moves member by member, and to move a scalar is to copy it, so a move has that image too and leaves the original as it was.
 It gives the class an assignment likewise, unless a field is \cppinline{const}~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and a use that copies or assigns at a type that cannot does not compile, so it is no program.
 A concept is satisfied by structure, not by name~\cite[{\texttt{temp.concept}}]{cpp23standard}: each of these types satisfies \cppinline{std::copy_constructible}, and \cppinline{std::copyable} where no field is \cppinline{const}, whether or not a constraint includes the concept.
-A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$.
+A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$, \cppinline{const} and of the value category that they have there.
 
 \paragraph{The rows of Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates}.}
 \phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.

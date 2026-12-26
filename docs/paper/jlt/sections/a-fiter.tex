@@ -80,11 +80,3 @@ Records are products, so two records are related when their fields are.
 
 \paragraph{Free theorems at a data type.}
 At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
-
-\paragraph{Terms and machines.}
-A closed term of System~F at a function type between data types is a total map whose evaluation takes finitely many steps (Theorem~\ref{thm:sn}).
-A Turing machine also has finite parts, finitely many states~\cite[\S1]{turing1936computable}, but that alone does not make it halt: Turing machines compute what the untyped $\lambda$-calculus computes~\cite{turing1937computability}, partial functions included, while the terms of System~F all halt and leave some total recursive functions out~\cite[Section~15.1.2]{girard1989proofs}.
-A machine stores bits, reads them as values, and acts on the bits: in System~F that layer is $\mathit{Bits}^w$, the sequences of $w$ booleans, which at $w = 1$ is $\mathit{Bool}$, and a value of a data type is read off its constructor term (Definition~\ref{def:eval}).
-The input and output of such a term are finite bit sequences (Theorem~\ref{thm:canonical}), which fit in the memory of a sufficiently large physical machine~\cite[\S\S2.4--2.5, 12.4--12.5]{vonneumann1993edvac}.
-Its number of steps is not always feasible~\cite[Section~7.4]{girard1989proofs}, and for programs of interest, such as those of hard real-time systems, tools derive upper bounds on their running time on a given machine~\cite{wilhelm2008wcet}.
-In \Cpp{}, this memory consists of one or more sequences of contiguous bytes, in which atoms, arrays, products and sums lie~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{intro.memory}, \texttt{intro.object}, \texttt{dcl.array}, \texttt{class.union.general}]{cpp23standard}.

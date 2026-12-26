@@ -59,10 +59,10 @@ That is, an admitted definition is in Jlt, where those lists are adequate, so th
 A refused one has an obstacle, named with its line, and an undecided one may be either.
 Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program.
 
-\begin{theorem}[Built from clauses]
+\begin{proposition}[Built from clauses]
 \label{thm:certified}
 If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, the definition uses only definitions before it, it compiles, and, in a template, each expression has at the type parameters the type that its place asks for, then it is in \FJltlist{}.
-\end{theorem}
+\end{proposition}
 \begin{proof}
 By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given, or, at a type parameter, of those the hypothesis states, which $\mathit{admit}$ tests.
 \end{proof}
@@ -77,7 +77,7 @@ Then the share of a code base that $\mathit{lint}$ admits is a lower bound on it
 Under the hypotheses the linter checks (Appendix~\ref{app:linter}), where a template passes at its archetypes, the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
 \end{conjecture}
 
-\noindent Theorem~\ref{thm:certified} is about a definition, not about the linter's verdict: a definition built from forms with clauses of the paper is in \FJltlist{}, and under Claim~\ref{hyp:adequacy} in Jlt.
+\noindent Proposition~\ref{thm:certified} is about a definition, not about the linter's verdict: a definition built from forms with clauses of the paper is in \FJltlist{}, and under Claim~\ref{hyp:adequacy} in Jlt.
 At a template, its last hypothesis is what $\mathit{admit}$ tests, by Conjecture~\ref{conj:archetypes}.
 That an admitted definition is such a definition, or is carried to one by sugar, is Conjecture~\ref{conj:sound}, since a kind is coarser than a form.
 That a finding is an obstacle holds of a refusing deny-rule that shows a rule broken, as the rule that a generic body uses only what its constraints name.

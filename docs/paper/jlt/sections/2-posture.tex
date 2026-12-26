@@ -152,7 +152,7 @@ concept IsEndomorphism =
     { f(a) } -> same_as<T>; };
 template <typename F, typename T>
   requires IsEndomorphism<F, T>
-constexpr T times(F f, T x, size_t n) {
+constexpr T times(const F f, T x, size_t n) {
   for (size_t i = 0; i < n; ++i)
     x = f(x);
   return x; }

@@ -134,7 +134,7 @@ constexpr T fix(F f, T x) {
 // Printed: a counted loop, which with the local it writes is sugar.
 template <typename F, typename T>
   requires IsEndomorphism<F, T>
-constexpr T times(F f, T x, size_t n) {
+constexpr T times(const F f, T x, size_t n) {
   for (size_t i = 0; i < n; ++i) x = f(x);
   return x;
 }
@@ -247,7 +247,7 @@ static_assert(odd(times(Succ{}, 6uz, 3uz)) == times(Not{}, odd(6uz), 3uz));
 // and it is right only if that declaration is true.
 template <typename F, typename T>
   requires IsInvolution<F, T>
-constexpr T times(F f, T x, size_t n) {
+constexpr T times(const F f, T x, size_t n) {
   return (n & 1) == 1 ? f(x) : x;
 }
 // At a truth value this case answers what the loop could not while compiling:
@@ -259,8 +259,8 @@ static_assert(times(std::logical_not<bool>{}, true, 3uz) == false);
 static_assert(times(Succ{}, 5uz, 3uz) == 8uz);
 static_assert(times(Not{}, false, 7uz) == odd(7uz));
 
-// ---- Table 1: flip by const reference, which is sugar, and its reading in
-// the kernel, by value.  Not printed under this name.
+// ---- Table 1: flip by const reference, whose parameter has the image of a
+// byte, and the same function by value.  Not printed under this name.
 constexpr byte flip_as_read(byte x) { return ~x; }
 // At 0 every bit of the result is set.
 static_assert(flip(0_b) == 0xFF_b);
