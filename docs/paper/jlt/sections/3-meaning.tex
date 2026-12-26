@@ -67,13 +67,13 @@ A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of
 The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
 Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
 A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments (Appendix~\ref{app:program}).
+A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
 \end{definition}
 
 \begin{definition}[Atom]
 \label{def:atom}
 An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, an enumeration over \cppinline{unsigned char}~\cite[\texttt{basic.fundamental}, \texttt{cstddef.syn}]{cpp23standard}.
 Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, its image is $\mathit{Bits}^w$, and the image of a value is its bits, as the standard reads them (Appendix~\ref{app:kernel}).
-A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
 \end{definition}
 
 \begin{definition}[Clause]
