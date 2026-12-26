@@ -142,20 +142,22 @@ Appendix~\ref{app:settles} has a test for it that can be made at the template al
 
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, a relation between forms and terms with at most one clause for each form, a family counting as one, with its terms computed from the index, fixed once for all programs.
-It has the structural clauses, the dictionary clause and the use, with the clause that Definition~\ref{def:choice} gives a name, and chooses the clauses of the other forms.
-The \emph{parse} reads each node of a tree, from the root down, as the first form on the list that it matches, and gives a term whose operators are the forms of the list.
-Four conditions, (a) to~(d) of Appendix~\ref{app:translation}, keep a match when a part is replaced by another of its sort, loops out of the tree of a form, repetition to $\mathit{iter}$ at a bound, and binders to the structural forms and templates.
-The image of a program under it is
+A \emph{translation} is a finite list of clauses with at most one for each form: a partial function from forms to terms of System~F, fixed once for all programs.
+It has the structural clauses, the dictionary clause and the use, with the clause that Definition~\ref{def:choice} gives a name, and chooses the clauses of the other forms, such that a form sees each part only by its sort, type and class, and repeats one only by $\mathit{iter}$, at a bound (conditions (a) to~(e), Appendix~\ref{app:translation}).
+\end{definition}
+
+\begin{definition}[Image]
+\label{def:image}
+The \emph{image} of a program under a translation is
 \begin{equation}
 \label{eq:translation}
 \llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} .
 \end{equation}
-Where every form of a program has a clause, and each definition uses only definitions before it, $\mathit{clauses}$ gives each definition its term by Equation~\eqref{eq:clause}, from the leaves of its tree up, as a named term of System~F (Definition~\ref{def:named}).
-A name of a definition, as resolved, goes to the name of that definition's named term, and overloads have distinct names.
-Read as algebra, the clauses make each form of the list an operation on the types and terms of System~F, and these an algebra of the forms.
-Of these $\mathit{check}$ keeps one that is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
-The image of a test is the image of its operand, kept by $\mathit{check}$ at the type $\mathit{Bool}$.
+$\mathit{clauses}$ reads each node, from the root down, as the first form on the list that it matches, the \emph{parse}, and gives each definition its term by Equation~\eqref{eq:clause}, from the leaves of its tree up, as a named term (Definition~\ref{def:named}).
+A name of a definition goes to the name of its named term, and overloads have distinct names.
+$\mathit{check}$ keeps a term that is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
+The image of a test is that of its operand, kept at the type $\mathit{Bool}$.
+The image is defined where every form of the program has a clause and each definition uses only definitions before it.
 \end{definition}
 
 \begin{theorem}[Compositional]
@@ -168,10 +170,10 @@ Its image is the list of the images of its definitions, in their order, and the 
 \llbracket\, \varphi(p_1, \ldots, p_k) \,\rrbracket \;=\; c\,[\llbracket p_1 \rrbracket / x_1, \ldots, \llbracket p_k \rrbracket / x_k] .
 \]
 So the order of the named terms is that of the definitions, and a named term names only those before it because its definition uses only those before it.
-$\mathit{clauses}$ is the parse of Definition~\ref{def:translation} followed by the unique homomorphism from the terms over the forms of the list to the algebra of its clauses, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
+$\mathit{clauses}$ is the parse of Definition~\ref{def:image} followed by the unique homomorphism from the terms over the forms of the list to the algebra of its clauses, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
 \end{theorem}
 \begin{proof}
-The terms over the forms of the list are a free algebra, and the clauses are an algebra of those forms (Definition~\ref{def:translation}), so there is exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
+The terms over the forms of the list are a free algebra, and the clauses make each form an operation on the types and terms of System~F, and these an algebra of the forms, so there is exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
 \end{proof}
 
 \begin{definition}[Adequate]
@@ -211,7 +213,7 @@ So \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cp
 Given its resolved tree, whether a program is in the kernel of a given translation, \FJltlist{} among them, is decidable.
 \end{proposition}
 \begin{proof}
-A match of a form is decided on the tree, as is whether a use has an image (Appendix~\ref{app:uses}), the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:translation}).
+A match of a form is decided on the tree, as is whether a use has an image (Appendix~\ref{app:uses}), the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:image}).
 Rules directed by its syntax check a term with its types written out~\cite[Section~1]{wells1999typability}.
 \end{proof}
 
@@ -225,7 +227,7 @@ If $d$ is a template, its type quantifies over a type (Definition~\ref{def:dicti
 \end{corollary}
 \begin{proof}
 The image is well typed (Definition~\ref{def:kernel}).
-Then (a) holds by Theorem~\ref{thm:sn}, (b) by Definition~\ref{def:translation} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}, and (c) by Theorem~\ref{thm:param}.
+Then (a) holds by Theorem~\ref{thm:sn}, (b) by Definition~\ref{def:image} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}, and (c) by Theorem~\ref{thm:param}.
 \end{proof}
 
 \begin{claim}[Posture]
@@ -233,7 +235,7 @@ Then (a) holds by Theorem~\ref{thm:sn}, (b) by Definition~\ref{def:translation} 
 A kernel keeps the rules: no program of FJlt breaks one of the three.
 \end{claim}
 \begin{proof}[Argument]
-A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its forms has a clause (Definition~\ref{def:translation}).
+A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its forms has a clause (Definition~\ref{def:image}).
 An effect has no adequate clause, an operation that no constraint names has no clause, and a loop has one only with a bound that it meets exactly.
 Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
@@ -287,7 +289,7 @@ Its membership is decidable once lists are fixed that meet Definitions~\ref{def:
 Jlt itself is a union over all adequate lists, and is not shown decidable, as adequacy is a statement about the standard's text.
 A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
 What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
-The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:translation}, and adequacy where they say so.
+The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:image}, and adequacy where they say so.
 Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{HasBitFlip} and \texttt{flip} of Listing~\ref{lst:guess}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are a coherent program of it.
 
 \noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} the coherent programs of \FJltlist{} are in FJlt and the programs of \Jltlist{} with a coherent fixed point in Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).

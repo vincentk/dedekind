@@ -73,6 +73,7 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
 \item[(c)] A form that is a loop, or that evaluates or calls one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
 \item[(d)] No form but a structural one and a template binds a variable over a part.
+\item[(e)] A family counts as one clause, with its terms computed from the index.
 \end{enumerate}
 
 \paragraph{The program and its forms (Definitions~\ref{def:program} and~\ref{def:form}).}
@@ -316,7 +317,7 @@ That template is the same one at every type, or what the compiler chooses in its
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
 
 \RuleThree{}.
-A definition uses only definitions before it (Definition~\ref{def:translation}), so none reaches itself.
+A definition uses only definitions before it (Definition~\ref{def:image}), so none reaches itself.
 This holds of a call through a record too: in an operator whose body uses a template at a record that holds this operator, the operator's image would contain its own name, and it is not closed.
 A loop lies in the term of no form but its own, so it has a clause of its own, which repeats its step by $\mathit{iter}$.
 The count is a datum that drives the computation~\cite[p.~137]{bohm1985automatic}, and another part of the form gives it, so it is stated in the program and fixed before the first step.
