@@ -130,18 +130,20 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 
 \begin{definition}[Choice among overloads]
 \label{def:choice}
-A name in the body of a template that no constraint names is not looked up in the namespaces of its arguments, as a qualified name is not~\cite[{\texttt{basic.lookup.argdep}}]{cpp23standard}, so that its candidates at every use are the functions declared before the template~\cite[{\texttt{temp.res.general}}]{cpp23standard}.
-It is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
-The template's constraint \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
-The name then has the clause of the candidate chosen, which is the same at every use.
-Otherwise the name is given the clause of one candidate, and the program is \emph{coherent}~\cite{racordon2025coherence} when at each such name the other candidates are restrictions (Definition~\ref{def:restriction}) of that one.
-A program in which every choice is settled is coherent.
+A name in the body of a template that no concept names is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
+It is given the clause of one of them.
+\end{definition}
+
+\begin{definition}[Coherence]
+\label{def:coherent}
+A program is \emph{coherent}~\cite{racordon2025coherence} when, wherever the compiler chooses another definition for such a name, that definition is a restriction (Definition~\ref{def:restriction}) of the one whose clause the name has.
+Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
 \begin{definition}[Translation]
 \label{def:translation}
 A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, a relation between forms and terms with at most one clause for each form, a family counting as one, with its terms computed from the index, fixed once for all programs.
-It has the structural clauses, the dictionary clause and the use, with a candidate chosen where Definition~\ref{def:choice} leaves one, and chooses the clauses of the other forms.
+It has the structural clauses, the dictionary clause and the use, with the clause that Definition~\ref{def:choice} gives a name, and chooses the clauses of the other forms.
 The \emph{parse} reads each node of a tree, from the root down, as the first form on the list that it matches, and gives a term whose operators are the forms of the list.
 Four conditions, (a) to~(d) of Appendix~\ref{app:translation}, keep a match when a part is replaced by another of its sort, loops out of the tree of a form, repetition to $\mathit{iter}$ at a bound, and binders to the structural forms and templates.
 The image of a program under it is
@@ -188,7 +190,7 @@ A translation is adequate when its clauses are.
 \label{def:kernel}
 The \emph{kernel} of a translation is its domain: the programs on which $\mathit{clauses}$ and $\mathit{check}$ are defined.
 Where none is named, the kernel is that of the translation at hand.
-FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:choice}) in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
+FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:coherent}) in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
 \end{definition}
 
 \begin{lemma}[Values]
@@ -285,7 +287,7 @@ Its membership is decidable once lists are fixed that meet Definitions~\ref{def:
 Jlt itself is a union over all adequate lists, and is not shown decidable, as adequacy is a statement about the standard's text.
 A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
 What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
-The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:choice}, and adequacy where they say so.
+The results on the kernel hold for every translation, since their proofs use only Definitions~\ref{def:clause} to~\ref{def:translation}, and adequacy where they say so.
 Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{} is the kernel of an adequate translation and lies in the posture by Claim~\ref{lem:posture}, and \texttt{HasBitFlip} and \texttt{flip} of Listing~\ref{lst:guess}, with the test \cppinline{static_assert(flip<byte>(byte{0}) == byte{255})}, are a coherent program of it.
 
 \noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} the coherent programs of \FJltlist{} are in FJlt and the programs of \Jltlist{} with a coherent fixed point in Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).

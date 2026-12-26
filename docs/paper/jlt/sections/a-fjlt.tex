@@ -282,6 +282,12 @@ A function object that takes a \cppinline{float} and returns an \cppinline{unsig
 The record then holds the conversion together with the call, and without a clause for the conversion the use has no image.
 A template that returns a \cppinline{float} from a call whose constraint states an \cppinline{unsigned} converts only once instantiated, and the check of types does not see it, as both are $\mathit{Bits}^{32}$: there the use has no image because a conversion is added.
 
+\paragraph{Coherence, tested at the template.}
+\phantomsection\label{app:settles}Coherence (Definition~\ref{def:coherent}) is a property of a program with its uses, and the proof of Lemma~\ref{lem:parameters} asks it of the definition chosen at each use.
+It can be tested at a template alone where the name is not looked up in the namespaces of its arguments, as a qualified name is not~\cite[{\texttt{basic.lookup.argdep}}]{cpp23standard}, so that its candidates at every use are the functions declared before the template~\cite[{\texttt{temp.res.general}}]{cpp23standard}.
+The template's constraint then \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
+The compiler then chooses the same candidate at every use, so a program in which every choice is settled, each name with the clause of the candidate chosen, is coherent.
+
 \subsection{The proof of Lemma~\ref{lem:parameters}}
 \label{app:values}
 
@@ -306,7 +312,7 @@ The image of the function is a closed term, and the image of a value determines 
 \RuleTwo{}.
 An operation on a value of a type parameter lies in the tree of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
 What is left is to copy the value and to pass it on, to another function, a field or the caller, which every value of the kernel allows (Section~\ref{app:clause:copy}), and to use another template, whose record is built from what the constraints of the caller name.
-That template is the same one at every type, as the constraint settles the choice among overloads and specialisations, or the others are restrictions of the one whose clause is given, and give its value.
+That template is the same one at every type, or what the compiler chooses in its place is a restriction of it (Definition~\ref{def:coherent}), and gives its value.
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
 
 \RuleThree{}.
