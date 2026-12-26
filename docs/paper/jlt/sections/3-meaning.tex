@@ -191,6 +191,8 @@ A translation is adequate when its clauses are.
 Appendix~\ref{app:adequate} reads this at a structural form, at a form that calls a function object, and at one that depends on a type parameter, where it is asked at all types at which a use of the template would have an image.
 \end{definition}
 
+\noindent What is in a kernel is an operator with the types of its operands, its signature, and not a type: \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int} has none, as the standard gives a signed sum that overflows no value.
+
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is its domain: the programs on which $\llbracket\cdot\rrbracket$ is defined.
@@ -208,12 +210,10 @@ At any values $v_1, \ldots, v_n$ of the parameters, and for a template at any us
 \end{equation}
 \end{lemma}
 
-\noindent Appendix~\ref{app:values} has the proof, by induction on the definitions and their trees.
-Lean checks it in a model in which System~F and the standard are both abstract (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean} (Appendix~\ref{app:lean}).
-
-\noindent A type is never in or out of the kernel as a whole.
-An operator at given types is.
-So \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int}, with both operands value parts, has none: the sum that wraps is total on bits, and signed overflow is undefined.
+\begin{proof}
+By induction on the definitions and their trees (Appendix~\ref{app:values}).
+Lean checks it (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026} under the hypotheses of Table~\ref{tab:lean}.
+\end{proof}
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
