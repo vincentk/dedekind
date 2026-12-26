@@ -66,6 +66,15 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \label{tab:clauses:templates}
 \end{table}
 
+\paragraph{The conditions on a translation (Definition~\ref{def:translation}).}
+\phantomsection\label{app:translation}A translation is such that:
+\begin{enumerate}
+\item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
+\item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
+\item[(c)] A form that is a loop, or that evaluates or calls one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
+\item[(d)] No form but a structural one and a template binds a variable over a part.
+\end{enumerate}
+
 \paragraph{The program and its forms (Definitions~\ref{def:program} and~\ref{def:form}).}
 \phantomsection\label{app:program}A form that is a family is indexed by the number of its parts, as a call has for each number of arguments, by the value of a literal, by a constant operand, or by the required expression that a call is (Definition~\ref{def:dictionary}).
 A member function is read with its class.
