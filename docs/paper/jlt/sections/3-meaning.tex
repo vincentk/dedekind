@@ -231,12 +231,10 @@ $\mathit{check}$ goes by rules directed by the syntax of a term with its types w
 Let $d$ be a definition of a program of FJlt.
 (a) The evaluation of $\llbracket d\rrbracket$ ends, in exactly one normal form.
 (b) If $d$ is a test, that normal form is $\mathit{true}$ or $\mathit{false}$.
-(c) $\llbracket d\rrbracket$ is related to itself by the logical relation at its type, for every choice of relations closed under $\beta\eta$-conversion.
-If $d$ is a template, its type quantifies over a type (Definition~\ref{def:dictionary}), and the relation there may be chosen freely.
 \end{corollary}
 \begin{proof}
 The image is well typed (Definition~\ref{def:kernel}).
-Then (a) holds by Theorem~\ref{thm:sn}, (b) by Definition~\ref{def:image} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}, and (c) by Theorem~\ref{thm:param}.
+Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Definition~\ref{def:image} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}.
 \end{proof}
 
 \begin{claim}[Posture]
