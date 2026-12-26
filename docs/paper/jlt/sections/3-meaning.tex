@@ -173,16 +173,21 @@ So the image of a program is the sequence of the images of its definitions, in t
 The terms over the forms of the list are a free algebra, so there is exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
 \end{proof}
 
+\begin{definition}[Image of a value]
+\label{def:value}
+The image of a value of an atom is its bits (Definition~\ref{def:atom}), and that of an object the record of the images of its fields.
+So the image of a value is a constructor term (Appendix~\ref{app:adequate}).
+\end{definition}
+
 \begin{definition}[Adequate]
 \label{def:adequate}
-The image of an object of a class is the record of the images of its fields.
-A function object is such a record, and its call operator is a definition, so the image of a value is a constructor term (Definition~\ref{def:datatype}).
-Where a clause gives a class of the library another image, as that of \cppinline{strong_ordering} (Appendix~\ref{app:clause:bits}), it is a data type whose constructor terms are in one-to-one correspondence with the values of the class.
-A clause of a form that is not structural is \emph{adequate} when, at any values of its value parts and in every evaluation, constant or not, the standard gives the form no effect and the value whose image is the normal form of the clause's term at the images of those values.
-Where the form calls a function object, as a fold calls its step, this is asked where the image of the operator gives each call its value.
-The clause of a form that depends on a type parameter is adequate when it is so for the instantiated form, at all types and records at which a use of its template would have an image, whether the program has that use or not.
-The structural clauses are adequate when the standard gives a call the value of the function's body at the values of its arguments, a constant the value of its initialiser and a field the value its object was built with, and no effect~\cite[{\texttt{expr.call}}, {\texttt{stmt.return}}]{cpp23standard}.
+A clause, of a form $\varphi$ with the term $c$, is \emph{adequate} when the standard gives the form no effect and, at any values $v_1, \ldots, v_n$ of its value parts and in every evaluation, constant or not, a value $\mathit{std}\,\varphi(v_1, \ldots, v_n)$ with
+\begin{equation}
+\label{eq:adequate}
+\llbracket\, \mathit{std}\,\varphi(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; c\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
+\end{equation}
 A translation is adequate when its clauses are.
+Appendix~\ref{app:adequate} reads this at a structural form, at a form that calls a function object, and at one that depends on a type parameter, where it is asked at all types at which a use of the template would have an image.
 \end{definition}
 
 \begin{definition}[Kernel]

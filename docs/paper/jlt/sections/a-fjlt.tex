@@ -92,6 +92,14 @@ A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{vo
 A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a named term that takes the object first.
 
+\paragraph{Adequacy, case by case (Definitions~\ref{def:value} and~\ref{def:adequate}).}
+\phantomsection\label{app:adequate}A function object is such a record, and its call operator is a definition, so the image of a value is a constructor term (Definition~\ref{def:datatype}).
+Where a clause gives a class of the library another image, as that of \cppinline{strong_ordering} (Appendix~\ref{app:clause:bits}), it is a data type whose constructor terms are in one-to-one correspondence with the values of the class.
+Equation~\eqref{eq:adequate} is asked of a clause of a form that is not structural.
+Where the form calls a function object, as a fold calls its step, this is asked where the image of the operator gives each call its value.
+The clause of a form that depends on a type parameter is adequate when it is so for the instantiated form, at all types and records at which a use of its template would have an image, whether the program has that use or not.
+The structural clauses are adequate when the standard gives a call the value of the function's body at the values of its arguments, a constant the value of its initialiser and a field the value its object was built with, and no effect~\cite[{\texttt{expr.call}}, {\texttt{stmt.return}}]{cpp23standard}.
+
 \paragraph{The body of a template (Definition~\ref{def:dictionary}).}
 \phantomsection\label{app:clause:binder}Substitution does not capture: put for $B$ in $\lambda x.\,B$, a term in which $x$ is free leaves it free, the binder being renamed.
 So where a form binds a variable over a part, as a function definition does over its body, the part is taken with that variable, as an abstractor $x.\,e$~\cite[Section~1.2]{harper2016practical}\cite[Section~4]{fiore1999abstract}, and the variable of the clause is applied to it, $\lambda x.\,B(x)$.
