@@ -243,7 +243,7 @@ A kernel keeps the rules: no program of FJlt breaks one of the three.
 \end{claim}
 \begin{proof}[Argument]
 A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its forms has a clause (Definition~\ref{def:image}).
-An effect has no adequate clause, an operation that no constraint names has no clause, and a loop has one only with a bound that it meets exactly.
+An effect has no adequate clause (Definition~\ref{def:adequate}), a form in a template has one term for all types, a name that no concept names included (Definitions~\ref{def:dictionary} and~\ref{def:coherent}), and a loop has a clause only with a bound that it meets exactly (Definition~\ref{def:translation}).
 Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
 
