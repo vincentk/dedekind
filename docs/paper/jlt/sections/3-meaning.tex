@@ -130,7 +130,7 @@ A field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the re
 The use \emph{has an image} only where each field has one and the instantiated body is the template's tree with the types put in (Appendix~\ref{app:uses}).
 \end{definition}
 
-\noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has a clause with the term $\Lambda T.\,\lambda q.\,\lambda x.\,q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
+\noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has a clause whose term is $\Lambda T.\,\allowbreak \lambda q.\,\allowbreak \lambda x.\,\allowbreak q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
 Its use at \cppinline{byte} has the record $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, the image of the required \cppinline{~a} there.
 So \cppinline{flip<byte>(byte{0})} has the image $\mathit{flip}\;\mathit{Bits}^8\;\allowbreak\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$ applied to the image of \cppinline{byte{0}}, which evaluates to the byte with every bit set, the value the standard gives.
 
