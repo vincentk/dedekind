@@ -90,14 +90,23 @@ So \cppinline{~e}, at an \cppinline{e} of type \cppinline{byte}, has the clause 
 
 \begin{definition}[Structural clauses]
 \label{def:structural}
-The \emph{structural} clauses are of the forms that the simply typed lambda calculus with records has a construct for: a function definition, its parameters by value or by reference to \cppinline{const}, is an abstraction over them, a call of a defined function an application, a constant variable a named term, and a class the record type of its fields (Appendix~\ref{app:kernel}).
+The \emph{structural} clauses are those of the forms that the simply typed lambda calculus with records has a construct for.
+A function definition, its form written here as source, has an abstraction,
+\[
+\llbracket\, \tau\ \texttt{f(}\tau_1\ x_1\texttt{,}\ \ldots\texttt{,}\ \tau_n\ x_n\texttt{)\ \{}\ s\ \texttt{\}} \,\rrbracket \;=\; \lambda x_1^{\llbracket\tau_1\rrbracket}.\ \ldots\ \lambda x_n^{\llbracket\tau_n\rrbracket}.\ \llbracket s\rrbracket ,
+\]
+with its parameters by value or by reference to \cppinline{const}, and a call, a constant variable and a class have theirs likewise (Appendix~\ref{app:kernel}).
 \end{definition}
 
 \begin{definition}[Dictionary clause]
 \label{def:dictionary}
-The term of a template's clause abstracts over a type for each type parameter and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept of its constraint, a conjunction: a record with one field for each \emph{required expression} $e_r$ of the concept, a function of that expression's parameters $\overline{a}$.
-In the body, a call that the constraint \emph{names} is its field applied to the images of the arguments.
-Any other form has a clause at a type parameter, or at a value of one, only as a single term in which the type is a variable: it may pass the value on, as a structural form, a fold and a use of another template do, and cannot inspect it (Appendix~\ref{app:clause:record}).
+A template over types $\overline{T}$ under the concepts $\overline{C}$ of its constraint has an abstraction over each type and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept,
+\[
+\llbracket\, \texttt{template<}\overline{C}\ \overline{T}\texttt{>}\ d \,\rrbracket \;=\; \Lambda \overline{T}.\ \lambda \overline{q}^{\llbracket\overline{C}\rrbracket}.\ \llbracket d\rrbracket ,
+\]
+each a record with a field for each \emph{required expression} $e_r$ of its concept, over parameters $\overline{a}$.
+In $d$, a call that a concept \emph{names} is its field, applied.
+Every other form in $d$ has one term for all $\overline{T}$, so it may pass a value of such a type on and cannot inspect it (Appendix~\ref{app:clause:record}).
 \end{definition}
 
 \begin{definition}[Translation]
