@@ -113,9 +113,9 @@ The image of a test is the image of its operand, kept by $\mathit{check}$ at the
 
 \begin{definition}[Structural clauses]
 \label{def:structural}
-The clauses of this definition and of Definition~\ref{def:dictionary} are the same in every translation, up to the choice among overloads that Definition~\ref{def:choice} leaves, and a translation chooses those of the other forms.
-The \emph{structural} clauses are those of a function definition with its parameters by value or by reference to \cppinline{const}, a type that has the image of the type referred to, of a call of a defined function, of a constant variable, and of a class as the record of its fields (Appendix~\ref{app:kernel}).
-No form but these and a template (Definition~\ref{def:dictionary}) binds a variable over a part.
+The \emph{structural} clauses are of the forms that the simply typed lambda calculus with records has a construct for: a function definition, its parameters by value or by reference to \cppinline{const}, is an abstraction over them, a call of a defined function an application, a constant variable a named term, and a class the record type of its fields (Appendix~\ref{app:kernel}).
+They and the dictionary clause (Definition~\ref{def:dictionary}) are the same in every translation, up to the choice of Definition~\ref{def:choice}, and a translation chooses the clauses of the other forms.
+No other form binds a variable over a part.
 \end{definition}
 
 \begin{definition}[Dictionary clause]
