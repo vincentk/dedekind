@@ -32,9 +32,6 @@ The sources prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$~\cit
 \label{thm:param}
 Every closed term of System~F is related to itself by the logical relation at its type (Appendix~\ref{app:fiter})~\cite[Section~8]{reynolds1983types}, for relations closed under $\beta\eta$-conversion~\cite[Theorem~3.7]{czajka2022parametricity}\cite[Lemma~2]{plotkin1993logic}\cite[Proposition~4]{wadler2007girard}\cite[Chapter~48]{harper2016practical}.
 \end{citedtheorem}
-\noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones~\cite[Lemmas~5.11 and~5.22]{czajka2022parametricity}\cite[Proposition~14]{wadler2007girard}.
-At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
-
 \begin{definition}[Evaluation]
 \label{def:eval}
 $\mathit{eval}$ maps a closed well-typed term of System~F to its normal form under $\beta$, for terms and for types, without $\eta$.
@@ -348,16 +345,29 @@ A concept is a signature, in the sense of universal algebra~\cite{goguen1985comp
 A record of it at a type is an algebra, and a function that carries one record to another is a homomorphism.
 By parametricity (\RuleTwo{}), a template of the kernel commutes with every homomorphism of its concept, whatever its body.
 
+\begin{corollary}[Signature]
+\label{cor:signature}
+Let $t$ be a closed term of System~F of type $\forall X_1 \ldots X_k.\, C \to \tau$, with $C$ a record type over the $X_i$, let $r$ and $r'$ be closed records of $C$ at closed types $A_1, \ldots, A_k$ and $B_1, \ldots, B_k$, and let $R_i$ be a relation between $A_i$ and $B_i$, closed under $\beta\eta$-conversion.
+If $r$ and $r'$ are related at $C$, then $t$ at the $A_i$ with $r$ and $t$ at the $B_i$ with $r'$ are related at $\tau$.
+In particular, let each $R_i$ be the graph of a closed term $h_i : A_i \to B_i$~\cite[Section~3.1]{wadler1989theorems}, restricted to terms $\beta\eta$-equal to closed ones, and let $\tau$ take arguments of the types $X_i$ and of closed types and return an $X_j$.
+Then, at closed arguments, $h_j$ of the result at the $A_i$ is $\beta\eta$-equal to the result at the $B_i$, at the arguments carried by the $h_i$.
+\end{corollary}
+\begin{proof}
+By Theorem~\ref{thm:param} at the type of $t$, with $R_i$ at $X_i$.
+An argument of a closed type is related to itself by Theorem~\ref{thm:param}.
+\end{proof}
+
+\noindent Where each field of $C$ takes arguments of the types $X_i$ and returns an $X_j$, the records are so related when the $h_i$ carry each field of $r$ to that of $r'$ at closed arguments, as a homomorphism does~\cite[Section~1]{reynolds1983types}\cite[Section~3.2]{wadler1989theorems}.
+A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones~\cite[Lemmas~5.11 and~5.22]{czajka2022parametricity}\cite[Proposition~14]{wadler2007girard}.
+At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
+
 \begin{theorem}[Homomorphism]
 \label{thm:homomorphism}
-Let $d$ be a definition of a program of FJlt, a template over types $T_1, \ldots, T_k$ under a concept $C$, with records $r$ and $r'$ of $C$ at types $A_1, \ldots, A_k$ and $B_1, \ldots, B_k$, and let $R_i$ be a relation between $A_i$ and $B_i$, closed under $\beta\eta$-conversion.
-If $r$ and $r'$ are related at $C$, then the image of $d$ at the $A_i$ with $r$ and its image at the $B_i$ with $r'$ are related at the type of $d$.
-In particular, let each $R_i$ be the graph of a closed term $h_i : A_i \to B_i$, restricted to terms $\beta\eta$-equal to closed ones, and let $d$ take arguments of the types $T_i$ and of closed types and return a $T_j$.
-Then, at closed arguments, $h_j$ of the result at the $A_i$ is $\beta\eta$-equal to the result at the $B_i$, at the arguments carried by the $h_i$.
+Let $d$ be a definition of a program of FJlt, a template over types $T_1, \ldots, T_k$ under a concept $C$.
+Its image is a closed term of the type of Corollary~\ref{cor:signature}, with the $T_i$ as the $X_i$ and the record type of the concept as $C$, so the corollary holds of it, at the records of $C$.
 \end{theorem}
 \begin{proof}
-By part~(c) of Corollary~\ref{cor:inherited}, with $R_i$ at $T_i$.
-An argument of a closed type is related to itself by Theorem~\ref{thm:param}.
+The image is closed and well typed (Definition~\ref{def:kernel}), at the type that Definition~\ref{def:dictionary} gives a template.
 \end{proof}
 
 \noindent For the fixed point of \cppinline{times} of Listing~\ref{lst:loop} under $\mathit{desugar}$ (Appendix~\ref{app:reading:loop}), a definition of \FJltlist{}, write $\mathit{times}_f$ for it at a function $f$, its type and the record of its concept, and take a function $f$ on a type $A$, a function $g$ on a type $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
