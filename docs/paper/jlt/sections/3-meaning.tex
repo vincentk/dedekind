@@ -50,38 +50,24 @@ A \emph{type abbreviation} is a name for a type, over type arguments where it ha
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 \begin{definition}[Program]
 \label{def:program}
-A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23} as the compiler has resolved it: every name, overload and template argument is decided, and a name that depends on a template parameter is decided at each use of the template~\cite{brick2026}.
-Its syntax is that of Figure~\ref{fig:syntax}, with its definitions in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
-A \emph{definition} is one in the standard's sense~\cite[\texttt{basic.def}]{cpp23standard}, and a \emph{test} is a \cppinline{static_assert}.
-A program is a sequence of definitions, type aliases and tests at namespace scope, and the order of its definitions is the order of all three.
+A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23}, read as its abstract syntax tree~\cite{clangast}, of nodes and their child nodes, with every name, overload and template argument resolved, and a name that depends on a template parameter resolved at each use of the template~\cite{brick2026}.
+Below its root are its \emph{definitions}~\cite[\texttt{basic.def}]{cpp23standard}, type aliases and \emph{tests}, the \cppinline{static_assert}s, at namespace scope, in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
 Appendix~\ref{app:program} has how member functions, local classes and names of the standard library are read.
+\end{definition}
+
+\begin{definition}[Syntax tree]
+\label{def:syntax}
+The grammar of that tree is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, with a sort for definitions, one for types and one for expressions, a statement counting as an expression, and with variables bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
+The tree is a term of it: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its child nodes.
 \end{definition}
 
 \begin{definition}[Form]
 \label{def:form}
-The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, with variables bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
-The tree of a program, of nodes and their child nodes~\cite{clangast}, is a term of that signature: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its child nodes.
 A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of the trees below a node that satisfies it, as a matcher of Clang does~\cite{clangmatching}.
 The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
 Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
 A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments (Appendix~\ref{app:program}).
 \end{definition}
-
-\begin{figure}[htbp]
-\centering
-$\begin{array}{@{}r@{\;::=\;}l@{\qquad}l@{}}
-p & d_1 \cdots d_n & \text{program} \\
-d & \varphi(\tau_1, \ldots, e_1, \ldots) \mid \texttt{static\_assert}(e) & \text{definition, test} \\
-\tau & T \mid \varphi(\tau_1, \ldots) & \text{type} \\
-e & x \mid f \mid \varphi(\tau_1, \ldots, e_1, \ldots) & \text{expression} \\[6pt]
-\multicolumn{3}{@{}l}{\text{a clause: a term of System~F over a variable for each part}} \\
-\multicolumn{3}{@{}l}{\quad \texttt{\textasciitilde}\,e \;\longmapsto\; \mathit{compl}_8\;\llbracket e\rrbracket \qquad \text{at } e \text{ of type } \texttt{byte}}
-\end{array}$
-\caption{The resolved syntax of a program, one sort per line, and a clause (Definition~\ref{def:clause}).
-A statement is written as an expression.
-$\varphi$ is an operator, $T$ a type parameter, $x$ a variable and $f$ a name of a definition as resolved.}
-\label{fig:syntax}
-\end{figure}
 
 \begin{definition}[Atom]
 \label{def:atom}
@@ -93,6 +79,7 @@ A \emph{value part} of a form is a part that is an expression or a statement, th
 \begin{definition}[Clause]
 \label{def:clause}
 A \emph{clause} of a form is a term of System~F, with its types written out, over one variable for each part, a derived operator~\cite[p.~73]{goguen1977initial}, and a closed term for a form without parts.
+So \cppinline{~e}, at an \cppinline{e} of type \cppinline{byte}, has the clause $\mathit{compl}_8\;x$, over a variable $x$ for its part.
 Where the form is a family, so is its clause, a term for each index, computed from it.
 A set of clauses with at most one for each form makes the types and terms of System~F an algebra of the forms it has one for: a form takes the types and terms of its parts to its clause with those substituted for its variables, a part under a binder together with the variables bound over it (Appendix~\ref{app:clause:binder}).
 Closed by abstraction over its variables, a clause is a term of System~F, so a translation adds nothing to the calculus.
