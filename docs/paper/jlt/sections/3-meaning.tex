@@ -24,9 +24,9 @@ Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989pr
 
 \begin{citedtheorem}[Canonical forms]
 \label{thm:canonical}
-A closed normal term of a data type is a constructor term~\cite[Theorem~6.3]{bohm1985automatic}, as Girard shows for the integers~\cite[Section~15.1.1]{girard1989proofs}.
+A closed normal term of a data type is a constructor term.
+The sources prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$~\cite[Theorem~6.3]{bohm1985automatic}\cite[Section~15.1.1]{girard1989proofs}, and Appendix~\ref{app:fiter} extends their argument to the products and sums of Figure~\ref{fig:fiter}.
 \end{citedtheorem}
-\noindent The sources prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and Appendix~\ref{app:fiter} extends their argument to the products and sums of Figure~\ref{fig:fiter}.
 
 \begin{citedtheorem}[Parametricity]
 \label{thm:param}
@@ -170,11 +170,14 @@ A program in which every choice is settled is coherent.
 \end{definition}
 
 
-\begin{citedtheorem}[Compositional]
+\begin{theorem}[Compositional]
 \label{thm:compositional}
 A translation is compositional: the image of a node is the clause of the form it is read as, at the images of its parts.
-$\mathit{clauses}$ is the parse of condition~(a) followed by the unique homomorphism from the terms over the forms of the list, a free algebra, to the algebra of its clauses~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
-\end{citedtheorem}
+$\mathit{clauses}$ is the parse of condition~(a) followed by the unique homomorphism from the terms over the forms of the list to the algebra of its clauses, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
+\end{theorem}
+\begin{proof}
+The terms over the forms of the list are a free algebra, and the clauses are an algebra of those forms (Definition~\ref{def:clause}), so there is exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
+\end{proof}
 
 \begin{definition}[Adequate]
 \label{def:adequate}
