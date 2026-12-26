@@ -220,8 +220,10 @@ Lean checks it (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test}
 Given its resolved tree, whether a program is in the kernel of a given translation, \FJltlist{} among them, is decidable.
 \end{proposition}
 \begin{proof}
-A match of a form is decided on the tree, as is whether a use has an image (Appendix~\ref{app:uses}), the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:image}).
-Rules directed by its syntax check a term with its types written out~\cite[Section~1]{wells1999typability}.
+Each arrow of Definition~\ref{def:image} is computable and ends.
+$\mathit{parse}$ decides a match on the tree, against a finite list.
+$\mathit{clauses}$ goes by recursion on the tree, on which the cycles among definitions are found and whether a use has an image is decided (Appendix~\ref{app:uses}).
+$\mathit{check}$ goes by rules directed by the syntax of a term with its types written out~\cite[Section~1]{wells1999typability}.
 \end{proof}
 
 \begin{corollary}[Inherited]
