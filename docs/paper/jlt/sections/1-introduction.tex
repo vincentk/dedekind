@@ -11,7 +11,7 @@ It was remarked of \Cpp{03} that template specialisation corresponds closely to 
 On the other hand, the language as it is can be restricted to a subset of which more can be guaranteed than of the whole~\cite{stroustrup2005sell}.
 The \Cpp{} Core Guidelines are such a restriction, with clang-tidy to check part of it~\cite{cppcoreguidelines,clangtidy}.
 They promise type and resource safety ``guaranteed by tools''~\cite[P.8]{cppcoreguidelines}.
-Ironclad \Cpp{} by contrast proved memory safety for its subset, on a calculus without templates~\cite{delozier2013ironclad}.
+Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{delozier2013ironclad}.
 
 \begin{figure}[!b]
 \centering
@@ -39,7 +39,7 @@ It defines a fragment of the language in which every program has a \emph{meaning
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 For a program of the fragment the standard computes this meaning, given that each clause and each reading is adequate: this is proved by composition.
 That its own clauses and readings are adequate the paper argues against the standard's text, and tests.
-So what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in the language as it exists today~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
+So what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in today's language~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name, except where a library opts a type in by a trait, as \cppinline{enable_view} does~\cite[\texttt{range.view}]{cpp23standard}.
 Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.

@@ -50,7 +50,7 @@ Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swi
 The nearest neighbour of \FJltlist{} is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
 \FJltlist{} differs in that its syntax is \Cpp{23} as resolved, a constraint is satisfied structurally, the most specific case is selected, and recursion is one iterator over a count.
 \FJltlist{} is the smaller fragment.
-Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core calculus whose syntax is a subset of the host language's, and \emph{Generic Go to Go}~\cite{ellis2022generic} proves a dictionary-passing translation correct by a bisimulation.
+Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core calculus whose syntax is a subset of the host language's, and \emph{Generic Go to Go}~\cite{ellis2022generic} proves a dictionary-passing translation correct by bisimulation.
 
 \paragraph{A sublanguage held by a tool.}
 SPARK is a long-standing instance: a subset of Ada with a tool that verifies the programs written in it~\cite{hoang2015spark}.
@@ -62,7 +62,7 @@ In practice it is taught as idiom: lambdas, algorithms in place of loops, and va
 Carmack, writing for practitioners, sees ``a sound case for a pure keyword in future C/\Cpp{} standards''~\cite{carmack2012functional}.
 Libraries have brought the idioms of functional languages to \Cpp{}, FC++ early among them~\cite{mcnamara2004fcpp}, and Stepanov and McJones state the laws of regular types and of concepts in prose~\cite{stepanov2009elements}; none of these says which programs are inside.
 The nearest ancestor of \RuleOne{} is \cppinline{constexpr} as first designed: its functions ``define a functional sub-language'', without loops or assignment, which the compiler enforced~\cite{dosreis2010constexpr}.
-\Cpp{14} admitted loops and local state~\cite{smith2013relaxing}; the posture keeps that wider syntax and reads it back into such a sub-language, as sugar.
+\Cpp{14} admitted loops and local state~\cite{smith2013relaxing}; the posture keeps that syntax and reads it as sugar.
 
 \paragraph{Formal semantics of \Cpp{}.}
 The standard is prose, and parts of the language have a formal semantics.
@@ -75,7 +75,7 @@ The author found none that covers concepts, specialisation and constant evaluati
 \paragraph{The nearest tool.}
 Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
 It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
-The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings on the same code bases is left to later work.
+The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings is left to later work.
 
 \subsection{Conclusion}
 \label{sec:conclusion}

@@ -50,10 +50,11 @@ Each value is read off exactly one constructor term.
 A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23} as the compiler has resolved it: every name, overload and template argument is decided, and a name that depends on a template parameter is decided at each use of the template~\cite{brick2026}.
 Its syntax is that of Figure~\ref{fig:syntax}, with its definitions in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
 The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, with variables bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
-The tree of a program is a term of that signature: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its children.
-A \emph{form} is a term of the signature over variables, with a condition decidable on the tree.
-A node \emph{matches} the form when its subtree is that term with trees in place of the variables and the condition holds, and those trees are the \emph{parts} of the form at the node.
-A form may be a family of such terms under one condition, indexed by data decidable on the tree: the number of its parts, as a call has for each number of arguments, the value of a literal, a constant operand, or the required expression that a call is (Definition~\ref{def:dictionary}).
+The tree of a program, of nodes and their child nodes~\cite{clangast}, is a term of that signature: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its child nodes.
+A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of the trees below a node that satisfies it, as a matcher of Clang does~\cite{clangmatching}.
+The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
+Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
+A form may be a family under one condition, indexed by data decidable on the tree: the number of its parts, as a call has for each number of arguments, the value of a literal, a constant operand, or the required expression that a call is (Definition~\ref{def:dictionary}).
 A \emph{definition} is one in the standard's sense~\cite[\texttt{basic.def}]{cpp23standard}, and a \emph{test} is a \cppinline{static_assert}.
 A program is a sequence of definitions, type aliases and tests at namespace scope, and the order of its definitions is the order of all three.
 A member function is read with its class.
@@ -68,7 +69,7 @@ p & d_1 \cdots d_n & \text{program} \\
 d & \varphi(\tau_1, \ldots, e_1, \ldots) \mid \texttt{static\_assert}(e) & \text{definition, test} \\
 \tau & T \mid \varphi(\tau_1, \ldots) & \text{type} \\
 e & x \mid f \mid \varphi(\tau_1, \ldots, e_1, \ldots) & \text{expression} \\[6pt]
-\multicolumn{3}{@{}l}{\text{a clause: a term of System~F with a hole for each part}} \\
+\multicolumn{3}{@{}l}{\text{a clause: a term of System~F over a variable for each part}} \\
 \multicolumn{3}{@{}l}{\quad \texttt{\textasciitilde}\,e \;\longmapsto\; \mathit{compl}_8\;\llbracket e\rrbracket \qquad \text{at } e \text{ of type } \texttt{byte}}
 \end{array}$
 \caption{The resolved syntax of a program, one sort per line, and a clause (Definition~\ref{def:clause}).
@@ -87,10 +88,11 @@ A \emph{value part} of a form is a part that is an expression or a statement, th
 
 \begin{definition}[Clause]
 \label{def:clause}
-A \emph{clause} of a form is a term of System~F with its types written out and a hole for each variable of the form, none for a form without variables, as a literal.
+A \emph{clause} of a form is a term of System~F, with its types written out, over one variable for each part, a derived operator~\cite[p.~73]{goguen1977initial}, and a closed term for a form without parts.
 Where the form is a family, so is its clause, a term for each index, computed from it.
-A set of clauses with at most one for each form makes the types and terms of System~F an algebra of the forms it has one for: a form takes the types and terms of its parts to its clause with those in its holes, bound variables renamed where needed~\cite[Section~1.2]{harper2016practical}.
-A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads, being distinct definitions, have distinct names.
+A set of clauses with at most one for each form makes the types and terms of System~F an algebra of the forms it has one for: a form takes the types and terms of its parts to its clause with those substituted for its variables, a part under a binder together with the variables bound over it (Appendix~\ref{app:clause:binder}).
+Closed by abstraction over its variables, a clause is a term of System~F, so a translation adds nothing to the calculus.
+A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads have distinct names.
 \end{definition}
 
 \noindent A form has a clause where its value is a function of its parts' bits (Lemma~\ref{lem:bits}).
@@ -101,7 +103,7 @@ A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at mo
 \begin{enumerate}
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
 The \emph{parse} reads each node of a tree, from the root down, as the first form on the list that it matches, and gives a term whose operators are the forms of the list.
-\item[(b)] The body of a function is a part of the form that defines it, and the term of a form has no loop and no \cppinline{goto} below its root.
+\item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
 \item[(c)] A form that is a loop, or that evaluates one of its parts a number of times, more than once, that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
 \end{enumerate}
 The image of a program under it is
@@ -147,7 +149,7 @@ A class template, an alias template and a concept give a type at each list of ty
 \label{def:use}
 A \emph{use} of a template names it at types, concrete or type parameters of another template, and applies the template's image to them and to records, where the standard instantiates the template's body~\cite[{\texttt{temp.inst}}]{cpp23standard}.
 A field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the required expression at those types, its conversions included.
-The use \emph{has an image} only where each field has one and the instantiated body is the template's tree with the types put in: no name refers elsewhere, no conversion is added (Appendix~\ref{app:uses}).
+The use \emph{has an image} only where each field has one and the instantiated body is the template's tree with the types put in (Appendix~\ref{app:uses}).
 \end{definition}
 
 \noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has the clause $\Lambda T.\,\lambda q.\,\lambda x.\,q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
@@ -422,9 +424,9 @@ Let $f$ add one to a count, $g$ be \cppinline{~}, and, for a byte $b$, $h$ send 
 As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation reduces the branch to two facts: that $n$ steps of $f$ from $0$ give $n$, and that the parity of a count is its lowest bit (Appendix~\ref{app:clause:fold}).
 Lean checks the same by induction on the count (\texttt{Jlt.Restriction.listing4}), and a criterion for any overload of a loop (\texttt{Jlt.Restriction.restriction}, Appendix~\ref{app:clause:fold})~\cite{Krautler_dedekind_2026}.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-That line calls the overload, as resolved, and has its image.
+That line calls the overload and has its image.
 In the body of a template the name has the loop's image, and at a byte the compiler may call the overload.
-Under Claim~\ref{hyp:adequacy} the overload is a restriction of the loop (Definition~\ref{def:restriction}), so such a program is coherent.
+Under Claim~\ref{hyp:adequacy} the overload is a restriction of the loop (Definition~\ref{def:restriction}), so the program is coherent.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record.
 The theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.

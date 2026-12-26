@@ -76,6 +76,11 @@ A variable shared between calls has a clause only if it is constant~\cite[{\text
 A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a named term that takes the object first.
 
 \paragraph{The body of a template (Definition~\ref{def:dictionary}).}
+\phantomsection\label{app:clause:binder}Substitution does not capture: put for $B$ in $\lambda x.\,B$, a term in which $x$ is free leaves it free, the binder being renamed.
+So where a form binds a variable over a part, as a function definition does over its body, the part is taken with that variable, as an abstractor $x.\,e$~\cite[Section~1.2]{harper2016practical}\cite[Section~4]{fiore1999abstract}, and the variable of the clause is applied to it, $\lambda x.\,B(x)$.
+Substituting $x.\,\mathit{compl}_8\;x$ gives $\lambda x.\,\mathit{compl}_8\;x$, the image of a function that returns \cppinline{~x}.
+The forms that bind are the function definition and the template (Definition~\ref{def:structural}) and, among the sugar, the local declaration, the lambda and the loop (Appendix~\ref{app:jlt}).
+
 \phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
 A type with an image is an atom, a class of Section~\ref{app:clause:object}, a class of the library with a clause, or a type parameter that stands for one of these.
 An atom is a scalar type, and the standard gives such a class a copy constructor that copies member by member~\cite[{\texttt{class.copy.ctor}}]{cpp23standard}, so a copy has the image of what it copies.
@@ -117,7 +122,7 @@ Table~\ref{tab:bits} lists the operators at which the standard meets the hypothe
 The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as the paper reads it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
 An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
-Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant of the form's term, and so no part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
+Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant of the form's tree, and so no part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and the paper's clauses read the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
 
@@ -273,7 +278,7 @@ Parameters are by value or by reference to \cppinline{const}, so a call changes 
 The image of the function is a closed term, and the image of a value determines the value, so the value of a call is determined by its arguments, and by no state.
 
 \RuleTwo{}.
-An operation on a value of a type parameter lies in the term of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
+An operation on a value of a type parameter lies in the tree of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
 What is left is to copy the value and to pass it on, to another function, a field or the caller, which every value of the kernel allows (Section~\ref{app:clause:copy}), and to use another template, whose record is built from what the constraints of the caller name.
 That template is the same one at every type, as the constraint settles the choice among overloads and specialisations, or the others are restrictions of the one whose clause is given, and give its value.
 The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
