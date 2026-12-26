@@ -67,7 +67,7 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \end{table}
 
 \paragraph{The conditions on a translation (Definition~\ref{def:translation}).}
-\phantomsection\label{app:translation}A translation is such that:
+\phantomsection\label{app:translation}A translation is such that, with (a) the condition of Definition~\ref{def:form} in full:
 \begin{enumerate}
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
 \item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.

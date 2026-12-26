@@ -65,6 +65,7 @@ The tree is a term of it: a node is an operator~\cite[Section~1.1]{harper2016pra
 \label{def:form}
 A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of the trees below a node that satisfies it, as a matcher of Clang does~\cite{clangmatching}.
 The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
+A form does not look inside its parts: a node matches by the sort, the type and a decidable class of each part alone.
 Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
 A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments (Appendix~\ref{app:program}).
 A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
@@ -142,8 +143,10 @@ Appendix~\ref{app:settles} has a test for it that can be made at the template al
 
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{translation} is a finite list of clauses with at most one for each form: a partial function from forms to terms of System~F, fixed once for all programs.
-It has the structural clauses, the dictionary clause and the use, with the clause that Definition~\ref{def:choice} gives a name, and chooses the clauses of the other forms, such that a form sees each part only by its sort, type and class, and repeats one only by $\mathit{iter}$, at a bound (conditions (a) to~(e), Appendix~\ref{app:translation}).
+A \emph{translation} is a finite sequence of clauses, its \emph{list}, with at most one for each form, fixed once for all programs: a partial function from forms to terms of System~F, taken in an order of priority.
+Every translation has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}.
+For any other form it has a clause of its choice, or none.
+A clause repeats a part only by $\mathit{iter}$, as often as another part, its bound, gives (\RuleThree{}), and the further conditions are in Appendix~\ref{app:translation}.
 \end{definition}
 
 \begin{definition}[Image]
