@@ -92,14 +92,28 @@ Closed by abstraction over its variables, a clause is a term of System~F, so a t
 A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads have distinct names.
 \end{definition}
 
+\begin{definition}[Structural clauses]
+\label{def:structural}
+The \emph{structural} clauses are of the forms that the simply typed lambda calculus with records has a construct for: a function definition, its parameters by value or by reference to \cppinline{const}, is an abstraction over them, a call of a defined function an application, a constant variable a named term, and a class the record type of its fields (Appendix~\ref{app:kernel}).
+\end{definition}
+
+\begin{definition}[Dictionary clause]
+\label{def:dictionary}
+The clause of a template abstracts over a type for each type parameter and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept of its constraint, a conjunction: a record with one field for each \emph{required expression} $e_r$ of the concept, a function of that expression's parameters $\overline{a}$.
+In the body, a call that the constraint \emph{names} is its field applied to the images of the arguments.
+Any other form has a clause at a type parameter, or at a value of one, only as a single term in which the type is a variable: it may pass the value on, as a structural form, a fold and a use of another template do, and cannot inspect it (Appendix~\ref{app:clause:record}).
+\end{definition}
+
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, a family counting as one, fixed once for all programs, such that:
+A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, a family counting as one, fixed once for all programs.
+It has the structural clauses and the dictionary clause, up to the choice of Definition~\ref{def:choice}, and chooses those of the other forms, such that:
 \begin{enumerate}
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
 The \emph{parse} reads each node of a tree, from the root down, as the first form on the list that it matches, and gives a term whose operators are the forms of the list.
 \item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
 \item[(c)] A form that is a loop, or that evaluates or calls one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
+\item[(d)] No form but a structural one and a template binds a variable over a part.
 \end{enumerate}
 The image of a program under it is
 \begin{equation}
@@ -109,20 +123,6 @@ The image of a program under it is
 Where every form of a program has a clause, and each definition uses only definitions before it, $\mathit{clauses}$ gives each definition its term in the algebra of Definition~\ref{def:clause}, as a named term of System~F.
 Of these $\mathit{check}$ keeps one that is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
 The image of a test is the image of its operand, kept by $\mathit{check}$ at the type $\mathit{Bool}$.
-\end{definition}
-
-\begin{definition}[Structural clauses]
-\label{def:structural}
-The \emph{structural} clauses are of the forms that the simply typed lambda calculus with records has a construct for: a function definition, its parameters by value or by reference to \cppinline{const}, is an abstraction over them, a call of a defined function an application, a constant variable a named term, and a class the record type of its fields (Appendix~\ref{app:kernel}).
-They and the dictionary clause (Definition~\ref{def:dictionary}) are the same in every translation, up to the choice of Definition~\ref{def:choice}, and a translation chooses the clauses of the other forms.
-No other form binds a variable over a part.
-\end{definition}
-
-\begin{definition}[Dictionary clause]
-\label{def:dictionary}
-The clause of a template abstracts over a type for each type parameter and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept of its constraint, a conjunction: a record with one field for each \emph{required expression} $e_r$ of the concept, a function of that expression's parameters $\overline{a}$.
-In the body, a call that the constraint \emph{names} is its field applied to the images of the arguments.
-Any other form has a clause at a type parameter, or at a value of one, only as a single term in which the type is a variable: it may pass the value on, as a structural form, a fold and a use of another template do, and cannot inspect it (Appendix~\ref{app:clause:record}).
 \end{definition}
 
 \begin{definition}[Use]

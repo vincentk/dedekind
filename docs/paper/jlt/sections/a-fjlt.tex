@@ -86,7 +86,7 @@ A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an
 \phantomsection\label{app:clause:binder}Substitution does not capture: put for $B$ in $\lambda x.\,B$, a term in which $x$ is free leaves it free, the binder being renamed.
 So where a form binds a variable over a part, as a function definition does over its body, the part is taken with that variable, as an abstractor $x.\,e$~\cite[Section~1.2]{harper2016practical}\cite[Section~4]{fiore1999abstract}, and the variable of the clause is applied to it, $\lambda x.\,B(x)$.
 Substituting $x.\,\mathit{compl}_8\;x$ gives $\lambda x.\,\mathit{compl}_8\;x$, the image of a function that returns \cppinline{~x}.
-The forms that bind are the function definition and the template (Definition~\ref{def:structural}) and, among the sugar, the local declaration, the lambda and the loop (Appendix~\ref{app:jlt}).
+The forms that bind are the function definition and the template (Definition~\ref{def:translation}, condition~(d)) and, among the sugar, the local declaration, the lambda and the loop (Appendix~\ref{app:jlt}).
 
 \phantomsection\label{app:clause:record}The record is read off the constraint, whose required expressions $e_r$ each stand in a requires-expression with parameters $\overline{a}$.
 An expression $e_r$ over $\overline{a}$, its type stated by \cppinline{same_as}, gives the record a field, a function of $\overline{a}$.
