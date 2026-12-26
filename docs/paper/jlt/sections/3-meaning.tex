@@ -200,8 +200,12 @@ FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{
 
 \begin{lemma}[Values]
 \label{lem:parameters}
-Let a coherent program be in the kernel of an adequate translation, and take a definition of it, with values for its parameters, and for a template a use at concrete types that has an image.
-Then the image of its body, at the images of those values and at the types and records of that use, has as its normal form the image of the value that the standard gives the body, instantiated for a template.
+Let a coherent program be in the kernel of an adequate translation, and let $b$ be the body of one of its definitions, with parameters $x_1, \ldots, x_n$.
+At any values $v_1, \ldots, v_n$ of the parameters, and for a template at any use at concrete types that has an image, with its types and dictionaries put in, the value that the standard gives the body, $\mathit{std}\,b(v_1, \ldots, v_n)$, has
+\begin{equation}
+\label{eq:values}
+\llbracket\, \mathit{std}\,b(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; \llbracket b\rrbracket\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
+\end{equation}
 \end{lemma}
 
 \noindent Appendix~\ref{app:values} has the proof, by induction on the definitions and their trees.
