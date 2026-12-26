@@ -40,21 +40,31 @@ At a data type that normal form is a constructor term (Theorem~\ref{thm:canonica
 Each value is read off exactly one constructor term.
 \end{definition}
 
+\begin{definition}[Named terms]
+\label{def:named}
+A \emph{named term} is a name defined to be a term of System~F, as Girard defines $\mathit{true}$ and $\mathit{false}$~\cite[Section~11.3.1]{girard1989proofs}, whose only free names are those of named terms before it, so that, with each name replaced by what it is defined to be, it is a closed term.
+A \emph{type abbreviation} is a name for a type, over type arguments where it has them, replaced likewise.
+\end{definition}
+
 \paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 \begin{definition}[Program]
 \label{def:program}
 A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23} as the compiler has resolved it: every name, overload and template argument is decided, and a name that depends on a template parameter is decided at each use of the template~\cite{brick2026}.
 Its syntax is that of Figure~\ref{fig:syntax}, with its definitions in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
+A \emph{definition} is one in the standard's sense~\cite[\texttt{basic.def}]{cpp23standard}, and a \emph{test} is a \cppinline{static_assert}.
+A program is a sequence of definitions, type aliases and tests at namespace scope, and the order of its definitions is the order of all three.
+Appendix~\ref{app:program} has how member functions, local classes and names of the standard library are read.
+\end{definition}
+
+\begin{definition}[Form]
+\label{def:form}
 The grammar is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, with variables bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
 The tree of a program, of nodes and their child nodes~\cite{clangast}, is a term of that signature: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its child nodes.
 A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of the trees below a node that satisfies it, as a matcher of Clang does~\cite{clangmatching}.
 The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
 Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
-A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments.
-A \emph{definition} is one in the standard's sense~\cite[\texttt{basic.def}]{cpp23standard}, and a \emph{test} is a \cppinline{static_assert}.
-A program is a sequence of definitions, type aliases and tests at namespace scope, and the order of its definitions is the order of all three.
-Appendix~\ref{app:program} has the indices of a family and how member functions, local classes and names of the standard library are read.
+A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments (Appendix~\ref{app:program}).
 \end{definition}
 
 \begin{figure}[htbp]

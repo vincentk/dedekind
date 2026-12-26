@@ -40,7 +40,7 @@ This orders the value's bits in the term, not the bytes of an object in memory.}
 \begin{definition}[Term, closed term]
 \label{def:fiter}
 A \emph{term} is a term of System~F~\cite[Chapter~11]{girard1989proofs}, written with the notation of Figure~\ref{fig:fiter}~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}, in which bit sequences of a fixed length are products of booleans.
-A term is \emph{closed} when it has no free variable, of terms or of types, and a named term, with no cycle among the names, abbreviates a closed term.
+A term is \emph{closed} when it has no free variable, of terms or of types, and a named term abbreviates a closed term (Definition~\ref{def:named}).
 \end{definition}
 
 \begin{definition}[Constructor term, data type]
