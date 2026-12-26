@@ -131,12 +131,12 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 \begin{definition}[Choice among overloads]
 \label{def:choice}
 A name in the body of a template that no concept names is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
-It is given the clause of one of them.
+It is given the clause of one of them, a template.
 \end{definition}
 
 \begin{definition}[Coherence]
 \label{def:coherent}
-A program is \emph{coherent}~\cite{racordon2025coherence} when, wherever the compiler chooses another definition for such a name, that definition is a restriction (Definition~\ref{def:restriction}) of the one whose clause the name has.
+A program is \emph{coherent}~\cite{racordon2025coherence} when, wherever the compiler chooses another definition for such a name, at any types, that definition is a restriction (Definition~\ref{def:restriction}) of the one whose clause the name has.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
