@@ -78,12 +78,14 @@ Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic
 
 \begin{definition}[Clause]
 \label{def:clause}
-A \emph{clause} of a form is a term of System~F, with its types written out, over one variable for each part, a derived operator~\cite[p.~73]{goguen1977initial}, and a closed term for a form without parts.
-So \cppinline{~e}, at an \cppinline{e} of type \cppinline{byte}, has the clause $\mathit{compl}_8\;x$, over a variable $x$ for its part.
-Where the form is a family, so is its clause, a term for each index, computed from it.
-A set of clauses with at most one for each form makes the types and terms of System~F an algebra of the forms it has one for: a form takes the types and terms of its parts to its clause with those substituted for its variables, a part under a binder together with the variables bound over it (Appendix~\ref{app:clause:binder}).
-Closed by abstraction over its variables, a clause is a term of System~F, so a translation adds nothing to the calculus.
-A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads have distinct names.
+A \emph{clause} is a pair of a form $\varphi$, with parts $p_1, \ldots, p_n$, and a term $c$ of System~F over variables $x_1, \ldots, x_n$, one for each part, with its types written out, a derived operator~\cite[p.~73]{goguen1977initial}.
+It is read as an equation, which gives a node that matches the form its term:
+\begin{equation}
+\label{eq:clause}
+\llbracket \varphi(p_1, \ldots, p_n) \rrbracket \;=\; c\,[\llbracket p_1 \rrbracket / x_1, \ldots, \llbracket p_n \rrbracket / x_n] ,
+\end{equation}
+where a part under a binder is taken together with the variables bound over it (Appendix~\ref{app:clause:binder}).
+So \cppinline{~e}, at an \cppinline{e} of type \cppinline{byte}, has the clause $\llbracket{\sim}e\rrbracket = \mathit{compl}_8\;\llbracket e\rrbracket$, with the term $\mathit{compl}_8\;x$, and a form without parts has a closed term.
 \end{definition}
 
 \begin{definition}[Structural clauses]
@@ -93,14 +95,14 @@ The \emph{structural} clauses are of the forms that the simply typed lambda calc
 
 \begin{definition}[Dictionary clause]
 \label{def:dictionary}
-The clause of a template abstracts over a type for each type parameter and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept of its constraint, a conjunction: a record with one field for each \emph{required expression} $e_r$ of the concept, a function of that expression's parameters $\overline{a}$.
+The term of a template's clause abstracts over a type for each type parameter and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept of its constraint, a conjunction: a record with one field for each \emph{required expression} $e_r$ of the concept, a function of that expression's parameters $\overline{a}$.
 In the body, a call that the constraint \emph{names} is its field applied to the images of the arguments.
 Any other form has a clause at a type parameter, or at a value of one, only as a single term in which the type is a variable: it may pass the value on, as a structural form, a fold and a use of another template do, and cannot inspect it (Appendix~\ref{app:clause:record}).
 \end{definition}
 
 \begin{definition}[Translation]
 \label{def:translation}
-A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at most one for each form, a family counting as one, fixed once for all programs.
+A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, a relation between forms and terms with at most one clause for each form, a family counting as one, with its terms computed from the index, fixed once for all programs.
 It has the structural clauses and the dictionary clause, up to the choice of Definition~\ref{def:choice}, and chooses those of the other forms, such that:
 \begin{enumerate}
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
@@ -114,7 +116,9 @@ The image of a program under it is
 \label{eq:translation}
 \llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} .
 \end{equation}
-Where every form of a program has a clause, and each definition uses only definitions before it, $\mathit{clauses}$ gives each definition its term in the algebra of Definition~\ref{def:clause}, as a named term of System~F.
+Where every form of a program has a clause, and each definition uses only definitions before it, $\mathit{clauses}$ gives each definition its term by Equation~\eqref{eq:clause}, from the leaves of its tree up, as a named term of System~F (Definition~\ref{def:named}).
+A name of a definition, as resolved, goes to the name of that definition's named term, and overloads have distinct names.
+Read as algebra, the clauses make each form of the list an operation on the types and terms of System~F, and these an algebra of the forms.
 Of these $\mathit{check}$ keeps one that is closed and has in System~F the image of the type its declaration states, and is undefined otherwise.
 The image of a test is the image of its operand, kept by $\mathit{check}$ at the type $\mathit{Bool}$.
 \end{definition}
@@ -126,7 +130,7 @@ A field is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the re
 The use \emph{has an image} only where each field has one and the instantiated body is the template's tree with the types put in (Appendix~\ref{app:uses}).
 \end{definition}
 
-\noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has the clause $\Lambda T.\,\lambda q.\,\lambda x.\,q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
+\noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has a clause with the term $\Lambda T.\,\lambda q.\,\lambda x.\,q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
 Its use at \cppinline{byte} has the record $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, the image of the required \cppinline{~a} there.
 So \cppinline{flip<byte>(byte{0})} has the image $\mathit{flip}\;\mathit{Bits}^8\;\allowbreak\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$ applied to the image of \cppinline{byte{0}}, which evaluates to the byte with every bit set, the value the standard gives.
 
@@ -148,7 +152,7 @@ A program in which every choice is settled is coherent.
 
 \begin{theorem}[Compositional]
 \label{thm:compositional}
-A translation is compositional: the image of a node is the clause of the form it is read as, at the images of its parts.
+A translation is compositional: the image of a node is the term of the clause of the form it is read as, at the images of its parts (Equation~\eqref{eq:clause}).
 $\mathit{clauses}$ is the parse of Definition~\ref{def:translation} followed by the unique homomorphism from the terms over the forms of the list to the algebra of its clauses, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
 \end{theorem}
 \begin{proof}
@@ -285,7 +289,7 @@ Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$, by any l
 \end{corollary}
 \begin{proof}
 By Proposition~\ref{prop:fixedpoint}, Corollary~\ref{cor:inherited} and Theorem~\ref{thm:canonical}, and Jlt lies in \Cpp{23} by Proposition~\ref{prop:chain}.
-A witness is the program \cppinline{static_assert(true)}: its one form, the literal, has no parts, and the standard gives it one value~\cite[{\texttt{lex.bool}}]{cpp23standard}, the value of its clause.
+A witness is the program \cppinline{static_assert(true)}: its one form, the literal, has no parts, and the standard gives it one value~\cite[{\texttt{lex.bool}}]{cpp23standard}, the value of its clause's term.
 \end{proof}
 
 \begin{corollary}[Defined on Jlt]
