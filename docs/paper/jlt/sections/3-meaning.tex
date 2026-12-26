@@ -223,7 +223,7 @@ Given its resolved tree, whether a program is in the kernel of a given translati
 Each arrow of Definition~\ref{def:image} is computable and ends.
 $\mathit{parse}$ decides a match on the tree, against a finite list.
 $\mathit{clauses}$ goes by recursion on the tree, on which the cycles among definitions are found and whether a use has an image is decided (Appendix~\ref{app:uses}).
-$\mathit{check}$ goes by rules directed by the syntax of a term with its types written out~\cite[Section~1]{wells1999typability}.
+$\mathit{check}$ goes by rules directed by the syntax of a term with its types written out, which is decidable~\cite[Corollary~5.2.18]{barendregt1992lambda}.
 \end{proof}
 
 \begin{corollary}[Inherited]
