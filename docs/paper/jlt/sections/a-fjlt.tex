@@ -9,6 +9,7 @@ The paper's translation (Definition~\ref{def:translation}) has the clauses of Le
 On its list the division behind a test of its divisor comes before the conditional.
 Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates} list those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
+The standard reads the bits of an atom as a value, a signed integer as the unsigned one congruent to it, and a floating type as IEEE~754 does where the type follows it.
 The width of a floating type is the number of bits of its value representation; a type with padding bits, as an extended \cppinline{long double}, has no unsigned type of its width, and so no clause for \cppinline{std::bit_cast}.
 That a floating value keeps its bits when it is copied, at a NaN too, is an assumption on the implementation.
 
@@ -64,6 +65,12 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \caption{The kernel forms of the listings, continued: templates and a bound.}
 \label{tab:clauses:templates}
 \end{table}
+
+\paragraph{The program (Definition~\ref{def:program}).}
+\phantomsection\label{app:program}A form that is a family is indexed by the number of its parts, as a call has for each number of arguments, by the value of a literal, by a constant operand, or by the required expression that a call is (Definition~\ref{def:dictionary}).
+A member function is read with its class.
+A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
+A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
 
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}
 A function definition, its parameters by value or by reference to \cppinline{const} and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
@@ -235,6 +242,8 @@ The image applies the step to the accumulator and to the indices $0$ to $n-1$, i
 The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Definition~\ref{def:translation}, condition~(c)).
 
 \paragraph{The parity of a count (Listing~\ref{lst:branch}).}
+In Equation~\eqref{eq:free} let $f$ add one to a count, $g$ be \cppinline{~}, and, for a byte $b$, $h$ send a count $k$ to ${\sim}b$ when $k$ is odd and to $b$ otherwise.
+As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation reduces the branch of the listing to two facts: that $n$ steps of $f$ from $0$ give $n$, and that the parity of a count is its lowest bit.
 The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.
 
 \paragraph{An overload of a loop.}

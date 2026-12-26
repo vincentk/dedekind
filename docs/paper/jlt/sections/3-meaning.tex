@@ -6,7 +6,7 @@
 % fixed by the standard, through adequate clauses and readings; the paper's
 % lists give the decidable witnesses FJlt_list and Jlt_list inside them.  A template commutes with every
 % homomorphism of its concept.  The claim is a chain of three links, proved for Jlt by composition; that given clauses are adequate is argued.
-% BUDGET: 2.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
+% BUDGET: 7.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
 \section{The \texorpdfstring{$\mathit{meaning}$}{meaning} of Jlt in System~F}
 \label{sec:meaning}
@@ -15,7 +15,7 @@
 \phantomsection\label{sec:meaning:fiter}
 
 \noindent The target is System~F~\cite[Chapter~11]{girard1989proofs}.
-Appendix~\ref{app:fiter} has its notation (Figure~\ref{fig:fiter}) and recalls what this section uses of it: closed terms, $\beta$- and $\beta\eta$-equality, normal forms, constructor terms and data types (Definitions~\ref{def:fiter} and~\ref{def:datatype}).
+Appendix~\ref{app:fiter} has its notation (Figure~\ref{fig:fiter}) and the definitions this section uses (Definitions~\ref{def:fiter} and~\ref{def:datatype}).
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
@@ -54,12 +54,10 @@ The tree of a program, of nodes and their child nodes~\cite{clangast}, is a term
 A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of the trees below a node that satisfies it, as a matcher of Clang does~\cite{clangmatching}.
 The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
 Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
-A form may be a family under one condition, indexed by data decidable on the tree: the number of its parts, as a call has for each number of arguments, the value of a literal, a constant operand, or the required expression that a call is (Definition~\ref{def:dictionary}).
+A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments.
 A \emph{definition} is one in the standard's sense~\cite[\texttt{basic.def}]{cpp23standard}, and a \emph{test} is a \cppinline{static_assert}.
 A program is a sequence of definitions, type aliases and tests at namespace scope, and the order of its definitions is the order of all three.
-A member function is read with its class.
-A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
-A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
+Appendix~\ref{app:program} has the indices of a family and how member functions, local classes and names of the standard library are read.
 \end{definition}
 
 \begin{figure}[htbp]
@@ -81,8 +79,7 @@ $\varphi$ is an operator, $T$ a type parameter, $x$ a variable and $f$ a name of
 \begin{definition}[Atom]
 \label{def:atom}
 An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, an enumeration over \cppinline{unsigned char}~\cite[\texttt{basic.fundamental}, \texttt{cstddef.syn}]{cpp23standard}.
-Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, and its image is $\mathit{Bits}^w$.
-The standard reads them as values, a signed integer as the unsigned one congruent to it, a floating type as IEEE~754 does where the type follows it, and the image of a value is its bits.
+Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, its image is $\mathit{Bits}^w$, and the image of a value is its bits, as the standard reads them (Appendix~\ref{app:kernel}).
 A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
 \end{definition}
 
@@ -94,8 +91,6 @@ A set of clauses with at most one for each form makes the types and terms of Sys
 Closed by abstraction over its variables, a clause is a term of System~F, so a translation adds nothing to the calculus.
 A name of a definition, as resolved, goes to the name that definition has in System~F, and overloads have distinct names.
 \end{definition}
-
-\noindent A form has a clause where its value is a function of its parts' bits (Lemma~\ref{lem:bits}).
 
 \begin{definition}[Translation]
 \label{def:translation}
@@ -211,7 +206,7 @@ Lean checks it in a model in which System~F and the standard are both abstract (
 
 \noindent A type is never in or out of the kernel as a whole.
 An operator at given types is.
-So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, with both operands value parts, has none: the sum that wraps is total on bits, and signed overflow is undefined.
+So \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int}, with both operands value parts, has none: the sum that wraps is total on bits, and signed overflow is undefined.
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
@@ -249,7 +244,7 @@ Appendix~\ref{app:posture} takes the rules one by one.
 \phantomsection\label{sec:meaning:sugar}
 
 \begin{definition}[Desugar]
-\label{def:desugar}
+\label{def:desugar}\label{def:kernelform}\label{def:sugar}
 A \emph{reading}, with a translation, is of a form that has no clause and that no node of a program of the kernel matches, and gives, at a node that matches the form, a tree built from the node's parts and from forms that have a clause or a reading earlier on the list, given the declarations in scope at the node.
 The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite list of readings: it applies them one after another, the last on the list first, each at every node that matches its form, the parts of a node before the node, and what it gives is the program's \emph{fixed point}.
 The list has six properties.
@@ -262,6 +257,7 @@ The list has six properties.
 This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except that a reading may depend on the declarations in scope.
 The \emph{derived clause} of a form with a reading is the image of what it is read as, over the variables of the form (Table~\ref{tab:derived}).
 A reading is \emph{adequate}, with a translation, when replacing its form by its reading, in a program that $\mathit{desugar}$ carries into the kernel of that translation, changes the value the standard gives to no test of the program, and a list of readings is adequate when each of its readings is.
+A form with a clause is a \emph{kernel form}, and one with no clause and a reading is \emph{sugar}.
 \end{definition}
 
 \begin{proposition}[Fixed point]
@@ -279,12 +275,6 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 \label{def:jlt}
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the domain of $\mathit{meaning}$ (Equation~\eqref{eq:meaning}), in which $\mathit{desugar}$ gives the fixed point: a program is in Jlt when, for some adequate list of readings and some adequate translation, its fixed point under the readings is coherent and lies in the translation's kernel.
 \Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
-\end{definition}
-
-\begin{definition}[Kernel form, sugar]
-\label{def:kernelform}\label{def:sugar}
-A form is a \emph{kernel form} when it has a clause.
-A form is \emph{sugar} when it has no clause and has a reading.
 \end{definition}
 
 \begin{claim}[The paper's lists]
@@ -352,8 +342,7 @@ Of the readings that bind a variable or guard a branch, the counted loop is argu
 \noindent So Jlt lies in the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
 So the $\mathit{meaning}$ of a test does not depend on the choice of lists, while that of another definition is relative to them.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Equation~\eqref{eq:adequacy} compares the execution of a program with the evaluation of its image, and not their resolutions.
-What is not proved is that any given clause or reading is adequate.
-That is a property of the clause or the reading, fixed by the standard's text, and for the paper's lists it is Claim~\ref{hyp:adequacy}.
+What is not proved is that any given clause or reading is adequate, which the standard's text fixes, and for the paper's lists it is Claim~\ref{hyp:adequacy}.
 For those lists, Equation~\eqref{eq:adequacy} composes the last two links of a chain:
 \begin{equation}
 \label{eq:chain}
@@ -420,9 +409,7 @@ Right: its image, the \texttt{if} statement read as a conditional, with $\mathit
 \label{lst:branch}
 \end{listing}
 
-Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}.
-Let $f$ add one to a count, $g$ be \cppinline{~}, and, for a byte $b$, $h$ send a count $k$ to ${\sim}b$ when $k$ is odd and to $b$ otherwise.
-As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation reduces the branch to two facts: that $n$ steps of $f$ from $0$ give $n$, and that the parity of a count is its lowest bit (Appendix~\ref{app:clause:fold}).
+Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}, with a count as $A$ and its parity as $h$ (Appendix~\ref{app:clause:fold}).
 Lean checks the same by induction on the count (\texttt{Jlt.Restriction.listing4}), and a criterion for any overload of a loop (\texttt{Jlt.Restriction.restriction}, Appendix~\ref{app:clause:fold})~\cite{Krautler_dedekind_2026}.
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 That line calls the overload and has its image.
