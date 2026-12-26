@@ -120,24 +120,9 @@ No form but these and a template (Definition~\ref{def:dictionary}) binds a varia
 
 \begin{definition}[Dictionary clause]
 \label{def:dictionary}
-The clause of a template is an abstraction over a type for each type parameter and over a record for each concept of its constraint.
-The record is read off the constraint, whose \emph{required expressions} $e_r$ each stand in a requires-expression with parameters $\overline{a}$:
-\begin{center}
-\small
-\begin{tabular}{@{}ll@{}}
-\toprule
-the constraint has & the record has \\
-\midrule
-an expression $e_r$ over $\overline{a}$, its type by \texttt{same\_as} & a field, a function of $\overline{a}$ \\
-\texttt{copy\_constructible}, \texttt{copyable} & nothing: variables may be used repeatedly \\
-a trait (Section~\ref{sec:limits}), a negation & nothing \\
-a disjunction & no record, and the template has no clause \\
-\bottomrule
-\end{tabular}
-\end{center}
-With a value of a type parameter, or of a type built from one, the body of the template may pass it on, copy it, assign it and return it, as every value of a type with an image can (Appendix~\ref{app:clause:copy}), make a call that the constraint \emph{names}, whose clause is the field applied to the images of the arguments, and use another template or a structural form.
-A form with any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
-A class template and a concept give a type at each list of type arguments, which may be type parameters, expanded as abbreviations, so each image is a term of System~F.
+The clause of a template abstracts over a type for each type parameter and over a \emph{dictionary}~\cite[Section~4]{wadler1989adhoc} for each concept of its constraint, a conjunction: a record with one field for each \emph{required expression} $e_r$ of the concept, a function of that expression's parameters $\overline{a}$.
+In the body, a call that the constraint \emph{names} is its field applied to the images of the arguments.
+Any other form has a clause at a type parameter, or at a value of one, only as a single term in which the type is a variable: it may pass the value on, as a structural form, a fold and a use of another template do, and cannot inspect it (Appendix~\ref{app:clause:record}).
 \end{definition}
 
 \begin{definition}[Use]

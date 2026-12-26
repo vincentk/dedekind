@@ -88,6 +88,14 @@ So where a form binds a variable over a part, as a function definition does over
 Substituting $x.\,\mathit{compl}_8\;x$ gives $\lambda x.\,\mathit{compl}_8\;x$, the image of a function that returns \cppinline{~x}.
 The forms that bind are the function definition and the template (Definition~\ref{def:structural}) and, among the sugar, the local declaration, the lambda and the loop (Appendix~\ref{app:jlt}).
 
+\phantomsection\label{app:clause:record}The record is read off the constraint, whose required expressions $e_r$ each stand in a requires-expression with parameters $\overline{a}$.
+An expression $e_r$ over $\overline{a}$, its type stated by \cppinline{same_as}, gives the record a field, a function of $\overline{a}$.
+\cppinline{std::copy_constructible} and \cppinline{std::copyable} give it nothing, as a variable may be used repeatedly, and neither does a trait (Section~\ref{sec:limits}) or a negation.
+A template whose constraint has a disjunction has no record and no clause.
+With a value of a type parameter, or of a type built from one, the body of the template may pass it on, copy it, assign it and return it, as every value of a type with an image can, which the next paragraph argues, make a call that the constraint \emph{names}, whose clause is the field applied to the images of the arguments, and use another template or a structural form.
+A form with any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
+A class template and a concept give a type at each list of type arguments, which may be type parameters, expanded as abbreviations, so each image is a term of System~F.
+
 \phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
 A type with an image is an atom, a class of Section~\ref{app:clause:object}, a class of the library with a clause, or a type parameter that stands for one of these.
 An atom is a scalar type, and the standard gives such a class a copy constructor that copies member by member~\cite[{\texttt{class.copy.ctor}}]{cpp23standard}, so a copy has the image of what it copies.
