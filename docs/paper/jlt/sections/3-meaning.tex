@@ -111,12 +111,14 @@ Every other form in $d$ has one term for all $\overline{T}$, so it may pass a va
 
 \begin{definition}[Use]
 \label{def:use}
-A \emph{use} of a template $f$ names it at types $\overline{\sigma}$, concrete or type parameters of another template, where the standard instantiates the template's body~\cite[{\texttt{temp.inst}}]{cpp23standard}, and applies the template to them and to a dictionary for each concept,
+A \emph{use} of a template $f$ at types $\overline{\sigma}$, concrete or type parameters of another template, applies its term to them and to a dictionary for each concept:
 \[
 \llbracket\, f\texttt{<}\overline{\sigma}\texttt{>} \,\rrbracket \;=\; f\ \llbracket\overline{\sigma}\rrbracket\ \overline{q} ,
+\qquad
+q \;=\; \{\, r = \lambda\overline{a}.\,\llbracket e_r\rrbracket \,\} .
 \]
-each field of which is $\lambda\overline{a}.\,\llbracket e_r\rrbracket$, the image of the required expression at those types, its conversions included.
-The use \emph{has an image} only where each field has one and the instantiated body is the template's tree with the types put in (Appendix~\ref{app:uses}).
+Each field of a dictionary is the image, at $\overline{\sigma}$, of a required expression $e_r$ of its concept, its conversions included.
+The use \emph{has an image} where each $e_r$ has one and where instantiating the body, as the standard does~\cite[{\texttt{temp.inst}}]{cpp23standard}, gives the template's tree with $\overline{\sigma}$ put for $\overline{T}$ (Appendix~\ref{app:uses}).
 \end{definition}
 
 \noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has a clause whose term is $\Lambda T.\,\allowbreak \lambda q.\,\allowbreak \lambda x.\,\allowbreak q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
