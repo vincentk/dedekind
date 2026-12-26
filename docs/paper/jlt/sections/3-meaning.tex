@@ -69,6 +69,7 @@ A form does not look inside its parts: a node matches by the sort, the type and 
 Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
 A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments (Appendix~\ref{app:program}).
 A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
+That value is written $\mathit{std}\,\varphi(v_1, \ldots, v_n)$, after the arrow $\mathit{std}$ of Figure~\ref{fig:arrows}, which gives a test of a program the value of its operand.
 \end{definition}
 
 \begin{definition}[Atom]
@@ -181,7 +182,7 @@ So the image of a value is a constructor term (Appendix~\ref{app:adequate}).
 
 \begin{definition}[Adequate]
 \label{def:adequate}
-A clause, of a form $\varphi$ with the term $c$, is \emph{adequate} when the standard gives the form no effect and, at any values $v_1, \ldots, v_n$ of its value parts and in every evaluation, constant or not, a value $\mathit{std}\,\varphi(v_1, \ldots, v_n)$ with
+A clause, of a form $\varphi$ with the term $c$, is \emph{adequate} when the standard gives the form no effect and, at any values $v_1, \ldots, v_n$ of its value parts and in every evaluation, constant or not, a value (Definition~\ref{def:form}) with
 \begin{equation}
 \label{eq:adequate}
 \llbracket\, \mathit{std}\,\varphi(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; c\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
