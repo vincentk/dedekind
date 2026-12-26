@@ -121,9 +121,7 @@ Each field of a dictionary is the image, at $\overline{\sigma}$, of a required e
 The use \emph{has an image} where each $e_r$ has one and where instantiating the body, as the standard does~\cite[{\texttt{temp.inst}}]{cpp23standard}, gives the template's tree with $\overline{\sigma}$ put for $\overline{T}$ (Appendix~\ref{app:uses}).
 \end{definition}
 
-\noindent For example, \texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) has a clause whose term is $\Lambda T.\,\allowbreak \lambda q.\,\allowbreak \lambda x.\,\allowbreak q.\mathit{compl}\;x$, with $x$ of type $T$ and $q$ of the record type $\{\mathit{compl} : T \to T\}$ of its concept.
-Its use at \cppinline{byte} has the record $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, the image of the required \cppinline{~a} there.
-So \cppinline{flip<byte>(byte{0})} has the image $\mathit{flip}\;\mathit{Bits}^8\;\allowbreak\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$ applied to the image of \cppinline{byte{0}}, which evaluates to the byte with every bit set, the value the standard gives.
+\noindent For \texttt{flip} of Listing~\ref{lst:guess} at \cppinline{byte}, $q$ is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, and $\llbracket$\cppinline{flip<byte>(byte{0})}$\rrbracket$ evaluates to the byte with every bit set, the value the standard gives (Appendix~\ref{app:clause:template}).
 
 \begin{definition}[Restriction]
 \label{def:restriction}
