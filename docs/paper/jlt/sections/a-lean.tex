@@ -1,0 +1,34 @@
+% !TEX root = ../jlt.tex
+\clearpage
+\section{What Lean Checks}
+\label{app:lean}
+
+The Lean development~\cite{Krautler_dedekind_2026} is a model in which System~F and the standard are both abstract: a target with terms, application and normal forms, and a standard that gives a form a value or none.
+Table~\ref{tab:lean} lists, for each result of the paper that cites it, the theorem, what the theorem assumes, and what the model leaves out.
+The names are in the namespace \texttt{Jlt}, no theorem uses \texttt{sorry} or an axiom other than the three of Lean's library, \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and the hypotheses on the target and the standard are jointly satisfiable (\texttt{Model}), in a model that is not one of System~F.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
+\toprule
+result & theorem & assumed & left out \\
+\midrule
+Lemma~\ref{lem:parameters}, where every use calls the template itself & \texttt{Templates.values} & congruence and $\beta$ for the structural, dictionary, conditional and fold clauses, the last including that the clause counts as the standard does; the images of distinct values are distinct normal forms & types; overloads \\
+Lemma~\ref{lem:parameters} with overloads; Corollary~\ref{cor:stddefined} on the kernel & \texttt{Types.defined}, \texttt{Types.adequacy\_test} & as above; the program is well formed and well typed, with types read as sets; each form has a value at all values of its types, a guarded one where its guard holds; the overloads chosen are restrictions & typing in System~F, of which types as sets are a weaker form; for \texttt{adequacy\_test}, tests that are not closed \\
+Proposition~\ref{prop:fixedpoint} & \texttt{Desugar.desugar\_clean} & a reading builds no form whose reading is its own or later on the list, which is condition (b) of Definition~\ref{def:desugar} & the conditions of a form; readings that depend on the declarations in scope, bind a variable or add a definition \\
+Theorem~\ref{thm:composition} & \texttt{Desugar.adequacy\_sugar} & as in the first two rows, of the fixed point; the test has a value, which condition (f) of Definition~\ref{def:desugar} gives; its condition (e); a reading has the value of its form at all values of its parts, which is stronger than the adequacy of Definition~\ref{def:desugar} & condition (d); readings that bind a variable, add a definition or guard a branch; a choice among overloads that a reading shifts to a restriction \\
+Proposition~\ref{prop:local} & \texttt{Desugar.desugarProg\_local} & none: it holds by construction & readings that change a declaration or add a definition; the second half, on images \\
+\bottomrule
+\end{tabularx}
+\caption{The theorems of the Lean development that the paper cites, with their hypotheses and what the model leaves out.}
+\label{tab:lean}
+\end{table}
+
+\noindent In the model a call of a definition, as resolved, is a call, and reads that definition.
+The overloads of the second row are those of Definition~\ref{def:choice}: a use of a template that the compiler answers with another definition, where the image reads the template.
+
+Three further theorems are not in the table.
+\texttt{Gcd.gcd\_eq} is of a transcription of \texttt{gcd} of Listing~\ref{lst:loop}, at $32$ bits, and assumes nothing.
+\texttt{Restriction.listing4} is of the overload of Listing~\ref{lst:branch}, at a byte and a count of $64$ bits, and assumes nothing.
+\texttt{Restriction.restriction} is the criterion it instantiates, at any type and width, under its two hypotheses, on the count zero and on a step.

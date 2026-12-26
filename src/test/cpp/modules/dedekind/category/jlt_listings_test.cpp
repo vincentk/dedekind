@@ -1,6 +1,8 @@
 /** @file test/cpp/modules/dedekind/category/jlt_listings_test.cpp
  *
- * The listings of the Jlt paper (docs/paper/jlt/jlt.tex),
+ * The listings of the Jlt paper (docs/paper/jlt/jlt.tex) and of the proofs
+ * beside it; the paper's own four are tools/jlt-lint/fixtures/involution.cpp,
+ * included here.  They are
  * verbatim up to formatting, qualification (a listing may say
  * `using namespace std`), repetitions a comment elides and definitions a
  * listing omits, which live here,
@@ -18,6 +20,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <functional>
+#include <initializer_list>
+#include <limits>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -978,7 +982,7 @@ struct Twice {
   constexpr size_t operator()(size_t x) const { return 2 * x; }
 };
 template <typename F>
-concept Arrow = requires(F f, size_t x) {
+concept Arrow = requires(const F f, size_t x) {
   { f(x) } -> std::same_as<size_t>;
 };
 template <Arrow F, Arrow G>
@@ -2053,7 +2057,7 @@ constexpr bool homomorphism<Not, All, Any> = true;
 // carriers as well, so that its call has a written type and asks, through a
 // shape, for the two calls it makes.
 template <typename F, typename X, typename Y>
-concept Maps = requires(F f, X x) {
+concept Maps = requires(const F f, X x) {
   { f(x) } -> std::same_as<Y>;
 };
 template <typename F, typename B, typename G, typename X, typename Y,
@@ -2090,11 +2094,11 @@ static_assert(
 // passed by name, so that nothing has to be spelled twice.
 template <typename H, typename T, typename Op, typename E, typename U,
           typename Op2, typename E2>
-concept IsHomomorphism =
-    IsMonoid<T, Op, E> && IsMonoid<U, Op2, E2> &&
-    homomorphism<H, Mon<T, Op, E>, Mon<U, Op2, E2>> && requires(H h, T x) {
-      { h(x) } -> std::same_as<U>;
-    };
+concept IsHomomorphism = IsMonoid<T, Op, E> && IsMonoid<U, Op2, E2> &&
+                         homomorphism<H, Mon<T, Op, E>, Mon<U, Op2, E2>> &&
+                         requires(const H h, T x) {
+                           { h(x) } -> std::same_as<U>;
+                         };
 template <typename T, typename Op, typename E, typename U, typename Op2,
           typename E2, typename H, std::ranges::sized_range R>
   requires IsHomomorphism<H, T, Op, E, U, Op2, E2> &&
@@ -2366,9 +2370,11 @@ static_assert(concat2<Zero>(std::array{1uz, 2uz, 3uz}) == 6 &&
               concat2<BareUnit>(std::array{Bare{}, Bare{}}) == Bare{});
 }  // namespace unit_probe
 
-// The four listings of the paper's Section 2, as printed, with std::
-// qualifiers that the paper drops and the declarations the paper omits.  A
-// monoid is named by its unit, and every law is keyed on that name.
+// The listings of the proofs that accompany the paper (their Exhibits; the
+// long draft's Section 2), as printed, with std:: qualifiers that the text
+// drops and the declarations it omits.  A monoid is named by its unit, and
+// every law is keyed on that name.  The paper's own three listings are
+// tools/jlt-lint/fixtures/involution.cpp, included below.
 // What the kernel is given beside the listings, as the standard gives
 // bit_width: the codomain of an arrow, the result type of its one call
 // operator (Figure 2's M is at most one, never a template), read off its type.
@@ -2641,7 +2647,7 @@ static_assert(guessed_power<Sum>(2, 10) == 20 &&
 template <typename H, typename A, typename B>
 constexpr bool homomorphism = false;
 template <typename F, typename A, typename B>
-concept Maps = requires(F f, carrier_t<A> x) {
+concept Maps = requires(const F f, carrier_t<A> x) {
   { f(x) } -> std::same_as<carrier_t<B>>;
 };
 struct Size {
@@ -2700,10 +2706,107 @@ constexpr Flag flip(Flag b) { return not_(b); }
 static_assert(std::same_as<Flag, bool> && flip(true) == not_(true));
 }  // namespace paper_listings
 
-// The printed listings, called again outside constant evaluation (the
-// paper's Contributions): the same functions the static_asserts above
-// evaluate at compile time, on values the test holds in plain locals.
+// ---- The paper's three listings and the program of its Table 1 (#1110),
+// one source for the paper, the linter and this test.  Its standard headers
+// are included above, before the import.  Clang warns of Listing 1's guess
+// where it is used at bool, which is the listing's point; the build treats
+// warnings as errors, so that one is set aside here.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wbool-operation"
+#include "../../../../../../tools/jlt-lint/fixtures/involution.cpp"
+#pragma clang diagnostic pop
+
+// The listings' concepts, in the kernel's plain form, set beside the
+// library's own IsInvolution.  At a truth value and at a byte the two agree:
+// the library certifies ! and ~, and the listing declares their inverses.  At
+// a count the library certifies ~ and the listing declares nothing.  At bool
+// neither holds of ~, which promotes to int and converts back to true.
+namespace involution_probe {
+using std::size_t;
+namespace lib = dedekind::category;
+namespace paper = jlt_paper;
+static_assert(paper::IsInvolution<paper::Not, bool> &&
+              lib::IsInvolution<paper::Not, bool>);
+static_assert(paper::IsInvolution<paper::Flip, std::byte> &&
+              lib::IsInvolution<paper::Flip, std::byte>);
+static_assert(!paper::IsInvolution<std::bit_not<size_t>, size_t> &&
+              lib::IsInvolution<std::bit_not<size_t>, size_t>);
+static_assert(!paper::IsInvolution<std::bit_not<bool>, bool> &&
+              !lib::IsInvolution<std::bit_not<bool>, bool>);
+// Listing 4's overload is a restriction of the loop when it meets the loop's
+// two equations: no steps change nothing, and one step more is one more use of
+// the arrow, wherever the count does not wrap (Jlt.Restriction.restriction,
+// proved in Lean).  Neither equation runs the loop, so counts near the largest
+// cost no more than small ones.  This tests the two at sample points, which can
+// refute an overload and prove none: on both sides of every power of two.
+template <typename F, typename T>
+constexpr bool meets_loop_equations(F f, std::initializer_list<T> xs) {
+  using jlt_paper::times;
+  for (const T x : xs) {
+    if (times(f, x, 0uz) != x) return false;
+    for (int k = 0; k < std::numeric_limits<size_t>::digits; ++k) {
+      for (const size_t n : {(1uz << k) - 1, 1uz << k}) {
+        if (times(f, x, n + 1) != f(times(f, x, n))) return false;
+      }
+    }
+  }
+  return true;
+}
+static_assert(meets_loop_equations(std::bit_not<std::byte>{},
+                                   {std::byte{0x00}, std::byte{0x01},
+                                    std::byte{0x55}, std::byte{0x80},
+                                    std::byte{0xAA}, std::byte{0xFF}}));
+// The case for a declared involution, at both truth values.
+static_assert(meets_loop_equations(paper::Not{}, {true, false}));
+}  // namespace involution_probe
+
+// The paper's listings, called again outside constant evaluation (the
+// paper's Contributions): the same functions the static_asserts of the
+// listings evaluate at compile time, on values the test holds in plain
+// locals.
 TEST_CASE("Jlt paper: the printed listings at run time", "[jlt][listings]") {
+  using namespace jlt_paper;
+  std::byte five = 5_b, zero = 0_b;
+  std::size_t count5 = 5, seven = 7, three = 3;
+  bool yes = true, no = false;
+  // Table 1: the same value while compiling and while running, as written
+  // and as read.
+  CHECK(flip(std::as_const(zero)) == 0xFF_b);
+  CHECK(flip_as_read(zero) == flip(std::as_const(zero)));
+  // Listing 1: flipping twice gives the byte back, by value and in place.
+  // A variable reaches the function that writes to it, a value the one that
+  // returns.
+  CHECK(flip(flip(std::as_const(five))) == five);
+  std::byte cell = five;
+  flip(cell);
+  flip(cell);
+  CHECK(cell == five);
+  // Listing 2: the guess does nothing at true; the template that names its ~
+  // flips the bits of a byte, and of a count.
+  CHECK(flip(yes) == true);
+  CHECK(flip<std::byte>(five) == 0xFA_b);
+  CHECK(flip<std::size_t>(flip<std::size_t>(count5)) == count5);
+  // Not printed: ++ and --, and ! twice.
+  CHECK(Pred{}(Succ{}(count5)) == count5);
+  CHECK(Not{}(Not{}(yes)) == yes);
+  // Listing 3, and the case not printed: at an involution only the parity
+  // of n counts; at any other arrow the loop runs, and agrees with the fold
+  // it is read as.
+  CHECK(times(std::bit_not<std::byte>{}, five, 2) == five);
+  CHECK(times(std::logical_not<bool>{}, yes, three) == false);
+  CHECK(times(Not{}, no, seven) == odd(seven));
+  CHECK(times(Succ{}, count5, three) == 8);
+  CHECK(times(Succ{}, count5, three) == times_as_read(Succ{}, count5, three));
+  // Listing 3's first loop ends where the arrow reaches a fixed point.
+  CHECK(fix(Zero{}, count5) == 0);
+  // The lowest bit carries ~ on a byte to ! on a truth value.
+  CHECK(low(flip(std::as_const(five))) == !low(five));
+}
+
+// The proofs' listings, called again outside constant evaluation: the same
+// functions the static_asserts above evaluate at compile time, on values the
+// test holds in plain locals.
+TEST_CASE("Jlt proofs: the printed listings at run time", "[jlt][listings]") {
   using namespace paper_listings;
   std::size_t two = 2, ten = 10, five = 5, three = 3, seven = 7;
   // Figure 1 by example: the same value while compiling and while running.

@@ -1,0 +1,313 @@
+% Appendix B: the paper's translation: the list of clauses (Table), the lemma
+% that gives the operator clauses with its table, and the clauses with a
+% function and with a bound, worked out.
+\section{FJlt and the Translation}
+\label{app:kernel}
+\label{app:fjlt}
+
+The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
+On its list the division behind a test of its divisor comes before the conditional.
+Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates} list those that the listings use, with the sections of the standard their arguments read.
+The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
+The standard reads the bits of an atom as a value, a signed integer as the unsigned one congruent to it, and a floating type as IEEE~754 does where the type follows it.
+The width of a floating type is the number of bits of its value representation; a type with padding bits, as an extended \cppinline{long double}, has no unsigned type of its width, and so no clause for \cppinline{std::bit_cast}.
+That a floating value keeps its bits when it is copied, at a NaN too, is an assumption on the implementation.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+form & image & the standard \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{atoms and their operators}} \\
+\texttt{bool} & $\mathit{Bool}$ & \texttt{basic.fundamental} \\
+another atom of width $w$: an integer, character or floating type, such as \texttt{size\_t}, or \texttt{byte} & $\mathit{Bits}^w$ & \texttt{basic.fundamental}, \texttt{basic.types.general}, \texttt{cstddef.syn} \\
+a literal, \texttt{true}, \texttt{2uz}, \texttt{byte\{0\}} & its constructor term, bit by bit & \texttt{dcl.init.list} \\
+\texttt{\textasciitilde} at \texttt{byte}, or at an unsigned type of at least the rank of \texttt{unsigned int} & $\mathit{compl}_w$ (Section~\ref{app:clause:compl}) & \texttt{expr.unary.op}, \texttt{support.types.byteops} \\
+\texttt{==} at two operands of one integer or character type, or of \texttt{byte} & $\mathit{eq}_w$ (Section~\ref{app:clause:compl}) & \texttt{expr.eq}, \texttt{expr.arith.conv} \\
+another operator of Table~\ref{tab:bits}: \texttt{\&} at an integer type, \texttt{\&\&} and \texttt{!} at \texttt{bool}, a conditional, \texttt{static\_cast<byte>(n)} & its function on bit sequences, such as $\mathit{if}_\rho$ or the low $w$ bits (Lemma~\ref{lem:bits}) & Table~\ref{tab:bits} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{definitions and calls}} \\
+a variable; a call of a defined function & the variable; the definition, applied & \texttt{expr.call} \\
+a function definition, its parameters by value or by reference to \texttt{const}, not \texttt{volatile} & a named abstraction & \texttt{expr.call}, \texttt{stmt.return}, \texttt{dcl.init.ref} \\
+a test, \texttt{static\_assert(e)} & the image of \texttt{e}, of type $\mathit{Bool}$ & \texttt{dcl.pre} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{records}} \\
+a class with fields, and at most one call operator, \texttt{const}; its object; a field, \texttt{p.b}; its call & a record type, with a definition for the operator; a record; the field selected; the definition, applied (Section~\ref{app:clause:object}) & \texttt{dcl.init.aggr}, \texttt{expr.ref}, \texttt{over.call}, \texttt{expr.prim.this} \\
+the library's function object \texttt{bit\_not<byte>}: its type, its object, its call & $\mathit{Unit}$; $()$; $\mathit{compl}_8$ & \texttt{bitwise.operations.not} \\
+\bottomrule
+\end{tabularx}
+\caption{The kernel forms of the paper's translation that the listings use, their clauses, and the sections of the standard~\cite{cpp23standard} their arguments read: atoms, definitions and records.}
+\label{tab:clauses}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\linewidth}@{}}
+\toprule
+form & image & the standard \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{templates (Definition~\ref{def:dictionary})}} \\
+a type parameter \texttt{T} & the type variable $T$ & \texttt{temp.param} \\
+a template over \texttt{T} & an abstraction over a type, $\Lambda T$ & \texttt{temp.pre}, \texttt{temp.fct.general} \\
+a \texttt{requires} clause, or a constrained parameter \texttt{template <C T>} & one more parameter, a record $q$ & \texttt{temp.constr.decl}, \texttt{temp.param} \\
+a concept at its arguments, \texttt{HasBitFlip<T>} & a record type, with a field for each required call & \texttt{expr.prim.req.compound} \\
+a call that a constraint names, \texttt{\textasciitilde x} at \texttt{T} & the record's field, applied: $q.\mathit{compl}\;x$ & \texttt{temp.dep.general} \\
+a use at concrete types, \texttt{flip<byte>}, or at a type parameter of the caller & the types, and a record whose fields are the images of the required expressions there, applied & \texttt{temp.point}, \texttt{temp.dep.candidate} \\
+a concept at concrete types as a value, \texttt{HasBitFlip<bool>} & $\mathit{true}$ or $\mathit{false}$, as resolved & \texttt{temp.names} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{a bound}} \\
+a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, at the types of Section~\ref{app:clause:fold} & an iteration on the accumulator and the index (Section~\ref{app:clause:fold}) & \texttt{alg.fold}, \texttt{range.iota.view} \\
+\bottomrule
+\end{tabularx}
+\caption{The kernel forms of the listings, continued: templates and a bound.}
+\label{tab:clauses:templates}
+\end{table}
+
+\paragraph{The program and its forms (Definitions~\ref{def:program} and~\ref{def:form}).}
+\phantomsection\label{app:program}A form that is a family is indexed by the number of its parts, as a call has for each number of arguments, by the value of a literal, by a constant operand, or by the required expression that a call is (Definition~\ref{def:dictionary}).
+A member function is read with its class.
+A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
+A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
+
+\paragraph{The structural clauses (Definition~\ref{def:structural}).}
+A function definition, its parameters by value or by reference to \cppinline{const} and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
+\phantomsection\label{app:clause:reference}The type \cppinline{const T&} of a parameter has the image of \cppinline{T}.
+The reference binds to the argument~\cite[{\texttt{dcl.init.ref}}]{cpp23standard}, no definition changes its argument, and the kernel returns by value, keeps no reference in a field and compares no addresses, so nothing observes the reference (\RuleOne{}).
+The two differ as types of \Cpp{} and not in their images, and nothing is rewritten, so a later definition that names the function finds it as declared.
+A call of a defined function has that function's name, applied to the images of the arguments.
+A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
+A variable shared between calls has a clause only if it is constant~\cite[{\texttt{basic.stc.static}}]{cpp23standard}.
+A class (Appendix~\ref{app:clause:object}) has the record type of its fields, an object of it the record of their images, a field its selection, and a call operator a named term that takes the object first.
+
+\paragraph{The body of a template (Definition~\ref{def:dictionary}).}
+\phantomsection\label{app:clause:binder}Substitution does not capture: put for $B$ in $\lambda x.\,B$, a term in which $x$ is free leaves it free, the binder being renamed.
+So where a form binds a variable over a part, as a function definition does over its body, the part is taken with that variable, as an abstractor $x.\,e$~\cite[Section~1.2]{harper2016practical}\cite[Section~4]{fiore1999abstract}, and the variable of the clause is applied to it, $\lambda x.\,B(x)$.
+Substituting $x.\,\mathit{compl}_8\;x$ gives $\lambda x.\,\mathit{compl}_8\;x$, the image of a function that returns \cppinline{~x}.
+The forms that bind are the function definition and the template (Definition~\ref{def:translation}, condition~(d)) and, among the sugar, the local declaration, the lambda and the loop (Appendix~\ref{app:jlt}).
+
+\phantomsection\label{app:clause:record}The record is read off the constraint, whose required expressions $e_r$ each stand in a requires-expression with parameters $\overline{a}$.
+An expression $e_r$ over $\overline{a}$, its type stated by \cppinline{same_as}, gives the record a field, a function of $\overline{a}$.
+\cppinline{std::copy_constructible} and \cppinline{std::copyable} give it nothing, as a variable may be used repeatedly, and neither does a trait (Section~\ref{sec:limits}) or a negation.
+A template whose constraint has a disjunction has no record and no clause.
+With a value of a type parameter, or of a type built from one, the body of the template may pass it on, copy it, assign it and return it, as every value of a type with an image can, which the next paragraph argues, make a call that the constraint \emph{names}, whose clause is the field applied to the images of the arguments, and use another template or a structural form.
+A form with any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
+A class template and a concept give a type at each list of type arguments, which may be type parameters, expanded as abbreviations, so each image is a term of System~F.
+
+\phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
+A type with an image is an atom, a class of Section~\ref{app:clause:object}, a class of the library with a clause, or a type parameter that stands for one of these.
+An atom is a scalar type, and the standard gives such a class a copy constructor that copies member by member~\cite[{\texttt{class.copy.ctor}}]{cpp23standard}, so a copy has the image of what it copies.
+Its move constructor moves member by member, and to move a scalar is to copy it, so a move has that image too and leaves the original as it was.
+It gives the class an assignment likewise, unless a field is \cppinline{const}~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and a use that copies or assigns at a type that cannot does not compile, so it is no program.
+A concept is satisfied by structure, not by name~\cite[{\texttt{temp.concept}}]{cpp23standard}: each of these types satisfies \cppinline{std::copy_constructible}, and \cppinline{std::copyable} where no field is \cppinline{const}, whether or not a constraint includes the concept.
+A call that the constraint names is some $e_r$ with arguments of the types of $\overline{a}$, \cppinline{const} and of the value category that they have there.
+
+\paragraph{The rows of Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates}.}
+\phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.
+Each required expression is to yield a value of its type, not a reference, as \cppinline{same_as} checks \cppinline{decltype((e))}~\cite[{\texttt{expr.prim.req.compound}}]{cpp23standard}.
+At \cppinline{byte}, the required \cppinline{~a} has the image $\mathit{compl}_8\;a$, so the record is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, which is $\beta\eta$-equal to $\{\mathit{compl} = \mathit{compl}_8\}$, and the image of \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
+A use whose required expression has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.
+For the variable, the call and the definition, the standard initialises each parameter with its argument~\cite[{\texttt{expr.call}}]{cpp23standard}, and the call's value is that of the operand of the \cppinline{return}~\cite[{\texttt{stmt.return}}]{cpp23standard}, which is how their clauses are argued.
+\cppinline{byte{n}}, with \cppinline{n} a literal, has the value \cppinline{n}, as a narrowing conversion would make it ill-formed~\cite[{\texttt{dcl.init.list}}]{cpp23standard}.
+The library's \cppinline{bit_not<byte>} has no fields and a call operator that returns \cppinline{~x}~\cite[{\texttt{bitwise.operations.not}}]{cpp23standard}, so its clause is that of Section~\ref{app:clause:object} with $\mathit{Unit}$ as the record and $\mathit{compl}_8$ as the operator.
+A concept at concrete types is a \cppinline{bool}, true when its constraint is satisfied~\cite[{\texttt{temp.names}}]{cpp23standard}, which resolution decides.
+
+\subsection{Clauses on bits}
+\label{app:clause:bits}
+
+\begin{lemma}[Clauses on bits]
+\label{lem:bits}
+Let a form that is not a loop, and evaluates each part at most a number of times fixed by its term, have value parts at atoms and no other parts, and let the standard give it, at every value of those parts, a value of an atom or a \mbox{\cppinline{strong_ordering}}, without effect and depending on those values only.
+Then the clause whose term is that function, read on bit sequences, is well typed when its parts are, and is adequate.
+\end{lemma}
+\begin{proof}
+An operation the standard defines at every value of its atoms is a function on bit sequences.
+\phantomsection\label{sec:meaning:bits}Every such function is a closed term of System~F, by induction on the number of bits.
+At one bit it is $\lambda b^{\mathit{Bool}}.\,\mathit{if}_\rho\;b\;u\;v$, with $u$ and $v$ its two values, constructor terms and so closed (Definition~\ref{def:datatype}), and at $w + 1$ bits it tests the first bit and applies one of two functions of the remaining $w$.
+A function of several bit sequences is a function of the first whose values are functions of the rest.
+So the function is a closed term of type $\mathit{Bits}^{w_1} \to \dots \to \rho$, and the clause applies it to the images of the parts, which is well typed when they are.
+The form is recognised by its operator and the atoms of its parts, which resolution has decided, its image is built from its parts' images alone, and there are finitely many atoms and operators (Definition~\ref{def:translation}).
+It is adequate because its term is the standard's function.
+\end{proof}
+
+\noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists; where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
+Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
+The hypothesis is the standard's, not IEEE~754's.
+At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as the paper reads it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
+An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant of the form's tree, and so no part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
+At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and the paper's clauses read the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
+The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+atoms & operators & the standard \\
+\midrule
+integer and character types, \texttt{bool} & \texttt{== != < <= > >= <=>} & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{expr.spaceship} \\
+integer and character types & unary \texttt{+}, \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
+integer types & \texttt{/ \%} by a constant other than $0$ and, at a signed type, other than $-1$; \texttt{<\kern0pt< >\kern0pt>} by a constant from $0$ to below the width of the promoted operand & \texttt{expr.mul}, \texttt{expr.shift} \\
+\texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
+unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *} with both operands of such a type, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
+unsigned types of at least the rank of \texttt{unsigned int} & \texttt{/ \%} behind a test of the divisor, \texttt{b == 0u ?\ c :\ a \% b} & \texttt{expr.cond}, \texttt{expr.mul} \\
+\texttt{bool} & \texttt{! \&\& ||}, the conditional & \texttt{expr.unary.op}, \texttt{expr.log.and}, \texttt{expr.log.or}, \texttt{expr.cond} \\
+integer and character types and \texttt{byte}, from one to another & conversion, modulo $2^w$ & \texttt{conv.integral}, \texttt{expr.static.cast} \\
+\texttt{bool} and the types of the row above & conversion to \texttt{bool}, whether a bit is set; from \texttt{bool}, $0$ or $1$ & \texttt{conv.bool}, \texttt{conv.integral}, \texttt{expr.static.cast} \\
+floating types with \texttt{is\_iec559} & \texttt{std::strong\_order}; \texttt{std::bit\_cast} to and from an unsigned type of its width & \texttt{cmp.alg}, \texttt{bit.cast} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{no adequate clause: some value of the parts has none}} \\
+integer types & \texttt{/ \%} and \texttt{<\kern0pt< >\kern0pt>} by a value; \texttt{+ - *} computed at a signed type, where it can overflow & \texttt{expr.mul}, \texttt{expr.shift}, \texttt{expr.pre} \\
+floating types & \texttt{+ - * /}; a conversion to an integer or character type; a conversion to a floating type of lesser range, or from an integer type with values beyond its range & \texttt{expr.pre}, \texttt{conv.fpint}, \texttt{conv.double} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{not in the paper's translation}} \\
+floating types & \texttt{== != < <= > >=}; a literal; a conversion to \texttt{bool}, to a floating type of no lesser range, or from an integer type within its range & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{lex.fcon}, \texttt{conv.fpint}, \texttt{conv.double} \\
+\bottomrule
+\end{tabularx}
+\caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom, and \texttt{bool} and the character types are named apart from the integer types.
+Below them, forms that no translation gives an adequate clause, and forms that have a value at every value and that the paper's translation leaves out.}
+\label{tab:bits}
+\end{table}
+
+\paragraph{The complement.}
+\phantomsection\label{app:clause:compl}
+The form \cppinline{~e}, with \cppinline{e} of type \cppinline{byte} or of an unsigned type of width $w$ and of at least the rank of \cppinline{unsigned int}, has the image $\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term, typed by Girard's rules for the conditional, pairs and projections~\cite[Section~11.3]{girard1989proofs}:
+\begin{gather*}
+\mathit{compl}_1 := \lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;b\;\mathit{false}\;\mathit{true}
+\\
+\mathit{compl}_{w+1} := \lambda p^{\mathit{Bool} \times \mathit{Bits}^w}.\,(\mathit{compl}_1\,(\pi_1\,p),\; \mathit{compl}_w\,(\pi_2\,p)) .
+\end{gather*}
+The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+At \cppinline{byte} the standard defines \cppinline{~} through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which reduces modulo $2^w$ through the underlying type and so keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}, {\texttt{conv.integral}}]{cpp23standard}.
+So the clause is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written out, and the third link of the chain~\eqref{eq:chain} at this form.
+
+\paragraph{Equality.}
+At two operands of one integer or character type \cppinline{==} compares values, which are equal where the bits are, and at two types it converts them first, so that its clause there is the function of Lemma~\ref{lem:bits}; a \cppinline{byte}, as a scoped enumeration, is not converted first~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}.
+At one type it gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$, defined by recursion on $w$ as $\mathit{compl}_w$ is:
+\begin{gather*}
+\mathit{eq}_1 := \lambda a^{\mathit{Bool}}.\,\lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;a\;b\;(\mathit{compl}_1\,b)
+\\
+\mathit{eq}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\lambda r^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bool}}\;(\mathit{eq}_1\,(\pi_1\,p)\,(\pi_1\,r))\;(\mathit{eq}_w\,(\pi_2\,p)\,(\pi_2\,r))\;\mathit{false} .
+\end{gather*}
+
+\subsection{A clause with a function: the function object}
+\label{app:clause:lambda}\label{app:clause:object}
+
+\paragraph{Form.}
+A class \cppinline{S} with fields, none \cppinline{mutable} or \cppinline{volatile}, none a bit-field and none of pointer or reference type, with no constructor, assignment or destructor of its own, and at most one call operator, that \cppinline{const},
+\cppinline{struct S { F f; constexpr V operator()(U a, size_t j) const { return e; } };}
+its object \cppinline{S{f}}, and a call \cppinline{s(a, j)} of such an object.
+
+\paragraph{Image.}
+The class gives the record type of its fields, $\{f : \llbracket F\rrbracket\}$, and one named term for its call operator, which takes the object first and reads a field through it:
+\[
+\mathit{call}_S = \lambda o^{\{f : \llbracket F\rrbracket\}}.\,\lambda a^{\llbracket U\rrbracket}.\,\lambda j^{\mathit{Bits}^w}.\,\llbracket e\rrbracket[o.f/f] .
+\]
+The object \cppinline{S{f}} gives the record $\{f = \llbracket f\rrbracket\}$, and the call \cppinline{s(a, j)} gives $\mathit{call}_S\;\llbracket s\rrbracket\;\llbracket a\rrbracket\;\llbracket j\rrbracket$.
+A class without a call operator gives the record type alone, and \cppinline{p.b} selects the field \cppinline{b} of the image of \cppinline{p}.
+A class without fields gives $\mathit{Unit}$, and its object $()$.
+A class inside a template, such as the step of a fold, is read with the template's type parameters and records, so that $\mathit{call}_S$ begins with $\Lambda T$ and $\lambda q$ as the template's image does (Definition~\ref{def:dictionary}), and is closed.
+A pair of bit sequences is their concatenation, up to the nesting of pairs, and a record is a product reached by name (Figure~\ref{fig:fiter}).
+In memory a class's fields lie in declared order, with padding possible between them~\cite[``Machine model'']{stroustrup2005abstraction}\cite[\texttt{class.mem.general}]{cpp23standard}.
+A base neither virtual nor with virtual functions extends the record, wherever it lies~\cite[\texttt{class.derived.general}]{cpp23standard}: no rule excludes it, though the paper's list has no clause for it.
+
+\paragraph{The standard.}
+A call \cppinline{s(a, j)} of an object of class type is interpreted as \cppinline{s.operator()(a, j)}~\cite[{\texttt{over.call}}]{cpp23standard}.
+In a \cppinline{const} member function the object is reached through a pointer to \cppinline{const}~\cite[{\texttt{expr.prim.this}}]{cpp23standard}, through which its fields cannot be modified, except a \cppinline{mutable} one~\cite[{\texttt{dcl.stc}}, {\texttt{dcl.type.cv}}]{cpp23standard}; a field of pointer type could still reach other storage, and the form excludes both.
+
+\subsection{A clause with a bound: the fold over the counts}
+\label{app:clause:fold}
+
+\paragraph{Form.}
+\cppinline{ranges::fold_left(views::iota(0uz, n), x, s)}, with \cppinline{n} of type \cppinline{size_t}, \cppinline{x} of type \cppinline{T}, and \cppinline{s} an object whose call operator has the parameter types \cppinline{T} and \cppinline{size_t}, exactly, and returns a \cppinline{T}.
+A step with other parameter types would convert inside the library, where the tree does not show it.
+
+\paragraph{Image.}
+The state is a pair, the accumulator and the index:
+\[
+\pi_1\,\bigl(\mathit{iter}_{\llbracket T\rrbracket \times \mathit{Bits}^w}\;(\mathit{nat}_w\,\llbracket n\rrbracket)\;(\lambda p^{\llbracket T\rrbracket \times \mathit{Bits}^w}.\,(\hat{s}\,(\pi_1\,p)\,(\pi_2\,p),\; \mathit{inc}_w\,(\pi_2\,p)))\;(\llbracket x\rrbracket, 0_w)\bigr) ,
+\]
+where $\hat{s}$ is the image of a call of \cppinline{s}, $\mathit{call}_S\;\llbracket s\rrbracket$ for a function object (Section~\ref{app:clause:object}), and $\mathit{nat}_w : \mathit{Bits}^w \to \mathit{Nat}$ and $\mathit{inc}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ are defined by recursion on $w$ outside the program, with Girard's successor $S$~\cite[Section~11.5.1]{girard1989proofs}, $\mathit{add}\;m\;n := \mathit{iter}_{\mathit{Nat}}\;n\;S\;m$ and $\mathit{double}\;n := \mathit{add}\;n\;n$:
+\begin{gather*}
+\mathit{nat}_1 := \lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Nat}}\;b\;1\;0
+\\
+\mathit{nat}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\mathit{add}\;(\mathit{if}_{\mathit{Nat}}\;(\pi_1\,p)\;1\;0)\;(\mathit{double}\;(\mathit{nat}_w\,(\pi_2\,p)))
+\\
+\mathit{inc}_1 := \mathit{compl}_1
+\\
+\mathit{inc}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bits}^{w+1}}\;(\pi_1\,p)\;(\mathit{false}, \mathit{inc}_w\,(\pi_2\,p))\;(\mathit{true}, \pi_2\,p) .
+\end{gather*}
+
+\noindent This is Girard's recursion from iteration~\cite[Section~11.5.1]{girard1989proofs}, with the index kept in $\mathit{Bits}^w$.
+
+\paragraph{The standard.}
+\cppinline{fold_left} is specified through \cppinline{fold_left_with_iter} as equivalent to a loop that gives the initial value at an empty range, and otherwise applies the step to the accumulator and to each element in order~\cite[{\texttt{alg.fold}}]{cpp23standard}.
+\cppinline{views::iota(0uz, n)} is \mbox{\cppinline{iota_view(0uz, n)}}~\cite[{\texttt{range.iota.overview}}]{cpp23standard}, whose precondition, $0 \le n$ with $n$ reachable from $0$, holds at every \cppinline{size_t}, and whose iterator gives its value and increments it, so its elements are $0$ to $n-1$~\cite[{\texttt{range.iota.view}}, {\texttt{range.iota.iterator}}]{cpp23standard}.
+The image applies the step to the accumulator and to the indices $0$ to $n-1$, in order; the index stays below $n$, so $\mathit{inc}_w$ never wraps and agrees with the \cppinline{size_t} the standard increments.
+The bound \cppinline{n} is fixed when \cppinline{views::iota(0uz, n)} is formed, before the first step, so there are exactly $\mathit{nat}_w\,\llbracket n\rrbracket$ steps (Definition~\ref{def:translation}, condition~(c)).
+
+\paragraph{The parity of a count (Listing~\ref{lst:branch}).}
+In Equation~\eqref{eq:free} let $f$ add one to a count, $g$ be \cppinline{~}, and, for a byte $b$, $h$ send a count $k$ to ${\sim}b$ when $k$ is odd and to $b$ otherwise.
+As \cppinline{~} is an involution, which the listings' test program checks at each of the 256 bytes, $h$ carries $f$ to $g$, so the equation reduces the branch of the listing to two facts: that $n$ steps of $f$ from $0$ give $n$, and that the parity of a count is its lowest bit.
+The parity of $\mathit{nat}_w\,n$ is the first factor of $n$, its lowest bit: $\mathit{nat}_1$ gives $1$ or $0$, and $\mathit{nat}_{w+1}$ adds $1$ or $0$, by the first factor, to twice a number.
+
+\paragraph{An overload of a loop.}
+An overload $s$ of a loop over $g$ is a restriction of it when it meets the loop's two equations, $s\,x\,0 = x$ and, where $n+1$ does not wrap, $s\,x\,(n+1) = g\,(s\,x\,n)$ (\texttt{Jlt.Restriction.restriction}, checked in Lean~\cite{Krautler_dedekind_2026}).
+Neither runs the loop, so a \cppinline{static_assert} can test both at sample values, large counts included, which may refute an overload but does not prove it a restriction.
+
+\subsection{Uses}
+\label{app:uses}
+
+In full, the instantiated body of a use (Definition~\ref{def:use}) is the tree of the template's with the types put in when:
+\begin{enumerate}
+\item[(a)] A call that a constraint names is $e_r$ at its arguments.
+\item[(b)] Every other name refers to the same definition, or to an instance of the same template whose use has an image, or, where it has the clause of one of several (Definition~\ref{def:choice}), to any of them, if the use of that one at those types has an image.
+\item[(c)] No conversion is added.
+\end{enumerate}
+
+\noindent The conditions on a use are not idle.
+A function object that takes a \cppinline{float} and returns an \cppinline{unsigned} satisfies \cppinline{IsEndomorphism} at \cppinline{unsigned}, since its argument converts.
+The record then holds the conversion together with the call, and without a clause for the conversion the use has no image.
+A template that returns a \cppinline{float} from a call whose constraint states an \cppinline{unsigned} converts only once instantiated, and the check of types does not see it, as both are $\mathit{Bits}^{32}$: there the use has no image because a conversion is added.
+
+\subsection{The proof of Lemma~\ref{lem:parameters}}
+\label{app:values}
+
+\begin{proof}[Proof of Lemma~\ref{lem:parameters}]
+By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorems~\ref{thm:sn} and~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
+At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
+Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean}.
+\end{proof}
+
+\subsection{The kernel and the three rules}
+\label{app:posture}
+
+\begin{proof}[Argument for Claim~\ref{lem:posture}]
+Let a program be in the kernel of an adequate translation, so that each of its forms has an adequate clause.
+
+\RuleOne{}.
+The body of a function is a part of its definition, so its statements and expressions are forms, and an adequate clause gives a form no effect (Definition~\ref{def:adequate}).
+For a template this holds at every use that has an image, whether the program has that use or not.
+Parameters are by value or by reference to \cppinline{const}, so a call changes none of its arguments, and a variable that a definition names is constant (Definition~\ref{def:structural}).
+The image of the function is a closed term, and the image of a value determines the value, so the value of a call is determined by its arguments, and by no state.
+
+\RuleTwo{}.
+An operation on a value of a type parameter lies in the tree of a form only where a constraint names it, and no form asks about the type (Definition~\ref{def:dictionary}).
+What is left is to copy the value and to pass it on, to another function, a field or the caller, which every value of the kernel allows (Section~\ref{app:clause:copy}), and to use another template, whose record is built from what the constraints of the caller name.
+That template is the same one at every type, as the constraint settles the choice among overloads and specialisations, or the others are restrictions of the one whose clause is given, and give its value.
+The image says the same: it is well typed with the type parameter abstract, and System~F cannot inspect a type.
+
+\RuleThree{}.
+A definition uses only definitions before it (Definition~\ref{def:translation}), so none reaches itself.
+This holds of a call through a record too: in an operator whose body uses a template at a record that holds this operator, the operator's image would contain its own name, and it is not closed.
+A loop lies in the term of no form but its own, so it has a clause of its own, which repeats its step by $\mathit{iter}$.
+The count is a datum that drives the computation~\cite[p.~137]{bohm1985automatic}, and another part of the form gives it, so it is stated in the program and fixed before the first step.
+The loop runs exactly that number of times, so the part is its bound and not merely some number above it.
+Euclid's loop, written as one \cppinline{for} statement, ends within \cppinline{b} steps, but not in exactly \cppinline{b}, so it has no clause with the bound \cppinline{b}.
+\end{proof}
+
+\noindent For a program of Jlt the same follows by condition (d) of Definition~\ref{def:desugar}: a form of sugar keeps the rules, and a loop is read as a form whose bound is a part of the loop and is met exactly (Appendix~\ref{app:reading:loop}).
+That $\mathit{desugar}$ ends (Proposition~\ref{prop:fixedpoint}) is a fact about the readings, and not about the loops of the program.

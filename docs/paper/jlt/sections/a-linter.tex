@@ -1,0 +1,139 @@
+% Appendix D: the linter of Section 4 in full: its factors, their limits,
+% and that it is total.
+\section{The Linter, Defined}
+\label{app:linter}
+
+Section~\ref{sec:check} outlines the linter, and this appendix defines it.
+
+\paragraph{What a linter may read of other definitions.}
+Fix the resolved program, an adequate list of readings and an adequate translation.
+Whether the fixed point of a definition is in that translation's kernel depends on three things outside the definition.
+They are the types of the definitions it uses, for a template that it uses what the names of that template's body refer to there (Definition~\ref{def:use}), and, where a reading's condition looks beyond the definition, as that of a lambda does (Appendix~\ref{app:jlt:forms}), the calls and declarations that the condition names.
+It depends on nothing else of their bodies, so a linter may judge a definition alone.
+
+\begin{definition}[Linter]
+\label{def:linter}
+A \emph{kind} is a kind of node of Clang's syntax tree, such as \texttt{CallExpr} or \texttt{FieldDecl}~\cite{clangast}, refined where the admission table asks by a predicate on the node's types and constants, as an addition computed at a signed type; and $\kappa(d)$ is the set of kinds of the nodes of a definition $d$.
+The \emph{admission table} is a map $\mathit{class}$ from kinds to the classes kernel, sugar, scaffolding (a kind with no image of its own, such as a namespace), refused and open, which gives open to a kind it does not list.
+It names for each kernel kind a clause and for each sugar kind a reading: one of Appendices~\ref{app:kernel} and~\ref{app:jlt}, or one of the linter's own, stated and argued at its entry in the repository~\cite{Krautler_dedekind_2026}.
+A \emph{deny-rule} $r$ is a pattern over the tree, and $r(d)$ is the set of its matches in $d$, each a \emph{finding}: the rule and a line.
+A rule is \emph{refusing} when each finding proves an \emph{obstacle}: a rule that speaks of the text, \RuleTwo{} or \RuleThree{}, broken, or a form of $d$ that, taken on its own, has an unstructured effect or has no value at some value of its parts.
+A rule is \emph{undeciding} otherwise, and a kind is refused on the same proof.
+A definition with an obstacle of the first sort is outside Jlt; one with an obstacle of the second sort is in Jlt only through a clause for a wider form that rules the effect or the value out, as a guard does, and the linter looks for none.
+An \emph{archetype} $\mathit{arch}(C)$ of a concept $C$ is a type with the calls the concept names and no others~\cite[\S5]{siek2000concept}.
+The archetypes of jlt-lint have the copy and the assignment that every value of the kernel has (Section~\ref{app:clause:copy}), and not default construction.
+The three \emph{factors} of the linter are
+\begin{align}
+\mathit{kinds}(d) &\mathrel{:=} \{\, \mathit{class}(k) \mid k \in \kappa(d) \,\} \cup \{\, \text{open} \mid r(d) \neq \emptyset \text{ for an undeciding } r \,\} , \label{eq:kinds} \\
+\mathit{deny}(d) &\mathrel{:=} \textstyle\bigcup_{r \in R}\, r(d) , \label{eq:deny} \\
+\mathit{admit}(d) &\mathrel{:=}
+\begin{cases}
+\text{passes,} & \text{if } d[T_i \mathrel{:=} \mathit{arch}(C_i)]_i \text{ compiles,} \\
+\text{fails,} & \text{if it does not,} \\
+\text{unjudged,} & \text{if the linter cannot form it,}
+\end{cases} \label{eq:admit}
+\end{align}
+where $R$ is the rule book's refusing rules, and the $T_i$ are the type parameters of $d$, under the concepts $C_i$.
+For a definition without type parameters the substitution changes nothing, and it passes, since the front end accepted it.
+The verdict is
+\begin{equation}
+\label{eq:lint}
+\mathit{lint} \mathrel{:=} \mathit{level} \circ \langle \mathit{kinds}, \mathit{deny}, \mathit{admit} \rangle ,
+\end{equation}
+where
+\begin{equation}
+\label{eq:level}
+\mathit{level}(K, F, J) \mathrel{:=}
+\begin{cases}
+\text{refused,} & \text{if } F \neq \emptyset, \text{ or refused} \in K, \text{ or } J = \text{fails,} \\
+\text{undecided,} & \text{else if open} \in K, \text{ or } J = \text{unjudged,} \\
+\text{admitted at Jlt,} & \text{else if sugar} \in K, \\
+\text{admitted at FJlt,} & \text{otherwise.}
+\end{cases}
+\end{equation}
+\end{definition}
+
+\noindent Table~\ref{tab:factors} gives what each factor returns and its limit.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+factor & to & limit \\
+\midrule
+$\mathit{kinds}$ & a set of classes & a kind is coarser than a form: a call is one kind, whatever it calls \\
+$\mathit{deny}$ & a set of findings, each a rule and a line & most rules see one definition, and a callee by its declaration \\
+$\mathit{admit}$ & passes, fails or unjudged & it forms the substitution for function templates.
+A member of a class template uses the class's parameters, so judging it needs the whole class at the archetypes, with its other members.
+The linter does not do this yet, and until it does such a template is unjudged, and so undecided. \\
+\bottomrule
+\end{tabularx}
+\caption{The factors of $\mathit{lint}$ (Equation~\eqref{eq:lint}), what each gives a definition, and the limit of each.}
+\label{tab:factors}
+\end{table}
+
+\begin{proposition}[Total]
+\label{prop:total}
+On the definitions of a program that the compiler's front end accepts, $\mathit{lint}$ is total, and it ends within the compiler's limits.
+\end{proposition}
+\begin{proof}
+The table is finite, a kind it does not list is open, a pattern either matches or does not, and the compiler either accepts a template at its archetypes or does not, within the limits an implementation sets on instantiation and constant evaluation~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
+\end{proof}
+
+\begin{proposition}[Local]
+\label{prop:local}
+In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of those it uses, and reading one definition changes the image of no other.
+\end{proposition}
+\begin{proof}
+A reading is applied at a node, given the declarations in scope, and a class it adds is read as if defined just before the definition of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
+The image of a definition is built from its own tree and names the definitions it uses (Theorem~\ref{thm:compositional}).
+Reading one of those changes the image of no type of its declaration (Definition~\ref{def:desugar}, condition~(c)), and the names of the other resolve as before, or to restrictions of the same definitions (condition~(e)), so the other keeps its image and its type.
+\end{proof}
+
+\noindent In the Lean model a reading keeps each declaration and adds no definition, so there the first half holds by construction~\cite{Krautler_dedekind_2026}.
+The lemma is \texttt{Jlt.Desugar.desugarProg\_local}.
+
+\paragraph{The archetype check.}
+Among the hypotheses of Conjecture~\ref{conj:archetypes} that the linter checks are these: a call by name in a constrained body is qualified, so that lookup in the arguments' namespaces finds nothing more; an operator is written as an operator; and no branch is chosen by \cppinline{if constexpr}.
+A template's verdict judges the template; a use is judged at its instance, where the functions the record holds are known (Definition~\ref{def:use}).
+Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
+
+\noindent Table~\ref{tab:cases} gives four definitions of the listings, each with the factor that decides it.
+
+\begin{table}[!htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}
+\toprule
+definition & deciding factor & verdict \\
+\midrule
+\texttt{flip} under \texttt{HasBitFlip} (Listing~\ref{lst:guess}) & $\mathit{kinds}$: kernel or scaffolding; $\mathit{admit}$: passes; its forms are those of Table~\ref{tab:clauses:templates} & admitted, FJlt \\
+\texttt{flip} by \texttt{const byte\&} (Listing~\ref{lst:flip}) & $\mathit{kinds}$: kernel or scaffolding, the type of its parameter being looked through (Section~\ref{app:clause:reference}) & admitted, FJlt \\
+\texttt{times} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: its loop is sugar; $\mathit{admit}$: passes at the archetypes of \texttt{IsEndomorphism} & admitted, Jlt \\
+\texttt{Euclid} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: kernel, its division being behind a test of its divisor & admitted, FJlt \\
+\texttt{gcd} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: kernel, a call of \texttt{times} with a stated count & admitted, FJlt \\
+\texttt{gcd\_loop} (Listing~\ref{lst:loop}) & $\mathit{kinds}$: a division by a value, which is refused, in a \texttt{while} & refused \\
+\texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
+\bottomrule
+\end{tabularx}
+\caption{Seven definitions of the listings, each with the factor that decides it.
+The repository pins the verdict of every definition of the listings.}
+\label{tab:cases}
+\end{table}
+
+\paragraph{The rule book.}
+Most of the deny-rules are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
+A rule that finds more than it can prove leaves a definition undecided: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
+The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
+Each rule has a fixture of cases it must find and cases it must pass.
+
+\paragraph{The code bases.}
+The rows of Table~\ref{tab:summary} are sets of files, and a definition is counted in the file that holds it, once, however many files include that one.
+The listings are the linter's fixture that holds the listings of the paper and the library's test of them.
+The library is every file of its module directory.
+The standard ranges are the headers of \texttt{\_\_ranges/} of libc++~\cite{libcxx23}, copied as the compiler in use ships them, on every platform.
+Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its headers and its sources apart.
+The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
+$\mathit{admit}$ judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
+For two fifths of the library's undecided templates that gap is the only reason.

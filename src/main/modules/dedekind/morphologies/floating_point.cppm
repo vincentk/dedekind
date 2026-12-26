@@ -190,10 +190,8 @@ static_assert(!dedekind::order::IsTotallyOrdered<long double>,
 // negative axiomatic pins above.  min / max select an operand -- no
 // arithmetic, no rounding -- so unlike (+, x) they close on the subset and
 // are exact and associative (a selection, not arithmetic; minsd / maxsd
-// -eligible).  This is the first
-// slice of the safe-float refined-type discipline (#496); the lattice pins
-// realise the carrier-lattice showcase (#452) / carrier-reflex sweep (#544)
-// for the IEEE carrier whose exact-real tension #191 tracks.
+// -eligible).  Floats as a term algebra, lowered to the machine types, are
+// #1035.
 //
 // (safe_float carries the FINITE invariant of #496; the lattice needs only
 //  !isnan, so a bare-NaN-free variant would retain +/-inf as top / bottom.)

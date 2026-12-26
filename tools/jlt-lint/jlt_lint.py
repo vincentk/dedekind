@@ -61,6 +61,14 @@ SCAN = "shallow"
 # Each file's definitions with their levels, "<file> <namespace>" to rows of
 # levels.classify; written beside the report (summary.py reads it).
 LEVELS = {}
+# clang-tidy's findings of the checks in tidy-checks.txt, file to a list of
+# [line, check], or None where clang-tidy did not parse the file; run beside
+# the linter, on the same parse arguments, when JLT_TIDY names its binary.
+# Written beside the levels (summary.py --tidy); measured, never a gate.
+TIDY = {}
+TIDY_CHECKS = [l.split()[0] for l in (HERE / "tidy-checks.txt").read_text().splitlines()
+               if l.strip() and not l.startswith("#")]
+TIDY_FINDING = re.compile(r"^(?P<path>.+?):(?P<line>\d+):\d+: (?:warning|error): .*\[(?P<checks>[\w.,-]+)\]$")
 # The longest one file may take, all its rules over one parse and the second
 # stage's compiles (JLT_LINT_FILE_TIMEOUT seconds, default twenty minutes).
 FILE_TIMEOUT = int(os.environ.get("JLT_LINT_FILE_TIMEOUT") or 1200)
@@ -274,6 +282,31 @@ def one_entry_per_file(build, part, files=()):
     return db
 
 
+def tidy(build, path):
+    """clang-tidy over one file, as the linter parses it: its findings in that
+    file, [line, check] for each, or None if clang-tidy did not parse it."""
+    args = [os.environ["JLT_TIDY"], "--quiet", "--checks=-*," + ",".join(TIDY_CHECKS),
+            "--header-filter=^$", "--warnings-as-errors="]
+    if path.startswith("tools/jlt-lint/fixtures/"):
+        args += [str(ROOT / path), "--", "-std=c++23", "-xc++", *RESOURCE_DIR]
+    else:
+        args += ["-p", str(build), *UNDO_FOR_CHECK,
+                 *(f"--extra-arg={a}" for a in RESOURCE_DIR), str(ROOT / path)]
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=FILE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return None
+    if re.search(r"^.+:\d+:\d+: error: (?!.*\[(?:cppcoreguidelines|bugprone|misc|cert|concurrency)-)", p.stdout + p.stderr, re.M):
+        return None
+    here = str((ROOT / path).resolve())
+    found = []
+    for l in p.stdout.splitlines():
+        m = TIDY_FINDING.match(l)
+        if m and str(pathlib.Path(m["path"]).resolve()) == here:
+            found += [[int(m["line"]), c] for c in m["checks"].split(",") if c in TIDY_CHECKS]
+    return found
+
+
 def lint_part(build, tool, part):
     """Lint the scope lines of one part (all of them for None); return one
     block per (file, namespace): its report lines, failures and coverage rows."""
@@ -306,6 +339,12 @@ def lint_part(build, tool, part):
             import levels
             LEVELS[f"{f} {ns}"] = [list(r) for r in levels.classify(where, admission.admission())]
         m = re.search(r"jlt-lint-cost: templates (\d+) compiles (\d+) seconds ([\d.]+)", result[2] or "")
+        # Only where a body of the paper's summary table reads the file: the
+        # tests are in none, and a second parse of them would cost time only.
+        if os.environ.get("JLT_TIDY") and f not in TIDY:
+            import summary
+            if any(member(f"{f} {ns}") for _, member in summary.BODIES):
+                TIDY[f] = tidy(build, f)
         costs.append((time.monotonic() - started, f, *(m.groups() if m else ("-", "-", "-"))))
         phases[f] = {name: float(secs) for name, secs in
                      re.findall(r"jlt-lint-phase: (.+?) ([\d.]+)$", result[2] or "", re.M)}
@@ -328,7 +367,14 @@ def lint_part(build, tool, part):
     ordered = sorted(groups.items())
     started = time.monotonic()
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lint, ordered))
+        # The library's largest files first: they cost the most, and one that
+        # starts last runs alone while the other workers wait (the report is
+        # in file order all the same).
+        first = sorted(ordered, key=lambda g: (not g[0][0].startswith("src/main/"),
+                                               -(ROOT / g[0][0]).stat().st_size
+                                               if (ROOT / g[0][0]).exists() else 0))
+        running = {key: pool.submit(lint, (key, entries)) for key, entries in first}
+        results = [running[key].result() for key, _ in ordered]
     # Where the time goes: the slowest files, and the second stage's share.
     total = sum(c[0] for c in costs)
     compiled = sum(int(c[3]) for c in costs if c[3] != "-")
@@ -464,11 +510,19 @@ def main():
             a.out.mkdir(parents=True, exist_ok=True)
             (a.out / f"{name}.json").write_text(json.dumps(blocks))
             (a.out / f"{name}-levels.json").write_text(json.dumps(LEVELS))
+            if TIDY:
+                (a.out / f"{name}-tidy.json").write_text(json.dumps(TIDY))
             (a.out / f"{name}.txt").write_text(text)
     sys.stdout.write(text)
     if a.diagnostic is not None and not a.join:
         import summary  # noqa: E402, beside this file
         sys.stdout.write("\njlt-lint: --diagnostic\n" + summary.diagnostic(LEVELS, examples=a.diagnostic))
+    # The measurement is not a gate, but a broken one fails: a file of a body
+    # that clang-tidy did not parse would count as clean.
+    broken = sorted(f for f, found in TIDY.items() if found is None)
+    if broken:
+        print("jlt-lint: clang-tidy did not parse " + ", ".join(broken), file=sys.stderr)
+        return 1
     return 1 if failures else 0
 
 

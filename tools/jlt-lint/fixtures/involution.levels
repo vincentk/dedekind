@@ -1,0 +1,52 @@
+# The level of every definition of involution.cpp, in order (levels.py --expect).
+# asks is undecided: it uses a template with a specialisation at its own type
+# parameter, which no constraint names; asks_named has it from the constraint.
+# The five templates printed are admitted by the type check: the flip whose
+# constraint names its ~, by the rule for a required operator; the others by
+# the rule for an associated type read as an unknown, the loop at Jlt, the
+# fold it is read as at FJlt.  fix is admitted by type and refused all the
+# same: its loop has no stated end.  gcd_loop is refused: its loop divides by
+# a variable that no conditional tests, and has no stated end.  gcd, with a
+# bound and the test, is FJlt.  The case of times for ~ at a byte is no
+# template, and its if is sugar.
+operator""_b Jlt
+flip refused
+flip FJlt
+flip refused
+HasBitFlip FJlt
+flip FJlt
+is_truth FJlt
+is_truth<bool> FJlt
+asks undecided
+HasTruth FJlt
+asks_named FJlt
+IsEndomorphism FJlt
+fix undecided
+times Jlt
+gcd_loop refused
+Pair FJlt
+Euclid FJlt
+gcd FJlt
+times Jlt
+Zero FJlt
+inverse_of FJlt
+IsInvolution FJlt
+inverse_of<std::bit_not<std::byte>> Jlt
+inverse_of<std::logical_not<bool>> Jlt
+Flip Jlt
+Not Jlt
+Succ FJlt
+Pred FJlt
+odd FJlt
+times FJlt
+flip_as_read FJlt
+Step FJlt
+times_as_read FJlt
+sum_below Jlt
+AddIndex FJlt
+sum_below_as_read FJlt
+low Jlt
+HoldsAt Jlt
+top Jlt
+nonzero FJlt
+include FJlt

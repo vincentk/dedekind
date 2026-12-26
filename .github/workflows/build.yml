@@ -4,7 +4,9 @@
 # (gh workflow run build.yml --ref <branch> -f runner=macos-26), and on macOS
 # for a PR that changes this file.  Where the
 # images differ, a step says so: the toolchain's install, the IR fixture
-# (x86-64 IR, checked in), the Codecov upload (CI's only).
+# (x86-64 IR, checked in), the Codecov upload (CI's only), the lint (Linux's
+# only: the measurement is libstdc++'s, and libc++ compiles other code in
+# places, such as comprehension.cppm's sliding without std::views::slide).
 name: Build
 
 on:
@@ -16,6 +18,11 @@ on:
       upload-coverage:
         type: boolean
         default: false
+      # clang-tidy beside the linter, for the paper's measurement
+      # (tools/jlt-lint/tidy-checks.txt): on request only.
+      tidy:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       runner:
@@ -23,6 +30,11 @@ on:
         options: [ubuntu-26.04, macos-26]
         default: ubuntu-26.04
       upload-coverage:
+        type: boolean
+        default: false
+      # clang-tidy beside the linter, for the paper's measurement
+      # (tools/jlt-lint/tidy-checks.txt): on request only.
+      tidy:
         type: boolean
         default: false
   # A PR that changes the pipeline also runs it on macOS (CI runs it on
@@ -44,16 +56,12 @@ jobs:
     # The latest Ubuntu LTS and the newest macOS, standard runners, named:
     # the -latest labels lag them.
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    # A job that runs longer than its limit has a problem to fix, not a limit
-    # to raise, and fails with its log.  The limit was the typical job time
-    # (about 27 minutes after #1214) times 1.3, rounded up to the ten: 40.
-    # Since then the lint has grown to about a third of the job (the type
-    # check compiles an appendix per template: 13 to 15 minutes), and a change
-    # to a base partition (:species, :total) rebuilds nearly everything (about
-    # 27 minutes), so such a change took 40 to 42 minutes and timed out three
-    # runs in four (#1253, #1256).  50 gives those room.  A job of its own for
-    # the lint is an option, measured on #1123, not decided.
-    timeout-minutes: 50
+    # A step that runs longer than its limit has a problem to fix, not a limit
+    # to raise, and fails with its log.  The build and the tests have 30
+    # minutes, the lint 40, each its own step: from scratch they took 15 to 17
+    # and 22 to 23 minutes on #1262, and runners vary by about 1.6 times.  The
+    # job's limit covers both and the steps around them.
+    timeout-minutes: 75
     permissions:
       contents: read
       pull-requests: write  # required by codecov-action to post PR coverage comments
@@ -211,14 +219,32 @@ jobs:
           rm -rf build
         fi
 
-    # Build, then the lint in one pass over the whole tree and the tests
-    # (CMake's `check`).
-    - name: Build, Lint & Test
+    # Build and test, then the lint in one pass over the whole tree, each step
+    # with its own limit (CMake's `check` runs both at once, for a local
+    # run).  The linter's binary is built here, beside the library; on macOS
+    # there is no lint.
+    - name: Build & Test
+      timeout-minutes: 30
       run: |
         # The lines of ninja's log a restored cache brought in, so that the
         # timings below count only this run's edges.
         wc -l < build/.ninja_log > "$RUNNER_TEMP/ninja-log-before" 2>/dev/null || echo 0 > "$RUNNER_TEMP/ninja-log-before"
-        make check CXX="$CXX" CC="$CC" CMAKE_EXTRA_ARGS="-DDEDEKIND_RUNTIME_COVERAGE_BRIDGES=ON"
+        args="-DDEDEKIND_RUNTIME_COVERAGE_BRIDGES=ON"
+        targets=(all set-pruning-ir-fixture run-test)
+        if [ "$RUNNER_OS" = macOS ]; then args="$args -DDEDEKIND_JLT_LINT=OFF"; else targets+=(jlt-lint-tool); fi
+        make build/CMakeCache.txt CXX="$CXX" CC="$CC" CMAKE_EXTRA_ARGS="$args"
+        cmake --build build --target "${targets[@]}" --parallel "$JOBS" -- -k 0
+
+    - name: Lint
+      if: runner.os == 'Linux'
+      timeout-minutes: 40
+      # clang-tidy beside the linter (tools/jlt-lint/tidy-checks.txt), when
+      # the input asks for it: the paper's measurement, printed by
+      # summary.py, never a gate on its numbers; a file it cannot parse
+      # fails the lint.
+      env:
+        JLT_TIDY: ${{ inputs.tidy && 'clang-tidy-23' || '' }}
+      run: cmake --build build --target lint --parallel "$JOBS"
 
     # Where the build's time went, on the run's page and as an artifact
     # (#900): measured before anything is optimised.
@@ -242,10 +268,10 @@ jobs:
     # keeps the findings (all.txt) for a failure, and all-levels.json
     # every definition's level with its reasons, for summary.py --diagnostic.
     - name: Publish the lint report
-      if: always()
+      if: always() && runner.os == 'Linux'
       uses: actions/upload-artifact@v7
       with:
-        name: jlt-lint-report${{ runner.os == 'macOS' && '-macos' || '' }}
+        name: jlt-lint-report
         if-no-files-found: ignore
         path: |
           build/jlt-lint/report.txt

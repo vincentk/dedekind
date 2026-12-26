@@ -1,0 +1,82 @@
+% Appendix A: the first step of Section 3, System F, and the notation the
+% meaning is written in.
+\section{System~F}
+\label{app:fiter}
+\label{app:sketches}
+
+\phantomsection\label{app:sketches:target}
+
+\begin{figure}[htbp]
+\centering
+$\begin{array}{@{}r@{\;::=\;}l@{\qquad}l@{}}
+\sigma & X \mid \sigma \to \sigma \mid \forall X.\,\sigma & \text{type} \\
+t & x \mid f \mid \lambda x^{\sigma}.\,t \mid t\;t \mid \Lambda X.\,t \mid t\;\sigma & \text{term}
+\end{array}$\\[10pt]
+$\begin{array}{@{}l@{\;:=\;}l@{}}
+\mathit{Bool} & \forall X.\,X \to X \to X \qquad \mathit{Unit} := \forall X.\,X \to X \\
+\sigma \times \tau & \forall X.\,(\sigma \to \tau \to X) \to X \\
+\sigma + \tau & \forall X.\,(\sigma \to X) \to (\tau \to X) \to X \\
+\mathit{Nat} & \forall X.\,X \to (X \to X) \to X \\
+\mathit{Bits}^{w} & \mathit{Bool} \times (\mathit{Bool} \times (\cdots \times \mathit{Bool})), \text{ with } w \ge 1 \text{ factors} \\
+\{\ell_1 : \sigma_1, \ldots, \ell_k : \sigma_k\} & \sigma_1 \times (\cdots \times \sigma_k) \\[6pt]
+\mathit{true} & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X}.\,x \qquad \mathit{false} \text{ alike} \\
+\mathit{if}_{\rho}\;b\;t\;u & b\;\rho\;t\;u \\
+(t, u) & \Lambda X.\,\lambda p^{\sigma \to \tau \to X}.\,p\;t\;u \\
+\pi_1\;t & t\;\sigma\;(\lambda x^{\sigma}.\,\lambda y^{\tau}.\,x) \qquad \pi_2 \text{ alike} \\
+r.\ell_i & \text{the } i\text{-th projection of } r, \text{ and } \{\ell_1 = t_1, \ldots\} \text{ its pairs} \\
+\mathit{inl}\;t & \Lambda X.\,\lambda f^{\sigma \to X}.\,\lambda g^{\tau \to X}.\,f\;t \qquad \mathit{inr} \text{ alike} \\
+\mathit{case}_{\rho}\;t\;f\;g & t\;\rho\;f\;g \\
+() & \Lambda X.\,\lambda x^{X}.\,x \\
+n & \Lambda X.\,\lambda x^{X}.\,\lambda y^{X \to X}.\,y\,(\ldots (y\;x)\ldots), \text{ with } n \text{ occurrences of } y \\
+\mathit{iter}_{\rho}\;n\;s\;z & n\;\rho\;z\;s \\
+\end{array}$
+\caption{The syntax of System~F~\cite[Chapter~11]{girard1989proofs}, with $f$ the name of a term, then the notation of the meaning: type abbreviations, then term schemes, in which $\sigma$ and $\tau$ are the types of a pair's components or a sum's alternatives, $\rho$ is the type of the result, and $X$ occurs free in none of them.
+A record is a product whose components are reached by name, where a pair's are reached by position.
+The first factor of $\mathit{Bits}^w$ is the lowest bit.
+This orders the value's bits in the term, not the bytes of an object in memory.}
+\label{fig:fiter}
+\end{figure}
+
+\begin{definition}[Term, closed term]
+\label{def:fiter}
+A \emph{term} is a term of System~F~\cite[Chapter~11]{girard1989proofs}, written with the notation of Figure~\ref{fig:fiter}~\cite[Sections~11.2 to~11.5.1]{girard1989proofs}, in which bit sequences of a fixed length are products of booleans.
+A term is \emph{closed} when it has no free variable, of terms or of types, and a named term abbreviates a closed term (Definition~\ref{def:named}).
+\end{definition}
+
+\begin{definition}[Constructor term, data type]
+\label{def:datatype}
+A \emph{constructor term}, or \emph{canonical form}, is one built from $\mathit{true}$, $\mathit{false}$, $()$, the numerals, pairs and injections of Figure~\ref{fig:fiter}.
+A \emph{data type} is $\mathit{Bool}$, $\mathit{Nat}$, $\mathit{Unit}$, or a product or sum of data types, $\mathit{Bits}^w$ among them.
+\end{definition}
+
+\paragraph{Reduction and equality.}
+\phantomsection\label{def:normal}
+A \emph{$\beta$-step} replaces, anywhere in a term, a \emph{redex} $(\lambda x^{\sigma}.\,v)\,u$ by $v[u/x]$, or $(\Lambda X.\,v)\,\sigma$ by $v[\sigma/X]$~\cite[Sections~3.4 and~11.1]{girard1989proofs}.
+Two terms are \emph{$\beta$-equal} when a chain of $\beta$-steps, each taken in either direction, leads from one to the other.
+An \emph{$\eta$-step} replaces $\lambda x^{\sigma}.\,t\,x$ by $t$, where $x$ is not free in $t$~\cite[Definition~3.3.1]{barendregt1984lambda}, or $\Lambda X.\,t\,X$ by $t$, where $X$ is not free in $t$~\cite[Section~4]{wadler1989theorems}\cite[Section~2]{plotkin1993logic}.
+Two terms are \emph{$\beta\eta$-equal} when a chain of $\beta$- and $\eta$-steps, each taken in either direction, leads from one to the other.
+A term is \emph{$\eta$-normal} when no $\eta$-step applies to it.
+A term is \emph{normal} when it contains no redex, and a \emph{normal form} of a term is a normal term it reduces to by $\beta$-steps.
+A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-steps begins with it~\cite[Section~4.4]{girard1989proofs}.
+In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F the author found, so the theorems of System~F are cited as stated.
+
+\begin{proof}[Proof of Theorem~\ref{thm:canonical} at nested data types]
+Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
+Their argument is extended here to the products and sums of Figure~\ref{fig:fiter}, which nest data types.
+By induction on the data type $D$ more is proved: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
+A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
+By it and its type, $t$ is $\Lambda Y.\,\lambda x_1 \ldots \lambda x_k.\,v$, where the $x_i$ are the arguments of $D$ and $v$, of type $Y$, is a variable applied to arguments.
+No abstraction is missing: a free variable applied to arguments has a type that ends in another type variable, and where only some of the $x_i$ are bound, none of them, applied to arguments, has the type that is left, at a sum because $\sigma$ is closed and so is not $\tau \to Y$.
+As the types of the free variables end in other type variables, that variable is one of the $x_i$.
+At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ this gives their constructor terms, as in the proofs cited.
+At $\sigma \times \tau$ the body $v$ is $p\,a\,b$, and at $\sigma + \tau$ it is $f\,a$ or $g\,b$, with $a$ and $b$ normal terms of the data types $\sigma$ and $\tau$ whose free variables meet the hypothesis.
+By induction they are constructor terms, so $t$ is $(a, b)$, $\mathit{inl}\,a$ or $\mathit{inr}\,b$.
+\end{proof}
+
+\paragraph{The logical relation.}
+Choose for each type variable $X$ two types and a relation between their closed terms, closed under $\beta\eta$-conversion.
+Two terms are \emph{related} at $X$ when the chosen relation holds of them, at $\sigma \to \tau$ when they take arguments related at $\sigma$ to results related at $\tau$, and at $\forall X.\,\sigma$ when, for every two types and every such relation between them, their applications to the two types are related at $\sigma$ with that choice for $X$~\cite[Section~8]{reynolds1983types}.
+Records are products, so two records are related when their fields are.
+
+\paragraph{Free theorems at a data type.}
+At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
