@@ -3,7 +3,18 @@
 \section{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}}
 \label{app:jlt}
 
-Section~\ref{sec:meaning} states the conditions on a reading, and this appendix has Proposition~\ref{prop:chain}, one reading in full, and the sugar of the listings.
+This appendix has the conditions on a list of readings, Proposition~\ref{prop:chain}, one reading in full, and the sugar of the listings.
+
+\paragraph{The conditions on a list of readings (Definition~\ref{def:desugar}).}
+\phantomsection\label{app:readings}A list of readings is such that:
+\begin{enumerate}
+\item[(a)] A form has at most one reading, and no node of a program of the kernel matches a form that has one.
+\item[(b)] Applied, a reading leaves no node that matches its form, and makes none match a form later on the list: it builds only kernel forms and forms with a reading earlier on the list.
+\item[(c)] A reading changes the image of the type of no declaration.
+\item[(d)] The form of a reading keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does by Claim~\ref{lem:posture}.
+\item[(e)] A reading gives a program of \Cpp{23} in which the compiler resolves each name to the definition it resolved it to before, or to a restriction of the same definition (Definition~\ref{def:restriction}).
+\item[(f)] The form of a reading has a value at every value of its value parts whenever those definitions give one, as an adequate clause gives it (Definition~\ref{def:adequate}).
+\end{enumerate}
 
 \begin{proposition}[Chain]
 \label{prop:chain}

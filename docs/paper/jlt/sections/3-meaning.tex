@@ -250,21 +250,35 @@ Appendix~\ref{app:posture} takes the rules one by one.
 \paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
 \phantomsection\label{sec:meaning:sugar}
 
+\begin{definition}[Sugar]
+\label{def:sugar}\label{def:kernelform}
+With a translation, a form that has a clause is a \emph{kernel form}.
+A form without a clause is \emph{sugar} when it has a \emph{reading}: a tree $r$ of \Cpp{} over variables $x_1,\dots,x_n$, one for each of its parts, which is put for a node that matches the form,
+\begin{equation}
+\label{eq:reading}
+\varphi(p_1,\dots,p_n) \;\mapsto\; r[p_1/x_1,\dots,p_n/x_n],
+\end{equation}
+and which may depend on the declarations in scope at the node.
+This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except for that dependence.
+Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket = \llbracket r[p_1/x_1,\dots,p_n/x_n]\rrbracket$ (Table~\ref{tab:derived}).
+\end{definition}
+
 \begin{definition}[Desugar]
-\label{def:desugar}\label{def:kernelform}\label{def:sugar}
-A \emph{reading}, with a translation, is of a form that has no clause and that no node of a program of the kernel matches, and gives, at a node that matches the form, a tree built from the node's parts and from forms that have a clause or a reading earlier on the list, given the declarations in scope at the node.
-The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite list of readings: it applies them one after another, the last on the list first, each at every node that matches its form, the parts of a node before the node, and what it gives is the program's \emph{fixed point}.
-The list has six properties.
-(a) A form has at most one reading.
-(b) Applied, a reading leaves no node that matches its form, and makes none match a form later on the list.
-(c) A reading changes the image of the type of no declaration.
-(d) It is of a form that keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does by Claim~\ref{lem:posture}.
-(e) It gives a program of \Cpp{23} in which the compiler resolves each name to the definition it resolved it to before, or to a restriction of the same definition (Definition~\ref{def:restriction}).
-(f) It is of a form that has a value at every value of its value parts whenever those definitions give one, as an adequate clause gives it (Definition~\ref{def:adequate}).
-This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except that a reading may depend on the declarations in scope.
-A form with a reading has a \emph{derived clause}, whose term is the image of what the form is read as (Table~\ref{tab:derived}).
+\label{def:desugar}
+The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite sequence of readings $\rho_1,\dots,\rho_k$, its \emph{list}, with at most one for each form:
+\begin{equation}
+\label{eq:desugar}
+\mathit{desugar} \;\mathrel{:=}\; \hat\rho_1 \circ \cdots \circ \hat\rho_k ,
+\end{equation}
+where the \emph{pass} $\hat\rho$ of a reading puts its tree for every node that matches its form, by recursion on the tree, the parts of a node before the node.
+A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done.
+What $\mathit{desugar}$ gives is the program's \emph{fixed point}.
+These are conditions (a) and (b) of the six on a list of readings (Appendix~\ref{app:readings}).
+\end{definition}
+
+\begin{definition}[Adequate reading]
+\label{def:adequatereading}
 A reading is \emph{adequate}, with a translation, when replacing its form by its reading, in a program that $\mathit{desugar}$ carries into the kernel of that translation, changes the value the standard gives to no test of the program, and a list of readings is adequate when each of its readings is.
-A form with a clause is a \emph{kernel form}, and one with no clause and a reading is \emph{sugar}.
 \end{definition}
 
 \begin{proposition}[Fixed point]
@@ -335,7 +349,7 @@ The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by
 \end{equation}
 \end{theorem}
 \begin{proof}
-Each reading, applied, keeps the value of every test, and the list is finite (Definition~\ref{def:desugar}).
+Each reading, applied, keeps the value of every test, and the list is finite (Definitions~\ref{def:desugar} and~\ref{def:adequatereading}).
 The fixed point is in the kernel, where Lemma~\ref{lem:parameters} applies.
 Checked in Lean (\texttt{Jlt.Desugar.adequacy\_sugar})~\cite{Krautler_dedekind_2026} for tests that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
 Of the readings that bind a variable or guard a branch, the counted loop is argued in Appendix~\ref{app:reading:loop}, and the others are stated with their conditions in Table~\ref{tab:sugar}.
