@@ -24,7 +24,7 @@ Membership of a definition is relative to the definitions it uses: its image nam
 A program in which each definition uses only definitions before it is in the kernel of a translation exactly when each of its definitions is, and its fixed point under a list of readings is in that kernel exactly when each definition's is.
 \end{proposition}
 \begin{proof}
-By Theorem~\ref{thm:compositional}: each definition uses only those before it and abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
+By Lemma~\ref{thm:compositional}: each definition uses only those before it and abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
 The fixed point of the program is the sequence of those of its definitions (Proposition~\ref{prop:local}, Appendix~\ref{app:linter}).
 \end{proof}
 
@@ -64,7 +64,7 @@ Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:a
 If every form of a definition has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, the definition uses only definitions before it, it compiles, and, in a template, each expression has at the type parameters the type that its place asks for, then it is in \FJltlist{}.
 \end{proposition}
 \begin{proof}
-By recursion on the tree (Theorem~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given, or, at a type parameter, of those the hypothesis states, which $\mathit{admit}$ tests.
+By recursion on the tree (Lemma~\ref{thm:compositional}): each clause gives the type of its image from the types of its parts, and those are the images of the types the compiler has given, or, at a type parameter, of those the hypothesis states, which $\mathit{admit}$ tests.
 \end{proof}
 
 \begin{conjecture}[Sound]
