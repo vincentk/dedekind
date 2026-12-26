@@ -39,7 +39,7 @@ The form is matched on the tree: \cppinline{i} is declared in the loop's head wi
 That nothing else writes \cppinline{i}, \cppinline{n} or \cppinline{x}, through a reference or an alias, holds because the fixed point is in \FJltlist{}, whose clauses have no such form.
 (a) No other reading on the list applies to a \cppinline{for} statement of this form.
 (b) The reading uses the fold and the function object, kernel forms with clauses (Sections~\ref{app:clause:object} and~\ref{app:clause:fold}), and the assignment, whose reading is earlier on the list.
-The declarations and assignments of \cppinline{s}, one after another, belong to the term of the loop's form, as without a \cppinline{return} after them they have no reading of their own.
+The declarations and assignments of \cppinline{s}, one after another, belong to the tree of the loop's form, as without a \cppinline{return} after them they have no reading of their own.
 The step's body is a new list of them that ends in \cppinline{return x;}, and each has its reading there.
 (c) The class of the step is declared inside the function, and the type of no declaration changes.
 (d) \cppinline{x} is local, and the caller sees only the result (\RuleOne{}); the bound \cppinline{n} is a part of the loop, stated before the first step and not assigned, and the loop runs exactly \cppinline{n} times (\RuleThree{}).
@@ -60,6 +60,7 @@ That a loop over mutable locals is a fold over their states is the observation t
 \label{app:jlt:forms}
 
 Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
+The paper's list of readings is Table~\ref{tab:sugar} in the order of its rows.
 A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
 
 \begin{table}[!htb]
@@ -105,8 +106,8 @@ No reading changes the image of a type (Definition~\ref{def:desugar}, condition~
 
 \noindent A parameter by reference to \cppinline{const} is not on the list: its type has the image of the type referred to (Section~\ref{app:clause:reference}), so there is nothing to read.
 Of the types that a reading changes, only the closure type of a lambda can reach a later definition, through a deduced return type.
-The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e).
-A form that names its own definition keeps the rules by itself, as condition~(d) asks only of the definitions before it.
+The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e) of Definition~\ref{def:desugar}.
+A form that names its own definition keeps the rules by itself, as its condition~(d) asks only of the definitions before it.
 
 \paragraph{Gaps.}
 That a reading has its form's value is argued for the counted loop, stated with its condition for the other forms, tested for each, and proved for none.

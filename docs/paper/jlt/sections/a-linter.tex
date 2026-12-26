@@ -88,7 +88,7 @@ In a program in which each definition uses only definitions before it, the fixed
 \begin{proof}
 A reading is applied at a node, given the declarations in scope, and a class it adds is read as if defined just before the definition of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.
 The image of a definition is built from its own tree and names the definitions it uses (Theorem~\ref{thm:compositional}).
-Reading one of those changes the image of no type of its declaration (condition~(c)), and the names of the other resolve as before, or to restrictions of the same definitions (condition~(e)), so the other keeps its image and its type.
+Reading one of those changes the image of no type of its declaration (Definition~\ref{def:desugar}, condition~(c)), and the names of the other resolve as before, or to restrictions of the same definitions (condition~(e)), so the other keeps its image and its type.
 \end{proof}
 
 \noindent In the Lean model a reading keeps each declaration and adds no definition, so there the first half holds by construction~\cite{Krautler_dedekind_2026}.

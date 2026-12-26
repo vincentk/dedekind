@@ -104,7 +104,7 @@ A \emph{translation} is a finite, ordered set of clauses, its \emph{list}, at mo
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
 The \emph{parse} reads each node of a tree, from the root down, as the first form on the list that it matches, and gives a term whose operators are the forms of the list.
 \item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
-\item[(c)] A form that is a loop, or that evaluates one of its parts a number of times, more than once, that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
+\item[(c)] A form that is a loop, or that evaluates or calls one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
 \end{enumerate}
 The image of a program under it is
 \begin{equation}
@@ -142,7 +142,7 @@ a disjunction & no record, and the template has no clause \\
 \end{center}
 With a value of a type parameter, or of a type built from one, the body of the template may pass it on, copy it, assign it and return it, as every value of a type with an image can (Appendix~\ref{app:clause:copy}), make a call that the constraint \emph{names}, whose clause is the field applied to the images of the arguments, and use another template or a structural form.
 A form with any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
-A class template, an alias template and a concept give a type at each list of type arguments, which may be type parameters, expanded as abbreviations, so each image is a term of System~F.
+A class template and a concept give a type at each list of type arguments, which may be type parameters, expanded as abbreviations, so each image is a term of System~F.
 \end{definition}
 
 \begin{definition}[Use]
@@ -175,7 +175,7 @@ A program in which every choice is settled is coherent.
 \begin{theorem}[Compositional]
 \label{thm:compositional}
 A translation is compositional: the image of a node is the clause of the form it is read as, at the images of its parts.
-$\mathit{clauses}$ is the parse of condition~(a) followed by the unique homomorphism from the terms over the forms of the list to the algebra of its clauses, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
+$\mathit{clauses}$ is the parse of Definition~\ref{def:translation} followed by the unique homomorphism from the terms over the forms of the list to the algebra of its clauses, and $\llbracket\cdot\rrbracket$ agrees with it where $\mathit{check}$ passes.
 \end{theorem}
 \begin{proof}
 The terms over the forms of the list are a free algebra, and the clauses are an algebra of those forms (Definition~\ref{def:clause}), so there is exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
@@ -196,6 +196,7 @@ A translation is adequate when its clauses are.
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is its domain: the programs on which $\mathit{clauses}$ and $\mathit{check}$ are defined.
+Where none is named, the kernel is that of the translation at hand.
 FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:choice}) in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
 \end{definition}
 
@@ -217,7 +218,7 @@ So \cppinline{int <= int} has an adequate clause, and \cppinline{int + int}, wit
 Given its resolved tree, whether a program is in the kernel of a given translation, \FJltlist{} among them, is decidable.
 \end{proposition}
 \begin{proof}
-A match of a form is decided on the tree, the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:translation}).
+A match of a form is decided on the tree, as is whether a use has an image (Appendix~\ref{app:uses}), the cycles among definitions are found on it, and the clauses are applied by recursion on it, each computably (Definition~\ref{def:translation}).
 Rules directed by its syntax check a term with its types written out~\cite[Section~1]{wells1999typability}.
 \end{proof}
 
@@ -249,7 +250,7 @@ Appendix~\ref{app:posture} takes the rules one by one.
 
 \begin{definition}[Desugar]
 \label{def:desugar}
-A \emph{reading}, with a translation, is of a form that has no clause, and gives, at a node that matches the form, a tree built from the node's parts and from forms that have a clause or a reading earlier on the list, given the declarations in scope at the node.
+A \emph{reading}, with a translation, is of a form that has no clause and that no node of a program of the kernel matches, and gives, at a node that matches the form, a tree built from the node's parts and from forms that have a clause or a reading earlier on the list, given the declarations in scope at the node.
 The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite list of readings: it applies them one after another, the last on the list first, each at every node that matches its form, the parts of a node before the node, and what it gives is the program's \emph{fixed point}.
 The list has six properties.
 (a) A form has at most one reading.
@@ -303,8 +304,8 @@ Under Claim~\ref{hyp:adequacy} the paper's own lists are such a pair: \FJltlist{
 
 \noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} the coherent programs of \FJltlist{} are in FJlt and the programs of \Jltlist{} with a coherent fixed point in Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
 
-\noindent That Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, is argued, not proved: by condition~(d), by induction on the definitions and their trees (Appendix~\ref{app:posture}).
-Table~\ref{tab:sugar} (Appendix~\ref{app:jlt}) lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop.
+\noindent That Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, is argued, not proved: by condition~(d) of Definition~\ref{def:desugar}, by induction on the definitions and their trees (Appendix~\ref{app:posture}).
+Table~\ref{tab:sugar} lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop.
 
 \paragraph{The admitted programs.}
 \phantomsection\label{sec:meaning:admitted}
