@@ -274,7 +274,7 @@ Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Definition~\ref{def:check} an
 A kernel keeps the rules: no program of FJlt breaks one of the three.
 \end{claim}
 \begin{proof}[Argument]
-A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its forms has a clause (Definition~\ref{def:image}).
+A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its nodes has a form with a clause (Definition~\ref{def:parse}).
 An effect has no adequate clause (Definition~\ref{def:adequate}), a form in a template has one term for all types, a name that no concept names included (Definitions~\ref{def:dictionary} and~\ref{def:coherent}), and a loop has a clause only with a bound that it meets exactly (Appendix~\ref{app:translation}, condition~(c)).
 Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
@@ -341,7 +341,7 @@ the union over the pairs of an adequate translation and a list of readings that 
 
 \begin{claim}[The paper's lists]
 \label{hyp:adequacy}
-The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets Definition~\ref{def:desugar}.
+The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets the conditions of Appendix~\ref{app:readings}.
 \end{claim}
 
 \begin{proposition}[Chain]

@@ -48,7 +48,7 @@ Figure~\ref{fig:arrows} draws this paper's languages and their maps and distingu
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
 They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
-The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, and a clause or a reading is \emph{adequate} when the standard gives its form the value that the term or the replacement gives.
+The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, a clause is \emph{adequate} when the standard gives its form the value that the term gives, and a list of readings when the replacements keep the value of every test.
 Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and a fourth is the inclusion of Jlt:
 \begin{align}
 \mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{admitted} \label{eq:inclusion} \\
