@@ -396,8 +396,9 @@ A program is well-formed, so that value is $\mathit{true}$~\cite[{\texttt{dcl.pr
 The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by any adequate lists that carry the program into a kernel:
 \begin{equation}
 \label{eq:adequacy}
-\llbracket\mathit{std}\,p\rrbracket \;=\; \llbracket\mathit{std}\,p'\rrbracket \;=\; \mathit{eval}\,\llbracket p' \rrbracket .
+\llbracket\mathit{std}\,p\rrbracket \;=\; \llbracket\mathit{std}\,p'\rrbracket \;=\; \mathit{eval}\,\llbracket p' \rrbracket ,
 \end{equation}
+so the image of every test evaluates to $\mathit{true}$.
 \end{theorem}
 \begin{proof}
 The first step is Definition~\ref{def:adequatereading}, and the second is Lemma~\ref{lem:parameters}, as the fixed point is in the kernel.
@@ -405,11 +406,11 @@ Lean checks this (\texttt{Jlt.\allowbreak Desugar.\allowbreak adequacy\_sugar})~
 Of the readings that bind a variable or guard a branch, the counted loop is argued in Appendix~\ref{app:reading:loop}, and the others are stated with their conditions in Table~\ref{tab:sugar}.
 \end{proof}
 
-\noindent So Jlt lies in the \emph{equaliser} of the two paths of Figure~\ref{fig:arrows}, the set on which they agree.
-So the $\mathit{meaning}$ of a test does not depend on the choice of lists, while that of another definition is relative to them.
-Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Equation~\eqref{eq:adequacy} compares the execution of a program with the evaluation of its image, and not their resolutions.
-What is not proved is that any given clause or reading is adequate, which the standard's text fixes, and for the paper's lists it is Claim~\ref{hyp:adequacy}.
-For those lists, Equation~\eqref{eq:adequacy} composes the last two links of a chain:
+\noindent A test is where the standard commits to a value, and the result of an invocation that can appear in a constant expression can be asked as a test, of a program that has one test more.
+A constexpr-suitable function may be declared \cppinline{constexpr}, and its invocation then produces the same result~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}.
+So the theorem gives the agreement of a function with its image at each argument that can be written, where the comparison has a clause, and the $\mathit{meaning}$ of a test does not depend on the choice of lists.
+Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the theorem compares the execution of a program with the evaluation of its image, and not their resolutions.
+For the paper's lists, adequacy is Claim~\ref{hyp:adequacy}, and Equation~\eqref{eq:adequacy} composes the last two links of a chain:
 \begin{equation}
 \label{eq:chain}
 \llbracket\mathit{compiled}\,p\rrbracket
