@@ -83,7 +83,7 @@ The table is finite, a kind it does not list is open, a pattern either matches o
 
 \begin{proposition}[Local]
 \label{prop:local}
-In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of those it uses, and reading one definition changes the image of no other.
+In a program in which each definition uses only definitions before it, the fixed point under a list of readings is the sequence of the fixed points of its definitions, each given the declarations of those it uses and, where it returns a closure, the constraints of the definitions that use it, and reading one definition changes the image of no other.
 \end{proposition}
 \begin{proof}
 A reading is applied at a node, given the declarations in scope, and a class it adds is read as if defined just before the definition of the node (Definitions~\ref{def:desugar} and~\ref{def:program}), so each pass reads the program definition by definition.

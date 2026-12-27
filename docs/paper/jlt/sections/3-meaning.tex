@@ -306,7 +306,7 @@ A form without a clause is \emph{sugar} when it has a \emph{reading}: a tree $r$
 \label{eq:reading}
 \varphi(p_1,\dots,p_n) \;\mapsto\; r[p_1/x_1,\dots,p_n/x_n],
 \end{equation}
-and which may depend, computably, on the declarations in scope at the node.
+and which may depend, computably, on the declarations in scope at the node and on the variables that its parts name.
 This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except for that dependence.
 Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket = \llbracket r[p_1/x_1,\dots,p_n/x_n]\rrbracket$ (Table~\ref{tab:derived}).
 \end{definition}
