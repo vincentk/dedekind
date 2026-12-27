@@ -410,18 +410,19 @@ Of the readings that bind a variable or guard a branch, the counted loop is argu
 A constexpr-suitable function may be declared \cppinline{constexpr}, and its invocation then produces the same result~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}.
 So the theorem gives the agreement of a function with its image at each argument that can be written, where the comparison has a clause, and the $\mathit{meaning}$ of a test does not depend on the choice of lists.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the theorem compares the execution of a program with the evaluation of its image, and not their resolutions.
-For the paper's lists, adequacy is Claim~\ref{hyp:adequacy}, and Equation~\eqref{eq:adequacy} composes the last two links of a chain:
+For the paper's lists the hypothesis of the theorem is Claim~\ref{hyp:adequacy}, and with a conforming compiler the chain has one link more:
 \begin{equation}
 \label{eq:chain}
 \llbracket\mathit{compiled}\,p\rrbracket
-\;\underset{\text{assumed}}{\doteq}\; \llbracket\mathit{std}\,p\rrbracket
-\;\underset{\text{argued, tested}}{=}\; \llbracket\mathit{std}\,p'\rrbracket
-\;\underset{\text{argued, tested}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket .
+\;\underset{\text{Equation~\eqref{eq:conforms}}}{\doteq}\; \llbracket\mathit{std}\,p\rrbracket
+\;\underset{\text{Claim~\ref{hyp:adequacy}, readings}}{=}\; \llbracket\mathit{std}\,p'\rrbracket
+\;\underset{\text{Claim~\ref{hyp:adequacy}, clauses}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket .
 \end{equation}
-The first link is assumed: the compiler conforms (Equation~\eqref{eq:conforms}).
-The second and third are argued, for the readings (Appendix~\ref{app:jlt}) and the clauses (Appendix~\ref{app:kernel}) that the listings use, and stated for the others.
+The first link is assumed: the compiler conforms.
+The last also rests on Lemma~\ref{lem:parameters}, which is proved.
+Claim~\ref{hyp:adequacy} is argued for the readings (Appendix~\ref{app:jlt}) and the clauses (Appendix~\ref{app:kernel}) that the listings use, and stated for the others.
 An \emph{argument} reads, by hand, the sections of the standard that define a form, with those they refer to for conversions and preconditions.
-Both links are tested by the \cppinline{static_assert}s of the listings, each at one point, against the normal form of the image, computed by hand.
+It is tested by the \cppinline{static_assert}s of the listings, each at one point, against the normal form of the image, computed by hand.
 
 \paragraph{An equation from a signature.}
 \phantomsection\label{sec:meaning:free}
