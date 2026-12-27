@@ -296,6 +296,7 @@ A template that returns a \cppinline{float} from a call whose constraint states 
 It can be tested at a template alone where the name is not looked up in the namespaces of its arguments, as a qualified name is not~\cite[{\texttt{basic.lookup.argdep}}]{cpp23standard}, so that its candidates at every use are the functions declared before the template~\cite[{\texttt{temp.res.general}}]{cpp23standard}.
 The template's constraint then \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
 The compiler then chooses the same candidate at every use, so a program in which every choice is settled, each name with the clause of the candidate chosen, is coherent.
+The paper's list reads a name as the candidate chosen where the choice is settled, as the template among its candidates where it is not and there is exactly one, and gives it no clause otherwise.
 
 \subsection{The proof of Lemma~\ref{lem:parameters}}
 \label{app:values}

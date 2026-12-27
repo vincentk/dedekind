@@ -17,6 +17,7 @@ Fix an adequate translation and an adequate list of readings for the program.
 A definition is in FJlt when the translation has a clause for each of its forms and its image is well typed, given the types of the definitions it uses.
 Its \emph{fixed point} is what $\mathit{desugar}$ makes of it, given the declarations of the definitions it uses, and it is in Jlt when that is in FJlt.
 Membership of a definition is relative to the definitions it uses: its image names them, and it has a meaning only where they are in as well.
+Coherence (Definition~\ref{def:coherent}) is asked of the program, and not of a definition.
 \end{definition}
 
 \begin{proposition}[By definitions]
@@ -30,7 +31,7 @@ The fixed point of the program is the sequence of those of its definitions (Prop
 
 \noindent So a linter may judge a definition alone, given the types of the definitions it uses (Appendix~\ref{app:linter} states what else it may read).
 Fix such a pair of lists, and write $\chi(d)$ for \emph{in} or \emph{out}, as the fixed point of a definition $d$ is in that kernel or not.
-A program whose definitions are all \emph{in} is in Jlt, by that pair.
+A program whose definitions are all \emph{in}, and whose fixed point is coherent, is in Jlt, by that pair.
 For a program $p$ in which each definition uses only those before it, Proposition~\ref{prop:bydefinitions} reads
 \begin{equation}
 \label{eq:conjunction}

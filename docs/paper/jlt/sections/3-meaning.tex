@@ -132,17 +132,19 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 
 \begin{definition}[Choice among overloads]
 \label{def:choice}
-A name $n$ in the body of a template that no concept names is resolved at each use, at types $\bar\sigma$, as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, to exactly one definition, $\mathit{choice}_n(\bar\sigma)$, which may differ from use to use.
-The name is given the clause of a use of one of them, a template $t_n$.
+Let $n$ be a name in the body of a template that no concept names.
+Where the body is instantiated, the standard resolves a use of $n$ at types $\bar\sigma$ (Definition~\ref{def:use}) to exactly one definition, $\mathit{choice}_n(\bar\sigma)$, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}.
+That definition may differ from use to use.
+A list of clauses reads $n$ as one template among them, $t_n$.
 \end{definition}
 \begin{definition}[Coherence]
 \label{def:coherent}
-A program is \emph{coherent}~\cite{racordon2025coherence} when each choice (Definition~\ref{def:choice}) is a restriction (Definition~\ref{def:restriction}) of its template: at any types $\bar\sigma$ and values $\bar v$,
+A program is \emph{coherent}~\cite{racordon2025coherence}, with a translation, when each choice (Definition~\ref{def:choice}) is a restriction (Definition~\ref{def:restriction}) of the template $t_n$ of that translation: at any types $\bar\sigma$ at which the use of $t_n$ has an image, and any values $\bar v$,
 \begin{equation}
 \label{eq:coherent}
 \mathit{std}\;\mathit{choice}_n(\bar\sigma)(\bar v) \;=\; \mathit{std}\;t_n\langle\bar\sigma\rangle(\bar v) .
 \end{equation}
-Coherent is the set of coherent programs.
+$\text{Coherent}_{\llbracket\cdot\rrbracket}$ is the set of programs coherent with $\llbracket\cdot\rrbracket$.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
@@ -224,10 +226,10 @@ Appendix~\ref{app:adequate} reads this at a structural form, at a form that call
 \label{def:kernel}
 The \emph{kernel} of a translation is the domain of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$: the programs on which it is defined.
 Where none is named, the kernel is that of the translation at hand.
-FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:coherent}) in the kernel of some adequate translation,
+FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation and coherent with it (Definition~\ref{def:coherent}),
 \begin{equation}
 \label{eq:fjlt}
-\text{FJlt} \;\mathrel{:=}\; \text{Coherent} \,\cap \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \mathrm{dom}\,\llbracket\cdot\rrbracket ,
+\text{FJlt} \;\mathrel{:=}\; \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \bigl(\text{Coherent}_{\llbracket\cdot\rrbracket} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
 \end{equation}
 and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
 \end{definition}
@@ -334,7 +336,7 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that $\mathit{desugar}$ carries to a coherent program of a kernel,
 \begin{equation}
 \label{eq:jlt}
-\text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathit{desugar}^{-1}\bigl(\text{Coherent} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
+\text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathit{desugar}^{-1}\bigl(\text{Coherent}_{\llbracket\cdot\rrbracket} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
 \end{equation}
 the union over the pairs of an adequate translation and a list of readings that is adequate with it.
 \Jltlist{} is $\mathit{desugar}^{-1}($\FJltlist{}$)$, for the paper's lists.
@@ -429,7 +431,7 @@ For the paper's lists the hypothesis of the theorem is Claim~\ref{hyp:adequacy},
 \;\underset{\text{Claim~\ref{hyp:adequacy}, clauses}}{=}\; \mathit{eval}\,\llbracket d' \rrbracket .
 \end{equation}
 The first link is assumed: the compiler conforms.
-The last also rests on Lemma~\ref{lem:parameters}, which is proved.
+The last also rests on Lemma~\ref{lem:parameters}, which is proved of a coherent program.
 Claim~\ref{hyp:adequacy} is argued for the readings (Appendix~\ref{app:jlt}) and the clauses (Appendix~\ref{app:kernel}) that the listings use, and stated for the others.
 An \emph{argument} reads, by hand, the sections of the standard that define a form, with those they refer to for conversions and preconditions.
 It is tested by the \cppinline{static_assert}s of the listings, each at one point, against the normal form of the image, computed by hand.
