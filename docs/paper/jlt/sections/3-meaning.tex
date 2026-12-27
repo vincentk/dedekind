@@ -78,7 +78,7 @@ The conditions on a form, and the forms that are families, are in Appendix~\ref{
 \begin{definition}[Atom]
 \label{def:atom}
 An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, an enumeration over \cppinline{unsigned char}~\cite[\texttt{basic.fundamental}, \texttt{cstddef.syn}]{cpp23standard}.
-Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, its image is $\mathit{Bits}^w$, and the image of a value is its bits, as the standard reads them (Appendix~\ref{app:kernel}).
+Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, its image $\llbracket\tau\rrbracket$ is $\mathit{Bits}^w$, and the image $\llbracket v\rrbracket$ of a value is its bits, as the standard reads them (Appendix~\ref{app:kernel}).
 The standard bounds the width $w$ from below, and the implementation fixes it~\cite[\texttt{basic.fundamental}]{cpp23standard}.
 \end{definition}
 
@@ -139,7 +139,7 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 Let $n$ be a name in the body of a template that no concept names.
 Where the body is instantiated, the standard resolves a use of $n$ at types $\bar\sigma$ (Definition~\ref{def:use}) to exactly one definition, $\mathit{choice}_n(\bar\sigma)$, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}.
 That definition may differ from use to use.
-A list of clauses reads $n$ as one template among them, $t_n$.
+A list of clauses takes one template among them for $n$, $t_n$.
 \end{definition}
 \begin{definition}[Coherence]
 \label{def:coherent}
@@ -149,7 +149,7 @@ A program is \emph{coherent}~\cite{racordon2025coherence}, with a translation, w
 \mathit{std}\;\mathit{choice}_n(\bar\sigma)(\bar v) \;=\; \mathit{std}\;t_n\langle\bar\sigma\rangle(\bar v) .
 \end{equation}
 $\mathit{coherent}$ is the identity on the programs coherent with $\llbracket\cdot\rrbracket$, and is undefined elsewhere.
-Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
+Appendix~\ref{app:settles} has a condition for it that can be checked at the template alone.
 \end{definition}
 
 \begin{definition}[parse]

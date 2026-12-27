@@ -67,7 +67,7 @@ A definition is in the kernel of the paper's translation when (i) each of its fo
 \begin{proof}
 By recursion on the tree (Lemma~\ref{thm:compositional}).
 Each clause gives its term the image of the type of its form when its parts have the images of theirs: a structural or a dictionary clause by the typing rule of its construct, a clause on bits by Lemma~\ref{lem:bits}, and the fold by the types its form states (Appendix~\ref{app:clause:fold}).
-The types of the parts are the images of the types the compiler has given, or, under (iv), of those it states, which $\mathit{admit}$ tests.
+The types of the parts are the images of the types the compiler has given, or, under (iv), of those it states, which $\mathit{admit}$ checks.
 \end{proof}
 
 \begin{conjecture}[Sound]
@@ -81,7 +81,7 @@ Under the hypotheses the linter checks (Appendix~\ref{app:linter}), where a temp
 \end{conjecture}
 
 \noindent Proposition~\ref{thm:certified} is about a definition, not about the linter's verdict: a definition built from forms with clauses of the paper is in the kernel of the paper's translation, and under Claim~\ref{hyp:adequacy} in Jlt.
-At a template, hypothesis (iv) is what $\mathit{admit}$ tests, by Conjecture~\ref{conj:archetypes}.
+At a template, hypothesis (iv) is what $\mathit{admit}$ checks, by Conjecture~\ref{conj:archetypes}.
 That an admitted definition is such a definition, or is carried to one by sugar, is Conjecture~\ref{conj:sound}, since a kind is coarser than a form.
 That a finding is an obstacle holds of a refusing deny-rule that shows a rule broken, as the rule that a generic body uses only what its constraints name.
 It holds of a kind that shows a form with no value, as an addition at a signed type whose operands are not constants.

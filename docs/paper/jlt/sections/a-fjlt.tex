@@ -6,7 +6,7 @@
 \label{app:fjlt}
 
 The paper's list of clauses (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
-On its list the division behind a test of its divisor comes before the conditional.
+On its list the division behind a guard on its divisor comes before the conditional.
 Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates} list those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 The standard reads the bits of an atom as a value, a signed integer as the unsigned one congruent to it, and a floating type as IEEE~754 does where the type follows it.
@@ -171,7 +171,7 @@ integer and character types & unary \texttt{+}, \texttt{\textasciitilde{} \& | \
 integer types & \texttt{/ \%} by a constant other than $0$ and, at a signed type, other than $-1$; \texttt{<\kern0pt< >\kern0pt>} by a constant from $0$ to below the width of the promoted operand & \texttt{expr.mul}, \texttt{expr.shift} \\
 \texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
 unsigned types of at least the rank of \texttt{unsigned int} & binary \texttt{+ - *} with both operands of such a type, unary \texttt{-}, modulo $2^w$ & \texttt{basic.fundamental}, \texttt{expr.unary.op} \\
-unsigned types of at least the rank of \texttt{unsigned int} & \texttt{/ \%} behind a test of the divisor, \texttt{b == 0u ?\ c :\ a \% b} & \texttt{expr.cond}, \texttt{expr.mul} \\
+unsigned types of at least the rank of \texttt{unsigned int} & \texttt{/ \%} behind a guard on the divisor, \texttt{b == 0u ?\ c :\ a \% b} & \texttt{expr.cond}, \texttt{expr.mul} \\
 \texttt{bool} & \texttt{! \&\& ||}, the conditional & \texttt{expr.unary.op}, \texttt{expr.log.and}, \texttt{expr.log.or}, \texttt{expr.cond} \\
 integer and character types and \texttt{byte}, from one to another & conversion, modulo $2^w$ & \texttt{conv.integral}, \texttt{expr.static.cast} \\
 \texttt{bool} and the types of the row above & conversion to \texttt{bool}, whether a bit is set; from \texttt{bool}, $0$ or $1$ & \texttt{conv.bool}, \texttt{conv.integral}, \texttt{expr.static.cast} \\

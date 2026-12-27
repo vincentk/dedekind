@@ -65,7 +65,7 @@ this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is
 the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is the $\mathit{meaning}$, whichever adequate lists carry the program into a kernel (Theorem~\ref{thm:composition}).
-Without the limits of an implementation, $\mathit{std}$ gives every such test a value (Corollary~\ref{cor:stddefined}).
+Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Corollary~\ref{cor:stddefined}).
 The paper's claim is that its own clauses and readings are adequate, so that the coherent programs built from them are in Jlt (Claim~\ref{hyp:adequacy}).
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
