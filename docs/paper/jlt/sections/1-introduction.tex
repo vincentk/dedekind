@@ -79,12 +79,16 @@ What is new is their assembly for \Cpp{} as shipped, each step with a proof or a
 The \Cpp{} Core Guidelines recommend two of the rules.
 As statements about a program's behaviour they are undecidable~\cite{rice1953classes}.
 \item Jlt (Section~\ref{sec:meaning}), a constructive formulation of the posture: the programs that have a translation into System~F, which has these three properties by theorem.
-The translation is given by a list of clauses and a list of readings, each audited for adequacy against the standard.
-For every adequate pair of lists the standard computes the $\mathit{meaning}$ that System~F gives, which Lean~4 checks in an abstract model (Appendix~\ref{app:lean})~\cite{Krautler_dedekind_2026}.
+The translation is given by a list of clauses and a list of readings.
+Two conditions make it work.
+The lists are \emph{adequate}: the standard gives each form the value that its entry gives.
+The program is \emph{coherent}: each overload that the compiler can choose is a restriction of one template.
+Under both, the standard computes the $\mathit{meaning}$ that System~F gives, which Lean~4 checks in an abstract model (Appendix~\ref{app:lean})~\cite{Krautler_dedekind_2026}.
 A list is extended one entry at a time, by arguing that the extended lists are adequate, and the theorems apply for free.
 \item \Jltlist{} and \texttt{jlt-lint} (Section~\ref{sec:check}), a concrete pair of lists and a linter for them, to establish these properties of standard \Cpp{} programs.
-The paper argues its lists against the standard's text and tests them under a stock compiler.
+The paper audits its lists against the standard's text and tests them under a stock compiler.
 Membership in their kernel is decidable, and the linter approximates it one definition at a time, with three verdicts.
+Its type check builds the archetypes of a template from its constraints, which automates the test of concept covering that Siek and Lumsdaine did by hand~\cite[\S\S5,~7]{siek2000concept}.
 That its verdicts are right is conjectured and tested.
 Under that conjecture, the admitted share of a code base is a lower bound on what has a $\mathit{meaning}$, and the paper measures three.
 \end{itemize}
