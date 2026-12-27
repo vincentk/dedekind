@@ -120,6 +120,7 @@ A \emph{use} of a template $f$ at types $\overline{\sigma}$, concrete or type pa
 q \;=\; \{\, r = \lambda\overline{a}.\,\llbracket e_r\rrbracket \,\} .
 \]
 Each field of a dictionary is the image, at $\overline{\sigma}$, of a required expression $e_r$ of its concept, its conversions included.
+The parts of a use are its types and, for each concept, the required expressions resolved at $\overline{\sigma}$.
 The use \emph{has an image} where each $e_r$ has one and where instantiating the body, as the standard does~\cite[{\texttt{temp.inst}}]{cpp23standard}, gives the template's tree with $\overline{\sigma}$ put for $\overline{T}$ (Appendix~\ref{app:uses}).
 \end{definition}
 
