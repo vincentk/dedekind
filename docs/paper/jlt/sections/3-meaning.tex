@@ -272,7 +272,6 @@ The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite sequ
 \end{equation}
 where the \emph{pass} $\hat\rho$ of a reading puts its tree for every node that matches its form, by recursion on the tree, the parts of a node before the node.
 A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done.
-What $\mathit{desugar}$ gives is the program's \emph{fixed point}.
 These are conditions (a) and (b) of the six on a list of readings (Appendix~\ref{app:readings}).
 \end{definition}
 
@@ -288,12 +287,12 @@ A list of readings is adequate when each of its readings is.
 
 \begin{proposition}[Fixed point]
 \label{prop:fixedpoint}
-$\mathit{desugar}$ ends, and a fixed point has no form with a reading.
+No node of $\mathit{desugar}(P)$ matches a form with a reading, so $\mathit{desugar}(\mathit{desugar}(P)) = \mathit{desugar}(P)$.
+It is the \emph{fixed point} of the program $P$.
 \end{proposition}
 \begin{proof}
-A reading is applied by recursion on the tree, so each pass ends.
-After the pass of a reading no node matches its form, and no later pass brings one back, as it builds only forms earlier on the list and makes no other match~(b).
-The fixed point is determined, as a form has one reading~(a).
+After the pass of a reading no node matches its form, and no later pass brings one back (Definition~\ref{def:desugar}, condition~(b)).
+Then no reading applies, and each pass is the identity.
 Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt.Desugar.desugar\_clean}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
