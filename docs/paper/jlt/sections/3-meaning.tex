@@ -369,10 +369,10 @@ By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix
 
 \begin{corollary}[Meaning]
 \label{cor:meaning}
-Jlt is a non-empty set of programs of \Cpp{23}, and $\mathit{meaning}$, by any lists of Definition~\ref{def:jlt}, is total on it: parts (a) and (b) of Corollary~\ref{cor:inherited} hold of the fixed point of each of its programs, and a normal form at a data type is a value.
+Jlt is not empty, and $\mathit{meaning}$ is total on it: for a program $P$ of Jlt and any pair of lists of Definition~\ref{def:jlt}, the evaluation of the image of each definition of $\mathit{desugar}(P)$ ends in exactly one normal form, $\mathit{true}$ or $\mathit{false}$ at a test, and a value at a data type.
 \end{corollary}
 \begin{proof}
-By Proposition~\ref{prop:fixedpoint}, Corollary~\ref{cor:inherited} and Theorem~\ref{thm:canonical}, and Jlt lies in \Cpp{23} by Proposition~\ref{prop:chain}.
+The fixed point is in FJlt (Definition~\ref{def:jlt}), so Corollary~\ref{cor:inherited} and Theorem~\ref{thm:canonical} apply to it.
 A witness is the program \cppinline{static_assert(true)}: its one form, the literal, has no parts, and the standard gives it one value~\cite[{\texttt{lex.bool}}]{cpp23standard}, the value of its clause's term.
 \end{proof}
 
