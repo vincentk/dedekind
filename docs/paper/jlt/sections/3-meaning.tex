@@ -184,14 +184,14 @@ A term is closed only if its definition uses only definitions before it.
 
 \begin{definition}[Translation]
 \label{def:translation}\label{def:image}
-The \emph{translation} given by a list of clauses is the partial map from programs to terms of System~F
+The \emph{translation} given by a list of clauses is the partial map from programs to sequences of named terms and type abbreviations (Definition~\ref{def:named})
 \begin{equation}
 \label{eq:translation}
 \llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} \circ \mathit{parse} ,
 \end{equation}
 and $\llbracket P\rrbracket$ is the \emph{image} of a program $P$.
-The list has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}, and may have a clause for any other form.
-The conditions on a list of clauses are in Appendix~\ref{app:translation}.
+Below a definition, the image $\llbracket a\rrbracket$ of a node $a$ is $\mathit{clauses}(\mathit{parse}(a))$, which need not be closed.
+The list has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}, may have a clause for any other form, and meets the conditions of Appendix~\ref{app:translation}.
 \end{definition}
 
 \begin{lemma}[Compositional]
@@ -224,7 +224,7 @@ Appendix~\ref{app:adequate} reads this at a structural form, at a form that call
 
 \begin{definition}[Kernel]
 \label{def:kernel}
-The \emph{kernel} of a translation is the domain of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$: the programs on which it is defined.
+The \emph{kernel} of a translation is the domain of definition of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$~\cite[Section~2.1]{pierce2002tapl}.
 Where none is named, the kernel is that of the translation at hand.
 FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation and coherent with it (Definition~\ref{def:coherent}),
 \begin{equation}
