@@ -144,7 +144,7 @@ A program is \emph{coherent}~\cite{racordon2025coherence}, with a translation, w
 \label{eq:coherent}
 \mathit{std}\;\mathit{choice}_n(\bar\sigma)(\bar v) \;=\; \mathit{std}\;t_n\langle\bar\sigma\rangle(\bar v) .
 \end{equation}
-$\text{Coherent}_{\llbracket\cdot\rrbracket}$ is the set of programs coherent with $\llbracket\cdot\rrbracket$.
+$\mathit{coherent}$ is the identity on the programs coherent with $\llbracket\cdot\rrbracket$, and is undefined elsewhere.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
@@ -229,9 +229,9 @@ Where none is named, the kernel is that of the translation at hand.
 FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation and coherent with it (Definition~\ref{def:coherent}),
 \begin{equation}
 \label{eq:fjlt}
-\text{FJlt} \;\mathrel{:=}\; \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \bigl(\text{Coherent}_{\llbracket\cdot\rrbracket} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
+\text{FJlt} \;\mathrel{:=}\; \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \mathrm{dom}\,\bigl(\llbracket\cdot\rrbracket \circ \mathit{coherent}\bigr) ,
 \end{equation}
-and \FJltlist{} is this intersection at the paper's translation (Appendix~\ref{app:kernel}).
+and \FJltlist{} is this domain at the paper's translation (Appendix~\ref{app:kernel}).
 \end{definition}
 
 \begin{lemma}[Values]
@@ -333,13 +333,13 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that $\mathit{desugar}$ carries to a coherent program of a kernel,
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that have a $\mathit{meaning}$ (Equation~\eqref{eq:meaning}),
 \begin{equation}
 \label{eq:jlt}
-\text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathit{desugar}^{-1}\bigl(\text{Coherent}_{\llbracket\cdot\rrbracket} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
+\text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathrm{dom}\,\bigl(\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{coherent} \circ \mathit{desugar}\bigr) ,
 \end{equation}
 the union over the pairs of an adequate translation and a list of readings that is adequate with it.
-\Jltlist{} is $\mathit{desugar}^{-1}($\FJltlist{}$)$, for the paper's lists.
+\Jltlist{} is this domain at the paper's lists.
 \end{definition}
 
 \begin{claim}[The paper's lists]
@@ -377,7 +377,7 @@ By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix
 $\mathit{meaning}$ (Equation~\eqref{eq:meaning}) is total on Jlt, and its value at a test is $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
-By a pair of lists that carries the program (Definition~\ref{def:jlt}), $\llbracket\cdot\rrbracket \circ \mathit{desugar}$ is defined at it, and $\mathit{eval}$ on its terms by Theorems~\ref{thm:sn} and~\ref{thm:canonical}.
+By a pair of lists that carries the program, $\mathit{meaning}$ is defined at it (Definition~\ref{def:jlt}), and $\mathit{eval}$ gives a closed term of type $\mathit{Bool}$ one of the two (Theorems~\ref{thm:sn} and~\ref{thm:canonical}).
 \end{proof}
 
 \begin{corollary}[Defined on Jlt]
