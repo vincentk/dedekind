@@ -121,6 +121,7 @@ The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.
 \label{sec:check:setup}
 The code of the paper is built and tested in the repository's continuous integration, with Clang~23 at \texttt{-O2}, on Linux and on macOS.
 Table~\ref{tab:summary} counts the verdicts over the listings of the paper and three code bases: the author's library dedekind (the row \emph{library}), written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
+The row \emph{listings} counts the program that holds the paper's listings and the fixtures of the linter, small programs that set a rule beside a case it must find or a form beside its reading.
 Every build checks the library and compares this table with its own.
 The table gives shares of definitions, each judged given what it uses, and is to be read as a figure of test coverage is.
 The paper reports its level at one commit, and the build holds by a ratchet the findings of every rule and the number admitted in each body of code, so that neither moves the wrong way without a written reason.
@@ -128,6 +129,7 @@ Under Conjecture~\ref{conj:sound} a share admitted is a lower bound on what is w
 The lists are those of the paper with the linter's own, and they are open: most admitted definitions of the library use at least one clause or reading that is argued in the repository and not in the paper, and adding one there raises the share, which is the intended use.
 Each rule is tested on cases it must find and cases it must pass, and the verdict of every definition of the listings is pinned and was read by hand.
 No sample of the admitted definitions of the code bases was read.
+Whether the three code bases are coherent was not examined, beyond the choices that the linter reports as unsettled.
 About half of the library's definitions are undecided, nine in ten of them templates that $\mathit{admit}$ does not judge, a gap in the tool.
 Where a definition is undecided, that it means what its signature says rests on deny-rules and review.
 
