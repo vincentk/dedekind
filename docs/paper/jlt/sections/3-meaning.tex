@@ -4,7 +4,7 @@
 % decidable on the resolved tree, inside the posture, and the theorems carry
 % over.  Desugar is a map to a fixed point.  FJlt and Jlt are
 % fixed by the standard, through adequate clauses and readings; the paper's
-% lists give the decidable witnesses FJlt_list and Jlt_list inside them.  A template commutes with every
+% lists give FJlt_list and Jlt_list inside them, under Claim 2; the kernel is decidable.  A template commutes with every
 % homomorphism of its concept.  The claim is a chain of three links, proved for Jlt by composition; that given clauses are adequate is argued.
 % BUDGET: 7.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
 % statements of a6-theorems.tex.
@@ -231,7 +231,7 @@ FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adeq
 \label{eq:fjlt}
 \text{FJlt} \;\mathrel{:=}\; \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \bigl(\text{Coherent}_{\llbracket\cdot\rrbracket} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
 \end{equation}
-and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
+and \FJltlist{} is this intersection at the paper's translation (Appendix~\ref{app:kernel}).
 \end{definition}
 
 \begin{lemma}[Values]
@@ -251,7 +251,7 @@ Lean checks it (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test}
 
 \begin{proposition}[Decidable]
 \label{prop:decidable}
-Given its resolved tree, whether a program is in the kernel of a given translation, \FJltlist{} among them, is decidable.
+Given its resolved tree, whether a program is in the kernel of a given translation is decidable.
 \end{proposition}
 \begin{proof}
 Each arrow of Definition~\ref{def:image} is computable and ends.
@@ -350,13 +350,15 @@ The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate
 \begin{proposition}[Chain]
 \label{prop:chain}
 (a) $\mathit{desugar}$ is the identity on a kernel.
-(b) FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and \FJltlist{} $\subseteq$ \Jltlist{}, which is decidable.
-(c) Under Claim~\ref{hyp:adequacy}, the coherent programs of \FJltlist{} are in FJlt, and the programs of \Jltlist{} with a coherent fixed point are in Jlt.
+(b) FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}.
+(c) Under Claim~\ref{hyp:adequacy}, \FJltlist{} $\subseteq$ FJlt and \FJltlist{} $\subseteq$ \Jltlist{} $\subseteq$ Jlt.
+So Jlt is not empty: \cppinline{static_assert(true)} is in \FJltlist{}.
 \end{proposition}
 \begin{proof}
 (a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
-(b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}), and \Jltlist{} is decidable by Propositions~\ref{prop:decidable} and~\ref{prop:fixedpoint}, as each pass is computed by recursion on the tree and the names of the fixed point resolve as condition~(e) of Appendix~\ref{app:readings} states.
-(c) By Definitions~\ref{def:kernel} and~\ref{def:jlt}.
+(b) By (a), a program of a kernel is its own fixed point, under any list of readings or under none, and a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}).
+(c) Under the claim the paper's lists are a pair of Definition~\ref{def:jlt}, so each set is a term of its union (Definitions~\ref{def:kernel} and~\ref{def:jlt}), and (a) holds of the paper's lists.
+The witness has no template, and its one form, the literal, has a clause.
 \end{proof}
 
 \begin{claim}[Admitted]
@@ -372,11 +374,10 @@ By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix
 
 \begin{corollary}[Meaning]
 \label{cor:meaning}
-Jlt is not empty, and $\mathit{meaning}$ is total on it: for a program $P$ of Jlt and any pair of lists of Definition~\ref{def:jlt}, the evaluation of the image of each definition of $\mathit{desugar}(P)$ ends in exactly one normal form, $\mathit{true}$ or $\mathit{false}$ at a test, and a value at a data type.
+$\mathit{meaning}$ (Equation~\eqref{eq:meaning}) is total on Jlt, and its value at a test is $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
-The fixed point is in FJlt (Definition~\ref{def:jlt}), so Corollary~\ref{cor:inherited} and Theorem~\ref{thm:canonical} apply to it.
-A witness is the program \cppinline{static_assert(true)}: its one form, the literal, has no parts, and the standard gives it one value~\cite[{\texttt{lex.bool}}]{cpp23standard}, the value of its clause's term.
+By a pair of lists that carries the program (Definition~\ref{def:jlt}), $\llbracket\cdot\rrbracket \circ \mathit{desugar}$ is defined at it, and $\mathit{eval}$ on its terms by Theorems~\ref{thm:sn} and~\ref{thm:canonical}.
 \end{proof}
 
 \begin{corollary}[Defined on Jlt]
