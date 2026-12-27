@@ -58,7 +58,7 @@ That a loop over mutable locals is a fold over their states is the observation t
 
 Table~\ref{tab:sugar} gives the sugar that the listings of this paper use, each form with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
 The paper's list of readings is Table~\ref{tab:sugar} in the order of its rows.
-A form is added to the list by conditions (a) to (f) of Definition~\ref{def:desugar}, with a fixture that sets it beside its reading.
+A form is added to the list by conditions (a) to (f) above, with a fixture that sets it beside its reading.
 
 \begin{table}[!htb]
 \centering
@@ -97,13 +97,13 @@ an \texttt{if} statement & the clause of the conditional & none \\
 \bottomrule
 \end{tabularx}
 \caption{The derived clauses of the sugar of Table~\ref{tab:sugar}, up to $\beta$-equality and the unfolding of the definitions a reading adds, and the types of \Cpp{} that a reading changes.
-No reading changes the image of a type (Definition~\ref{def:desugar}, condition~(c)).}
+No reading changes the image of a type (condition~(c) above).}
 \label{tab:derived}
 \end{table}
 
 \noindent A parameter by reference to \cppinline{const} is not on the list: its type has the image of the type referred to (Section~\ref{app:clause:reference}), so there is nothing to read.
 Of the types that a reading changes, only the closure type of a lambda can reach a later definition, through a deduced return type.
-The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e) of Definition~\ref{def:desugar}.
+The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e) above.
 A form that names its own definition keeps the rules by itself, as its condition~(d) asks only of the definitions before it.
 
 \paragraph{Gaps.}
