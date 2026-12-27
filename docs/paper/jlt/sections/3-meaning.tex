@@ -132,14 +132,17 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 
 \begin{definition}[Choice among overloads]
 \label{def:choice}
-A name in the body of a template that no concept names is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
-It is given the clause of one of them, a template, and in a coherent program that of Definition~\ref{def:coherent}.
+A name $n$ in the body of a template that no concept names is resolved at each use, at types $\bar\sigma$, as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, to exactly one definition, $\mathit{choice}_n(\bar\sigma)$, which may differ from use to use.
+The name is given the clause of a use of one of them, a template $t_n$.
 \end{definition}
-
 \begin{definition}[Coherence]
 \label{def:coherent}
-A program is \emph{coherent}~\cite{racordon2025coherence} when each such name has, among the definitions it may refer to, a template of which every other definition that the compiler chooses for the name, at any types, is a restriction (Definition~\ref{def:restriction}).
-Coherent is the set of coherent programs of \Cpp{23}.
+A program is \emph{coherent}~\cite{racordon2025coherence} when each choice (Definition~\ref{def:choice}) is a restriction (Definition~\ref{def:restriction}) of its template: at any types $\bar\sigma$ and values $\bar v$,
+\begin{equation}
+\label{eq:coherent}
+\mathit{std}\;\mathit{choice}_n(\bar\sigma)(\bar v) \;=\; \mathit{std}\;t_n\langle\bar\sigma\rangle(\bar v) .
+\end{equation}
+Coherent is the set of coherent programs.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
@@ -196,7 +199,7 @@ Appendix~\ref{app:adequate} reads this at a structural form, at a form that call
 
 \begin{definition}[Kernel]
 \label{def:kernel}
-The \emph{kernel} of a translation is its domain, $\mathrm{dom}\,\llbracket\cdot\rrbracket$: the programs on which $\llbracket\cdot\rrbracket$ is defined.
+The \emph{kernel} of a translation is the domain of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$: the programs on which it is defined.
 Where none is named, the kernel is that of the translation at hand.
 FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:coherent}) in the kernel of some adequate translation,
 \begin{equation}
