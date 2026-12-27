@@ -120,11 +120,10 @@ A \emph{use} of a template $f$ at types $\overline{\sigma}$, concrete or type pa
 \[
 \llbracket\, f\texttt{<}\overline{\sigma}\texttt{>} \,\rrbracket \;=\; f\ \llbracket\overline{\sigma}\rrbracket\ \overline{q} ,
 \qquad
-q \;=\; \{\, r = \lambda\overline{a}.\,\llbracket e_r\rrbracket \,\} .
+q \;=\; \{\, r = \lambda\overline{a}.\,\llbracket e_r[\overline{\sigma}/\overline{T}]\rrbracket \,\} .
 \]
-Each field of a dictionary is the image, at $\overline{\sigma}$, of a required expression $e_r$ of its concept, its conversions included.
-The parts of a use are its types and, for each concept, the required expressions resolved at $\overline{\sigma}$.
-The use \emph{has an image} where each $e_r$ has one and where instantiating the body, as the standard does~\cite[{\texttt{temp.inst}}]{cpp23standard}, gives the template's tree with $\overline{\sigma}$ put for $\overline{T}$ (Appendix~\ref{app:uses}).
+Its parts are the types and the required expressions $e_r[\overline{\sigma}/\overline{T}]$, as resolved, with their conversions.
+It \emph{has an image} where each of these has one and where instantiating the body, as the standard does~\cite[{\texttt{temp.inst}}]{cpp23standard}, gives the template's tree with $\overline{\sigma}$ put for $\overline{T}$ (Appendix~\ref{app:uses}).
 \end{definition}
 
 \noindent For \texttt{flip} of Listing~\ref{lst:guess} at \cppinline{byte}, $q$ is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, and $\llbracket$\cppinline{flip<byte>(byte{0})}$\rrbracket$ evaluates to the byte with every bit set, the value the standard gives (Appendix~\ref{app:clause:template}).
