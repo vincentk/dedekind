@@ -309,11 +309,12 @@ These are conditions (a) and (b) of the six on a list of readings (Appendix~\ref
 
 \begin{definition}[Adequate list]
 \label{def:adequatereading}
-A list of readings is \emph{adequate}, with a translation $\llbracket\cdot\rrbracket$, when $\mathit{desugar}$ keeps the value of every test $p$ of a program $P$,
+A list of readings is \emph{adequate}, with a translation $\llbracket\cdot\rrbracket$, when $\mathit{desugar}$ keeps the value of every variable $c$ of a program $P$ that is usable in constant expressions~\cite[{\texttt{expr.const}}]{cpp23standard},
 \begin{equation}
 \label{eq:adequatereading}
-\mathit{std}\,p \;=\; \mathit{std}\,\mathit{desugar}(p) \quad\text{wherever } \llbracket\mathit{desugar}(P)\rrbracket \text{ is defined.}
+\llbracket\mathit{std}\,c\rrbracket \;=\; \llbracket\mathit{std}\,\mathit{desugar}(c)\rrbracket \quad\text{wherever } \llbracket\mathit{desugar}(P)\rrbracket \text{ is defined,}
 \end{equation}
+with $\mathit{std}\,c$ the value that the standard gives its initialiser.
 It is enough that each pass $\hat\rho_i$ keeps it.
 \end{definition}
 
@@ -388,35 +389,44 @@ Lean checks the part on the kernel (\texttt{Jlt.Types.defined}, Table~\ref{tab:l
 \paragraph{The claim.}
 \phantomsection\label{sec:meaning:claim}
 
-For a test $p$, let $\mathit{std}\,p$ be the value, $\mathit{true}$ or $\mathit{false}$, that the standard gives its operand, and $p'$ that test in the program's fixed point under $\mathit{desugar}$.
-A program is well-formed, so that value is $\mathit{true}$~\cite[{\texttt{dcl.pre}}]{cpp23standard}.
+For a definition $d$ that is a test or a variable usable in constant expressions, let $\mathit{std}\,d$ be the value that the standard gives its operand or its initialiser, and $d'$ that definition in the program's fixed point under $\mathit{desugar}$.
+A program is well-formed, so at a test that value is $\mathit{true}$~\cite[{\texttt{dcl.pre}}]{cpp23standard}.
 
 \begin{theorem}[Adequacy]
 \label{thm:composition}
-The standard gives every test $p$ of a program of Jlt its $\mathit{meaning}$, by any adequate lists that carry the program into a kernel:
+The standard gives every such definition $d$ of a program of Jlt its $\mathit{meaning}$, by any pair of lists of Definition~\ref{def:jlt}:
 \begin{equation}
 \label{eq:adequacy}
-\llbracket\mathit{std}\,p\rrbracket \;=\; \llbracket\mathit{std}\,p'\rrbracket \;=\; \mathit{eval}\,\llbracket p' \rrbracket ,
+\llbracket\mathit{std}\,d\rrbracket \;=\; \llbracket\mathit{std}\,d'\rrbracket \;=\; \mathit{eval}\,\llbracket d' \rrbracket ,
 \end{equation}
 so the image of every test evaluates to $\mathit{true}$.
 \end{theorem}
 \begin{proof}
-The first step is Definition~\ref{def:adequatereading}, and the second is Lemma~\ref{lem:parameters}, as the fixed point is in the kernel.
-Lean checks this (\texttt{Jlt.\allowbreak Desugar.\allowbreak adequacy\_sugar})~\cite{Krautler_dedekind_2026} for tests that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
+The first step is Definition~\ref{def:adequatereading}, and at a test both sides are $\mathit{true}$, as the fixed point is a program.
+The second is Lemma~\ref{lem:parameters}, as the fixed point is in the kernel.
+Lean checks this (\texttt{Jlt.\allowbreak Desugar.\allowbreak adequacy\_sugar})~\cite{Krautler_dedekind_2026} for closed expressions that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
 Of the readings that bind a variable or guard a branch, the counted loop is argued in Appendix~\ref{app:reading:loop}, and the others are stated with their conditions in Table~\ref{tab:sugar}.
 \end{proof}
 
-\noindent A test is where the standard commits to a value, and the result of an invocation that can appear in a constant expression can be asked as a test, of a program that has one test more.
-A constexpr-suitable function may be declared \cppinline{constexpr}, and its invocation then produces the same result~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}.
-So the theorem gives the agreement of a function with its image at each argument that can be written, where the comparison has a clause, and the $\mathit{meaning}$ of a test does not depend on the choice of lists.
+\begin{corollary}[Functions]
+\label{cor:functions}
+Let $f$ be a function of a program $P$ of Jlt and $\bar v$ arguments, such that $P$ with the variable \cppinline{constexpr auto c = f(}$\bar v$\cppinline{);} is in Jlt by the same lists.
+Then $\llbracket\mathit{std}\,f(\bar v)\rrbracket = \mathit{eval}\,\llbracket c'\rrbracket$: the image of $f$ gives, at the images of the arguments, the image of the value that the standard gives.
+\end{corollary}
+\begin{proof}
+By Theorem~\ref{thm:composition} at $c$, whose value is that of its initialiser.
+\end{proof}
+
+\noindent A constexpr-suitable function may be declared \cppinline{constexpr}, and its invocation then produces the same result~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}.
+The $\mathit{meaning}$ of such a definition $d$ does not depend on the choice of lists.
 Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the theorem compares the execution of a program with the evaluation of its image, and not their resolutions.
 For the paper's lists the hypothesis of the theorem is Claim~\ref{hyp:adequacy}, and with a conforming compiler the chain has one link more:
 \begin{equation}
 \label{eq:chain}
-\llbracket\mathit{compiled}\,p\rrbracket
-\;\underset{\text{Equation~\eqref{eq:conforms}}}{\doteq}\; \llbracket\mathit{std}\,p\rrbracket
-\;\underset{\text{Claim~\ref{hyp:adequacy}, readings}}{=}\; \llbracket\mathit{std}\,p'\rrbracket
-\;\underset{\text{Claim~\ref{hyp:adequacy}, clauses}}{=}\; \mathit{eval}\,\llbracket p' \rrbracket .
+\llbracket\mathit{compiled}\,d\rrbracket
+\;\underset{\text{Equation~\eqref{eq:conforms}}}{\doteq}\; \llbracket\mathit{std}\,d\rrbracket
+\;\underset{\text{Claim~\ref{hyp:adequacy}, readings}}{=}\; \llbracket\mathit{std}\,d'\rrbracket
+\;\underset{\text{Claim~\ref{hyp:adequacy}, clauses}}{=}\; \mathit{eval}\,\llbracket d' \rrbracket .
 \end{equation}
 The first link is assumed: the compiler conforms.
 The last also rests on Lemma~\ref{lem:parameters}, which is proved.
