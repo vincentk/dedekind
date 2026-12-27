@@ -63,13 +63,16 @@ The tree is a term of it: a node is an operator~\cite[Section~1.1]{harper2016pra
 
 \begin{definition}[Form]
 \label{def:form}
-A \emph{form} is a predicate on nodes, decidable on the tree, that binds some of the trees below a node that satisfies it, as a matcher of Clang does~\cite{clangmatching}.
-The node \emph{matches} the form, and the trees bound are its \emph{parts} there.
-A form does not look inside its parts: a node matches by the sort, the type and a decidable class of each part alone.
-Read as algebra, a form is a term of the signature over variables with a condition, and its parts the trees in place of the variables.
-A form may be a family under one condition, indexed by data decidable on the tree, as a call is by the number of its arguments (Appendix~\ref{app:program}).
-A \emph{value part} of a form is a part that is an expression or a statement, the value of a statement is the one it returns, and a form \emph{has a value} at values of its value parts when the standard defines its evaluation there.
-That value is written $\mathit{std}\,\varphi(v_1, \ldots, v_n)$, after the arrow $\mathit{std}$ of Figure~\ref{fig:arrows}, which gives a test of a program the value of its operand.
+A \emph{form} is a term $u$ of the signature (Definition~\ref{def:syntax}) over variables $x_1, \ldots, x_n$, with a decidable condition on the trees put for them.
+A node $a$ \emph{matches} the form when
+\begin{equation}
+\label{eq:form}
+a \;=\; u\,[p_1 / x_1, \ldots, p_n / x_n]
+\end{equation}
+for trees $p_1, \ldots, p_n$ that meet the condition.
+These are its \emph{parts}, and there is at most one such choice.
+A matcher of Clang states a form~\cite{clangmatching}.
+The conditions on a form, and the forms that are families, are in Appendix~\ref{app:translation}.
 \end{definition}
 
 \begin{definition}[Atom]
@@ -201,7 +204,7 @@ $\mathit{clauses}$ (Definition~\ref{def:clauses}) is the unique homomorphism fro
 So the image of a program is the sequence of the images of its definitions, in their order, each built from the images of its parts by Equation~\eqref{eq:clause}.
 \end{lemma}
 \begin{proof}
-The terms over the forms of the list are a free algebra, so there is exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
+The terms over the forms are a free algebra, with exactly one homomorphism~\cite[Propositions~2.1 and~2.2]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
 \end{proof}
 
 \begin{definition}[Image of a value]
@@ -210,15 +213,26 @@ The image of a value of an atom is its bits (Definition~\ref{def:atom}), and tha
 So the image of a value is a constructor term (Appendix~\ref{app:adequate}).
 \end{definition}
 
+\begin{definition}[Value of a form]
+\label{def:formvalue}
+A \emph{value part} of a form is a part that is an expression or a statement, and the value of a statement is the one it returns.
+The value of a form $\varphi$, with the term $u$, at values $v_1, \ldots, v_n$ of its value parts is
+\begin{equation}
+\label{eq:formvalue}
+\mathit{std}\,\varphi(v_1, \ldots, v_n) \;\mathrel{:=}\; \mathit{std}\;u\,[x_1 \mapsto v_1, \ldots, x_n \mapsto v_n] .
+\end{equation}
+The form \emph{has a value} there when the standard defines the evaluation of $u$ at them.
+\end{definition}
+
 \begin{definition}[Adequate]
 \label{def:adequate}
-A clause, of a form $\varphi$ with the term $c$, is \emph{adequate} when the standard gives the form no effect and, at any values $v_1, \ldots, v_n$ of its value parts and in every evaluation, constant or not, a value (Definition~\ref{def:form}) with
+A clause, of a form $\varphi$ with the term $c$, is \emph{adequate} when the standard gives the form no effect and, at any values $v_1, \ldots, v_n$ of its value parts and in every evaluation, constant or not, a value (Definition~\ref{def:formvalue}) with
 \begin{equation}
 \label{eq:adequate}
 \llbracket\, \mathit{std}\,\varphi(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; c\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
 \end{equation}
 A translation is adequate when its clauses are.
-Appendix~\ref{app:adequate} reads this at a structural form, at a form that calls a function object, and at one that depends on a type parameter, where it is asked at all types at which a use of the template would have an image.
+Appendix~\ref{app:adequate} reads this at a structural form, at a call of a function object, and in a template, at all types of a use with an image.
 \end{definition}
 
 \noindent What is in a kernel is an operator with the types of its operands, its signature, and not a type: \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int} has none, as the standard gives a signed sum that overflows no value.
@@ -227,7 +241,7 @@ Appendix~\ref{app:adequate} reads this at a structural form, at a form that call
 \label{def:kernel}
 The \emph{kernel} of a translation is the domain of definition of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$~\cite[Section~2.1]{pierce2002tapl}.
 Where none is named, the kernel is that of the translation at hand.
-FJlt (Figure~\ref{fig:arrows}) is the set of programs in the kernel of some adequate translation and coherent with it (Definition~\ref{def:coherent}),
+FJlt (Figure~\ref{fig:arrows}) is, with $\mathit{coherent}$ of Definition~\ref{def:coherent},
 \begin{equation}
 \label{eq:fjlt}
 \text{FJlt} \;\mathrel{:=}\; \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \mathrm{dom}\,\bigl(\llbracket\cdot\rrbracket \circ \mathit{coherent}\bigr) ,
@@ -256,9 +270,9 @@ Given its resolved tree, whether a program is in the kernel of a given translati
 \end{proposition}
 \begin{proof}
 Each arrow of Definition~\ref{def:image} is computable and ends.
-$\mathit{parse}$ decides a match on the tree, against a finite list.
+$\mathit{parse}$ matches against a finite list.
 $\mathit{clauses}$ goes by recursion on the tree, on which the cycles among definitions are found and whether a use has an image is decided (Appendix~\ref{app:uses}).
-$\mathit{check}$ goes by rules directed by the syntax of a term with its types written out, which is decidable~\cite[Corollary~5.2.18]{barendregt1992lambda}.
+$\mathit{check}$ goes by rules directed by the syntax of the term, which is decidable~\cite[Corollary~5.2.18]{barendregt1992lambda}.
 \end{proof}
 
 \begin{corollary}[Inherited]
@@ -306,8 +320,7 @@ The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite sequ
 \mathit{desugar} \;\mathrel{:=}\; \hat\rho_1 \circ \cdots \circ \hat\rho_k ,
 \end{equation}
 where the \emph{pass} $\hat\rho$ of a reading puts its tree for every node that matches its form, by recursion on the tree, the parts of a node before the node.
-A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done.
-These are conditions (a) and (b) of the six on a list of readings (Appendix~\ref{app:readings}).
+A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done (Appendix~\ref{app:readings}, conditions (a) and (b) of six).
 \end{definition}
 
 \begin{definition}[Adequate list]
@@ -317,7 +330,7 @@ A list of readings is \emph{adequate}, with a translation $\llbracket\cdot\rrbra
 \label{eq:adequatereading}
 \llbracket\mathit{std}\,c\rrbracket \;=\; \llbracket\mathit{std}\,\mathit{desugar}(c)\rrbracket \quad\text{wherever } \llbracket\mathit{desugar}(P)\rrbracket \text{ is defined,}
 \end{equation}
-with $\mathit{std}\,c$ the value that the standard gives its initialiser.
+with $\mathit{std}\,c$ the standard's value of its initialiser.
 It is enough that each pass $\hat\rho_i$ keeps it.
 \end{definition}
 
@@ -334,7 +347,7 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that have a $\mathit{meaning}$ (Equation~\eqref{eq:meaning}),
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that have a $\mathit{meaning}$,
 \begin{equation}
 \label{eq:jlt}
 \text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathrm{dom}\,\bigl(\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{coherent} \circ \mathit{desugar}\bigr) ,
@@ -345,7 +358,7 @@ the union over the pairs of an adequate translation and a list of readings that 
 
 \begin{claim}[The paper's lists]
 \label{hyp:adequacy}
-The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets the conditions of Appendix~\ref{app:readings}.
+The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets its conditions.
 \end{claim}
 
 \begin{proposition}[Chain]
@@ -358,7 +371,7 @@ So Jlt is not empty: \cppinline{static_assert(true)} is in \FJltlist{}.
 \begin{proof}
 (a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
 (b) By (a), a program of a kernel is its own fixed point, under any list of readings or under none, and a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}).
-(c) Under the claim the paper's lists are a pair of Definition~\ref{def:jlt}, so each set is a term of its union (Definitions~\ref{def:kernel} and~\ref{def:jlt}), and (a) holds of the paper's lists.
+(c) Under the claim the paper's lists are a pair of Definition~\ref{def:jlt}, and (a) holds of them.
 The witness has no template, and its one form, the literal, has a clause.
 \end{proof}
 
