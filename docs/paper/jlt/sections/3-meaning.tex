@@ -19,7 +19,7 @@ Appendix~\ref{app:fiter} has its notation (Figure~\ref{fig:fiter}) and the defin
 
 \begin{citedtheorem}[Normalisation]
 \label{thm:sn}
-Every term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}.
+Every well-typed term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}.
 \end{citedtheorem}
 
 \begin{citedtheorem}[Canonical forms]
@@ -79,6 +79,7 @@ The conditions on a form, and the forms that are families, are in Appendix~\ref{
 \label{def:atom}
 An \emph{atom} is a fundamental arithmetic type, \cppinline{bool} or a character, integer or floating type, or \cppinline{byte}, an enumeration over \cppinline{unsigned char}~\cite[\texttt{basic.fundamental}, \texttt{cstddef.syn}]{cpp23standard}.
 Its \emph{bits} are the $w$ bits of its value representation~\cite[\texttt{basic.types.general}]{cpp23standard}, or one at \cppinline{bool}, its image is $\mathit{Bits}^w$, and the image of a value is its bits, as the standard reads them (Appendix~\ref{app:kernel}).
+The standard bounds the width $w$ from below, and the implementation fixes it~\cite[\texttt{basic.fundamental}]{cpp23standard}.
 \end{definition}
 
 \begin{definition}[Clause]
@@ -454,7 +455,7 @@ A concept is a signature, in the sense of universal algebra~\cite{goguen1985comp
 A record of it at a type is an algebra, and a function that carries one record to another is a homomorphism.
 By parametricity (\RuleTwo{}), a template of the kernel commutes with every homomorphism of its concept, whatever its body.
 
-\noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation, restricted to terms $\beta\eta$-equal to closed ones~\cite[Lemmas~5.11 and~5.22]{czajka2022parametricity}\cite[Proposition~14]{wadler2007girard}.
+\noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation (Lemma~\ref{cor:signature}).
 At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
 
 \begin{theorem}[Homomorphism]
@@ -511,7 +512,7 @@ Lean checks the same by induction on the count (\texttt{Jlt.Restriction.listing4
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 That line calls the overload and has its image.
 In the body of a template the name has the loop's image, and at a byte the compiler may call the overload.
-Under Claim~\ref{hyp:adequacy} the overload is a restriction of the loop (Definition~\ref{def:restriction}), so the program is coherent.
+Under Claim~\ref{hyp:adequacy} the overload is a restriction of the loop (Definition~\ref{def:restriction}), so a program in which a template calls \cppinline{times} stays coherent.
 
 An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record.
 The theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.

@@ -99,7 +99,7 @@ Among the hypotheses of Conjecture~\ref{conj:archetypes} that the linter checks 
 A template's verdict judges the template; a use is judged at its instance, where the functions the record holds are known (Definition~\ref{def:use}).
 Conjecture~\ref{conj:archetypes} says that an archetype is the type variable of the image with its record; the check approximates the check of definitions that the concepts proposed for \Cpp{0x} made~\cite{gregor2006concepts}, and the archetypes are generated from the concepts, by one rule for each kind of requirement a concept may have.
 
-\noindent Table~\ref{tab:cases} gives four definitions of the listings, each with the factor that decides it.
+\noindent Table~\ref{tab:cases} gives definitions of the listings, each with the factor that decides it.
 
 \begin{table}[!htbp]
 \centering
@@ -117,7 +117,7 @@ definition & deciding factor & verdict \\
 \texttt{flip} over an unconstrained \texttt{T} (Listing~\ref{lst:guess}) & $\mathit{deny}$: the rule that a generic body uses only what its constraints name, with its line & refused \\
 \bottomrule
 \end{tabularx}
-\caption{Seven definitions of the listings, each with the factor that decides it.
+\caption{Definitions of the listings, each with the factor that decides it.
 The repository pins the verdict of every definition of the listings.}
 \label{tab:cases}
 \end{table}
