@@ -251,7 +251,7 @@ and \FJltlist{} is this domain at the paper's translation (Appendix~\ref{app:ker
 \begin{lemma}[Values]
 \label{lem:parameters}
 Let a coherent program be in the kernel of an adequate translation, and let $b$ be the body of one of its definitions, with parameters $x_1, \ldots, x_n$.
-At any values $v_1, \ldots, v_n$ of the parameters, and for a template at any use at concrete types that has an image, with its types and dictionaries put in, the value that the standard gives the body, $\mathit{std}\,b(v_1, \ldots, v_n)$, has
+At any values $v_1, \ldots, v_n$ of the parameters, and for a template at any use at concrete types that has an image, with its types and dictionaries put in, the standard gives the body a value, $\mathit{std}\,b(v_1, \ldots, v_n)$, and
 \begin{equation}
 \label{eq:values}
 \llbracket\, \mathit{std}\,b(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; \llbracket b\rrbracket\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
@@ -260,7 +260,7 @@ At any values $v_1, \ldots, v_n$ of the parameters, and for a template at any us
 
 \begin{proof}
 By induction on the definitions and their trees (Appendix~\ref{app:values}).
-Lean checks it (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026} under the hypotheses of Table~\ref{tab:lean}.
+Lean checks it (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.defined}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026} under the hypotheses of Table~\ref{tab:lean}.
 \end{proof}
 
 \begin{proposition}[Decidable]
@@ -398,8 +398,7 @@ By a pair of lists that carries the program, $\mathit{meaning}$ is defined at it
 A form of a program of Jlt has a value at every value of its value parts: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
 \end{corollary}
 \begin{proof}
-By induction on the definitions, in their order, and on their trees: a kernel form has a value by Definition~\ref{def:adequate} and Lemma~\ref{lem:parameters}, and a form of sugar by condition~(f) of Appendix~\ref{app:readings}.
-Lean checks the part on the kernel (\texttt{Jlt.Types.defined}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
+A kernel form has a value by Lemma~\ref{lem:parameters}, and a form of sugar by condition~(f) of Appendix~\ref{app:readings}.
 \end{proof}
 
 \paragraph{The claim.}

@@ -303,8 +303,10 @@ The paper's list reads a name as the candidate chosen where the choice is settle
 
 \begin{proof}[Proof of Lemma~\ref{lem:parameters}]
 By induction on the definitions, in their order, and on their trees: a form has its value by the adequacy of its clause at the normal forms of its parts (Theorem~\ref{thm:sn} and Lemma~\ref{thm:compositional}), and a call by that of an earlier definition~\cite[{\texttt{expr.call}, \texttt{stmt.return}}]{cpp23standard}.
+As no form of a kernel has an effect (Definition~\ref{def:adequate}), the value that the standard gives a node is the value of its form (Definition~\ref{def:formvalue}) at the values of the parts that it evaluates~\cite[{\texttt{intro.execution}}]{cpp23standard}.
+So each part has a value by the hypothesis of the induction, and the form has one at those values.
 At a use of a template, the record puts the required expressions in for the calls that the constraint names, which gives the instance that the standard evaluates~\cite[{\texttt{temp.point}, \texttt{temp.dep.candidate}}]{cpp23standard}, or the template that the chosen overload restricts (Definitions~\ref{def:restriction} and~\ref{def:use}).
-Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean}.
+Checked in Lean (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.defined}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026}, under the hypotheses of Table~\ref{tab:lean}.
 \end{proof}
 
 \subsection{The kernel and the three rules}
