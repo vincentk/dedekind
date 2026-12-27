@@ -146,32 +146,55 @@ Coherent is the set of coherent programs.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
-\begin{definition}[List of clauses]
-\label{def:translation}
-A \emph{list of clauses} is a finite sequence of clauses, with at most one for each form, fixed once for all programs: a partial function from forms to terms of System~F, taken in an order of priority.
-Every list has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}.
-For any other form it has a clause of its choice, or none.
-A clause repeats a part only by $\mathit{iter}$, as often as another part, its bound, gives (\RuleThree{}), and the further conditions are in Appendix~\ref{app:translation}.
+\begin{definition}[parse]
+\label{def:parse}
+Let $\varphi_1,\dots,\varphi_m$ be a finite sequence of distinct forms.
+$\mathit{parse}$ reads a tree, from the root down, as a term over these forms:
+\begin{equation}
+\label{eq:parse}
+\mathit{parse}(a) \;=\; \varphi_i(\mathit{parse}(p_1),\dots,\mathit{parse}(p_n)),
+\end{equation}
+where $\varphi_i$ is the first form of the sequence that the node $a$ matches, and $p_1,\dots,p_n$ are its parts.
+It is undefined where a node matches none of the forms.
+\end{definition}
+
+\begin{definition}[clauses]
+\label{def:clauses}
+A \emph{list of clauses} is a finite sequence of clauses with distinct forms, $(\varphi_1,c_1),\dots,(\varphi_m,c_m)$.
+$\mathit{clauses}$ gives a term over its forms a term of System~F, from the leaves up:
+\begin{equation}
+\label{eq:clauses}
+\mathit{clauses}(\varphi_i(t_1,\dots,t_n)) \;=\; c_i[\mathit{clauses}(t_1)/x_1,\dots,\mathit{clauses}(t_n)/x_n] .
+\end{equation}
+The term of a definition is a named term (Definition~\ref{def:named}) under the definition's name, and overloads have distinct names.
+\end{definition}
+
+\begin{definition}[check]
+\label{def:check}
+$\mathit{check}$ keeps the term $t$ of a definition where it is closed and has the image of the type $\tau$ that the declaration states:
+\begin{equation}
+\label{eq:check}
+\mathit{check}(t) \;=\; t \quad\text{if $t$ is closed and of type } \llbracket\tau\rrbracket \text{, and is undefined otherwise.}
+\end{equation}
+The term of a test is that of its operand, kept at the type $\mathit{Bool}$.
+A term is closed only if its definition uses only definitions before it.
 \end{definition}
 
 \begin{definition}[Translation]
-\label{def:image}
-The \emph{translation} by a list of clauses is the partial map from programs to terms of System~F
+\label{def:translation}\label{def:image}
+The \emph{translation} given by a list of clauses is the partial map from programs to terms of System~F
 \begin{equation}
 \label{eq:translation}
-\llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} \circ \mathit{parse} .
+\llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} \circ \mathit{parse} ,
 \end{equation}
-$\mathit{parse}$ reads the tree, from the root down, as a term over the forms: a node as the first form on the list that it matches, and then each of its parts likewise.
-$\mathit{clauses}$ gives each definition its term by Equation~\eqref{eq:clause}, from the leaves up, as a named term (Definition~\ref{def:named}).
-A name of a definition goes to the name of its named term, and overloads have distinct names.
-$\mathit{check}$ keeps the term of a definition where it is closed and has in System~F the image of the type its declaration states.
-The image of a test is that of its operand, kept at the type $\mathit{Bool}$.
-The \emph{image} $\llbracket P\rrbracket$ of a program $P$ is defined where each arrow is: every node met has a form on the list, each definition uses only definitions before it, and $\mathit{check}$ keeps every term.
+and $\llbracket P\rrbracket$ is the \emph{image} of a program $P$.
+The list has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}, and may have a clause for any other form.
+The conditions on a list of clauses are in Appendix~\ref{app:translation}.
 \end{definition}
 
 \begin{lemma}[Compositional]
 \label{thm:compositional}
-$\mathit{clauses}$ is the unique homomorphism from the terms over the forms of the list to the algebra that the clauses make of the types and terms of System~F.
+$\mathit{clauses}$ (Definition~\ref{def:clauses}) is the unique homomorphism from the terms over the forms of the list to the algebra that the clauses make of the types and terms of System~F.
 So the image of a program is the sequence of the images of its definitions, in their order, each built from the images of its parts by Equation~\eqref{eq:clause}.
 \end{lemma}
 \begin{proof}
@@ -243,7 +266,7 @@ Let $d$ be a definition of a program of FJlt.
 \end{corollary}
 \begin{proof}
 The image is well typed (Definition~\ref{def:kernel}).
-Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Definition~\ref{def:image} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}.
+Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Definition~\ref{def:check} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}.
 \end{proof}
 
 \begin{claim}[Posture]
@@ -252,7 +275,7 @@ A kernel keeps the rules: no program of FJlt breaks one of the three.
 \end{claim}
 \begin{proof}[Argument]
 A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its forms has a clause (Definition~\ref{def:image}).
-An effect has no adequate clause (Definition~\ref{def:adequate}), a form in a template has one term for all types, a name that no concept names included (Definitions~\ref{def:dictionary} and~\ref{def:coherent}), and a loop has a clause only with a bound that it meets exactly (Definition~\ref{def:translation}).
+An effect has no adequate clause (Definition~\ref{def:adequate}), a form in a template has one term for all types, a name that no concept names included (Definitions~\ref{def:dictionary} and~\ref{def:coherent}), and a loop has a clause only with a bound that it meets exactly (Appendix~\ref{app:translation}, condition~(c)).
 Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
 
