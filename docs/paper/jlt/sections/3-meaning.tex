@@ -344,15 +344,25 @@ the union over the pairs of an adequate translation and a list of readings that 
 The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets Definition~\ref{def:desugar}.
 \end{claim}
 
-\noindent Membership in Jlt is decidable once lists are fixed that meet Definitions~\ref{def:translation} and~\ref{def:desugar} (Propositions~\ref{prop:decidable} and~\ref{prop:fixedpoint}).
-Jlt itself is a union over all adequate lists, and is not shown decidable, as adequacy is a statement about the standard's text.
-A form may have any condition decidable on the tree, so Jlt is fixed by the standard and not by a list.
-What is relative to the lists is whether a form is a kernel form or sugar, and a form that is neither under one pair of lists may still occur in a program of Jlt under another.
+\begin{proposition}[Chain]
+\label{prop:chain}
+(a) $\mathit{desugar}$ is the identity on a kernel.
+(b) FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and \FJltlist{} $\subseteq$ \Jltlist{}, which is decidable.
+(c) Under Claim~\ref{hyp:adequacy}, the coherent programs of \FJltlist{} are in FJlt, and the programs of \Jltlist{} with a coherent fixed point are in Jlt.
+\end{proposition}
+\begin{proof}
+(a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
+(b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}), and \Jltlist{} is decidable by Propositions~\ref{prop:decidable} and~\ref{prop:fixedpoint}.
+(c) By Definitions~\ref{def:kernel} and~\ref{def:jlt}.
+\end{proof}
 
-\noindent $\mathit{desugar}$ is the identity on a kernel and idempotent, so FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}, and under Claim~\ref{hyp:adequacy} the coherent programs of \FJltlist{} are in FJlt and the programs of \Jltlist{} with a coherent fixed point in Jlt (Proposition~\ref{prop:chain}, Appendix~\ref{app:jlt}).
-
-\noindent That Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}, is argued as Claim~\ref{lem:posture} is, by condition~(d) of Definition~\ref{def:desugar} (Appendix~\ref{app:posture}).
-Table~\ref{tab:sugar} lists the sugar of the listings, and Appendix~\ref{app:reading:loop} reads the counted loop.
+\begin{claim}[Admitted]
+\label{claim:admitted}
+Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}: no program of Jlt breaks one of the three rules.
+\end{claim}
+\begin{proof}[Argument]
+By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix~\ref{app:readings} for sugar, by induction on the definitions and their trees (Appendix~\ref{app:posture}).
+\end{proof}
 
 \paragraph{The admitted programs.}
 \phantomsection\label{sec:meaning:admitted}

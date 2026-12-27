@@ -3,7 +3,7 @@
 \section{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}}
 \label{app:jlt}
 
-This appendix has the conditions on a list of readings, Proposition~\ref{prop:chain}, one reading in full, and the sugar of the listings.
+This appendix has the conditions on a list of readings, one reading in full, and the sugar of the listings.
 
 \paragraph{The conditions on a list of readings (Definition~\ref{def:desugar}).}
 \phantomsection\label{app:readings}A list of readings is such that:
@@ -15,20 +15,6 @@ This appendix has the conditions on a list of readings, Proposition~\ref{prop:ch
 \item[(e)] A reading gives a program of \Cpp{23} in which the compiler resolves each name to the definition it resolved it to before, or to a restriction of the same definition (Definition~\ref{def:restriction}).
 \item[(f)] The form of a reading has a value at every value of its value parts whenever those definitions give one, as an adequate clause gives it (Definition~\ref{def:adequate}).
 \end{enumerate}
-
-\begin{proposition}[Chain]
-\label{prop:chain}
-(a) $\mathit{desugar}$ is the identity on the kernel, and idempotent.
-(b) \FJltlist{} $\subseteq$ \Jltlist{}, and FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}.
-(c) The coherent programs of \FJltlist{} are in FJlt, and the programs of \Jltlist{} with a coherent fixed point are in Jlt, when the paper's clauses and readings are adequate (Claim~\ref{hyp:adequacy}).
-\end{proposition}
-\begin{proof}
-(a) A program of the kernel has a clause for every form, so no reading applies to it.
-It is idempotent by Proposition~\ref{prop:fixedpoint}.
-(b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, so it is in \Jltlist{} or in Jlt.
-A program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}).
-(c) By Definitions~\ref{def:kernel} and~\ref{def:jlt}.
-\end{proof}
 
 \subsection{A reading in full: the counted loop}
 \label{app:reading:loop}\label{app:sketches:sugar}
