@@ -133,12 +133,13 @@ An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1
 \begin{definition}[Choice among overloads]
 \label{def:choice}
 A name in the body of a template that no concept names is resolved at each use as the standard resolves it, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}, and so may refer to different definitions at different uses.
-It is given the clause of one of them, a template.
+It is given the clause of one of them, a template, and in a coherent program that of Definition~\ref{def:coherent}.
 \end{definition}
 
 \begin{definition}[Coherence]
 \label{def:coherent}
-A program is \emph{coherent}~\cite{racordon2025coherence} when, wherever the compiler chooses another definition for such a name, at any types, that definition is a restriction (Definition~\ref{def:restriction}) of the one whose clause the name has.
+A program is \emph{coherent}~\cite{racordon2025coherence} when each such name has, among the definitions it may refer to, a template of which every other definition that the compiler chooses for the name, at any types, is a restriction (Definition~\ref{def:restriction}).
+Coherent is the set of coherent programs of \Cpp{23}.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
@@ -195,9 +196,14 @@ Appendix~\ref{app:adequate} reads this at a structural form, at a form that call
 
 \begin{definition}[Kernel]
 \label{def:kernel}
-The \emph{kernel} of a translation is its domain: the programs on which $\llbracket\cdot\rrbracket$ is defined.
+The \emph{kernel} of a translation is its domain, $\mathrm{dom}\,\llbracket\cdot\rrbracket$: the programs on which $\llbracket\cdot\rrbracket$ is defined.
 Where none is named, the kernel is that of the translation at hand.
-FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:coherent}) in the kernel of some adequate translation, and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
+FJlt (Figure~\ref{fig:arrows}) is the set of coherent programs (Definition~\ref{def:coherent}) in the kernel of some adequate translation,
+\begin{equation}
+\label{eq:fjlt}
+\text{FJlt} \;\mathrel{:=}\; \text{Coherent} \,\cap \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \mathrm{dom}\,\llbracket\cdot\rrbracket ,
+\end{equation}
+and \FJltlist{} is the kernel of the paper's translation, whose clauses Appendix~\ref{app:kernel} gives.
 \end{definition}
 
 \begin{lemma}[Values]
@@ -298,13 +304,13 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 
 \begin{definition}[Jlt]
 \label{def:jlt}
-A program $P$ is in \emph{Jlt} (Figure~\ref{fig:arrows}) when its fixed point is in FJlt,
+\emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that $\mathit{desugar}$ carries to a coherent program of a kernel,
 \begin{equation}
 \label{eq:jlt}
-\mathit{desugar}(P) \in \text{FJlt},
+\text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathit{desugar}^{-1}\bigl(\text{Coherent} \cap \mathrm{dom}\,\llbracket\cdot\rrbracket\bigr) ,
 \end{equation}
-for some adequate translation and some list of readings that is adequate with it.
-\Jltlist{} is the set of programs whose fixed point under the paper's readings is in \FJltlist{}.
+the union over the pairs of an adequate translation and a list of readings that is adequate with it.
+\Jltlist{} is $\mathit{desugar}^{-1}($\FJltlist{}$)$, for the paper's lists.
 \end{definition}
 
 \begin{claim}[The paper's lists]
