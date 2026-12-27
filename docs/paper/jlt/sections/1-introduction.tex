@@ -62,7 +62,7 @@ Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, 
 Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}.
 The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
-the standard's, in its own two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
+the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
 Equation~\eqref{eq:paths} holds at every test of a program of Jlt: there the standard's value is the $\mathit{meaning}$, whichever adequate lists carry the program into a kernel (Theorem~\ref{thm:composition}).
 Without the limits of an implementation, $\mathit{std}$ gives every such test a value (Corollary~\ref{cor:stddefined}).
