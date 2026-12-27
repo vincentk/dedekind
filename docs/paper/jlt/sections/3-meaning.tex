@@ -290,7 +290,7 @@ A form without a clause is \emph{sugar} when it has a \emph{reading}: a tree $r$
 \label{eq:reading}
 \varphi(p_1,\dots,p_n) \;\mapsto\; r[p_1/x_1,\dots,p_n/x_n],
 \end{equation}
-and which may depend on the declarations in scope at the node.
+and which may depend, computably, on the declarations in scope at the node.
 This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except for that dependence.
 Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket = \llbracket r[p_1/x_1,\dots,p_n/x_n]\rrbracket$ (Table~\ref{tab:derived}).
 \end{definition}
@@ -352,7 +352,7 @@ The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate
 \end{proposition}
 \begin{proof}
 (a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
-(b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}), and \Jltlist{} is decidable by Propositions~\ref{prop:decidable} and~\ref{prop:fixedpoint}.
+(b) By (a), a program of a kernel is its own fixed point, under the paper's readings or under none, a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}), and \Jltlist{} is decidable by Propositions~\ref{prop:decidable} and~\ref{prop:fixedpoint}, as each pass is computed by recursion on the tree and the names of the fixed point resolve as condition~(e) of Appendix~\ref{app:readings} states.
 (c) By Definitions~\ref{def:kernel} and~\ref{def:jlt}.
 \end{proof}
 
@@ -381,7 +381,7 @@ A witness is the program \cppinline{static_assert(true)}: its one form, the lite
 A form of a program of Jlt has a value at every value of its value parts: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
 \end{corollary}
 \begin{proof}
-By induction on the definitions, in their order, and on their trees: a kernel form has a value by Definition~\ref{def:adequate} and Lemma~\ref{lem:parameters}, and a form of sugar by condition (f) of Definition~\ref{def:desugar}.
+By induction on the definitions, in their order, and on their trees: a kernel form has a value by Definition~\ref{def:adequate} and Lemma~\ref{lem:parameters}, and a form of sugar by condition~(f) of Appendix~\ref{app:readings}.
 Lean checks the part on the kernel (\texttt{Jlt.Types.defined}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
