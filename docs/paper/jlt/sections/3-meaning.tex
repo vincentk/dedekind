@@ -1,5 +1,5 @@
 % CLAIM (T): Figure 1 walked backwards.  System F is the anchor (Theorems A
-% to C, cited).  A translation is a finite list of clauses, recognised
+% to C, cited).  A translation is given by a finite list of clauses, recognised
 % decidably; FJlt is the union of the kernels of adequate translations, each
 % decidable on the resolved tree, inside the posture, and the theorems carry
 % over.  Desugar is a map to a fixed point.  FJlt and Jlt are
@@ -146,17 +146,17 @@ Coherent is the set of coherent programs.
 Appendix~\ref{app:settles} has a test for it that can be made at the template alone.
 \end{definition}
 
-\begin{definition}[Translation]
+\begin{definition}[List of clauses]
 \label{def:translation}
-A \emph{translation} is a finite sequence of clauses, its \emph{list}, with at most one for each form, fixed once for all programs: a partial function from forms to terms of System~F, taken in an order of priority.
-Every translation has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}.
+A \emph{list of clauses} is a finite sequence of clauses, with at most one for each form, fixed once for all programs: a partial function from forms to terms of System~F, taken in an order of priority.
+Every list has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}.
 For any other form it has a clause of its choice, or none.
 A clause repeats a part only by $\mathit{iter}$, as often as another part, its bound, gives (\RuleThree{}), and the further conditions are in Appendix~\ref{app:translation}.
 \end{definition}
 
-\begin{definition}[Image]
+\begin{definition}[Translation]
 \label{def:image}
-The \emph{image} of a program under a translation is
+The \emph{translation} by a list of clauses is the partial map from programs to terms of System~F
 \begin{equation}
 \label{eq:translation}
 \llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} \circ \mathit{parse} .
@@ -166,7 +166,7 @@ $\mathit{clauses}$ gives each definition its term by Equation~\eqref{eq:clause},
 A name of a definition goes to the name of its named term, and overloads have distinct names.
 $\mathit{check}$ keeps the term of a definition where it is closed and has in System~F the image of the type its declaration states.
 The image of a test is that of its operand, kept at the type $\mathit{Bool}$.
-The image is defined where each arrow is: every node met has a form on the list, each definition uses only definitions before it, and $\mathit{check}$ keeps every term.
+The \emph{image} $\llbracket P\rrbracket$ of a program $P$ is defined where each arrow is: every node met has a form on the list, each definition uses only definitions before it, and $\mathit{check}$ keeps every term.
 \end{definition}
 
 \begin{lemma}[Compositional]
@@ -261,7 +261,7 @@ Appendix~\ref{app:posture} takes the rules one by one.
 
 \begin{definition}[Sugar]
 \label{def:sugar}\label{def:kernelform}
-With a translation, a form that has a clause is a \emph{kernel form}.
+With a list of clauses, a form that has a clause is a \emph{kernel form}.
 A form without a clause is \emph{sugar} when it has a \emph{reading}: a tree $r$ of \Cpp{} over variables $x_1,\dots,x_n$, one for each of its parts, which is put for a node that matches the form,
 \begin{equation}
 \label{eq:reading}

@@ -5,7 +5,7 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-The paper's translation (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
+The paper's list of clauses (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
 On its list the division behind a test of its divisor comes before the conditional.
 Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates} list those that the listings use, with the sections of the standard their arguments read.
 The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
@@ -66,8 +66,8 @@ a fold over the counts, \texttt{ranges::fold\_left(views::iota(0uz, n), x, s)}, 
 \label{tab:clauses:templates}
 \end{table}
 
-\paragraph{The conditions on a translation (Definition~\ref{def:translation}).}
-\phantomsection\label{app:translation}A translation is such that, with (a) the condition of Definition~\ref{def:form} in full:
+\paragraph{The conditions on a list of clauses (Definition~\ref{def:translation}).}
+\phantomsection\label{app:translation}A list of clauses is such that, with (a) the condition of Definition~\ref{def:form} in full:
 \begin{enumerate}
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
 \item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
