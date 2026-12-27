@@ -75,19 +75,16 @@ Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppi
 Each step from \Cpp{23} to System~F is known.
 What is new is their assembly for \Cpp{} as shipped, each step with a proof or a citation.
 \begin{itemize}
-\item A specification of translations of standard \Cpp{} into System~F, by clauses and their adequacy (Section~\ref{sec:meaning}).
-For every translation that meets it, the theorems of System~F carry over to its kernel: evaluation ends with exactly one normal form, a value at a data type, a test is true or false, and a template commutes with every homomorphism of its concept.
-Whether a program, as the compiler has resolved it, is in the kernel of a given translation is decidable.
-The posture's rules, which the \Cpp{} Core Guidelines in part recommend, are undecidable as statements about a program's behaviour~\cite{rice1953classes}.
-\item Jlt, the programs that adequate clauses carry into a kernel, with sugar read by a map to a fixed point, and argued to lie in the posture, Jlt $\subseteq$ Posture $\subseteq$ \Cpp{23}.
-On Jlt the standard computes the $\mathit{meaning}$, by composition (Theorem~\ref{thm:composition}).
-The composition is checked in Lean~4~\cite{Krautler_dedekind_2026}, in a model in which System~F and the standard are both abstract, under hypotheses that Table~\ref{tab:lean} (Appendix~\ref{app:lean}) lists.
-The readings that bind a variable, those of a loop and an assignment among them, are left to prose.
-The paper gives clauses and readings of its own, with the counted loop read in full as the standard's fold, argues those the listings use adequate against the standard's text, states the rest with the sections of the standard they rest on, and tests them in listings that compile and run under a stock compiler~\cite{Krautler_dedekind_2026}.
-A form is added by one more clause, and no theorem is proved again.
-\item A linter, a total, computable map from the definitions of a program to three verdicts, admitted, refused or undecided, built to approximate membership in Jlt one definition at a time, and with it a measurement of three code bases (Section~\ref{sec:check}).
-Its type check builds the archetypes of a template from its constraints.
-This automates the test of concept covering, that a template's body uses only what its concepts require, which Siek and Lumsdaine did by hand~\cite[\S\S5,~7]{siek2000concept}.
+\item The posture (Section~\ref{sec:posture}), three rules for writing \Cpp{23}, chosen so that a program can be reasoned about: without free state it admits equational reasoning, without free names parametricity, and with every recursion bounded it ends.
+The \Cpp{} Core Guidelines recommend two of the rules.
+As statements about a program's behaviour they are undecidable~\cite{rice1953classes}.
+\item Jlt (Section~\ref{sec:meaning}), a constructive formulation of the posture: the programs that have a translation into System~F, which has these three properties by theorem.
+The translation is given by a list of clauses and a list of readings, each audited for adequacy against the standard.
+For every adequate pair of lists the standard computes the $\mathit{meaning}$ that System~F gives, which Lean~4 checks in an abstract model (Appendix~\ref{app:lean})~\cite{Krautler_dedekind_2026}.
+A list is extended one entry at a time, by arguing that the extended lists are adequate, and the theorems apply for free.
+\item \Jltlist{} and \texttt{jlt-lint} (Section~\ref{sec:check}), a concrete pair of lists and a linter for them, to establish these properties of standard \Cpp{} programs.
+The paper argues its lists against the standard's text and tests them under a stock compiler.
+Membership in their kernel is decidable, and the linter approximates it one definition at a time, with three verdicts.
 That its verdicts are right is conjectured and tested.
-Under that conjecture, the admitted share is a lower bound on what lies in the fragment.
+Under that conjecture, the admitted share of a code base is a lower bound on what has a $\mathit{meaning}$, and the paper measures three.
 \end{itemize}
