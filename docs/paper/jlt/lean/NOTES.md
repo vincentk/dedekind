@@ -105,7 +105,7 @@ The kernel's form with a bound is `for (size_t i = 0; i < n; ++i) x = e; return 
 System F is not built in the Lean. The target is a structure with assumed laws (`Templates.Tgt`, `Templates.NormalForms`), each law restricted to well-typed terms (`Tgt.ok`), as MetaCoq does for strong normalisation (Sozeau et al. 2020).
 The laws are cited: normal forms of typed terms exist and are unique, reduction preserves typing and subterms of a typed term are typed (`Templates.Typing`), the conditional and the iteration compute.
 Two statements are ours and no citation supplies them. A typed tree has a well-typed image (`Types.ImageOK`): the Lean proves the half on our own judgement, typed at the archetype is typed at every choice, and the paper argues the rest rule for rule. A record in the image is its fields (`use_fields`, `loop_fields`), so that instantiation is substitution on the image (`Templates.image_read`).
-The fallback, if the cited laws or the argument on paper are not accepted, is to port the syntax and typing of an existing System F in Lean and prove `ImageOK` on top of it; see `reports/System F mechanised in Lean.md` in the working tree's notes, not in the repository.
+The fallback, if the cited laws or the argument on paper are not accepted, is to port the syntax and typing of an existing System F in Lean and prove `ImageOK` on top of it. Three such developments exist with strong normalisation proved; none was built or checked by us.
 The paper's `Nat` is `∀X. X → (X → X) → X`, Girard's order of arguments, in which every closed normal term is a numeral; products and bits are encoded, so the cited theorems for pure System F apply.
 
 ## Coverage of the listings
