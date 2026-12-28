@@ -518,13 +518,6 @@ def noRecN : Nat → (m : Nat) → Tree SN m := fun _ _ => .form (.lit 0) Fin.el
 
 def test3 : Tree SN 0 := .loop 0 0 noRecN (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) Fin.elim0
 
-theorem stepBody_noUse : ∀ r m, ¬ stepBody.Uses r m := by
-  intro r m h
-  rcases h with ⟨j, h⟩ | ⟨j, h⟩ | h
-  · exact h
-  · simp only [two] at h; split at h <;> exact h
-  · exact h
-
 theorem wf3 : WF DN prog3 := by
   intro i d hd
   match i, hd with
@@ -585,18 +578,6 @@ theorem idReq_wf (n : Nat) (b : Bool) (r m : Nat) : Tree.WF DN prog4 n b [] (idR
   | 1 => trivial
   | 0 => exact ⟨Or.inl trivial, fun j => j.elim0⟩
   | _ + 2 => exact ⟨Or.inl trivial, fun j => j.elim0⟩
-
-theorem idReq_noUse (r m r' m' : Nat) : ¬ (idReq r m).Uses r' m' := by
-  match m with
-  | 1 => intro h; exact h
-  | 0 => intro ⟨j, _⟩; exact j.elim0
-  | _ + 2 => intro ⟨j, _⟩; exact j.elim0
-
-theorem stepUse_noUse : ∀ r m, ¬ stepUse.Uses r m := by
-  intro r m h
-  rcases h with ⟨r', m', h⟩ | ⟨j, h⟩
-  · exact idReq_noUse r' m' r m h
-  · simp only [two] at h; split at h <;> exact h
 
 theorem wf4 : WF DN prog4 := by
   intro i d hd

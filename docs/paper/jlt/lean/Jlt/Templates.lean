@@ -1,8 +1,8 @@
 /-!
 # Lemma Values and Theorem Adequacy, with templates
 
-The model of `Jlt.Adequacy`, with trees indexed by their number of
-parameters, and two more kinds of node: in a template's body a call that its
+Trees are indexed by their number of parameters.  Beside a parameter, a call
+and a form there are two more kinds of node: in a template's body a call that its
 constraint names, a field of its record; and a use of a template, with the
 required expression of each field at the types of the use.  The standard
 evaluates a use through the instantiated body, the template's tree with the

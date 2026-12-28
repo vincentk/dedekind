@@ -85,7 +85,7 @@ It is set as a judgement of its own (`Shape.GTy`, sound by `Shape.gty_sem`): the
 The typing of statements (`Jlt.Typed`) is stricter than C++ in three places: no implicit conversion, to `bool` in a condition included; the only loop is the counted one, with neither counter nor bound assigned in its body; a body returns on every path, where C++ makes flowing off the end undefined at run time ([stmt.return]/5, to verify).
 **Loops in templates.**
 A loop carries a record for its step, as a use does, so the dictionary is passed into the step (`Templates.Tree.loop`, `Eval.loop`, `Tgt.loop`). A template passes its own record on (`Image.selfRec`). A loop whose step calls no field reads none of it and is as before.
-The laws of the target changed for the loop only: `beta_loop` steps by a use at the record, and `nf_loop_rec` is the congruence for the record. The statement of `adequacy` is unchanged.
+The laws of the target changed for the loop: `beta_loop` steps by a use at the record.
 The image of `times` is the loop at the template's own record (`Image.times_image`), its step is `q.call f (π₁ p)` (`Image.step_image`), and the machine's value at a use of `times` as printed is the normal form of that image (`Image.times_join_image`), at `Euclid` with `Pair` and at `bit_not<byte>` with `byte`.
 What remains a reading: that the target's loop with `beta_loop` stands for the printed `π₁ (iter (nat n) … (x, 0))`. The join is proved for a record whose field is a call of a call operator, not yet for one whose field is an operator.
 
@@ -102,8 +102,10 @@ The kernel's form with a bound is `for (size_t i = 0; i < n; ++i) x = e; return 
 `std::ranges::fold_left` is not the primitive: its specification returns a pair and brings in ranges, `invoke` and `move`.
 
 **The target.**
-The laws of the target (`Templates.NormalForms`) are to become named hypotheses with citations, restricted to well-typed terms, as MetaCoq does for strong normalisation (Sozeau et al. 2020).
-What no citation supplies is ours to prove: the image of a typed program is well typed.
+System F is not built in the Lean. The target is a structure with assumed laws (`Templates.Tgt`, `Templates.NormalForms`), each law restricted to well-typed terms (`Tgt.ok`), as MetaCoq does for strong normalisation (Sozeau et al. 2020).
+The laws are cited: normal forms of typed terms exist and are unique, reduction preserves typing and subterms of a typed term are typed (`Templates.Typing`), the conditional and the iteration compute.
+Two statements are ours and no citation supplies them. A typed tree has a well-typed image (`Types.ImageOK`): the Lean proves the half on our own judgement, typed at the archetype is typed at every choice, and the paper argues the rest rule for rule. A record in the image is its fields (`use_fields`, `loop_fields`), so that instantiation is substitution on the image (`Templates.image_read`).
+The fallback, if the cited laws or the argument on paper are not accepted, is to port the syntax and typing of an existing System F in Lean and prove `ImageOK` on top of it; see `reports/System F mechanised in Lean.md` in the working tree's notes, not in the repository.
 The paper's `Nat` is `∀X. X → (X → X) → X`, Girard's order of arguments, in which every closed normal term is a numeral; products and bits are encoded, so the cited theorems for pure System F apply.
 
 ## Coverage of the listings
