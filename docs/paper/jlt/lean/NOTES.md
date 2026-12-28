@@ -48,7 +48,7 @@ Typed at the archetype implies typed at every choice, provided no operator menti
 In C++ a required expression is not called. An expression such as `~x` in a body is resolved at each instance to one operator or one function, applied to its operands.
 In the Lean a required expression is an abstraction: a tree over its own numbered parameters, with nothing else free. Putting it in is substitution for bound variables, and no capture is possible.
 A record's field is to have the shape C++ gives it: one operator or one call, applied to its parameters in order, each used once.
-For such a field, evaluation by name and by value perform the same evaluations, so there is no deviation to prove.
+For such a field, instantiation only renames each field call into that operator or call, with every argument kept once and in place (`Shape.stmt_inst_simple`), so evaluation by name and by value perform the same evaluations.
 In general, in a strongly normalising and confluent calculus every order of reduction reaches the same normal form (Girard, Lafont, Taylor 1989, Chapter 14), so the agreement on the System F side is a cited theorem.
 
 **Classes.**
@@ -71,14 +71,15 @@ In C++ an assignment is an expression. In the kernel it occurs only as a stateme
 
 **Conditionals.**
 The kernel has one conditional, `c ? a : b`, which has two branches by its grammar.
-`if (c) s else t` is sugar for it where both branches return or both assign to the same variable: `if (c) return a; else return b;` is `return c ? a : b;`, and `if (c) x = a; else x = b;` is `x = c ? a : b;`. These two equations are to be proved on the machine.
+`if (c) s else t` is sugar for it where both branches return or both assign to the same variable: `if (c) return a; else return b;` is `return c ? a : b;`, and `if (c) x = a; else x = b;` is `x = c ? a : b;`. Both equations hold on the machine, and so does the rewriting of a whole body (`Shape.ite_ret`, `Shape.ite_assign`, `Shape.desug_iff`).
 An `if` without `else` has no meaning. An early return is written with the rest of the body in the `else`.
 
 **Guards.**
 A partial operator is typed only in the branch of a conditional whose test compares its divisor with zero, in the branch where the divisor is not zero.
 The test and the divisor are the same expression, written the same way: under Rule 1 an expression has no effect, so comparing the two texts is enough.
 The rule is syntactic. A divisor that is non-zero for a deeper reason still needs the test written.
-This is to replace `Templates.Guards`, which allows only a test built from the operator's own operands and cannot express the comparison with `0u` in Listing 3. To be set in the Lean.
+It is set as a judgement of its own (`Shape.GTy`, sound by `Shape.gty_sem`): the body of `Euclid` in Listing 3 is accepted, and a bare `a % b` is not (`Shape.euclid_gty`, `Shape.mod_bare`).
+`Templates.Guards`, which allows only a test built from the operator's own operands and cannot express the comparison with `0u`, is still in place beside it.
 
 **Statements.**
 The typing of statements (`Jlt.Typed`) is stricter than C++ in three places: no implicit conversion, to `bool` in a condition included; the only loop is the counted one, with neither counter nor bound assigned in its body; a body returns on every path, where C++ makes flowing off the end undefined at run time ([stmt.return]/5, to verify).

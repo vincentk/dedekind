@@ -12,6 +12,7 @@ import Jlt.Count
 import Jlt.Generic
 import Jlt.Record
 import Jlt.Typed
+import Jlt.Shape
 
 /-!
 # The Jlt paper in Lean
