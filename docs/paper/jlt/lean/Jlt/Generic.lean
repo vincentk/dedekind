@@ -44,6 +44,9 @@ not something the machine proves.
   check excludes, and that the machine alone does not.
 * `count_of_typed`: `hn` of `Local.loop_iff` from typing; `field_by_value`:
   passing argument trees by name agrees with evaluating them first.
+* `ren_typed`, `WT_of_arch`, `use_defined_arch`: typed at the archetype is
+  typed at every choice, where each choice is the archetype renamed; `arch_WT`
+  and `WT_iff_arch` discharge this for `HasBitFlip`.
 -/
 
 set_option autoImplicit false
@@ -244,7 +247,8 @@ where the choices include the archetype: a type with no value at which no form
 and no condition is typed, so that a value of the parameter type can only be
 passed on or given to a field of the record (`bad_not_WT`, `stray_not_WT`).
 Without the archetype, a form typed at every choice the constraint allows is
-accepted, as C++ accepts `~x` at every instance. -/
+accepted, as C++ accepts `~x` at every instance.  With it, the archetype alone
+suffices: `WT_of_arch` below. -/
 
 /-- **R2**, instantiation is substitution and cannot fail.  For a template whose
 body passes the check (`H`), at a use whose record supplies each required
@@ -313,6 +317,99 @@ theorem field_by_value {pk : Pick S} {q m : Nat} {η : Fin q → St.Val} {τ : F
   obtain ⟨u, hu⟩ := he
   refine ⟨fun h => ?_, fun h => eval_subst h τ hτ⟩
   rw [deterministic h (eval_subst hu τ hτ)]; exact hu
+
+/-! ## The archetype suffices
+
+`WT` asks for the body's type at every choice.  Where every choice is the image
+of the archetype under a renaming of types that the judgement respects, the
+check at the archetype alone gives the rest: what is typed at `T` open is typed
+at every type put for `T`.  This is the substitution lemma, proved by induction
+on the typing, and it is what makes the archetype the check at the definition. -/
+
+/-- The records `N` with each type renamed by `f`. -/
+def rename {Ty : Type} (f : Ty → Ty) (N : Types.Names Ty) : Types.Names Ty :=
+  ⟨fun r k i => f (N.dom r k i), fun r k => f (N.cod r k)⟩
+
+/-- A renaming of types that the judgement respects: `ty` maps types to types,
+and `ch f` maps the choices of the callee `f` so that its parameters, result
+and record follow `ty`.  What it assumes, and nothing more: each form typed at
+some types is typed at their images (`form`); the types of conditions and of
+counters stay (`truth`, `count`); and the scheme of every definition is closed
+under `ty`, so a call or use at one choice has a choice at the renamed types
+(`dom`, `cod`, `names`).  For a callee that is itself a template this is the
+subsumption of constraints: where the body calls `g<T>`, `g`'s constraint must
+allow every type put for `T`.  Nothing is assumed of the callees' bodies. -/
+structure Ren (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.Ty) where
+  ty : Y.Ty → Y.Ty
+  ch : ∀ f, (E f).Choice → (E f).Choice
+  form : ∀ φ as b, Y.form φ as b → Y.form φ (fun j => ty (as j)) (ty b)
+  truth : ty Y.truth = Y.truth
+  count : ty Y.count = Y.count
+  dom : ∀ f c i, (E f).dom (ch f c) i = ty ((E f).dom c i)
+  cod : ∀ f c, (E f).cod (ch f c) = ty ((E f).cod c)
+  names : ∀ f c, (E f).names (ch f c) = rename ty ((E f).names c)
+
+/-- **Substitution**: a typing transports along a renaming that the judgement
+respects, the parameters, the record and the result renamed with it. -/
+theorem ren_typed {Y : Types.TypeSystem St} {E : Nat → Types.Scheme Y.Ty} (ρ : Ren Y E)
+    {N : Types.Names Y.Ty} {p : Nat} {Γ : Fin p → Y.Ty} {t : Tree S p} {τ : Y.Ty}
+    (h : Types.HasTy Y E N Γ t τ) :
+    Types.HasTy Y E (rename ρ.ty N) (fun i => ρ.ty (Γ i)) t (ρ.ty τ) := by
+  induction h with
+  | param i => exact .param i
+  | form hf _ ih => exact .form (ρ.form _ _ _ hf) ih
+  | call c _ ih => rw [← ρ.cod]; exact .call (ρ.ch _ c) (fun j => by rw [ρ.dom]; exact ih j)
+  | field _ ih => exact .field ih
+  | use c _ _ ihg ih =>
+    rw [← ρ.cod]
+    refine .use (ρ.ch _ c) (fun r m => ?_) (fun j => by rw [ρ.dom]; exact ih j)
+    rw [ρ.names]; exact ihg r m
+  | cond _ _ _ ihc iha ihb => exact .cond (ρ.truth ▸ ihc) iha ihb
+  | loop c h0 h1 h2 _ _ _ ihn ihz ihc =>
+    exact .loop (ρ.ch _ c) (by rw [ρ.dom, h0]) (by rw [ρ.dom, h1, ρ.count]) (by rw [ρ.cod, h2])
+      (ρ.count ▸ ihn) ihz (fun j => by rw [ρ.dom]; exact ihc j)
+
+/-- **Typed at the archetype, typed at every choice.**  If every definition's
+body has its type at one choice `a g` of its scheme, and every choice `c` is
+the image of `a g` under a renaming `ρ g c` that the judgement respects, then
+the program passes `WT`. -/
+theorem WT_of_arch {Y : Types.TypeSystem St} {E : Nat → Types.Scheme Y.Ty} (ds : List (Defn S))
+    (a : ∀ g, (E g).Choice) (ρ : ∀ g, (E g).Choice → Ren Y E) (hρ : ∀ g c, (ρ g c).ch g (a g) = c)
+    (HA : ∀ (g : Nat) (d : Defn S), ds[g]? = some d → Types.HasTy Y E ((E g).names (a g))
+      (fun i : Fin d.params => (E g).dom (a g) i.val) d.body ((E g).cod (a g))) :
+    Types.WT Y E ds := by
+  intro g d hd c
+  have h := ren_typed (ρ g c) (HA g d hd)
+  have e : (fun i : Fin d.params => (ρ g c).ty ((E g).dom (a g) i.val)) = fun i => (E g).dom c i.val :=
+    funext fun i => by rw [← (ρ g c).dom, hρ]
+  rw [e, ← (ρ g c).names, ← (ρ g c).cod, hρ] at h
+  exact h
+
+/-- **R2 from the archetype**: `use_defined` with the check at the archetype
+alone in place of `WT`. -/
+theorem use_defined_arch (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.Ty) (D : Guards S)
+    (L : Types.Domains Y D) (W : WF D dsT)
+    (a : ∀ g, (E g).Choice) (ρ : ∀ g, (E g).Choice → Ren Y E) (hρ : ∀ g c, (ρ g c).ch g (a g) = c)
+    (HA : ∀ (g : Nat) (d : Defn S), dsT[g]? = some d → Types.HasTy Y E ((E g).names (a g))
+      (fun i : Fin d.params => (E g).dom (a g) i.val) d.body ((E g).cod (a g)))
+    (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i]? = some (lift d))
+    (hcl : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ClosedT (· < dsT.length) d.body)
+    {p f k : Nat} {fs : Nat → (m : Nat) → Tree S m} {args : Fin k → Tree S p} {d : Defn S}
+    (hd : dsT[f]? = some d) (hw : (Tree.use f k fs args).WF D dsT dsT.length false [])
+    (hc : ClosedT (· < dsT.length) (Tree.use f k fs args))
+    (N : Types.Names Y.Ty) (Γ : Fin p → Y.Ty) (c : (E f).Choice)
+    (hfs : ∀ r m, Types.HasTy Y E N (fun i : Fin m => ((E f).names c).dom r m i.val) (fs r m)
+      (((E f).names c).cod r m))
+    (hargs : ∀ j, Types.HasTy Y E N Γ (args j) ((E f).dom c j.val)) :
+    Types.HasTy Y E N (fun i : Fin d.params => (E f).dom c i.val) (Tree.inst fs d.body) ((E f).cod c) ∧
+    ∀ η, (∀ i, Y.mem (Γ i) (η i)) → ∀ (F : Frame p) (σ : Store St), Holds F.loc σ η →
+      ∃ v, X St M ds F σ (.ex (.use f k fs args)) (.val v) σ ∧ Y.mem ((E f).cod c) v ∧
+        (∀ v' σ', X St M ds F σ (.ex (.use f k fs args)) (.val v') σ' → v' = v ∧ σ' = σ) ∧
+        Eval St own dsT η (.use f k fs args) v ∧
+        ∀ (T : Tgt S St), NormalForms T dsT →
+          (∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v) →
+          ∀ R, T.nf (image T R (fun i => T.img (η i)) (.use f k fs args)) = T.img v :=
+  use_defined Y E D L W (WT_of_arch dsT a ρ hρ HA) hpre hcl hd hw hc N Γ c hfs hargs
 
 end General
 
@@ -498,15 +595,57 @@ theorem eval_param {p : Nat} {η : Fin p → St.Val} {i : Fin p} {v : St.Val}
   generalize ht : Tree.param i = t at e
   cases e <;> cases ht; rfl
 
-/-- **R1**: Listing 2's template passes the check. -/
+/-- The archetype replaced by the type of the choice `c`; every other type stays. -/
+def Ty.sub (c : Ch) : Ty → Ty
+  | .arch => c.ty
+  | τ => τ
+
+/-- The archetype's choice replaced by `c`. -/
+def Ch.sub (c : Ch) : Ch → Ch
+  | .arch => c
+  | c' => c'
+
+/-- Putting `c` for the archetype is a renaming that the judgement respects: no
+form mentions the archetype, and `HasBitFlip`'s record at the archetype becomes
+its record at `c`. -/
+def subR (c : Ch) : Ren tys E where
+  ty := Ty.sub c
+  ch _ := Ch.sub c
+  form φ as b h := by
+    change formTy φ as b at h; change formTy φ _ _
+    cases φ <;> dsimp only [formTy] at h ⊢ <;> (try rcases h with rfl | rfl) <;> simp_all [Ty.sub]
+  truth := rfl
+  count := rfl
+  dom _ c' _ := by cases c' <;> rfl
+  cod _ c' := by cases c' <;> rfl
+  names _ c' := by
+    show names _ = rename _ (names c')
+    simp only [names, rename, Types.Names.mk.injEq]
+    constructor <;> funext r k <;> (try funext _) <;> split <;> cases c' <;> rfl
+
+/-- **The check at the archetype is `WT`**: a program over `HasBitFlip` whose
+bodies are typed at the archetype alone is typed at every choice. -/
+theorem arch_WT (ds : List (Defn sig))
+    (HA : ∀ (g : Nat) (d : Defn sig), ds[g]? = some d →
+      Types.HasTy tys E (names .arch) (fun _ : Fin d.params => Ty.arch) d.body Ty.arch) :
+    Types.WT tys E ds :=
+  WT_of_arch ds (fun _ => Ch.arch) (fun _ c => subR c) (fun _ _ => rfl) HA
+
+/-- And conversely, so the two checks are one. -/
+theorem WT_iff_arch (ds : List (Defn sig)) :
+    Types.WT tys E ds ↔ ∀ (g : Nat) (d : Defn sig), ds[g]? = some d →
+      Types.HasTy tys E (names .arch) (fun _ : Fin d.params => Ty.arch) d.body Ty.arch :=
+  ⟨fun H g d hd => H g d hd Ch.arch, arch_WT ds⟩
+
+/-- **R1**: Listing 2's template passes the check, at the archetype and so at
+every choice. -/
 theorem good_WT : Types.WT tys E [flipD] := by
-  intro g d hd c
+  refine arch_WT _ (fun g d hd => ?_)
   rcases g with _ | g
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at hd; subst hd
-    have h : Types.HasTy tys E (names c) (fun _ : Fin 1 => c.ty) (.field 0 1 (fun _ => .param 0))
-        ((names c).cod 0 1) := .field (fun _ => by simp only [names, and_self, ite_true]; exact .param 0)
-    show Types.HasTy tys E (names c) (fun _ : Fin 1 => c.ty) (.field 0 1 (fun _ => .param 0)) c.ty
-    simpa [names] using h
+    have h : Types.HasTy tys E (names .arch) (fun _ : Fin 1 => Ty.arch) (.field 0 1 (fun _ => .param 0))
+        ((names .arch).cod 0 1) := .field (fun _ => by simp only [names, and_self, ite_true]; exact .param 0)
+    exact h
   · simp at hd
 
 /-- **R1**: the byte complement of `x` fails the check, at the archetype and at
