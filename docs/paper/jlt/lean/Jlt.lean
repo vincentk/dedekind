@@ -10,6 +10,7 @@ import Jlt.Machine
 import Jlt.Local
 import Jlt.Count
 import Jlt.Generic
+import Jlt.Record
 
 /-!
 # The Jlt paper in Lean
