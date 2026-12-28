@@ -1,4 +1,5 @@
 import Jlt.Count
+import Jlt.Types
 
 /-!
 # Templates in the machine: instantiation as a stated rule
@@ -23,7 +24,9 @@ parameter only in the ways the constraint names, because only then is the
 instance determined by the finite record of required expressions.  Rule 2 is the
 boundary of the rule, as Rule 1 is the boundary of assignment: a call that the
 constraint names, `field`, has no rule of its own, and the trees have no other
-way to act on a value of a parameter type.  That the compiler's instance is this
+way to act on a value of a parameter type that the type check at the
+definition admits (`Types.WT` with the archetype among the choices, below);
+the machine itself runs any body.  That the compiler's instance is this
 substitution is a condition on the compiler's tree (the paper's Definition Use),
 not something the machine proves.
 
@@ -33,6 +36,14 @@ not something the machine proves.
 * `use_iff_call`: a use runs exactly as a call of the instance
   `Fn.inst fs D`, with the template's modes.
 * `byte_test`, `size_test`: Listing 2's template at `byte` and at `size_t`.
+* `use_defined`: under the type check at the definition, a use whose record
+  and arguments are of the right types is well typed and has exactly one value
+  on the machine, the one `Eval` and the image give; `flip_size_defined`
+  discharges every hypothesis on Listing 2.
+* `bad_not_WT`, `stray_not_WT`, `bad_byte_runs`, `bad_size_stuck`: what the
+  check excludes, and that the machine alone does not.
+* `count_of_typed`: `hn` of `Local.loop_iff` from typing; `field_by_value`:
+  passing argument trees by name agrees with evaluating them first.
 -/
 
 set_option autoImplicit false
@@ -215,6 +226,94 @@ theorem use_iff_call {f g k : Nat} {D : Fn S} {fs : Nat → (m : Nat) → Tree S
       refine .use σs h0 hargs hf h ?_
       rw [hc, hb] at rb; exact rb
 
+/-! ## Rule 2 as a hypothesis, with its consequence
+
+The judgement of `Jlt.Types`, in a line each:
+
+* `TypeSystem`: types `Ty`, each a set of values (`mem`), and `form φ as b`,
+  that the form `φ` takes parts of the types `as` to a result of the type `b`;
+* `HasTy Y E N Γ t τ`: `t` has the type `τ` where its parameters have the
+  types `Γ` and the fields of the record the types `N`; a field has the types
+  `N` gives it, a call and a use pick a choice of the callee's scheme `E f`;
+* `WT Y E ds`: each body has its result type at every choice `c` of its
+  scheme, with `Γ := dom c` and `N := names c`.
+
+`WT` is the meet over the choices of the check that C++ makes at a use.  It is
+the check at the definition, against only what the constraint names, exactly
+where the choices include the archetype: a type with no value at which no form
+and no condition is typed, so that a value of the parameter type can only be
+passed on or given to a field of the record (`bad_not_WT`, `stray_not_WT`).
+Without the archetype, a form typed at every choice the constraint allows is
+accepted, as C++ accepts `~x` at every instance. -/
+
+/-- **R2**, instantiation is substitution and cannot fail.  For a template whose
+body passes the check (`H`), at a use whose record supplies each required
+expression at the types the choice `c` names (`hfs`) and whose arguments are of
+the types of the parameters (`hargs`): (i) the instance is well typed, the check
+that C++ makes at the use; (ii) at all argument values of those types the
+machine gives the use exactly one value, of the result's type, and leaves the
+store as it found it; (iii) that value is the one `Eval` gives, and the normal
+form of the image in every target where `Templates.values` holds. -/
+theorem use_defined (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.Ty) (D : Guards S)
+    (L : Types.Domains Y D) (W : WF D dsT) (H : Types.WT Y E dsT)
+    (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i]? = some (lift d))
+    (hcl : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ClosedT (· < dsT.length) d.body)
+    {p f k : Nat} {fs : Nat → (m : Nat) → Tree S m} {args : Fin k → Tree S p} {d : Defn S}
+    (hd : dsT[f]? = some d) (hw : (Tree.use f k fs args).WF D dsT dsT.length false [])
+    (hc : ClosedT (· < dsT.length) (Tree.use f k fs args))
+    (N : Types.Names Y.Ty) (Γ : Fin p → Y.Ty) (c : (E f).Choice)
+    (hfs : ∀ r m, Types.HasTy Y E N (fun i : Fin m => ((E f).names c).dom r m i.val) (fs r m)
+      (((E f).names c).cod r m))
+    (hargs : ∀ j, Types.HasTy Y E N Γ (args j) ((E f).dom c j.val)) :
+    Types.HasTy Y E N (fun i : Fin d.params => (E f).dom c i.val) (Tree.inst fs d.body) ((E f).cod c) ∧
+    ∀ η, (∀ i, Y.mem (Γ i) (η i)) → ∀ (F : Frame p) (σ : Store St), Holds F.loc σ η →
+      ∃ v, X St M ds F σ (.ex (.use f k fs args)) (.val v) σ ∧ Y.mem ((E f).cod c) v ∧
+        (∀ v' σ', X St M ds F σ (.ex (.use f k fs args)) (.val v') σ' → v' = v ∧ σ' = σ) ∧
+        Eval St own dsT η (.use f k fs args) v ∧
+        ∀ (T : Tgt S St), NormalForms T dsT →
+          (∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v) →
+          ∀ R, T.nf (image T R (fun i => T.img (η i)) (.use f k fs args)) = T.img v := by
+  refine ⟨Types.inst_typed fs hfs (H f d hd c), fun η hη F σ hσ => ?_⟩
+  have hno := noUse_of_WF D dsT dsT.length _ [] hw
+  have RO := Types.restricts_own Y E dsT
+  obtain ⟨v, e, -, hm⟩ := Types.tree_total Y E D L own dsT RO dsT.length false
+    (fun g _ => Types.defined Y E D L own dsT RO W H g) N Types.noFields _ [] hw Γ _
+    (.use c hfs hargs) (fun r m hu => absurd hu (hno r m)) η hη (fun _ h => by cases h)
+  rw [inst_of_noUse _ _ hno] at e
+  have r := x_of_evalT (M := M) (ds := ds) hpre hcl e hc F σ hσ
+  refine ⟨v, r, hm, fun v' σ' r' => ?_, e, fun T NF ag => values T dsT NF ag e⟩
+  obtain ⟨h1, h2⟩ := det r' r
+  cases h1; exact ⟨rfl, h2⟩
+
+/-- **R4**: a bound well typed at the counter type counts, which is the
+hypothesis `hn` of `Local.loop_iff`. -/
+theorem count_of_typed (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.Ty) (D : Guards S)
+    (L : Types.Domains Y D) (pk : Pick S) (R : Types.Restricts Y E pk dsT) (W : WF D dsT)
+    (H : Types.WT Y E dsT) {p : Nat} {η : Fin p → St.Val} {t : Tree S p}
+    (hw : t.WF D dsT dsT.length false []) (N : Types.Names Y.Ty) (Γ : Fin p → Y.Ty)
+    (ht : Types.HasTy Y E N Γ t Y.count) (hη : ∀ i, Y.mem (Γ i) (η i)) :
+    ∀ c, Eval St pk dsT η t c → ∃ m, St.count c = some m := by
+  have hno := noUse_of_WF D dsT dsT.length _ [] hw
+  obtain ⟨v, -, e, hm⟩ := Types.tree_total Y E D L pk dsT R dsT.length false
+    (fun g _ => Types.defined Y E D L pk dsT R W H g) N Types.noFields t [] hw Γ _ ht
+    (fun r m hu => absurd hu (hno r m)) η hη (fun _ h => by cases h)
+  rw [inst_of_noUse _ _ hno] at e
+  intro c ec
+  rw [← deterministic e ec]
+  exact Y.count_some v hm
+
+/-- **R5**: `Tree.inst` puts the argument trees of a call of a field into the
+required expression, by name; C++ evaluates them first.  Where every argument
+has a value and the required expression has one at those values, as the typing
+of `use_defined` gives (`Types.tree_total`, `Types.Fields`), the two agree. -/
+theorem field_by_value {pk : Pick S} {q m : Nat} {η : Fin q → St.Val} {τ : Fin m → Tree S q}
+    {ws : Fin m → St.Val} {e : Tree S m} (hτ : ∀ i, Eval St pk dsT η (τ i) (ws i))
+    (he : ∃ u, Eval St pk dsT ws e u) {v : St.Val} :
+    Eval St pk dsT η (Tree.subst τ e) v ↔ Eval St pk dsT ws e v := by
+  obtain ⟨u, hu⟩ := he
+  refine ⟨fun h => ?_, fun h => eval_subst h τ hτ⟩
+  rw [deterministic h (eval_subst hu τ hτ)]; exact hu
+
 end General
 
 /-! ## Listing 2
@@ -247,7 +346,7 @@ def flipT : Fn sig := ⟨1, .ret (.field 0 1 (fun _ => .param 0))⟩
 
 /-- The required expression `~a`, at the form `φ` of this use. -/
 def req (φ : Count.Form) : Nat → (m : Nat) → Tree sig m :=
-  fun _ m => if h : 0 < m then .form (S := sig) φ (fun _ => .param ⟨0, h⟩) else blit 0
+  fun r m => if h : r = 0 ∧ m = 1 then .form (S := sig) φ (fun _ => .param ⟨0, by omega⟩) else blit 0
 
 def dsG : List (Fn sig) := [flipT]
 
@@ -308,5 +407,264 @@ theorem size_test (c : Nat) :
     (use_run (u' := Val.size (~~~(BitVec.ofNat 64 c))) .scompl rfl (slit_run F0 [] c))
   rw [scompl_scompl] at r
   exact eq_run .seq (by simp [two]) r (slit_run F0 [] c)
+
+/-! ## The check at the definition, on Listing 2
+
+Types as sets for `St`: bytes, counters, truth values; the archetype `arch`,
+the type of `T` where only the constraint is known, with no value and no form;
+and `rest`, the type of the entries of a record beyond the fields its constraint
+names, constants that no form, condition, call or named field accepts.  The
+choices of `HasBitFlip` are the archetype, `byte` and `size_t`; its record names
+one field, `~a` at one argument of type `T`. -/
+
+inductive Ty where
+  | arch | rest | byte | size | truth
+
+def mem : Ty → Val 64 → Prop
+  | .byte, .byte _ => True
+  | .size, .size _ => True
+  | .truth, .truth _ => True
+  | .rest, _ => True
+  | _, _ => False
+
+/-- The forms at their types, each at one choice of types. -/
+def formTy : (φ : Count.Form) → (Fin (sig.arity φ) → Ty) → Ty → Prop
+  | .blit _, _, b => b = .byte ∨ b = .rest
+  | .compl, as, b => as ⟨0, by decide⟩ = .byte ∧ b = .byte
+  | .beq, as, b => as ⟨0, by decide⟩ = .byte ∧ as ⟨1, by decide⟩ = .byte ∧ b = .truth
+  | .lit _, _, b => b = .size
+  | .lt, as, b => as ⟨0, by decide⟩ = .size ∧ as ⟨1, by decide⟩ = .size ∧ b = .truth
+  | .inc, as, b => as ⟨0, by decide⟩ = .size ∧ b = .size
+  | .scompl, as, b => as ⟨0, by decide⟩ = .size ∧ b = .size
+  | .seq, as, b => as ⟨0, by decide⟩ = .size ∧ as ⟨1, by decide⟩ = .size ∧ b = .truth
+
+def tys : Types.TypeSystem St where
+  Ty := Ty
+  mem := mem
+  form := formTy
+  truth := .truth
+  count := .size
+  truth_some v h := by cases v <;> simp [mem] at h ⊢
+  count_some v h := by cases v <;> simp [mem] at h ⊢
+  index_mem _ _ _ _ _ _ := trivial
+
+inductive Ch where
+  | arch | byte | size
+
+def Ch.ty : Ch → Ty
+  | .arch => .arch
+  | .byte => .byte
+  | .size => .size
+
+/-- `HasBitFlip`'s record at a choice: field 0 at one argument is `~a`, of type
+`T` to `T`; every other entry is of type `rest`. -/
+def names (c : Ch) : Types.Names Ty :=
+  ⟨fun r k _ => if r = 0 ∧ k = 1 then c.ty else .rest, fun r k => if r = 0 ∧ k = 1 then c.ty else .rest⟩
+
+def flipS : Types.Scheme Ty := ⟨Ch, fun c _ => c.ty, fun c => c.ty, names⟩
+
+def E : Nat → Types.Scheme tys.Ty := fun _ => flipS
+
+/-- `template <HasBitFlip T> T flip(T x) { return ~x; }`, `~` from the record. -/
+def flipD : Defn sig := ⟨1, .field 0 1 (fun _ => .param 0)⟩
+
+theorem lift_flipD : lift flipD = flipT := rfl
+
+/-- The same template with the byte complement applied to `x`. -/
+def badD : Defn sig := ⟨1, .form (S := sig) .compl (fun _ => .param 0)⟩
+
+/-- The same template calling field 1 of its record, which `HasBitFlip` does not name. -/
+def strayD : Defn sig := ⟨1, .field 1 1 (fun _ => .param 0)⟩
+
+theorem param_ty {N : Types.Names tys.Ty} {p : Nat} {Γ : Fin p → tys.Ty} {i : Fin p} {τ : tys.Ty}
+    (h : Types.HasTy tys E N Γ (.param i) τ) : τ = Γ i := by
+  generalize ht : Tree.param i = t at h
+  cases h <;> cases ht; rfl
+
+theorem form_ty {N : Types.Names tys.Ty} {p : Nat} {Γ : Fin p → tys.Ty} {φ : Count.Form}
+    {args : Fin (sig.arity φ) → Tree sig p} {τ : tys.Ty} (h : Types.HasTy tys E N Γ (.form φ args) τ) :
+    ∃ as, formTy φ as τ ∧ ∀ j, Types.HasTy tys E N Γ (args j) (as j) := by
+  generalize ht : Tree.form (S := sig) φ args = t at h
+  cases h <;> cases ht; exact ⟨_, ‹_›, ‹_›⟩
+
+theorem field_ty {N : Types.Names tys.Ty} {p : Nat} {Γ : Fin p → tys.Ty} {r k : Nat}
+    {args : Fin k → Tree sig p} {τ : tys.Ty} (h : Types.HasTy tys E N Γ (.field r k args) τ) :
+    ∀ j, Types.HasTy tys E N Γ (args j) (N.dom r k j.val) := by
+  generalize ht : Tree.field r k args = t at h
+  cases h <;> cases ht; exact ‹_›
+
+theorem eval_param {p : Nat} {η : Fin p → St.Val} {i : Fin p} {v : St.Val}
+    (e : Eval St own [badD] η (.param i) v) : v = η i := by
+  generalize ht : Tree.param i = t at e
+  cases e <;> cases ht; rfl
+
+/-- **R1**: Listing 2's template passes the check. -/
+theorem good_WT : Types.WT tys E [flipD] := by
+  intro g d hd c
+  rcases g with _ | g
+  · simp only [List.getElem?_cons_zero, Option.some.injEq] at hd; subst hd
+    have h : Types.HasTy tys E (names c) (fun _ : Fin 1 => c.ty) (.field 0 1 (fun _ => .param 0))
+        ((names c).cod 0 1) := .field (fun _ => by simp only [names, and_self, ite_true]; exact .param 0)
+    show Types.HasTy tys E (names c) (fun _ : Fin 1 => c.ty) (.field 0 1 (fun _ => .param 0)) c.ty
+    simpa [names] using h
+  · simp at hd
+
+/-- **R1**: the byte complement of `x` fails the check, at the archetype and at
+`size_t`, though it is well typed at `byte`, the check C++ makes at a use of
+`flip<byte>`. -/
+theorem bad_not_WT : ¬ Types.WT tys E [badD] ∧ ¬ Types.HasTy tys E (names .size) (fun _ => Ty.size) badD.body .size ∧
+    Types.HasTy tys E (names .byte) (fun _ => Ty.byte) badD.body .byte := by
+  refine ⟨fun H => ?_, fun h => ?_, .form (as := fun _ => Ty.byte) ⟨rfl, rfl⟩ (fun _ => .param ⟨0, by decide⟩)⟩
+  · obtain ⟨_, hf, _⟩ := form_ty (H 0 badD rfl .arch); cases hf.2
+  · obtain ⟨_, hf, _⟩ := form_ty h; cases hf.2
+
+/-- **R1**: a call of a field the constraint does not name fails the check, at every choice. -/
+theorem stray_not_WT (c : Ch) :
+    ¬ Types.HasTy tys E (names c) (fun _ => c.ty) strayD.body c.ty := by
+  intro h
+  have := param_ty (field_ty h ⟨0, by decide⟩)
+  cases c <;> simp [names, Ch.ty] at this
+
+/-! ## The contrast: the machine does not exclude the bad body -/
+
+def dsB : List (Fn sig) := [lift badD]
+
+theorem hpreB : ∀ (i : Nat) (d : Defn sig), [badD][i]? = some d → dsB[i]? = some (lift d) := by
+  intro i d h; rcases i with _ | i
+  · simp at h; subst h; rfl
+  · simp at h
+
+theorem hclB : ∀ (i : Nat) (d : Defn sig), [badD][i]? = some d → ClosedT (· < [badD].length) d.body := by
+  intro i d h; rcases i with _ | i
+  · simp at h; subst h; exact fun _ => trivial
+  · simp at h
+
+theorem req_closed (P : Nat → Prop) (φ : Count.Form) (r m : Nat) : ClosedT (S := sig) P (req φ r m) := by
+  unfold req; split
+  · exact fun _ => trivial
+  · unfold blit; exact fun j => j.elim0
+
+/-- **R3**, at `byte`: the bad body runs, from the empty store to the empty store. -/
+theorem bad_byte_runs (M : Modes) :
+    X St M dsB F0 [] (.ex (.use 0 1 (req .compl) (fun _ => blit 0))) (.val (Val.byte (Machine.compl 0))) [] := by
+  have eb : Eval St own [badD] Fin.elim0 (blit 0) (Val.byte 0) := by
+    unfold blit; exact .form (St := St) (φ := Form.blit 0) (vs := fun j => Fin.elim0 j) (fun j => j.elim0) rfl
+  have e : Eval St own [badD] Fin.elim0 (.use 0 1 (req .compl) (fun _ => blit 0)) (Val.byte (Machine.compl 0)) :=
+    .use (d := badD) (vs := fun _ => Val.byte 0) (fun _ => eb) rfl rfl
+      (.form (vs := fun _ => Val.byte 0) (fun _ => .param _) rfl)
+  exact x_of_evalT hpreB hclB e ⟨by decide, fun r m => req_closed _ _ r m, fun _ => fun j => j.elim0⟩ F0 []
+    (fun i => i.elim0)
+
+/-- **R3**, at `size_t`: the same body has no value, on the machine as under
+`Eval`; only the check at the definition excludes it. -/
+theorem bad_size_stuck (M : Modes) (c : Nat) (v : St.Val) (σ' : Store St) :
+    ¬ X St M dsB F0 [] (.ex (.use 0 1 (req .scompl) (fun _ => slit c))) (.val v) σ' := by
+  intro r
+  have e := eval_of_xT hpreB hclB r ⟨by decide, fun r m => req_closed _ _ r m, fun _ => fun j => j.elim0⟩
+    Fin.elim0 (fun i => i.elim0)
+  cases e with
+  | @use _ _ _ _ _ _ vs d _ hargs hd h hb =>
+    simp only [own, List.getElem?_cons_zero, Option.some.injEq] at hd; subst hd
+    have ha := hargs 0
+    unfold slit at ha
+    cases ha with
+    | form _ hop =>
+      cases hb with
+      | form hargs' hop' =>
+        have h0 : vs 0 = Val.size (BitVec.ofNat 64 c) := by
+          simp only [St, std, Option.some.injEq] at hop; exact hop.symm
+        have hp : _ = Val.size (BitVec.ofNat 64 c) := (eval_param (hargs' ⟨0, by decide⟩)).trans h0
+        simp [St, std, hp] at hop'
+
+/-! ## R2 on Listing 2, with nothing left to grant -/
+
+/-- Every form here has a value at all parts of its types: no guards. -/
+def DG : Guards sig := ⟨fun _ => True, fun _ _ _ _ => False⟩
+
+theorem mem_byte {v : Val 64} (h : mem .byte v) : ∃ x, v = .byte x := by
+  cases v <;> simp [mem] at h ⊢
+
+theorem mem_size {v : Val 64} (h : mem .size v) : ∃ x, v = .size x := by
+  cases v <;> simp [mem] at h ⊢
+
+theorem domainsG : Types.Domains tys DG where
+  free_total φ as b _ hf vs hvs := by
+    change formTy φ as b at hf
+    cases φ <;> dsimp only [formTy] at hf
+    · exact ⟨_, rfl⟩
+    · obtain ⟨x, hx⟩ := mem_byte (hf.1 ▸ hvs ⟨0, by decide⟩); simp [hx]
+    · obtain ⟨x, hx⟩ := mem_byte (hf.1 ▸ hvs ⟨0, by decide⟩)
+      obtain ⟨y, hy⟩ := mem_byte (hf.2.1 ▸ hvs ⟨1, by decide⟩); simp [hx, hy]
+    · exact ⟨_, rfl⟩
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩)
+      obtain ⟨y, hy⟩ := mem_size (hf.2.1 ▸ hvs ⟨1, by decide⟩); simp [hx, hy]
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩); simp [hx]
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩); simp [hx]
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩)
+      obtain ⟨y, hy⟩ := mem_size (hf.2.1 ▸ hvs ⟨1, by decide⟩); simp [hx, hy]
+  sound _ _ _ _ _ _ h := h.elim
+  result φ as b hf vs v hvs hop := by
+    change formTy φ as b at hf
+    cases φ <;> dsimp only [formTy] at hf
+    · simp only [Option.some.injEq] at hop; subst hop; rcases hf with rfl | rfl <;> trivial
+    · obtain ⟨x, hx⟩ := mem_byte (hf.1 ▸ hvs ⟨0, by decide⟩)
+      simp [hx] at hop; subst hop; rw [hf.2]; trivial
+    · obtain ⟨x, hx⟩ := mem_byte (hf.1 ▸ hvs ⟨0, by decide⟩)
+      obtain ⟨y, hy⟩ := mem_byte (hf.2.1 ▸ hvs ⟨1, by decide⟩)
+      simp [hx, hy] at hop; subst hop; rw [hf.2.2]; trivial
+    · simp only [Option.some.injEq] at hop; subst hop; rw [hf]; trivial
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩)
+      obtain ⟨y, hy⟩ := mem_size (hf.2.1 ▸ hvs ⟨1, by decide⟩)
+      simp [hx, hy] at hop; subst hop; rw [hf.2.2]; trivial
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩)
+      simp [hx] at hop; subst hop; rw [hf.2]; trivial
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩)
+      simp [hx] at hop; subst hop; rw [hf.2]; trivial
+    · obtain ⟨x, hx⟩ := mem_size (hf.1 ▸ hvs ⟨0, by decide⟩)
+      obtain ⟨y, hy⟩ := mem_size (hf.2.1 ▸ hvs ⟨1, by decide⟩)
+      simp [hx, hy] at hop; subst hop; rw [hf.2.2]; trivial
+
+/-- `x` of type `size_t` in the object 0. -/
+def F1 : Frame 1 := ⟨0, fun _ => 0, fun _ => true⟩
+
+/-- **R2 at `size_t`**: `flip<size_t>(x)` has exactly one value, a `size_t`, at
+every value `a` of `x`, and leaves the store; the instance is well typed.  All
+hypotheses of `use_defined` are discharged here. -/
+theorem flip_size_defined (a : BitVec 64) :
+    Types.HasTy tys E (names .size) (fun _ : Fin 1 => Ty.size) (Tree.inst (req .scompl) flipD.body) Ty.size ∧
+    ∃ v, X St modesG dsG F1 [Val.size a] (.ex (flipU .scompl (.param 0))) (.val v) [Val.size a] ∧
+      mem .size v ∧
+      ∀ v' σ', X St modesG dsG F1 [Val.size a] (.ex (flipU .scompl (.param 0))) (.val v') σ' →
+        v' = v ∧ σ' = [Val.size a] := by
+  have W : WF DG [flipD] := by
+    intro i d h; rcases i with _ | i
+    · simp at h; subst h; exact ⟨rfl, fun _ => trivial⟩
+    · simp at h
+  have hpre : ∀ (i : Nat) (d : Defn sig), [flipD][i]? = some d → dsG[i]? = some (lift d) := by
+    intro i d h; rcases i with _ | i
+    · simp at h; subst h; rfl
+    · simp at h
+  have hcl : ∀ (i : Nat) (d : Defn sig), [flipD][i]? = some d → ClosedT (· < [flipD].length) d.body := by
+    intro i d h; rcases i with _ | i
+    · simp at h; subst h; exact fun _ => trivial
+    · simp at h
+  have hw : (Tree.use (S := sig) 0 1 (req .scompl) (fun _ : Fin 1 => (.param 0 : Tree sig 1))).WF DG [flipD] [flipD].length false [] := by
+    refine ⟨by decide, ⟨flipD, rfl, rfl⟩, fun r m => ?_, fun _ => trivial⟩
+    unfold req; split
+    · exact ⟨Or.inl trivial, fun _ => trivial⟩
+    · exact ⟨Or.inl trivial, fun j => j.elim0⟩
+  have hfs : ∀ r m, Types.HasTy tys E (names .size) (fun i : Fin m => ((E 0).names .size).dom r m i.val)
+      (req .scompl r m) (((E 0).names .size).cod r m) := by
+    intro r m
+    by_cases hr : r = 0 ∧ m = 1
+    · obtain ⟨rfl, rfl⟩ := hr
+      exact .form (as := fun _ => Ty.size) ⟨rfl, rfl⟩ (fun _ => .param _)
+    · simp only [req, E, flipS, names, hr, dite_false, ite_false]
+      exact .form (as := fun j => j.elim0) (Or.inr rfl) (fun j => j.elim0)
+  have R := use_defined (M := modesG) (ds := dsG) tys E DG domainsG W good_WT hpre hcl (f := 0) (d := flipD) rfl hw
+    (p := 1) (args := fun _ => .param 0) ⟨by decide, fun r m => req_closed _ _ r m, fun _ => trivial⟩ (names .size) (fun _ => Ty.size) Ch.size hfs
+    (fun _ => .param 0)
+  obtain ⟨v, r, hm, hu, -⟩ := R.2 (fun _ => Val.size a) (fun _ => trivial) F1 [Val.size a] (fun _ => rfl)
+  exact ⟨R.1, v, r, hm, hu⟩
 
 end Jlt.Generic
