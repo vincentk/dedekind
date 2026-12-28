@@ -60,6 +60,7 @@ A call of an object is a call of its call operator ([over.call]/1).
 
 **Bits.**
 The value of an atom is its bit sequence. A struct is never read as bits, since padding has no determined value.
+`std::strong_order` at a floating type is consistent with IEEE's `totalOrder` ([cmp.alg]/1.3), a function of the value. `std::bit_cast` gives each bit of the source's object representation ([bit.cast]/2), which at an atom without padding is its value's bits.
 Conversions between atoms of the same width are admissible. A read of an atom as bytes in sequence is not, since byte order is the implementation's choice.
 
 **Addresses.**
@@ -82,7 +83,7 @@ It is set as a judgement of its own (`Shape.GTy`, sound by `Shape.gty_sem`): the
 `Templates.Guards`, which allows only a test built from the operator's own operands and cannot express the comparison with `0u`, is still in place beside it.
 
 **Statements.**
-The typing of statements (`Jlt.Typed`) is stricter than C++ in three places: no implicit conversion, to `bool` in a condition included; the only loop is the counted one, with neither counter nor bound assigned in its body; a body returns on every path, where C++ makes flowing off the end undefined at run time ([stmt.return]/5, to verify).
+The typing of statements (`Jlt.Typed`) is stricter than C++ in three places: no implicit conversion, to `bool` in a condition included; the only loop is the counted one, with neither counter nor bound assigned in its body; a body returns on every path, where C++ makes flowing off the end undefined at run time ([stmt.return]/4).
 **Loops in templates.**
 A loop carries a record for its step, as a use does, so the dictionary is passed into the step (`Templates.Tree.loop`, `Eval.loop`, `Tgt.loop`). A template passes its own record on (`Image.selfRec`). A loop whose step calls no field reads none of it and is as before.
 The laws of the target changed for the loop: `beta_loop` steps by a use at the record.
@@ -91,8 +92,10 @@ What remains a reading: that the target's loop with `beta_loop` stands for the p
 
 **Conversions.**
 Typing is strict: an assignment needs the variable's type exactly, and the only conversion is the identity.
-A conversion, where the kernel comes to admit one, is an operator in the tree, as it is a node in the compiler's resolved tree. In the source it is `static_cast`, and an implicit conversion is sugar for it.
-The literal in `size_t i = 0` is modelled at type `size_t`; this stays a deviation until the kernel's casts are settled.
+A conversion is an operator in the tree, as it is a node in the compiler's resolved tree. In the source it is `static_cast`, and an implicit conversion is sugar for it.
+The kernel admits `static_cast<b>(e)` from an integer literal or an unsigned atom to an unsigned atom or `byte`. Its value is the source's value modulo 2^N, N the width of `b` ([conv.integral]/3; for `byte`, an enumeration with the fixed underlying type `unsigned char`, [expr.static.cast]/10 and [cstddef.syn]). A cast exists wherever an implicit conversion does ([expr.static.cast]/4).
+`size_t i = 0` is the cast of the literal, and the loop runs as with the literal at its type (`Cast.cfor_iff`). `0_b` is a call of the literal operator ([lex.ext]/3), whose body is a cast (`Cast.ub_zero`, `Cast.flip_test`).
+No cast to or from a signed type other than a literal, none at a floating type, none at `bool`.
 
 **Partial operators.**
 `%` has no value at divisor 0 ([expr.mul]/4). A conditional runs only the branch it selects, so the guard a program writes is enough (`Record.euclid_ev`).
@@ -121,15 +124,12 @@ The listings are printed from `tools/jlt-lint/fixtures/involution.cpp`.
 | 4, `times` at `bit_not<byte>` | `Fixture.coherent`, `Fixture.listing4_test`, `Fixture.listing4_big` |
 | Further tests of the fixture: `Succ`, `Pred`, `odd`, `include`, `nonzero`, `sum_below` | `Fixture.*_test`, `Fixture.sum_run` |
 
-Outside the Lean: `inverse_of` and `IsInvolution` (a trait on types), `Step<F, T>` (a class template), `times_as_read` and `sum_below_as_read` (`fold_left` over `iota`), `std::logical_not`, and every `static_cast`.
-The literals `0_b` and the `0` of `size_t i = 0` are modelled at their type; in C++ each is a conversion.
+Outside the Lean: `inverse_of` and `IsInvolution` (a trait on types), `Step<F, T>` (a class template), `times_as_read` and `sum_below_as_read` (`fold_left` over `iota`), and `std::logical_not`.
+The casts of the listings and of the fixture are in `Cast`, which extends the signature of `Fixture`.
 `Fixture` has a signature of its own, and its `times` is the statement of `Record.timesBody` over that signature; the two are linked through the value (`Fixture.record_use`), not by a map of signatures.
 
 ## To verify at the source before citing
 
-- [intro.execution]/5 for the definition of a full-expression, and [expr.log.and]/1, both cited in `Temp` and `Fixture`.
-
-- [expr.static.cast], for the statement that a cast does what the implicit conversion does.
-- The specification of `std::strong_order` at floating types and of `std::bit_cast`.
+- The numbers of Barendregt 1992 in `Templates.Typing` (Lemma 5.2.13, Theorems 5.2.15 and 5.3.33), read from a preprint.
 - Plotkin 1975 on call by name and call by value.
 - Confluence of System F: the sources read assert it and do not prove it. The paper cites Czajka 2022, Corollary 5.3.

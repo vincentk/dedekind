@@ -511,7 +511,7 @@ parameters' types, has exactly one value on the machine, of the result type,
 and leaves the store as it found it.**  Its parameters are by value, as they are
 in `times`; the instance's body returns on every path (`rets`): C++ does not ask
 this, and flowing off the end of a function that returns a value is undefined
-([stmt.return]/5), so no constant expression ([expr.const]/5.8). -/
+([stmt.return]/4), so no constant expression ([expr.const]/5.8). -/
 theorem use_total {Y : Types.TypeSystem St} {K : Cnt S} (HK : CntOK St K) {f k : Nat}
     {fs : Nat → (m : Nat) → Tree S m} {D : Fn S} (hD : ds[f]? = some D) (hk : D.params = k)
     (hM : ∀ j, M f j = .val) {ρ : Y.Ty} {Γ : Fin D.params → Y.Ty} {μ : Fin D.params → Bool}
