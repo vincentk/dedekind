@@ -57,9 +57,8 @@ member function but the call operator, because no tree names one.
 * `gcd_spec`, `gcd_unique`: at every pair of `unsigned` arguments the machine's
   `gcd` gives their greatest common divisor, and nothing else.
 
-Not here: the check at the definition for `times`.  `Types.HasTy` types trees,
-and the body of `times` is a statement, so `Generic.use_defined_arch` does not
-apply to it until statements have a typing judgement.
+Not here: the check at the definition for `times`.  Its body is a statement, and
+the typing of statements is in `Jlt.Typed` (`times_arch`, `times_defined`).
 -/
 
 set_option autoImplicit false

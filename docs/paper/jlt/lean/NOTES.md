@@ -69,6 +69,21 @@ Jlt takes no address and has no pointer arithmetic.
 These are the standard's categories ([expr], [stmt]).
 In C++ an assignment is an expression. In the kernel it occurs only as a statement, and its value is never used.
 
+**Conditionals.**
+The kernel has one conditional, `c ? a : b`, which has two branches by its grammar.
+`if (c) s else t` is sugar for it where both branches return or both assign to the same variable: `if (c) return a; else return b;` is `return c ? a : b;`, and `if (c) x = a; else x = b;` is `x = c ? a : b;`. These two equations are to be proved on the machine.
+An `if` without `else` has no meaning. An early return is written with the rest of the body in the `else`.
+
+**Guards.**
+A partial operator is typed only in the branch of a conditional whose test compares its divisor with zero, in the branch where the divisor is not zero.
+The test and the divisor are the same expression, written the same way: under Rule 1 an expression has no effect, so comparing the two texts is enough.
+The rule is syntactic. A divisor that is non-zero for a deeper reason still needs the test written.
+This is to replace `Templates.Guards`, which allows only a test built from the operator's own operands and cannot express the comparison with `0u` in Listing 3. To be set in the Lean.
+
+**Statements.**
+The typing of statements (`Jlt.Typed`) is stricter than C++ in three places: no implicit conversion, to `bool` in a condition included; the only loop is the counted one, with neither counter nor bound assigned in its body; a body returns on every path, where C++ makes flowing off the end undefined at run time ([stmt.return]/5, to verify).
+The image of `times` cannot yet be stated in the Lean: the step of a loop in `Templates` is a plain definition and cannot refer to the record. The repair is a loop whose step is a use.
+
 **Conversions.**
 Typing is strict: an assignment needs the variable's type exactly, and the only conversion is the identity.
 A conversion, where the kernel comes to admit one, is an operator in the tree, as it is a node in the compiler's resolved tree. In the source it is `static_cast`, and an implicit conversion is sugar for it.
