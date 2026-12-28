@@ -20,7 +20,8 @@ accumulator.  The loop captures `f`.
   accumulator `p₁`, the index `p₂` and `f` is field `call` of `R` at `f` and
   `p₁`, which is `q.call f (π₁ p)` where `R` is the template's own record.
   `times_unfold`: where `n` is the image of a count `m`, the normal form is
-  that of `m` such calls from `x`.  What stays a reading: that `T.loop` with
+  that of `m` such calls from `x`, where the image and the calls are well
+  typed.  What stays a reading: that `T.loop` with
   `beta_loop` is the paper's `π₁ (iter (nat n) … (x, 0))`, the pair of the
   accumulator and the index, `inc` on the index, and `nat` of a bit sequence
   counting as the standard does, as `Templates.NormalForms` records under (C2').
@@ -30,7 +31,8 @@ accumulator.  The loop captures `f`.
   `(F, T)`, the machine gives the use the value `v` exactly when `Eval` gives
   the tree-level use of `timesD` the value `v`, and the store is left as it was.
 * `times_join_image`: that value's image is the normal form of the printed
-  image, in the record of the use, under `NormalForms` and `Adequate`.
+  image, in the record of the use, under `NormalForms` and `Adequate`, where
+  the printed image is well typed.
 * `times_euclid_image`, `times_bitnot_image`, `gcd_times_image`: the instances
   at `(Euclid, Pair)` and at `(bit_not<byte>, byte)`, and the use inside `gcd`.
 
@@ -99,6 +101,19 @@ theorem params_iff {pk : Pick S} {ds : List (Defn S)} {p : Nat} {η : Fin p → 
   · exact ⟨param_eval, fun h => h ▸ .param a⟩
   · exact ⟨param_eval, fun h => h ▸ .param b⟩
 
+/-- What a value of a use is made of: the values of the arguments, and the
+value of the chosen definition's instantiated body at them. -/
+theorem use_inv {pk : Pick S} {ds : List (Defn S)} {p : Nat} {η : Fin p → St.Val} {f k : Nat}
+    {fs : Nat → (m : Nat) → Tree S m} {args : Fin k → Tree S p} {v : St.Val}
+    (e : Eval St pk ds η (.use f k fs args) v) :
+    ∃ (vs : Fin k → St.Val) (d : Defn S), (∀ j, Eval St pk ds η (args j) (vs j)) ∧
+      ds[(pk f fs).1]? = some d ∧ ∃ h : d.params = k,
+        Eval St pk ds (fun i => vs (Fin.cast h i)) (Tree.inst (pk f fs).2 d.body) v := by
+  generalize ht : Tree.use f k fs args = t at e
+  cases e with
+  | use hargs hd h hb => cases ht; exact ⟨_, _, hargs, hd, h, hb⟩
+  | _ => cases ht
+
 /-- A call at two arguments whose values are `us` has the value its call at
 parameters has at `us`. -/
 theorem call_iff {pk : Pick S} {ds : List (Defn S)} {g p : Nat} {η : Fin p → St.Val}
@@ -119,15 +134,17 @@ theorem call_iff {pk : Pick S} {ds : List (Defn S)} {g p : Nat} {η : Fin p → 
       subst hv
       exact .call (fun j => (hargs j _).mpr rfl) hd h hb
 
-/-- A normal form of a field applied depends only on those of the arguments. -/
+/-- A normal form of a field applied depends only on those of the arguments,
+where both applications are well typed. -/
 theorem nf_field (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (R : Rec S) (r m : Nat)
-    (us us' : Fin m → T.Tm) (h : ∀ i, T.nf (us i) = T.nf (us' i)) :
+    (us us' : Fin m → T.Tm) (h : ∀ i, T.nf (us i) = T.nf (us' i))
+    (ho : T.ok (fieldImg T R r m us)) (ho' : T.ok (fieldImg T R r m us')) :
     T.nf (fieldImg T R r m us) = T.nf (fieldImg T R r m us') := by
   cases R with
   | own =>
-    simp only [fieldImg]
-    rw [F.nf_fld, F.nf_fld r m us']; simp only [h]
-  | read R fs => exact nf_image T ds F R (fs r m) us us' h
+    simp only [fieldImg] at *
+    rw [F.nf_fld _ _ _ ho, F.nf_fld r m us' ho']; simp only [h]
+  | read R fs => exact nf_image T ds F R (fs r m) us us' h ho ho'
 
 end General
 
@@ -166,22 +183,32 @@ def callN (T : Tgt sig St) (R : Rec sig) (f x : T.Tm) : Nat → T.Tm
   | m + 1 => fieldImg T R 0 2 (two f (callN T R f x m))
 
 /-- **The iteration unfolded**: where `n` is the image of a count `m`, the image
-of `times` has the normal form of `m` calls of `q.call f` from `x`. -/
+of `times`, well typed, has the normal form of `m` calls of `q.call f` from
+`x`, where these calls are well typed. -/
 theorem times_unfold (T : Tgt sig St) (F : NormalForms T dsI) (R : Rec sig) (f x : T.Tm)
-    (c : Val) (m : Nat) (hc : St.count c = some m) :
+    (c : Val) (m : Nat) (hc : St.count c = some m)
+    (hok : T.ok (T.loop 2 1 (.read R selfRec) (T.img c) x (fun _ => f)))
+    (hN : ∀ i, i ≤ m → T.ok (callN T R f x i)) :
     T.nf (T.loop 2 1 (.read R selfRec) (T.img c) x (fun _ => f)) = T.nf (callN T R f x m) := by
-  rw [F.beta_loop 2 1 _ c m _ _ hc]
-  clear hc
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    show T.nf (T.use 2 3 _ _) = T.nf (fieldImg T R 0 2 _)
-    rw [F.beta_use 2 stepD 3 _ _ rfl rfl]
-    simp only [image, imageWith, fieldImg, selfRec, stepD]
-    apply nf_field T dsI F R 0 2
-    intro i; unfold two; split
-    · rfl
-    · exact ih
+  have okS := ok_stepN T dsI F 2 _ _ _ m (F.ok_beta_loop 2 1 _ c m _ _ hok hc)
+  rw [F.beta_loop 2 1 _ c m _ _ hok hc]
+  have key : ∀ i, i ≤ m →
+      T.nf (stepN T 2 (.read R selfRec) (fun _ : Fin 1 => f) x i) = T.nf (callN T R f x i) := by
+    intro i
+    induction i with
+    | zero => intro _; rfl
+    | succ i ih =>
+      intro hi
+      have hs := okS (i + 1) hi
+      have hb := F.ok_beta_use 2 stepD 3 _ _ hs rfl rfl
+      show T.nf (T.use 2 3 _ _) = T.nf (fieldImg T R 0 2 _)
+      rw [F.beta_use 2 stepD 3 _ _ hs rfl rfl]
+      erw [step_image] at hb ⊢
+      apply nf_field T dsI F R 0 2 _ _ _ hb (hN (i + 1) hi)
+      intro j; unfold two; split
+      · rfl
+      · exact ih (Nat.le_of_succ_le hi)
+  exact key m (Nat.le_refl _)
 
 /-! ## The machine joined to the image -/
 
@@ -341,7 +368,8 @@ theorem times_join (hg : g < dsT.length)
 
 /-- **The machine's value of `times` as printed is the normal form of its
 image**: the printed image in the record of the use, `fs` read in the
-template's own record, under the hypotheses of `Templates.values`. -/
+template's own record, under the hypotheses of `Templates.adequacy`, the
+printed image well typed among them. -/
 theorem times_join_image (hg : g < dsT.length)
     (hdom : ∀ j : Fin 2, (E g).dom c' j.val = (names c).dom 0 2 j.val) (hcod : (E g).cod c' = c.T)
     (Hg : CallSem tys E modes ds g 2) {fs : Nat → (m : Nat) → Tree sig m}
@@ -350,13 +378,21 @@ theorem times_join_image (hg : g < dsT.length)
     (ra : ∀ j, X St modes ds F σ (.ex (args j)) (.val (vs j)) σ)
     (hm : ∀ j : Fin 3, tys.mem ((E 2).dom c j.val) (vs j)) {v : Val} {σ' : Store St}
     (r : X St modes ds F σ (.ex (.use 2 3 fs args)) (.val v) σ')
-    (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T) :
+    (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T)
+    (hok : T.ok (T.loop 2 1 (.read (.read .own fs) selfRec) (T.img (vs 2)) (T.img (vs 1))
+      (fun _ => T.img (vs 0)))) :
     T.nf (T.loop 2 1 (.read (.read .own fs) selfRec) (T.img (vs 2)) (T.img (vs 1)) (fun _ => T.img (vs 0))) =
       T.img v := by
   have e := ((times_join hg hdom hcod Hg hs F σ args vs ra hm v σ').mp r).2
-  have hv := values T dsI NF A.agrees e .own
-  rw [← hv]
-  exact (NF.beta_use 3 timesD 3 (.read .own fs) (fun j => T.img (vs j)) rfl rfl).symm
+  obtain ⟨vs', d, hargs, hd, h, hb⟩ := use_inv e
+  have hv : vs' = vs := funext fun j => param_eval (hargs j)
+  subst hv
+  obtain rfl : d = timesD := Option.some.inj (hd.symm.trans rfl)
+  replace hb : Eval St own dsI (fun i => vs' (Fin.cast h i)) (Tree.inst fs timesD.body) v := hb
+  have ho : T.ok (image T .own (fun i => T.img (vs' (Fin.cast h i))) (Tree.inst fs timesD.body)) := by
+    rw [← image_read T dsI NF .own fs]; exact hok
+  rw [← values T dsI NF A.agrees hb .own ho, ← image_read T dsI NF .own fs]
+  rfl
 
 end Join
 
@@ -378,27 +414,33 @@ theorem times_euclid_image {n : Nat} (F : Frame n) (σ : Store St) (args : Fin 3
     (vs : Fin 3 → Val) (ra : ∀ j, X St modes ds F σ (.ex (args j)) (.val (vs j)) σ)
     (hm : ∀ j : Fin 3, tys.mem ((E 2).dom Ch.euclid j.val) (vs j)) {v : Val} {σ' : Store St}
     (r : X St modes ds F σ (.ex (.use 2 3 (rec 0) args)) (.val v) σ')
-    (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T) :
+    (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T)
+    (hok : T.ok (T.loop 2 1 (.read (.read .own (rec 0)) selfRec) (T.img (vs 2)) (T.img (vs 1))
+      (fun _ => T.img (vs 0)))) :
     T.nf (T.loop 2 1 (.read (.read .own (rec 0)) selfRec) (T.img (vs 2)) (T.img (vs 1))
       (fun _ => T.img (vs 0))) = T.img v :=
   times_join_image (g := 0) (c := .euclid) (c' := ()) (by decide) dom_euclid rfl Shape.euclid_callSem
-    (Shape.rec_simple 0) F σ args vs ra hm r T NF A
+    (Shape.rec_simple 0) F σ args vs ra hm r T NF A hok
 
 /-- **`times` at `(bit_not<byte>, byte)`**, likewise. -/
 theorem times_bitnot_image {n : Nat} (F : Frame n) (σ : Store St) (args : Fin 3 → Tree sig n)
     (vs : Fin 3 → Val) (ra : ∀ j, X St modes ds F σ (.ex (args j)) (.val (vs j)) σ)
     (hm : ∀ j : Fin 3, tys.mem ((E 2).dom Ch.bitnot j.val) (vs j)) {v : Val} {σ' : Store St}
     (r : X St modes ds F σ (.ex (.use 2 3 (rec 1) args)) (.val v) σ')
-    (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T) :
+    (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T)
+    (hok : T.ok (T.loop 2 1 (.read (.read .own (rec 1)) selfRec) (T.img (vs 2)) (T.img (vs 1))
+      (fun _ => T.img (vs 0)))) :
     T.nf (T.loop 2 1 (.read (.read .own (rec 1)) selfRec) (T.img (vs 2)) (T.img (vs 1))
       (fun _ => T.img (vs 0))) = T.img v :=
   times_join_image (g := 1) (c := .bitnot) (c' := ()) (by decide) dom_bitnot rfl Typed.bitNot_sem
-    (Shape.rec_simple 1) F σ args vs ra hm r T NF A
+    (Shape.rec_simple 1) F σ args vs ra hm r T NF A hok
 
 /-- **The use inside `gcd`**: `times(Euclid{}, Pair{a, b}, 64uz)`, whose field
 `a` is `gcd(a, b)` on the machine (`Record.gcd_run`), has as value the image's
 normal form, `Euclid`'s step applied 64 times. -/
-theorem gcd_times_image (a b : UInt32) (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T) :
+theorem gcd_times_image (a b : UInt32) (T : Tgt sig St) (NF : NormalForms T dsI) (A : Adequate T)
+    (hok : T.ok (T.loop 2 1 (.read (.read .own (rec 0)) selfRec) (T.img (.size (BitVec.ofNat 64 64)))
+      (T.img (encP ⟨a, b⟩)) (fun _ => T.img (.tuple [])))) :
     T.nf (T.loop 2 1 (.read (.read .own (rec 0)) selfRec) (T.img (.size (BitVec.ofNat 64 64)))
       (T.img (encP ⟨a, b⟩)) (fun _ => T.img (.tuple []))) =
       T.img (encP (Gcd.times Gcd.euclid ⟨a, b⟩ 64)) := by
@@ -423,6 +465,6 @@ theorem gcd_times_image (a b : UInt32) (T : Tgt sig St) (NF : NormalForms T dsI)
     | ⟨2, _⟩ => ⟨_, rfl⟩
   have ru := Record.times_use Record.euclid_step (t := 2) rfl Record.modes_times Record.F0 [] args
     ⟨a, b⟩ (BitVec.ofNat 64 64) ra
-  exact times_euclid_image Record.F0 [] args vs ra hm ru T NF A
+  exact times_euclid_image Record.F0 [] args vs ra hm ru T NF A hok
 
 end Jlt.Image

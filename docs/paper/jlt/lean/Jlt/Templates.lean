@@ -7,7 +7,8 @@ constraint names, a field of its record; and a use of a template, with the
 required expression of each field at the types of the use.  The standard
 evaluates a use through the instantiated body, the template's tree with the
 required expressions put in for the named calls, as Definition Dictionary
-asks.  System F stays abstract.  A record is data, the template's own or the
+asks.  System F stays abstract, and its laws speak of well-typed terms only
+(`Tgt.ok`), as the cited theorems do.  A record is data, the template's own or the
 required expressions of a use, so that no constructor of terms takes a
 function of terms; `Jlt.Model` shows that the hypotheses hold in a model with
 two distinct values.  A conditional evaluates only the branch it selects, a
@@ -170,7 +171,9 @@ inductive Rec (S : Sig) : Type where
 /-- The side of System F, kept abstract: the clause of a form with terms in its
 holes; a definition's name applied; the field `r` of the template's own record
 applied; a template applied to a record and to arguments; a conditional; an
-iteration of a definition used at a record; the normal form; the image of a value.  No constructor takes a function of terms. -/
+iteration of a definition used at a record; the normal form; the image of a
+value; and `ok`, the terms that are well typed, to which the cited theorems on
+normal forms apply.  No constructor takes a function of terms. -/
 structure Tgt (S : Sig) (St : Std S) where
   Tm : Type
   cl : (φ : S.Form) → (Fin (S.arity φ) → Tm) → Tm
@@ -181,6 +184,7 @@ structure Tgt (S : Sig) (St : Std S) where
   loop : Nat → (k : Nat) → Rec S → Tm → Tm → (Fin k → Tm) → Tm
   nf : Tm → Tm
   img : St.Val → Tm
+  ok : Tm → Prop
 
 /-- The image of a tree in the record `R`, with the terms `σ` for its
 parameters and `fd` for the calls of a field. -/
@@ -212,16 +216,51 @@ def stepN (T : Tgt S St) (f : Nat) (R : Rec S) {k : Nat} (ws : Fin k → T.Tm) (
   | 0 => z
   | m + 1 => T.use f (k + 2) R (stepArgs (stepN T f R ws z m) (T.img (St.index m)) ws)
 
-/-- What is taken from System F, as hypotheses; the cited theorems and the
-paper's structural clauses give them.  Terms here are abstract and untyped, and
-some are images of no typed term.  `nf` is read as a choice of one term from each
-class of β-equal terms, the normal form where there is one; that such classes of
-normal forms are single is confluence, which holds of untyped terms too.
+/-- What the laws need of `ok`, each a textbook fact about System F, where `ok`
+is being typable in the program's context of names.
+(T1) Generation: the parts of a well-typed term are well typed (Barendregt
+1992, Lemma 5.2.13).  The proofs apply a law, or the induction, to a part.
+(T2) Subject reduction: a term to which a well-typed term reduces is well
+typed (Barendregt 1992, Theorem 5.2.15).  The proofs follow two kinds of
+reduction: parts to their normal forms (`ok_call`, `ok_use`, `ok_cond`,
+`ok_loop`), as the congruences of `NormalForms` do, and a β step
+(`ok_beta_call`, `ok_beta_use`), as `beta_call` and `beta_use` do.
+`ok_beta_loop` is subject reduction for the paper's fold clause, and like
+`beta_loop` it rests on that clause being correct.
+A part of a form or of a field call is never reduced alone here, so neither
+has a law of the second kind.  Nothing here says that a particular term is well
+typed: that the image of a typed test is, is the one statement that no
+citation supplies (`Jlt.Types.ImageOK`). -/
+structure Typing (T : Tgt S St) (ds : List (Defn S)) : Prop where
+  sub_cl : ∀ φ ts, T.ok (T.cl φ ts) → ∀ j, T.ok (ts j)
+  sub_call : ∀ f k ts, T.ok (T.call f k ts) → ∀ j, T.ok (ts j)
+  sub_fld : ∀ r k ts, T.ok (T.fld r k ts) → ∀ j, T.ok (ts j)
+  sub_use : ∀ f k R ts, T.ok (T.use f k R ts) → ∀ j, T.ok (ts j)
+  sub_cond : ∀ c a b, T.ok (T.cond c a b) → T.ok c ∧ T.ok a ∧ T.ok b
+  sub_loop : ∀ f k R n z ws, T.ok (T.loop f k R n z ws) → T.ok n ∧ T.ok z ∧ ∀ j, T.ok (ws j)
+  ok_call : ∀ f k ts, T.ok (T.call f k ts) → T.ok (T.call f k (fun j => T.nf (ts j)))
+  ok_use : ∀ f k R ts, T.ok (T.use f k R ts) → T.ok (T.use f k R (fun j => T.nf (ts j)))
+  ok_cond : ∀ c a b, T.ok (T.cond c a b) → T.ok (T.cond (T.nf c) a b)
+  ok_loop : ∀ f k R n z ws, T.ok (T.loop f k R n z ws) →
+    T.ok (T.loop f k R (T.nf n) (T.nf z) (fun j => T.nf (ws j)))
+  ok_beta_call : ∀ f d k ts, T.ok (T.call f k ts) → ds[f]? = some d → (h : d.params = k) →
+    T.ok (image T .own (fun i => ts (Fin.cast h i)) d.body)
+  ok_beta_use : ∀ f d k R ts, T.ok (T.use f k R ts) → ds[f]? = some d → (h : d.params = k) →
+    T.ok (image T R (fun i => ts (Fin.cast h i)) d.body)
+  ok_beta_loop : ∀ f k R c m z ws, T.ok (T.loop f k R (T.img c) z ws) → St.count c = some m →
+    T.ok (stepN T f R ws z m)
+
+/-- What is taken from System F, as hypotheses.  Each law of normal forms
+speaks only of a well-typed term, the compound term on its left, as the cited
+theorems do: strong normalisation gives every well-typed term a normal form
+(Girard, Lafont and Taylor 1989, Chapter 14; Barendregt 1992, Theorem 5.3.33),
+and confluence makes it unique (Czajka 2022, Corollary 5.3).  `nf` is that
+normal form, and a law says nothing of a term that is not well typed.  The
+device is MetaCoq's, which states normalisation for well-typed terms only
+(Sozeau et al. 2020).  What the laws need of `ok` is `Typing`.
 (C1) The normal form of a term is determined by the normal forms of its
-parts; two records whose fields, applied, have the same normal forms at all
-arguments, variables among them, make the same use, as both are functions of
-those arguments (`nf_rec`: congruence under the abstractions, no η); the same
-holds of the record of an iteration's step (`nf_loop_rec`).
+parts.  `nf_cond_br` asks both conditionals to be well typed, since the
+branches it exchanges are not reducts of each other.
 (C2) β: a definition's name applied has the normal form of its body at the
 arguments, and a template applied to a record that of its body in that record; a
 conditional on the image of a truth value has that of the branch it selects, and
@@ -234,30 +273,41 @@ Part of it is no theorem of System F but the correctness of that clause, which
 the paper argues: that its `nat` of a bit sequence counts as the standard does,
 and that `k` increments from `0` normalise to the image of `k`.
 (C3) The image of a value is in normal form, and distinct values have
-distinct images (Definition Atom, Theorem Canonical forms). -/
-structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop where
-  nf_cl : ∀ φ ts, T.nf (T.cl φ ts) = T.nf (T.cl φ (fun j => T.nf (ts j)))
-  nf_call : ∀ f k ts, T.nf (T.call f k ts) = T.nf (T.call f k (fun j => T.nf (ts j)))
-  nf_fld : ∀ r k ts, T.nf (T.fld r k ts) = T.nf (T.fld r k (fun j => T.nf (ts j)))
-  nf_use : ∀ f k R ts, T.nf (T.use f k R ts) = T.nf (T.use f k R (fun j => T.nf (ts j)))
-  nf_cond : ∀ c a b, T.nf (T.cond c a b) = T.nf (T.cond (T.nf c) a b)
-  nf_cond_br : ∀ c a a' b b', T.nf a = T.nf a' → T.nf b = T.nf b' →
-    T.nf (T.cond c a b) = T.nf (T.cond c a' b')
-  nf_loop : ∀ f k R n z ws,
+distinct images (Definition Atom, Theorem Canonical forms).  Both hold of the
+image as a term, typed or not, and ask for no `ok`.
+(C4) A use and an iteration see their record only through its fields
+applied: the record of the image is the tuple of the clauses of its fields,
+each abstracted over its parameters (Definition Dictionary).  This is a
+structural clause of the translation, not a theorem of System F.  With it
+instantiation is substitution on the nose (`image_read`), so no congruence
+under the abstractions is assumed. -/
+structure NormalForms (T : Tgt S St) (ds : List (Defn S)) : Prop extends Typing T ds where
+  nf_cl : ∀ φ ts, T.ok (T.cl φ ts) → T.nf (T.cl φ ts) = T.nf (T.cl φ (fun j => T.nf (ts j)))
+  nf_call : ∀ f k ts, T.ok (T.call f k ts) →
+    T.nf (T.call f k ts) = T.nf (T.call f k (fun j => T.nf (ts j)))
+  nf_fld : ∀ r k ts, T.ok (T.fld r k ts) →
+    T.nf (T.fld r k ts) = T.nf (T.fld r k (fun j => T.nf (ts j)))
+  nf_use : ∀ f k R ts, T.ok (T.use f k R ts) →
+    T.nf (T.use f k R ts) = T.nf (T.use f k R (fun j => T.nf (ts j)))
+  nf_cond : ∀ c a b, T.ok (T.cond c a b) → T.nf (T.cond c a b) = T.nf (T.cond (T.nf c) a b)
+  nf_cond_br : ∀ c a a' b b', T.ok (T.cond c a b) → T.ok (T.cond c a' b') →
+    T.nf a = T.nf a' → T.nf b = T.nf b' → T.nf (T.cond c a b) = T.nf (T.cond c a' b')
+  nf_loop : ∀ f k R n z ws, T.ok (T.loop f k R n z ws) →
     T.nf (T.loop f k R n z ws) = T.nf (T.loop f k R (T.nf n) (T.nf z) (fun j => T.nf (ws j)))
-  nf_loop_rec : ∀ f k R R' n z ws,
-    (∀ r m (us : Fin m → T.Tm), T.nf (fieldImg T R r m us) = T.nf (fieldImg T R' r m us)) →
-    T.nf (T.loop f k R n z ws) = T.nf (T.loop f k R' n z ws)
-  nf_rec : ∀ f k R R' ts,
-    (∀ r m (us : Fin m → T.Tm), T.nf (fieldImg T R r m us) = T.nf (fieldImg T R' r m us)) →
-    T.nf (T.use f k R ts) = T.nf (T.use f k R' ts)
-  beta_call : ∀ f d k ts, ds[f]? = some d → (h : d.params = k) →
+  use_fields : ∀ f k R R' ts, (∀ r m (us : Fin m → T.Tm), fieldImg T R r m us = fieldImg T R' r m us) →
+    T.use f k R ts = T.use f k R' ts
+  loop_fields : ∀ f k R R' n z ws,
+    (∀ r m (us : Fin m → T.Tm), fieldImg T R r m us = fieldImg T R' r m us) →
+    T.loop f k R n z ws = T.loop f k R' n z ws
+  beta_call : ∀ f d k ts, T.ok (T.call f k ts) → ds[f]? = some d → (h : d.params = k) →
     T.nf (T.call f k ts) = T.nf (image T .own (fun i => ts (Fin.cast h i)) d.body)
-  beta_use : ∀ f d k R ts, ds[f]? = some d → (h : d.params = k) →
+  beta_use : ∀ f d k R ts, T.ok (T.use f k R ts) → ds[f]? = some d → (h : d.params = k) →
     T.nf (T.use f k R ts) = T.nf (image T R (fun i => ts (Fin.cast h i)) d.body)
-  beta_cond_t : ∀ v a b, St.truth v = some true → T.nf (T.cond (T.img v) a b) = T.nf a
-  beta_cond_f : ∀ v a b, St.truth v = some false → T.nf (T.cond (T.img v) a b) = T.nf b
-  beta_loop : ∀ f k R c m z ws, St.count c = some m →
+  beta_cond_t : ∀ v a b, T.ok (T.cond (T.img v) a b) → St.truth v = some true →
+    T.nf (T.cond (T.img v) a b) = T.nf a
+  beta_cond_f : ∀ v a b, T.ok (T.cond (T.img v) a b) → St.truth v = some false →
+    T.nf (T.cond (T.img v) a b) = T.nf b
+  beta_loop : ∀ f k R c m z ws, T.ok (T.loop f k R (T.img c) z ws) → St.count c = some m →
     T.nf (T.loop f k R (T.img c) z ws) = T.nf (stepN T f R ws z m)
   nf_img : ∀ v, T.nf (T.img v) = T.img v
   img_inj : ∀ v w, T.img v = T.img w → v = w
@@ -280,76 +330,41 @@ theorem imageWith_subst (T : Tgt S St) (R : Rec S) (fd : Nat → (k : Nat) → (
   | cond c a b ihc iha ihb => simp only [Tree.subst, imageWith, ihc, iha, ihb]
   | loop f k gs n z cs _ ihn ihz ihc => simp only [Tree.subst, imageWith, ihn, ihz, ihc]
 
-/-- Normal forms of a conditional and of an iteration depend only on those of
-their parts. -/
-theorem cond_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (c a b c' a' b' : T.Tm)
-    (hc : T.nf c = T.nf c') (ha : T.nf a = T.nf a') (hb : T.nf b = T.nf b') :
-    T.nf (T.cond c a b) = T.nf (T.cond c' a' b') := by
-  rw [F.nf_cond, hc, ← F.nf_cond, F.nf_cond_br c' a a' b b' ha hb]
-
-theorem loop_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (f k : Nat) (R : Rec S)
-    (n z n' z' : T.Tm) (ws ws' : Fin k → T.Tm)
-    (hn : T.nf n = T.nf n') (hz : T.nf z = T.nf z') (hw : ∀ j, T.nf (ws j) = T.nf (ws' j)) :
-    T.nf (T.loop f k R n z ws) = T.nf (T.loop f k R n' z' ws') := by
-  rw [F.nf_loop, hn, hz, F.nf_loop f k R n' z' ws']; simp only [hw]
-
-/-- The normal form of an image depends only on the normal forms of the terms
-for the parameters. -/
-theorem nf_image (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (R : Rec S) :
-    ∀ {p : Nat} (t : Tree S p) (σ σ' : Fin p → T.Tm), (∀ i, T.nf (σ i) = T.nf (σ' i)) →
-      T.nf (image T R σ t) = T.nf (image T R σ' t) := by
-  induction R with
-  | own =>
-    intro p t
-    induction t with
-    | param i => intro σ σ' h; exact h i
-    | call f k args ih =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      rw [F.nf_call, F.nf_call f k (fun j => imageWith T .own (fieldImg T .own) σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | form φ args ih =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      rw [F.nf_cl, F.nf_cl φ (fun j => imageWith T .own (fieldImg T .own) σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | field r k args ih =>
-      intro σ σ' h; simp only [image, imageWith, fieldImg] at *
-      rw [F.nf_fld, F.nf_fld r k (fun j => imageWith T .own T.fld σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | use f k gs args _ ih =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      rw [F.nf_use, F.nf_use f k _ (fun j => imageWith T .own (fieldImg T .own) σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | cond c a b ihc iha ihb =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      exact cond_congr T ds F _ _ _ _ _ _ (ihc σ σ' h) (iha σ σ' h) (ihb σ σ' h)
-    | loop f k gs n z cs _ ihn ihz ihc =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      exact loop_congr T ds F f k _ _ _ _ _ _ _ (ihn σ σ' h) (ihz σ σ' h) (fun j => ihc j σ σ' h)
-  | read R fs ihR =>
-    intro p t
-    induction t with
-    | param i => intro σ σ' h; exact h i
-    | call f k args ih =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      rw [F.nf_call, F.nf_call f k (fun j => imageWith T (.read R fs) (fieldImg T (.read R fs)) σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | form φ args ih =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      rw [F.nf_cl, F.nf_cl φ (fun j => imageWith T (.read R fs) (fieldImg T (.read R fs)) σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | field r k args ih =>
-      intro σ σ' h; simp only [image, imageWith, fieldImg] at *
-      exact ihR (fs r k) _ _ (fun j => ih j σ σ' h)
-    | use f k gs args _ ih =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      rw [F.nf_use, F.nf_use f k _ (fun j => imageWith T (.read R fs) (fieldImg T (.read R fs)) σ' (args j))]
-      simp only [fun j => ih j σ σ' h]
-    | cond c a b ihc iha ihb =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      exact cond_congr T ds F _ _ _ _ _ _ (ihc σ σ' h) (iha σ σ' h) (ihb σ σ' h)
-    | loop f k gs n z cs _ ihn ihz ihc =>
-      intro σ σ' h; simp only [image, imageWith] at *
-      exact loop_congr T ds F f k _ _ _ _ _ _ _ (ihn σ σ' h) (ihz σ σ' h) (fun j => ihc j σ σ' h)
+/-- **Instantiation is substitution.**  A tree in the record of a use, the
+required expressions `fs` read in `R`, has as image the instantiated tree in
+`R`.  The two records of a nested use have the same fields, and by (C4) that
+is enough. -/
+theorem image_read (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
+    (R : Rec S) (fs : Nat → (m : Nat) → Tree S m)
+    {p : Nat} (t : Tree S p) (σ : Fin p → T.Tm) :
+    image T (.read R fs) σ t = image T R σ (Tree.inst fs t) := by
+  induction t with
+  | param i => rfl
+  | call f k args ih =>
+    simp only [image, imageWith, Tree.inst] at *
+    simp only [ih]
+  | form φ args ih =>
+    simp only [image, imageWith, Tree.inst] at *
+    simp only [ih]
+  | field r k args ih =>
+    simp only [image, imageWith, Tree.inst, fieldImg] at *
+    rw [imageWith_subst]
+    simp only [ih]
+  | use f k gs args ihg ih =>
+    simp only [image, imageWith, Tree.inst] at *
+    rw [F.use_fields f k _ (.read R (fun r m => Tree.inst fs (gs r m)))]
+    · simp only [ih]
+    · intro r m us
+      exact ihg r m us
+  | cond c a b ihc iha ihb =>
+    simp only [image, imageWith, Tree.inst] at *
+    simp only [ihc, iha, ihb]
+  | loop f k gs n z cs ihg ihn ihz ihc =>
+    simp only [image, imageWith, Tree.inst] at *
+    rw [F.loop_fields f k _ (.read R (fun r m => Tree.inst fs (gs r m)))]
+    · simp only [ihn, ihz, ihc]
+    · intro r m us
+      exact ihg r m us
 
 /-- **Instantiation.**  A tree in the record of a use, the required
 expressions `fs` read in `R`, has the normal form of the instantiated tree in
@@ -358,92 +373,157 @@ theorem inst_nf (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     (R : Rec S) (fs : Nat → (m : Nat) → Tree S m)
     {p : Nat} (t : Tree S p) (σ : Fin p → T.Tm) :
     T.nf (image T (.read R fs) σ t) = T.nf (image T R σ (Tree.inst fs t)) := by
-  induction t with
-  | param i => rfl
-  | call f k args ih =>
-    simp only [image, imageWith, Tree.inst] at *
-    rw [F.nf_call, F.nf_call f k (fun j => imageWith T R (fieldImg T R) σ (Tree.inst fs (args j)))]
-    simp only [ih]
-  | form φ args ih =>
-    simp only [image, imageWith, Tree.inst] at *
-    rw [F.nf_cl, F.nf_cl φ (fun j => imageWith T R (fieldImg T R) σ (Tree.inst fs (args j)))]
-    simp only [ih]
-  | field r k args ih =>
-    simp only [image, imageWith, Tree.inst, fieldImg] at *
-    rw [imageWith_subst]
-    exact nf_image T ds F R (fs r k) _ _ (fun j => ih j σ)
-  | use f k gs args ihg ih =>
-    simp only [image, imageWith, Tree.inst] at *
-    rw [F.nf_use, F.nf_use f k _ (fun j => imageWith T R (fieldImg T R) σ (Tree.inst fs (args j)))]
-    simp only [ih]
-    apply F.nf_rec
-    intro r m us
-    simp only [fieldImg]
-    exact ihg r m us
-  | cond c a b ihc iha ihb =>
-    simp only [image, imageWith, Tree.inst] at *
-    exact cond_congr T ds F _ _ _ _ _ _ (ihc σ) (iha σ) (ihb σ)
-  | loop f k gs n z cs ihg ihn ihz ihc =>
-    simp only [image, imageWith, Tree.inst] at *
-    rw [loop_congr T ds F f k _ _ _ _ _ _ _ (ihn σ) (ihz σ) (fun j => ihc j σ)]
-    apply F.nf_loop_rec
-    intro r m us
-    simp only [fieldImg]
-    exact ihg r m us
+  rw [image_read T ds F R fs t σ]
 
-/-- **Lemma Values.**  The image of a tree at the images of the parameters has
-as its normal form the image of the value the standard gives the tree; at a
-use of a template, through its instantiated body.  Here every use calls the
-template itself; `Jlt.Types.adequacy_test` adds the overloads. -/
+/-- Normal forms of a well-typed conditional and of a well-typed iteration
+depend only on those of their parts. -/
+theorem cond_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (c a b c' a' b' : T.Tm)
+    (ho : T.ok (T.cond c a b)) (ho' : T.ok (T.cond c' a' b'))
+    (hc : T.nf c = T.nf c') (ha : T.nf a = T.nf a') (hb : T.nf b = T.nf b') :
+    T.nf (T.cond c a b) = T.nf (T.cond c' a' b') := by
+  have h1 := F.ok_cond c a b ho
+  have h2 := F.ok_cond c' a' b' ho'
+  rw [hc] at h1
+  rw [F.nf_cond c a b ho, hc, F.nf_cond c' a' b' ho']
+  exact F.nf_cond_br _ a a' b b' h1 h2 ha hb
+
+theorem loop_congr (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (f k : Nat) (R : Rec S)
+    (n z n' z' : T.Tm) (ws ws' : Fin k → T.Tm)
+    (ho : T.ok (T.loop f k R n z ws)) (ho' : T.ok (T.loop f k R n' z' ws'))
+    (hn : T.nf n = T.nf n') (hz : T.nf z = T.nf z') (hw : ∀ j, T.nf (ws j) = T.nf (ws' j)) :
+    T.nf (T.loop f k R n z ws) = T.nf (T.loop f k R n' z' ws') := by
+  rw [F.nf_loop f k R n z ws ho, hn, hz, F.nf_loop f k R n' z' ws' ho']; simp only [hw]
+
+/-- The normal form of a well-typed image depends only on the normal forms of
+the terms for the parameters, where the other image is well typed too. -/
+theorem nf_image (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (R : Rec S) :
+    ∀ {p : Nat} (t : Tree S p) (σ σ' : Fin p → T.Tm), (∀ i, T.nf (σ i) = T.nf (σ' i)) →
+      T.ok (image T R σ t) → T.ok (image T R σ' t) →
+      T.nf (image T R σ t) = T.nf (image T R σ' t) := by
+  induction R with
+  | own =>
+    intro p t
+    induction t with
+    | param i => intro σ σ' h _ _; exact h i
+    | call f k args ih =>
+      intro σ σ' h ho ho'; simp only [image, imageWith] at *
+      rw [F.nf_call _ _ _ ho, F.nf_call _ _ _ ho']
+      simp only [fun j => ih j σ σ' h (F.sub_call _ _ _ ho j) (F.sub_call _ _ _ ho' j)]
+    | form φ args ih =>
+      intro σ σ' h ho ho'; simp only [image, imageWith] at *
+      rw [F.nf_cl _ _ ho, F.nf_cl _ _ ho']
+      simp only [fun j => ih j σ σ' h (F.sub_cl _ _ ho j) (F.sub_cl _ _ ho' j)]
+    | field r k args ih =>
+      intro σ σ' h ho ho'; simp only [image, imageWith, fieldImg] at *
+      rw [F.nf_fld _ _ _ ho, F.nf_fld _ _ _ ho']
+      simp only [fun j => ih j σ σ' h (F.sub_fld _ _ _ ho j) (F.sub_fld _ _ _ ho' j)]
+    | use f k gs args _ ih =>
+      intro σ σ' h ho ho'; simp only [image, imageWith] at *
+      rw [F.nf_use _ _ _ _ ho, F.nf_use _ _ _ _ ho']
+      simp only [fun j => ih j σ σ' h (F.sub_use _ _ _ _ ho j) (F.sub_use _ _ _ _ ho' j)]
+    | cond c a b ihc iha ihb =>
+      intro σ σ' h ho ho'; simp only [image, imageWith] at *
+      have s := F.sub_cond _ _ _ ho
+      have s' := F.sub_cond _ _ _ ho'
+      exact cond_congr T ds F _ _ _ _ _ _ ho ho' (ihc σ σ' h s.1 s'.1) (iha σ σ' h s.2.1 s'.2.1)
+        (ihb σ σ' h s.2.2 s'.2.2)
+    | loop f k gs n z cs _ ihn ihz ihc =>
+      intro σ σ' h ho ho'; simp only [image, imageWith] at *
+      have s := F.sub_loop _ _ _ _ _ _ ho
+      have s' := F.sub_loop _ _ _ _ _ _ ho'
+      exact loop_congr T ds F f k _ _ _ _ _ _ _ ho ho' (ihn σ σ' h s.1 s'.1) (ihz σ σ' h s.2.1 s'.2.1)
+        (fun j => ihc j σ σ' h (s.2.2 j) (s'.2.2 j))
+  | read R fs ihR =>
+    intro p t σ σ' h ho ho'
+    rw [image_read T ds F R fs t σ] at ho ⊢
+    rw [image_read T ds F R fs t σ'] at ho' ⊢
+    exact ihR (Tree.inst fs t) σ σ' h ho ho'
+
+/-- The steps of a well-typed iteration's unfolding are well typed: each step
+is a part of the next. -/
+theorem ok_stepN (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds) (f : Nat) (R : Rec S)
+    {k : Nat} (ws : Fin k → T.Tm) (z : T.Tm) :
+    ∀ m₀, T.ok (stepN T f R ws z m₀) → ∀ m, m ≤ m₀ → T.ok (stepN T f R ws z m) := by
+  intro m₀
+  induction m₀ with
+  | zero => intro h m hm; rw [Nat.le_zero.mp hm]; exact h
+  | succ m₀ ih =>
+    intro h m hm
+    rcases Nat.lt_or_eq_of_le hm with hlt | heq
+    · refine ih ?_ m (Nat.le_of_lt_succ hlt)
+      have := F.sub_use _ _ _ _ h ⟨0, by omega⟩
+      simpa [stepArgs] using this
+    · rw [heq]; exact h
+
+/-- **Lemma Values.**  The image of a tree at the images of the parameters,
+where it is well typed, has as its normal form the image of the value the
+standard gives the tree; at a use of a template, through its instantiated body.
+Here every use calls the template itself; `Jlt.Types.adequacy_test` adds the
+overloads. -/
 theorem values (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
     {p : Nat} {η : Fin p → St.Val} {t : Tree S p} {v : St.Val} (e : Eval St own ds η t v) :
-    ∀ R, T.nf (image T R (fun i => T.img (η i)) t) = T.img v := by
+    ∀ R, T.ok (image T R (fun i => T.img (η i)) t) →
+      T.nf (image T R (fun i => T.img (η i)) t) = T.img v := by
   induction e with
-  | param i => intro R; simp [image, imageWith, F.nf_img]
+  | param i => intro R _; simp [image, imageWith, F.nf_img]
   | @form p η φ args vs v _ hop ih =>
-    intro R
+    intro R ho
     simp only [image, imageWith] at *
-    rw [F.nf_cl]
-    have ih' := fun j => ih j R
+    rw [F.nf_cl _ _ ho]
+    have ih' := fun j => ih j R (F.sub_cl _ _ ho j)
     simp only [ih']
     exact agrees φ vs v hop
   | @call p η f k args vs d v _ hd h _ iha ihb =>
-    intro R
+    intro R ho
     simp only [image, imageWith] at *
-    rw [F.nf_call]
-    have iha' := fun j => iha j R
-    simp only [iha']
-    rw [F.beta_call f d k _ hd h]
-    exact ihb .own
+    have ho' := F.ok_call _ _ _ ho
+    have iha' := fun j => iha j R (F.sub_call _ _ _ ho j)
+    rw [F.nf_call _ _ _ ho]
+    simp only [iha'] at ho' ⊢
+    rw [F.beta_call f d k _ ho' hd h]
+    exact ihb .own (F.ok_beta_call f d k _ ho' hd h)
   | @use p η f k fs args vs d v _ hd h _ iha ihb =>
-    intro R
+    intro R ho
     simp only [image, imageWith] at *
-    rw [F.nf_use]
-    have iha' := fun j => iha j R
-    simp only [iha']
-    have hi : (fun j => T.img (vs j)) = (fun j => T.nf (T.img (vs j))) := by
-      funext j; rw [F.nf_img]
-    rw [hi, ← F.nf_use, F.beta_use f d k _ _ hd h]
-    rw [inst_nf T ds F R fs d.body]
-    exact ihb R
+    have ho' := F.ok_use _ _ _ _ ho
+    have iha' := fun j => iha j R (F.sub_use _ _ _ _ ho j)
+    rw [F.nf_use _ _ _ _ ho]
+    simp only [iha'] at ho' ⊢
+    have hb := F.ok_beta_use f d k _ _ ho' hd h
+    rw [F.beta_use f d k _ _ ho' hd h, image_read T ds F R fs d.body]
+    rw [image_read T ds F R fs d.body] at hb
+    exact ihb R hb
   | @cond_t p η c a b v w _ ht _ ihc iha =>
-    intro R
+    intro R ho
     simp only [image, imageWith] at *
-    rw [F.nf_cond, ihc R, F.beta_cond_t v _ _ ht]
-    exact iha R
+    have s := F.sub_cond _ _ _ ho
+    have hc := ihc R s.1
+    have ho' := F.ok_cond _ _ _ ho
+    rw [hc] at ho'
+    rw [F.nf_cond _ _ _ ho, hc, F.beta_cond_t v _ _ ho' ht]
+    exact iha R s.2.1
   | @cond_f p η c a b v w _ hf _ ihc ihb =>
-    intro R
+    intro R ho
     simp only [image, imageWith] at *
-    rw [F.nf_cond, ihc R, F.beta_cond_f v _ _ hf]
-    exact ihb R
+    have s := F.sub_cond _ _ _ ho
+    have hc := ihc R s.1
+    have ho' := F.ok_cond _ _ _ ho
+    rw [hc] at ho'
+    rw [F.nf_cond _ _ _ ho, hc, F.beta_cond_f v _ _ ho' hf]
+    exact ihb R s.2.2
   | @loop p η f k gs n z cs c v₀ m₀ ws d vs _ hm _ _ hd h h0 _ ihn ihz ihc ihs =>
-    intro R
+    intro R ho
     simp only [image, imageWith] at *
-    rw [F.nf_loop, ihn R, ihz R]
+    have s := F.sub_loop _ _ _ _ _ _ ho
+    have hn := ihn R s.1
+    have hz := ihz R s.2.1
     have hc : (fun j => T.nf (imageWith T R (fieldImg T R) (fun i => T.img (η i)) (cs j))) =
-        (fun j => T.img (ws j)) := funext (fun j => ihc j R)
-    rw [hc, F.beta_loop f k _ c m₀ _ _ hm]
+        (fun j => T.img (ws j)) := funext (fun j => ihc j R (s.2.2 j))
+    have ho' := F.ok_loop _ _ _ _ _ _ ho
+    rw [hn, hz, hc] at ho'
+    rw [F.nf_loop _ _ _ _ _ _ ho, hn, hz, hc, F.beta_loop f k _ c m₀ _ _ ho' hm]
+    have okS := ok_stepN T ds F f _ _ _ m₀ (F.ok_beta_loop f k _ c m₀ _ _ ho' hm)
     have key : ∀ m, m ≤ m₀ →
         T.nf (stepN T f (.read R gs) (fun j => T.img (ws j)) (T.img v₀) m) = T.img (vs m) := by
       intro m
@@ -451,14 +531,19 @@ theorem values (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
       | zero => intro _; rw [stepN, F.nf_img, h0]
       | succ m ihm =>
         intro hm
-        rw [stepN, F.nf_use, stepArgs_map, ihm (Nat.le_of_succ_le hm), F.nf_img]
-        simp only [F.nf_img]
-        rw [F.beta_use f d (k + 2) _ _ hd h]
+        have hs := okS (m + 1) hm
+        rw [stepN] at hs ⊢
+        have hs' := F.ok_use _ _ _ _ hs
+        rw [F.nf_use _ _ _ _ hs]
+        rw [stepArgs_map, ihm (Nat.le_of_succ_le hm), F.nf_img] at hs' ⊢
+        simp only [F.nf_img] at hs' ⊢
+        have hb := F.ok_beta_use f d (k + 2) _ _ hs' hd h
+        rw [F.beta_use f d (k + 2) _ _ hs' hd h]
         have e2 : (fun i => stepArgs (T.img (vs m)) (T.img (St.index m)) (fun j => T.img (ws j))
               (Fin.cast h i)) = (fun i => T.img (stepArgs (vs m) (St.index m) ws (Fin.cast h i))) := by
           funext i; rw [← stepArgs_map]
-        rw [e2, inst_nf T ds F R gs d.body]
-        exact ihs m hm R
+        rw [e2, image_read T ds F R gs d.body] at hb ⊢
+        exact ihs m hm R hb
     exact key _ (Nat.le_refl _)
 
 /-- The standard gives a tree at most one value. -/
@@ -527,18 +612,22 @@ theorem deterministic {pk : Pick S} {ds : List (Defn S)} {p : Nat} {η : Fin p �
       exact key _ (Nat.le_refl _)
 
 /-- **Theorem Adequacy**, for a test with templates: where the standard gives
-the test a value, that value is unique, the meaning of the test is the image
-of that value, and a value whose image is the meaning is that value. -/
+the test a value and the test's image is well typed, that value is unique, the
+meaning of the test is the image of that value, and a value whose image is the
+meaning is that value.  That the image is well typed is the hypothesis `hok`,
+for which no citation stands (`Jlt.Types.ImageOK`); every other term the proof
+meets is well typed by `Typing`. -/
 theorem adequacy (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
     (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
-    {t : Tree S 0} {v : St.Val} (e : Eval St own ds Fin.elim0 t v) :
+    {t : Tree S 0} {v : St.Val} (e : Eval St own ds Fin.elim0 t v)
+    (hok : T.ok (image T .own Fin.elim0 t)) :
     (∀ w, Eval St own ds Fin.elim0 t w → w = v) ∧
     T.nf (image T .own Fin.elim0 t) = T.img v ∧
     (∀ u, T.nf (image T .own Fin.elim0 t) = T.img u → u = v) := by
+  have hf : (fun i : Fin 0 => T.img (Fin.elim0 i : St.Val)) = Fin.elim0 := funext (fun i => i.elim0)
   have hv : T.nf (image T .own Fin.elim0 t) = T.img v := by
-    have := values T ds F agrees e .own
-    rwa [show (fun i : Fin 0 => T.img (Fin.elim0 i : St.Val)) = Fin.elim0 from
-      funext (fun i => i.elim0)] at this
+    have := values T ds F agrees e .own (by rw [hf]; exact hok)
+    rwa [hf] at this
   exact ⟨fun w e' => (deterministic e e').symm, hv, fun u hu => F.img_inj u v (hu.symm.trans hv)⟩
 
 /-! ## Well-formed programs -/

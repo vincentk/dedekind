@@ -128,7 +128,7 @@ theorem example8 :
     | ⟨1, _⟩ => exact lit 4
   exact adequacy_sugar kernel _ own own prog [loopReading] hR
     (normalForms _ (ordered_of_WF DL _ wf)) (adequate _) (oneType _) (fun _ => oneScheme) DL LL
-    (restricts_own _ _ _) wf (fun _ d _ _ => all d.body _ _) test test_wf (oneScheme.names ()) ()
+    (restricts_own _ _ _) wf (fun _ d _ _ => all d.body _ _) (imageOK _ _ _) test test_wf (oneScheme.names ()) ()
     (all _ _ _) e
 
 end Jlt.Loop

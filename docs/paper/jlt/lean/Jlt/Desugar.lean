@@ -430,12 +430,12 @@ theorem adequacy_sugar (kernel : S.Form → Bool) (T : Tgt S (kernelStd St kerne
     (hR : AdequateList St pk ds Rs pk') (F : NormalForms T (desugarProg Rs ds)) (A : Adequate T)
     (Y : TypeSystem (kernelStd St kernel)) (E : Nat → Scheme Y.Ty) (D : Guards S) (L : Domains Y D)
     (R : Restricts Y E pk' (desugarProg Rs ds)) (W : WF D (desugarProg Rs ds))
-    (H : WT Y E (desugarProg Rs ds)) (t : Tree S 0)
+    (H : WT Y E (desugarProg Rs ds)) (I : ImageOK T Y E) (t : Tree S 0)
     (ht : (desugar Rs t).WF D (desugarProg Rs ds) (desugarProg Rs ds).length false [])
     (N : Names Y.Ty) (τ : Y.Ty) (hτ : HasTy Y E N Fin.elim0 (desugar Rs t) τ)
     {v : St.Val} (e : Eval St pk ds Fin.elim0 t v) :
     T.nf (image T .own Fin.elim0 (desugar Rs t)) = T.img v := by
-  obtain ⟨w, ew, _, _, hw⟩ := adequacy_test T pk' _ F A Y E D L R W H _ ht N τ hτ
+  obtain ⟨w, ew, _, _, hw⟩ := adequacy_test T pk' _ F A Y E D L R W H I _ ht N τ hτ
   have : v = w := deterministic (desugar_eval Rs pk pk' ds hR e) (eval_kernel kernel ew)
   rw [this]; exact hw
 

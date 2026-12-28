@@ -103,7 +103,8 @@ def recO (ds : List (Defn S)) : Rec S → Oracle St
   | .own => noFields
   | .read R fs => fun r m us => den (meaning ds) (recO ds R) us (fs r m)
 
-/-- The model: terms are meanings, the normal form is the identity. -/
+/-- The model: terms are meanings, the normal form is the identity, and every
+term is well typed, since a meaning has a normal form, itself. -/
 @[reducible] def T (ds : List (Defn S)) : Tgt S St where
   Tm := Option St.Val
   cl := fun φ ts => (allSome ts).bind (St.op φ)
@@ -114,6 +115,7 @@ def recO (ds : List (Defn S)) : Rec S → Oracle St
   loop := fun f k R n z ws => loopO (meaning ds f (k + 2) (recO ds R)) n z ws
   nf := id
   img := some
+  ok := fun _ => True
 
 theorem imageWith_den (ds : List (Defn S)) (R : Rec S)
     (fd : Nat → (k : Nat) → (Fin k → Option St.Val) → Option St.Val) (hfd : fd = recO ds R)
@@ -228,40 +230,53 @@ theorem meaning_eq (ds : List (Defn S)) (O : Ordered ds) (g : Nat) (d : Defn S)
   exact den_below ds g d.body (O g d hd) fo _
 
 theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St := St) ds) ds where
-  nf_cl := fun _ _ => rfl
-  nf_call := fun _ _ _ => rfl
-  nf_fld := fun _ _ _ => rfl
-  nf_use := fun _ _ _ _ => rfl
-  nf_cond := fun _ _ _ => rfl
-  nf_cond_br := fun c a a' b b' ha hb => by
+  sub_cl := fun _ _ _ _ => trivial
+  sub_call := fun _ _ _ _ _ => trivial
+  sub_fld := fun _ _ _ _ _ => trivial
+  sub_use := fun _ _ _ _ _ _ => trivial
+  sub_cond := fun _ _ _ _ => ⟨trivial, trivial, trivial⟩
+  sub_loop := fun _ _ _ _ _ _ _ => ⟨trivial, trivial, fun _ => trivial⟩
+  ok_call := fun _ _ _ _ => trivial
+  ok_use := fun _ _ _ _ _ => trivial
+  ok_cond := fun _ _ _ _ => trivial
+  ok_loop := fun _ _ _ _ _ _ _ => trivial
+  ok_beta_call := fun _ _ _ _ _ _ _ => trivial
+  ok_beta_use := fun _ _ _ _ _ _ _ _ => trivial
+  ok_beta_loop := fun _ _ _ _ _ _ _ _ _ => trivial
+  nf_cl := fun _ _ _ => rfl
+  nf_call := fun _ _ _ _ => rfl
+  nf_fld := fun _ _ _ _ => rfl
+  nf_use := fun _ _ _ _ _ => rfl
+  nf_cond := fun _ _ _ _ => rfl
+  nf_cond_br := fun c a a' b b' _ _ ha hb => by
     show condO c a b = condO c a' b'
     have ha' : a = a' := ha
     have hb' : b = b' := hb
     rw [ha', hb']
-  nf_loop := fun _ _ _ _ _ _ => rfl
-  nf_loop_rec := fun f k R R' n z ws h => by
-    have e : recO (St := St) ds R = recO ds R' := by
-      rw [← fieldImg_recO, ← fieldImg_recO]; funext r m us; exact h r m us
-    show loopO (meaning ds f (k + 2) (recO ds R)) n z ws = loopO (meaning ds f (k + 2) (recO ds R')) n z ws
-    rw [e]
-  nf_rec := fun f k R R' ts h => by
+  nf_loop := fun _ _ _ _ _ _ _ => rfl
+  use_fields := fun f k R R' ts h => by
     have e : recO (St := St) ds R = recO ds R' := by
       rw [← fieldImg_recO, ← fieldImg_recO]; funext r m us; exact h r m us
     show meaning ds f k (recO ds R) ts = meaning ds f k (recO ds R') ts
     rw [e]
-  beta_call := fun f d k ts hd h => by
+  loop_fields := fun f k R R' n z ws h => by
+    have e : recO (St := St) ds R = recO ds R' := by
+      rw [← fieldImg_recO, ← fieldImg_recO]; funext r m us; exact h r m us
+    show loopO (meaning ds f (k + 2) (recO ds R)) n z ws = loopO (meaning ds f (k + 2) (recO ds R')) n z ws
+    rw [e]
+  beta_call := fun f d k ts _ hd h => by
     show meaning ds f k noFields ts = image (T (St := St) ds) .own (fun i => ts (Fin.cast h i)) d.body
     rw [meaning_eq ds O f d hd k h]; exact (image_den ds .own _ d.body).symm
-  beta_use := fun f d k R ts hd h => by
+  beta_use := fun f d k R ts _ hd h => by
     show meaning ds f k (recO ds R) ts = image (T (St := St) ds) R (fun i => ts (Fin.cast h i)) d.body
     rw [meaning_eq ds O f d hd k h]; exact (image_den ds R _ d.body).symm
-  beta_cond_t := fun v a b h => by
+  beta_cond_t := fun v a b _ h => by
     show condO (some v) a b = a
     simp [condO, h]
-  beta_cond_f := fun v a b h => by
+  beta_cond_f := fun v a b _ h => by
     show condO (some v) a b = b
     simp [condO, h]
-  beta_loop := fun f k R c m z ws hc => by
+  beta_loop := fun f k R c m z ws _ hc => by
     show loopO (meaning ds f (k + 2) (recO ds R)) (some c) z ws = stepN (T ds) f R ws z m
     simp only [loopO, hc]
     clear hc
@@ -271,6 +286,12 @@ theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St :
       show meaning ds f (k + 2) (recO ds R) _ = meaning ds f (k + 2) (recO ds R) _; rw [ih]
   nf_img := fun _ => rfl
   img_inj := fun _ _ h => Option.some.inj h
+
+/-- Every image is well typed in the model: `ImageOK` holds for every system of
+types. -/
+theorem imageOK (ds : List (Defn S)) (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) :
+    ImageOK (T (St := St) ds) Y E :=
+  ⟨fun _ _ _ _ => trivial⟩
 
 theorem adequate (ds : List (Defn S)) : Adequate (T (St := St) ds) where
   agrees := fun φ vs v h => by
@@ -366,7 +387,7 @@ theorem example_program :
       v = false := by
   obtain ⟨v, hv, hu, hn⟩ :=
     adequacy_test_one (T prog) prog (normalForms prog (ordered_of_WF DB prog wf)) (adequate prog) DB LB wf
-      test test_wf
+      (imageOK _ _ _) test test_wf
   refine ⟨v, hv, hu, ?_⟩
   have e : (T (St := StB) prog).nf (image (T prog) .own Fin.elim0 test) = some false :=
     (image_den prog .own Fin.elim0 test).trans test_den
@@ -411,7 +432,7 @@ theorem test2_den : den (St := StB) (meaning prog2) noFields Fin.elim0 test2 = s
 
 theorem example2 : ∃ v, Eval StB own prog2 Fin.elim0 test2 v ∧ v = true := by
   obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog2) prog2
-    (normalForms prog2 (ordered_of_WF DB prog2 wf2)) (adequate prog2) DB LB wf2 test2 test2_wf
+    (normalForms prog2 (ordered_of_WF DB prog2 wf2)) (adequate prog2) DB LB wf2 (imageOK _ _ _) test2 test2_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StB) prog2 .own Fin.elim0 test2).trans test2_den
   rw [e] at hn; exact (Option.some.inj hn).symm
@@ -529,7 +550,7 @@ theorem test3_den : den (St := StN) (meaning prog3) noFields Fin.elim0 test3 = s
 `6`. -/
 theorem example3 : ∃ v, Eval StN own prog3 Fin.elim0 test3 v ∧ v = 6 := by
   obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog3) prog3
-    (normalForms prog3 (ordered_of_WF DN prog3 wf3)) (adequate prog3) DN LN wf3 test3 test3_wf
+    (normalForms prog3 (ordered_of_WF DN prog3 wf3)) (adequate prog3) DN LN wf3 (imageOK _ _ _) test3 test3_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StN) prog3 .own Fin.elim0 test3).trans test3_den
   rw [e] at hn; exact (Option.some.inj hn).symm
@@ -615,7 +636,7 @@ theorem test4_den : den (St := StN) (meaning prog4) noFields Fin.elim0 test4 = s
 is guarded where a test is false, and its value is `1`. -/
 theorem example4 : ∃ v, Eval StN own prog4 Fin.elim0 test4 v ∧ v = 1 := by
   obtain ⟨v, hv, _, hn⟩ := adequacy_test_one (T prog4) prog4
-    (normalForms prog4 (ordered_of_WF DN prog4 wf4)) (adequate prog4) DN LN wf4 test4 test4_wf
+    (normalForms prog4 (ordered_of_WF DN prog4 wf4)) (adequate prog4) DN LN wf4 (imageOK _ _ _) test4 test4_wf
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StN) prog4 .own Fin.elim0 test4).trans test4_den
   rw [e] at hn; exact (Option.some.inj hn).symm
@@ -799,7 +820,7 @@ count `5`. -/
 theorem example5 : ∃ v, Eval StT own prog5 Fin.elim0 test5 v ∧ v = .inr 5 := by
   obtain ⟨v, hv, _, _, hn⟩ := adequacy_test (T prog5) own prog5
     (normalForms prog5 (ordered_of_WF DT prog5 wf5)) (adequate prog5) YT ET DT LT
-    (restricts_own _ _ _) wf5 wt5 test5
+    (restricts_own _ _ _) wf5 wt5 (imageOK _ _ _) test5
     test5_wf ⟨fun _ _ _ => .truth, fun _ _ => .truth⟩ .count (test5_typed _)
   refine ⟨v, hv, ?_⟩
   have e := (image_den (St := StT) prog5 .own Fin.elim0 test5).trans test5_den
@@ -857,7 +878,7 @@ theorem example6 : ∃ v, Eval StB preferred prog6 Fin.elim0 test6 v ∧
   have all := @oneType_all SB StB _ (fun _ => oneScheme) (fun _ => ⟨()⟩)
   obtain ⟨v, e, _, _, h⟩ := adequacy_test (T prog6) preferred prog6
     (normalForms prog6 (ordered_of_WF DB prog6 wf6)) (adequate prog6) (oneType StB)
-    (fun _ => oneScheme) DB LB restricts6 wf6 (fun _ d _ _ => all d.body _ _) test6 test6_wf
+    (fun _ => oneScheme) DB LB restricts6 wf6 (fun _ d _ _ => all d.body _ _) (imageOK _ _ _) test6 test6_wf
     (oneScheme.names ()) () (all test6 _ _)
   exact ⟨v, e, h⟩
 

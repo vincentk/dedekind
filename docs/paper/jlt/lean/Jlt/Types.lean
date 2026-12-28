@@ -33,7 +33,9 @@ place of the open `T` (`ren_typed`, `WT_of_arch`), and not for System F.
 the type that the choice gives, so putting types in preserves them.  `defined`
 and `adequacy_test` are Corollary Defined and the whole of Theorem Adequacy:
 every well-formed, well-typed test has exactly one value, the value lies in the
-set of its type, and the meaning is its image.  A form needs a value only at
+set of its type, and the meaning is its image.  On the side of System F they
+assume one statement that no citation supplies, `ImageOK`: the image of a
+typed test is well typed.  A form needs a value only at
 parts of its own types, so `+` needs none at a truth value.
 
 Where the compiler prefers an overload to a template, the translation reads the
@@ -385,13 +387,23 @@ theorem defined (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (D : Guards S) (L 
   exact tree_total Y E D L pk ds R g true (fun f hf => ih f hf) _ fs d.body [] (W g d hd) _ _ (H g d hd c)
     hfs η hη (fun c hc => by cases hc)
 
+/-- **The image of a typed test is well typed.**  The one statement on the
+side of System F that no citation supplies: every other term that the proof of
+`adequacy` meets is well typed by `Templates.Typing`, from this one.  It is the
+paper's conjecture on archetypes, read on closed trees, and is to be proved for
+a concrete System F from `WT` and the structural clauses.  Here it is a
+hypothesis. -/
+structure ImageOK (T : Tgt S St) (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) : Prop where
+  closed : ∀ (N : Names Y.Ty) (t : Tree S 0) (τ : Y.Ty), HasTy Y E N Fin.elim0 t τ →
+    T.ok (image T .own Fin.elim0 t)
+
 /-- **Theorem Adequacy**, whole, with templates, types and overloads: a test of
 a well-typed program whose definitions use only earlier ones has exactly one
 value under the standard, a value of its type, and its meaning, which reads the
 template where the compiler calls an overload, is the image of that value. -/
 theorem adequacy_test (T : Tgt S St) (pk : Pick S) (ds : List (Defn S)) (F : NormalForms T ds)
     (A : Adequate T) (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (D : Guards S) (L : Domains Y D)
-    (R : Restricts Y E pk ds) (W : WF D ds) (H : WT Y E ds) (t : Tree S 0)
+    (R : Restricts Y E pk ds) (W : WF D ds) (H : WT Y E ds) (I : ImageOK T Y E) (t : Tree S 0)
     (ht : t.WF D ds ds.length false []) (N : Names Y.Ty) (τ : Y.Ty) (hτ : HasTy Y E N Fin.elim0 t τ) :
     ∃ v, Eval St pk ds Fin.elim0 t v ∧ (∀ w, Eval St pk ds Fin.elim0 t w → w = v) ∧ Y.mem τ v ∧
       T.nf (image T .own Fin.elim0 t) = T.img v := by
@@ -400,7 +412,8 @@ theorem adequacy_test (T : Tgt S St) (pk : Pick S) (ds : List (Defn S)) (F : Nor
     (fun g _ => defined Y E D L pk ds R W H g) N noFields t [] ht _ _ hτ
     (fun r m hu => absurd hu (hno r m)) Fin.elim0 (fun i => i.elim0) (fun c hc => by cases hc)
   rw [inst_of_noUse noFields t hno] at e e'
-  exact ⟨v, e', fun w h => (deterministic e' h).symm, hm, (adequacy T ds F A.agrees e).2.1⟩
+  exact ⟨v, e', fun w h => (deterministic e' h).symm, hm,
+    (adequacy T ds F A.agrees e (I.closed N t τ hτ)).2.1⟩
 
 /-! ## One type -/
 
@@ -450,14 +463,15 @@ theorem oneType_all (E : Nat → Scheme (oneType St).Ty) (hE : ∀ f, Nonempty (
 /-- `adequacy_test` where every form has a value at all values its guards
 admit. -/
 theorem adequacy_test_one (T : Tgt S St) (ds : List (Defn S)) (F : NormalForms T ds)
-    (A : Adequate T) (D : Guards S) (L : Domains (oneType St) D) (W : WF D ds) (t : Tree S 0)
+    (A : Adequate T) (D : Guards S) (L : Domains (oneType St) D) (W : WF D ds)
+    (I : ImageOK T (oneType St) (fun _ => oneScheme)) (t : Tree S 0)
     (ht : t.WF D ds ds.length false []) :
     ∃ v, Eval St own ds Fin.elim0 t v ∧ (∀ w, Eval St own ds Fin.elim0 t w → w = v) ∧
       T.nf (image T .own Fin.elim0 t) = T.img v := by
   have all := @oneType_all S St _ (fun _ => oneScheme) (fun _ => ⟨()⟩)
   obtain ⟨v, e, hu, _, hv⟩ := adequacy_test T own ds F A (oneType St) (fun _ => oneScheme) D L
     (restricts_own _ _ ds) W
-    (fun _ d _ c => all d.body _ _) t ht (oneScheme.names ()) () (all t _ _)
+    (fun _ d _ c => all d.body _ _) I t ht (oneScheme.names ()) () (all t _ _)
   exact ⟨v, e, hu, hv⟩
 
 end Jlt.Types

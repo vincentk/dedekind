@@ -196,14 +196,16 @@ theorem x_of_evalT (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i
 
 /-- **G3 with `Templates.adequacy`**: the machine's value of a closed test, uses
 of templates among its parts, is the normal form of its dictionary-passing
-image, under exactly the hypotheses of `Templates.values`. -/
+image, under exactly the hypotheses of `Templates.adequacy`, the image of the
+test well typed among them. -/
 theorem machine_image (T : Tgt S St) (NF : NormalForms T dsT)
     (agrees : ∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v)
     (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i]? = some (lift d))
     (hcl : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ClosedT (· < dsT.length) d.body)
-    {t : Tree S 0} (ht : ClosedT (· < dsT.length) t) {F : Frame 0} {σ σ' : Store St} {v : St.Val}
+    {t : Tree S 0} (ht : ClosedT (· < dsT.length) t) (hok : T.ok (image T .own Fin.elim0 t))
+    {F : Frame 0} {σ σ' : Store St} {v : St.Val}
     (r : X St M ds F σ (.ex t) (.val v) σ') : T.nf (image T .own Fin.elim0 t) = T.img v :=
-  (adequacy T dsT NF agrees (eval_of_xT hpre hcl r ht Fin.elim0 (fun i => i.elim0))).2.1
+  (adequacy T dsT NF agrees (eval_of_xT hpre hcl r ht Fin.elim0 (fun i => i.elim0)) hok).2.1
 
 /-- **G4.**  A use of the template `f` at the record `fs` runs exactly as a call
 of its instance `Fn.inst fs D`, placed at `g` with the template's modes. -/
@@ -257,7 +259,8 @@ the types of the parameters (`hargs`): (i) the instance is well typed, the check
 that C++ makes at the use; (ii) at all argument values of those types the
 machine gives the use exactly one value, of the result's type, and leaves the
 store as it found it; (iii) that value is the one `Eval` gives, and the normal
-form of the image in every target where `Templates.values` holds. -/
+form of the image, where that is well typed, in every target where
+`Templates.values` holds. -/
 theorem use_defined (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.Ty) (D : Guards S)
     (L : Types.Domains Y D) (W : WF D dsT) (H : Types.WT Y E dsT)
     (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i]? = some (lift d))
@@ -276,7 +279,8 @@ theorem use_defined (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.Ty) (D
         Eval St own dsT η (.use f k fs args) v ∧
         ∀ (T : Tgt S St), NormalForms T dsT →
           (∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v) →
-          ∀ R, T.nf (image T R (fun i => T.img (η i)) (.use f k fs args)) = T.img v := by
+          ∀ R, T.ok (image T R (fun i => T.img (η i)) (.use f k fs args)) →
+            T.nf (image T R (fun i => T.img (η i)) (.use f k fs args)) = T.img v := by
   refine ⟨Types.inst_typed fs hfs (H f d hd c), fun η hη F σ hσ => ?_⟩
   have hno := noUse_of_WF D dsT dsT.length _ [] hw
   have RO := Types.restricts_own Y E dsT
@@ -408,7 +412,8 @@ theorem use_defined_arch (Y : Types.TypeSystem St) (E : Nat → Types.Scheme Y.T
         Eval St own dsT η (.use f k fs args) v ∧
         ∀ (T : Tgt S St), NormalForms T dsT →
           (∀ φ vs v, St.op φ vs = some v → T.nf (T.cl φ (fun j => T.img (vs j))) = T.img v) →
-          ∀ R, T.nf (image T R (fun i => T.img (η i)) (.use f k fs args)) = T.img v :=
+          ∀ R, T.ok (image T R (fun i => T.img (η i)) (.use f k fs args)) →
+            T.nf (image T R (fun i => T.img (η i)) (.use f k fs args)) = T.img v :=
   use_defined Y E D L W (WT_of_arch dsT a ρ hρ HA) hpre hcl hd hw hc N Γ c hfs hargs
 
 end General
