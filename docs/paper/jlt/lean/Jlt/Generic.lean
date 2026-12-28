@@ -365,8 +365,8 @@ theorem ren_typed {Y : Types.TypeSystem St} {E : Nat → Types.Scheme Y.Ty} (ρ 
     refine .use (ρ.ch _ c) (fun r m => ?_) (fun j => by rw [ρ.dom]; exact ih j)
     rw [ρ.names]; exact ihg r m
   | cond _ _ _ ihc iha ihb => exact .cond (ρ.truth ▸ ihc) iha ihb
-  | loop c h0 h1 h2 _ _ _ ihn ihz ihc =>
-    exact .loop (ρ.ch _ c) (by rw [ρ.dom, h0]) (by rw [ρ.dom, h1, ρ.count]) (by rw [ρ.cod, h2])
+  | loop c _ h0 h1 h2 _ _ _ ihg ihn ihz ihc =>
+    exact .loop (ρ.ch _ c) (fun r m => by rw [ρ.names]; exact ihg r m) (by rw [ρ.dom, h0]) (by rw [ρ.dom, h1, ρ.count]) (by rw [ρ.cod, h2])
       (ρ.count ▸ ihn) ihz (fun j => by rw [ρ.dom]; exact ihc j)
 
 /-- **Typed at the archetype, typed at every choice.**  If every definition's

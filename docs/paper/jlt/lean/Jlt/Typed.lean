@@ -24,25 +24,10 @@ and a bound of the count type, neither of them assigned in `s`.
   archetypes for `F` and for `T`, passes the check at the definition, and every
   use whose record supplies `f(a)` at the chosen types has one value of type `T`.
 
-Not here: the join of the machine's value at a use of `times` to the normal
-form of the paper's image `π₁ (iter (nat n) (λp. (q.call f (π₁ p), inc (π₂ p)))
-(x, 0))`.  Two things block it in `Jlt.Templates`, and no definition there is
-changed to force it.  First, `Tree.loop f k n z cs` iterates a plain definition
-`f` (`Tree.WF` asks that its body call no field), `Tgt.loop` takes no record,
-and `beta_loop` unfolds it by `stepN`, whose steps are `T.call f`, which
-`beta_call` reads in the record `.own`: the image of a step never sees the
-record of a use, while the paper's step has `q` free.  Second, `Eval` and
-`image` read trees, not statements, so a body of `times` has no image until a
-translation takes the shape `cfor K zs b (x = e); return x;` to a `Tree.loop`.
-What would unblock it: a loop whose step is a use, `loop f k gs n z cs` with
-the record `gs`, `Eval.loop` reading `Tree.inst gs d.body`, `Tgt.loop` taking a
-`Rec S` and `stepN` stepping by `T.use f (k + 2) R`; and that translation,
-with `Local.loop_iff` stated for a step tree with captured values in place of
-`stepCall f`.  Without a change, the join holds of the instance only, `q.call`
-already replaced by the call of `g`: with the step `s(x, i, f) = g(f, x)` a
-plain definition, `Record.times_use`, an `Eval.loop` derivation and
-`Templates.values` compose.  That is the instance's image, not the template's,
-and it is not written here.
+The join of the machine's value at a use of `times` to the normal form of the
+paper's image `π₁ (iter (nat n) (λp. (q.call f (π₁ p), inc (π₂ p))) (x, 0))`
+is in `Jlt.Image`: there the loop's step is a use, with the template's own
+record passed on (`Templates.Tree.loop` with its record).
 -/
 
 set_option autoImplicit false

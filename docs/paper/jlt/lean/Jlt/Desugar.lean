@@ -166,7 +166,8 @@ def read (R : Reading S) : {p : Nat} → Tree S p → Tree S p
   | _, .field r k args => .field r k (fun j => read R (args j))
   | _, .use f k fs args => .use f k (fun r m => read R (fs r m)) (fun j => read R (args j))
   | _, .cond c a b => .cond (read R c) (read R a) (read R b)
-  | _, .loop f k n z cs => .loop f k (read R n) (read R z) (fun j => read R (cs j))
+  | _, .loop f k gs n z cs =>
+      .loop f k (fun r m => read R (gs r m)) (read R n) (read R z) (fun j => read R (cs j))
 
 def readDefn (R : Reading S) (d : Defn S) : Defn S := { params := d.params, body := read R d.body }
 
@@ -180,7 +181,7 @@ theorem subst_subst {p q r : Nat} (τ : Fin p → Tree S q) (σ : Fin q → Tree
   | field r k args ih => simp only [Tree.subst, ih]
   | use f k fs args _ ih => simp only [Tree.subst, ih]
   | cond c a b ihc iha ihb => simp only [Tree.subst, ihc, iha, ihb]
-  | loop f k n z cs ihn ihz ihc => simp only [Tree.subst, ihn, ihz, ihc]
+  | loop f k gs n z cs _ ihn ihz ihc => simp only [Tree.subst, ihn, ihz, ihc]
 
 omit [DecidableEq S.Form] in
 theorem inst_subst (fs : Nat → (m : Nat) → Tree S m) {p q : Nat} (τ : Fin p → Tree S q)
@@ -193,7 +194,7 @@ theorem inst_subst (fs : Nat → (m : Nat) → Tree S m) {p q : Nat} (τ : Fin p
   | field r k args ih => simp only [Tree.subst, Tree.inst, ih, subst_subst]
   | use f k gs args _ ih => simp only [Tree.subst, Tree.inst, ih]
   | cond c a b ihc iha ihb => simp only [Tree.subst, Tree.inst, ihc, iha, ihb]
-  | loop f k n z cs ihn ihz ihc => simp only [Tree.subst, Tree.inst, ihn, ihz, ihc]
+  | loop f k gs n z cs _ ihn ihz ihc => simp only [Tree.subst, Tree.inst, ihn, ihz, ihc]
 
 theorem read_subst (R : Reading S) {p q : Nat} (τ : Fin p → Tree S q) (t : Tree S p) :
     read R (Tree.subst τ t) = Tree.subst (fun i => read R (τ i)) (read R t) := by
@@ -208,7 +209,7 @@ theorem read_subst (R : Reading S) {p q : Nat} (τ : Fin p → Tree S q) (t : Tr
   | field r k args ih => simp only [Tree.subst, read, ih]
   | use f k fs args _ ih => simp only [Tree.subst, read, ih]
   | cond c a b ihc iha ihb => simp only [Tree.subst, read, ihc, iha, ihb]
-  | loop f k n z cs ihn ihz ihc => simp only [Tree.subst, read, ihn, ihz, ihc]
+  | loop f k gs n z cs _ ihn ihz ihc => simp only [Tree.subst, read, ihn, ihz, ihc]
 
 /-- Reading and instantiating change places: a template may be desugared before
 its use is known. -/
@@ -225,7 +226,7 @@ theorem read_inst (R : Reading S) (fs : Nat → (m : Nat) → Tree S m) {p : Nat
   | field r k args ih => simp only [Tree.inst, read, read_subst, ih]
   | use f k gs args ihg ih => simp only [Tree.inst, read, ihg, ih]
   | cond c a b ihc iha ihb => simp only [Tree.inst, read, ihc, iha, ihb]
-  | loop f k n z cs ihn ihz ihc => simp only [Tree.inst, read, ihn, ihz, ihc]
+  | loop f k gs n z cs ihg ihn ihz ihc => simp only [Tree.inst, read, ihg, ihn, ihz, ihc]
 
 /-- **A reading is adequate** in the program `ds` when it has, at all values of
 its form's parts, the value that the standard gives the form. -/
@@ -265,7 +266,12 @@ theorem read_eval (R : Reading S) (pk pk' : Pick S) (hp : SamePick R pk pk') (ds
     exact ihb
   | cond_t _ ht _ ihc iha => exact .cond_t ihc ht iha
   | cond_f _ hf _ ihc ihb => exact .cond_f ihc hf ihb
-  | loop _ hm _ _ hd h h0 _ ihn ihz ihc ihs => exact .loop ihn hm ihz ihc (get _ _ hd) h h0 ihs
+  | @loop p η f k gs n z cs c v₀ m ws d vs _ hm _ _ hd h h0 _ ihn ihz ihc ihs =>
+    refine .loop (gs := fun r m => read R (gs r m)) (d := readDefn R d) ihn hm ihz ihc (get _ _ hd) h h0
+      (fun i hi => ?_)
+    show Eval St pk' _ _ (Tree.inst _ (read R d.body)) _
+    rw [← read_inst]
+    exact ihs i hi
 
 /-! ## A list of readings -/
 
@@ -277,7 +283,8 @@ def Without (φ : S.Form) : {p : Nat} → Tree S p → Prop
   | _, .field _ _ args => ∀ j, Without φ (args j)
   | _, .use _ _ fs args => (∀ r m, Without φ (fs r m)) ∧ ∀ j, Without φ (args j)
   | _, .cond c a b => Without φ c ∧ Without φ a ∧ Without φ b
-  | _, .loop _ _ n z cs => Without φ n ∧ Without φ z ∧ ∀ j, Without φ (cs j)
+  | _, .loop _ _ gs n z cs =>
+      (∀ r m, Without φ (gs r m)) ∧ Without φ n ∧ Without φ z ∧ ∀ j, Without φ (cs j)
 
 omit [DecidableEq S.Form] in
 theorem without_subst (φ : S.Form) {p q : Nat} (τ : Fin p → Tree S q) (t : Tree S p)
@@ -289,8 +296,8 @@ theorem without_subst (φ : S.Form) {p q : Nat} (τ : Fin p → Tree S q) (t : T
   | field r k args ih => exact fun j => ih j τ (ht j) hτ
   | use f k fs args _ ih => exact ⟨ht.1, fun j => ih j τ (ht.2 j) hτ⟩
   | cond c a b ihc iha ihb => exact ⟨ihc τ ht.1 hτ, iha τ ht.2.1 hτ, ihb τ ht.2.2 hτ⟩
-  | loop f k n z cs ihn ihz ihc =>
-    exact ⟨ihn τ ht.1 hτ, ihz τ ht.2.1 hτ, fun j => ihc j τ (ht.2.2 j) hτ⟩
+  | loop f k gs n z cs _ ihn ihz ihc =>
+    exact ⟨ht.1, ihn τ ht.2.1 hτ, ihz τ ht.2.2.1 hτ, fun j => ihc j τ (ht.2.2.2 j) hτ⟩
 
 /-- Reading removes its own form and brings back none that was gone. -/
 theorem read_without (R : Reading S) (φ : S.Form) (hR : Without φ R.tree) {p : Nat} (t : Tree S p)
@@ -310,9 +317,9 @@ theorem read_without (R : Reading S) (φ : S.Form) (hR : Without φ R.tree) {p :
   | cond c a b ihc iha ihb =>
     exact ⟨ihc (h.imp id (fun h => h.1)), iha (h.imp id (fun h => h.2.1)),
       ihb (h.imp id (fun h => h.2.2))⟩
-  | loop f k n z cs ihn ihz ihc =>
-    exact ⟨ihn (h.imp id (fun h => h.1)), ihz (h.imp id (fun h => h.2.1)),
-      fun j => ihc j (h.imp id (fun h => h.2.2 j))⟩
+  | loop f k gs n z cs ihg ihn ihz ihc =>
+    exact ⟨fun r m => ihg r m (h.imp id (fun h => h.1 r m)), ihn (h.imp id (fun h => h.2.1)),
+      ihz (h.imp id (fun h => h.2.2.1)), fun j => ihc j (h.imp id (fun h => h.2.2.2 j))⟩
 
 /-- `desugar` of Definition Desugar: the readings of a list, one after another,
 the last on the paper's list at the head. -/

@@ -13,6 +13,7 @@ import Jlt.Generic
 import Jlt.Record
 import Jlt.Typed
 import Jlt.Shape
+import Jlt.Image
 
 /-!
 # The Jlt paper in Lean

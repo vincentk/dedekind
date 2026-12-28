@@ -83,7 +83,11 @@ It is set as a judgement of its own (`Shape.GTy`, sound by `Shape.gty_sem`): the
 
 **Statements.**
 The typing of statements (`Jlt.Typed`) is stricter than C++ in three places: no implicit conversion, to `bool` in a condition included; the only loop is the counted one, with neither counter nor bound assigned in its body; a body returns on every path, where C++ makes flowing off the end undefined at run time ([stmt.return]/5, to verify).
-The image of `times` cannot yet be stated in the Lean: the step of a loop in `Templates` is a plain definition and cannot refer to the record. The repair is a loop whose step is a use.
+**Loops in templates.**
+A loop carries a record for its step, as a use does, so the dictionary is passed into the step (`Templates.Tree.loop`, `Eval.loop`, `Tgt.loop`). A template passes its own record on (`Image.selfRec`). A loop whose step calls no field reads none of it and is as before.
+The laws of the target changed for the loop only: `beta_loop` steps by a use at the record, and `nf_loop_rec` is the congruence for the record. The statement of `adequacy` is unchanged.
+The image of `times` is the loop at the template's own record (`Image.times_image`), its step is `q.call f (π₁ p)` (`Image.step_image`), and the machine's value at a use of `times` as printed is the normal form of that image (`Image.times_join_image`), at `Euclid` with `Pair` and at `bit_not<byte>` with `byte`.
+What remains a reading: that the target's loop with `beta_loop` stands for the printed `π₁ (iter (nat n) … (x, 0))`. The join is proved for a record whose field is a call of a call operator, not yet for one whose field is an operator.
 
 **Conversions.**
 Typing is strict: an assignment needs the variable's type exactly, and the only conversion is the identity.

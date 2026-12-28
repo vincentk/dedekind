@@ -78,7 +78,8 @@ def renT (hd : Nat → (m : Nat) → Head S m) : {p : Nat} → Tree S p → Tree
   | _, .field r k args => (hd r k).app (fun j => renT hd (args j))
   | _, .use f k gs args => .use f k (fun r m => renT hd (gs r m)) (fun j => renT hd (args j))
   | _, .cond c a b => .cond (renT hd c) (renT hd a) (renT hd b)
-  | _, .loop f k n z cs => .loop f k (renT hd n) (renT hd z) (fun j => renT hd (cs j))
+  | _, .loop f k gs n z cs =>
+      .loop f k (fun r m => renT hd (gs r m)) (renT hd n) (renT hd z) (fun j => renT hd (cs j))
 
 /-- `renT` at each tree of a statement. -/
 def renS (hd : Nat → (m : Nat) → Head S m) : {n : Nat} → Stmt S n → Stmt S n
@@ -116,10 +117,13 @@ theorem inst_ren (hd : Nat → (m : Nat) → Head S m) (fs : Nat → (m : Nat) �
     simp only [Tree.inst, renT]
     rw [ihc (fun r m hu => h r m (Or.inl hu)), iha (fun r m hu => h r m (Or.inr (Or.inl hu))),
       ihb (fun r m hu => h r m (Or.inr (Or.inr hu)))]
-  | loop f k n z cs ihn ihz ihc =>
+  | loop f k gs n z cs ihg ihn ihz ihc =>
     simp only [Tree.inst, renT]
-    rw [ihn (fun r m hu => h r m (Or.inl hu)), ihz (fun r m hu => h r m (Or.inr (Or.inl hu)))]
-    congr; funext j; exact ihc j (fun r m hu => h r m (Or.inr (Or.inr ⟨j, hu⟩)))
+    rw [ihn (fun r m hu => h r m (Or.inr (Or.inl hu))),
+      ihz (fun r m hu => h r m (Or.inr (Or.inr (Or.inl hu))))]
+    congr
+    · funext r m; exact ihg r m (fun r' m' hu => h r' m' (Or.inl ⟨r, m, hu⟩))
+    · funext j; exact ihc j (fun r m hu => h r m (Or.inr (Or.inr (Or.inr ⟨j, hu⟩))))
 
 /-- **Instantiation is renaming**, for a body that is a statement. -/
 theorem stmt_inst_ren (hd : Nat → (m : Nat) → Head S m) (fs : Nat → (m : Nat) → Tree S m) {n : Nat}

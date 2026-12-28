@@ -20,11 +20,12 @@ open Jlt.Templates Jlt.Types Jlt.Model Jlt.Desugar
 function that `Jlt.Restriction.restriction` shows to be a restriction of `times`
 gives the value of the loop. -/
 theorem loop_times {S : Sig} {St : Std S} {pk : Pick S} {ds : List (Defn S)} {p : Nat}
-    {η : Fin p → St.Val} {f : Nat} {n z : Tree S p} {d : Defn S} {c v₀ : St.Val} {m : Nat}
+    {η : Fin p → St.Val} {f : Nat} {gs : Nat → (m : Nat) → Tree S m} {n z : Tree S p} {d : Defn S}
+    {c v₀ : St.Val} {m : Nat}
     (g : St.Val → St.Val) (hd : ds[f]? = some d) (h : d.params = 2)
-    (step : ∀ acc i, Eval St pk ds (fun j => stepArgs acc i Fin.elim0 (Fin.cast h j)) d.body (g acc))
+    (step : ∀ acc i, Eval St pk ds (fun j => stepArgs acc i Fin.elim0 (Fin.cast h j)) (Tree.inst gs d.body) (g acc))
     (hn : Eval St pk ds η n c) (hm : St.count c = some m) (hz : Eval St pk ds η z v₀) :
-    Eval St pk ds η (.loop f 0 n z Fin.elim0) (Jlt.Gcd.times g v₀ m) :=
+    Eval St pk ds η (.loop f 0 gs n z Fin.elim0) (Jlt.Gcd.times g v₀ m) :=
   .loop (vs := fun i => Jlt.Gcd.times g v₀ i) hn hm hz (fun j => j.elim0) hd h rfl
     (fun i _ => by rw [Jlt.Gcd.times_succ']; exact step _ _)
 
@@ -53,9 +54,11 @@ def prog : List (Defn SL) := [ { params := 2, body := .form F.inc (fun _ => .par
 /-- `count(n, x)` is read as the fold of `s` over the counts below `n`, from `x`. -/
 def loopReading : Reading SL where
   form := F.count
-  tree := .loop 0 0 (.param (⟨0, by decide⟩ : Fin 2)) (.param (⟨1, by decide⟩ : Fin 2)) Fin.elim0
+  tree := .loop 0 0 (fun _ _ => .form (F.lit 0) Fin.elim0) (.param (⟨0, by decide⟩ : Fin 2))
+    (.param (⟨1, by decide⟩ : Fin 2)) Fin.elim0
   plain := fun r m h => by
-    rcases h with h | h | ⟨j, _⟩
+    rcases h with ⟨_, _, j, _⟩ | h | h | ⟨j, _⟩
+    · exact j.elim0
     · exact h
     · exact h
     · exact j.elim0
@@ -71,7 +74,7 @@ theorem loop_adequate : AdequateReading StL own (prog.map (readDefn loopReading)
 theorem earlier : Earlier [] [loopReading] := by
   refine ⟨fun Q hQ => ?_, trivial⟩
   rcases List.mem_cons.mp hQ with rfl | h
-  · exact ⟨trivial, trivial, fun j => j.elim0⟩
+  · exact ⟨fun _ _ => ⟨by decide, fun j => j.elim0⟩, trivial, trivial, fun j => j.elim0⟩
   · cases h
 
 /-- The test: `count(3, 4)`. -/
@@ -103,7 +106,7 @@ theorem wf : WF DL (desugarProg [loopReading] prog) := by
 
 theorem test_wf : (desugar [loopReading] test).WF DL (desugarProg [loopReading] prog)
     (desugarProg [loopReading] prog).length false [] := by
-  refine ⟨by decide, ⟨_, rfl, rfl, fun r m ⟨_, h⟩ => h⟩, ?_, ?_, fun j => j.elim0⟩
+  refine ⟨by decide, ⟨_, rfl, rfl⟩, fun _ _ => ⟨Or.inl rfl, fun j => j.elim0⟩, ?_, ?_, fun j => j.elim0⟩
   · exact ⟨Or.inl rfl, fun j => j.elim0⟩
   · exact ⟨Or.inl rfl, fun j => j.elim0⟩
 

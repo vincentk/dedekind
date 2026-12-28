@@ -104,12 +104,15 @@ inductive HasTy (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) :
   | cond {N : Names Y.Ty} {p : Nat} {Γ : Fin p → Y.Ty} {c a b : Tree S p} {τ : Y.Ty} :
       HasTy Y E N Γ c Y.truth → HasTy Y E N Γ a τ → HasTy Y E N Γ b τ →
       HasTy Y E N Γ (.cond c a b) τ
-  | loop {N : Names Y.Ty} {p : Nat} {Γ : Fin p → Y.Ty} {f k : Nat} {n z : Tree S p}
+  | loop {N : Names Y.Ty} {p : Nat} {Γ : Fin p → Y.Ty} {f k : Nat}
+      {gs : Nat → (m : Nat) → Tree S m} {n z : Tree S p}
       {cs : Fin k → Tree S p} {τ : Y.Ty} (c : (E f).Choice) :
+      (∀ r m, HasTy Y E N (fun i : Fin m => ((E f).names c).dom r m i.val) (gs r m)
+        (((E f).names c).cod r m)) →
       (E f).dom c 0 = τ → (E f).dom c 1 = Y.count → (E f).cod c = τ →
       HasTy Y E N Γ n Y.count → HasTy Y E N Γ z τ →
       (∀ j, HasTy Y E N Γ (cs j) ((E f).dom c (j.val + 2))) →
-      HasTy Y E N Γ (.loop f k n z cs) τ
+      HasTy Y E N Γ (.loop f k gs n z cs) τ
 
 /-- Each definition's body has its type at every choice its constraint allows,
 whether the program uses that choice or not. -/
@@ -130,8 +133,8 @@ theorem subst_typed {Y : TypeSystem St} {E : Nat → Scheme Y.Ty} {N : Names Y.T
   | field _ ih => intro σ hσ; exact .field (fun j => ih j σ hσ)
   | use c hg _ _ ih => intro σ hσ; exact .use c hg (fun j => ih j σ hσ)
   | cond _ _ _ ihc iha ihb => intro σ hσ; exact .cond (ihc σ hσ) (iha σ hσ) (ihb σ hσ)
-  | loop c h0 h1 h2 _ _ _ ihn ihz ihc =>
-    intro σ hσ; exact .loop c h0 h1 h2 (ihn σ hσ) (ihz σ hσ) (fun j => ihc j σ hσ)
+  | loop c hg h0 h1 h2 _ _ _ _ ihn ihz ihc =>
+    intro σ hσ; exact .loop c hg h0 h1 h2 (ihn σ hσ) (ihz σ hσ) (fun j => ihc j σ hσ)
 
 /-- **Instantiation preserves types.** -/
 theorem inst_typed {Y : TypeSystem St} {E : Nat → Scheme Y.Ty} {N N' : Names Y.Ty}
@@ -146,8 +149,8 @@ theorem inst_typed {Y : TypeSystem St} {E : Nat → Scheme Y.Ty} {N N' : Names Y
   | @field _ _ r k args _ ih => exact subst_typed (hfs r k) _ (fun j => ih j)
   | use c _ _ ihg ih => exact .use c (fun r m => ihg r m) (fun j => ih j)
   | cond _ _ _ ihc iha ihb => exact .cond (ihc) (iha) (ihb)
-  | loop c h0 h1 h2 _ _ _ ihn ihz ihc =>
-    exact .loop c h0 h1 h2 (ihn) (ihz) (fun j => ihc j)
+  | loop c _ h0 h1 h2 _ _ _ ihg ihn ihz ihc =>
+    exact .loop c (fun r m => ihg r m) h0 h1 h2 (ihn) (ihz) (fun j => ihc j)
 
 /-! ## The standard gives every test a value: Corollary Defined -/
 
@@ -322,17 +325,21 @@ theorem tree_total (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (D : Guards S) 
     | false =>
       obtain ⟨w, ew, pw, hm⟩ := ihb _ hb Γ τ tb (fun r m hu => hfs r m (Or.inr (Or.inr hu))) η hη hG'
       exact ⟨w, .cond_f ev htv ew, .cond_f pv htv pw, hm⟩
-  | loop f k m z cs ihn ihz ihc =>
-    intro G ⟨hf, ⟨d, hd, h2, hno⟩, hn, hz, hc⟩ Γ τ ht hfs η hη hG
+  | loop f k gs m z cs ihg ihn ihz ihc =>
+    intro G ⟨hf, ⟨d, hd, h2⟩, hgs, hn, hz, hc⟩ Γ τ ht hfs η hη hG
     cases ht with
-    | loop c t0 t1 tr tn tz tc =>
-    obtain ⟨b, eb, pb, mb⟩ := ihn G hn Γ _ tn (fun r k hu => hfs r k (Or.inl hu)) η hη hG
+    | loop c tg t0 t1 tr tn tz tc =>
+    obtain ⟨b, eb, pb, mb⟩ := ihn G hn Γ _ tn (fun r k hu => hfs r k (Or.inr (Or.inl hu))) η hη hG
     obtain ⟨m₀, hm₀⟩ := Y.count_some b mb
-    obtain ⟨v₀, ez, pz, mz⟩ := ihz G hz Γ _ tz (fun r k hu => hfs r k (Or.inr (Or.inl hu))) η hη hG
+    obtain ⟨v₀, ez, pz, mz⟩ := ihz G hz Γ _ tz (fun r k hu => hfs r k (Or.inr (Or.inr (Or.inl hu))))
+      η hη hG
     have hw := fun j => ihc j G (hc j) Γ _ (tc j)
-      (fun r k hu => hfs r k (Or.inr (Or.inr ⟨j, hu⟩))) η hη hG
+      (fun r k hu => hfs r k (Or.inr (Or.inr (Or.inr ⟨j, hu⟩)))) η hη hG
     let ws := fun j => Classical.choose (hw j)
-    have hb := plain_total Y E pk ds n tot f hf d hd hno c
+    have hfl : Fields Y E pk ds f d c (fun r m => Tree.inst fs (gs r m)) :=
+      fun r m _ η' hη' => ihg r m [] (hgs r m) _ _ (tg r m)
+        (fun r' m' hu' => hfs r' m' (Or.inl ⟨r, m, hu'⟩)) η' hη' (fun c hc => by cases hc)
+    have hb := tot f hf d hd c _ hfl
     have args_mem : ∀ i, i < m₀ → ∀ acc, Y.mem τ acc → ∀ j : Fin d.params,
         Y.mem ((E f).dom c j.val) (stepArgs acc (St.index i) ws (Fin.cast h2 j)) := by
       intro i hi acc hacc j
@@ -346,8 +353,10 @@ theorem tree_total (Y : TypeSystem St) (E : Nat → Scheme Y.Ty) (D : Guards S) 
           have e : j.val - 2 + 2 = j.val := by omega
           rw [e] at this; exact this
     have next : ∀ i, ∀ acc : {v // Y.mem τ v}, ∃ w : {v // Y.mem τ v}, i < m₀ →
-        Eval St own ds (fun j => stepArgs acc.1 (St.index i) ws (Fin.cast h2 j)) d.body w.1 ∧
-        Eval St pk ds (fun j => stepArgs acc.1 (St.index i) ws (Fin.cast h2 j)) d.body w.1 := by
+        Eval St own ds (fun j => stepArgs acc.1 (St.index i) ws (Fin.cast h2 j))
+          (Tree.inst (fun r m => Tree.inst fs (gs r m)) d.body) w.1 ∧
+        Eval St pk ds (fun j => stepArgs acc.1 (St.index i) ws (Fin.cast h2 j))
+          (Tree.inst (fun r m => Tree.inst fs (gs r m)) d.body) w.1 := by
       intro i acc
       by_cases hi : i < m₀
       · obtain ⟨w, ew, pw, mw⟩ := hb _ (args_mem i hi acc.1 acc.2)
@@ -433,8 +442,10 @@ theorem oneType_all (E : Nat → Scheme (oneType St).Ty) (hE : ∀ f, Nonempty (
   | use f k gs args ihg ih =>
     intro Γ N; exact .use (Classical.choice (hE f)) (fun r m => ihg r m _ N) (fun j => ih j Γ N)
   | cond c a b ihc iha ihb => intro Γ N; exact .cond (ihc Γ N) (iha Γ N) (ihb Γ N)
-  | loop f k n z cs ihn ihz ihc =>
-    intro Γ N; exact .loop (Classical.choice (hE f)) rfl rfl rfl (ihn Γ N) (ihz Γ N) (fun j => ihc j Γ N)
+  | loop f k gs n z cs ihg ihn ihz ihc =>
+    intro Γ N
+    exact .loop (Classical.choice (hE f)) (fun r m => ihg r m _ N) rfl rfl rfl (ihn Γ N) (ihz Γ N)
+      (fun j => ihc j Γ N)
 
 /-- `adequacy_test` where every form has a value at all values its guards
 admit. -/

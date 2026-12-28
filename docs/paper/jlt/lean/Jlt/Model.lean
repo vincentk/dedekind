@@ -80,8 +80,9 @@ def den (env : Env St) (fo : Oracle St) : {p : Nat} → (Fin p → Option St.Val
   | _, σ, .use f k gs args =>
       env f k (fun r m us => den env fo us (gs r m)) (fun j => den env fo σ (args j))
   | _, σ, .cond c a b => condO (den env fo σ c) (den env fo σ a) (den env fo σ b)
-  | _, σ, .loop f k n z cs =>
-      loopO (env f (k + 2) noFields) (den env fo σ n) (den env fo σ z) (fun j => den env fo σ (cs j))
+  | _, σ, .loop f k gs n z cs =>
+      loopO (env f (k + 2) (fun r m us => den env fo us (gs r m))) (den env fo σ n) (den env fo σ z)
+        (fun j => den env fo σ (cs j))
 
 /-- The meaning of definition `g`: its body, in the meanings of the
 definitions before it. -/
@@ -110,7 +111,7 @@ def recO (ds : List (Defn S)) : Rec S → Oracle St
   fld := noFields
   use := fun f k R ts => meaning ds f k (recO ds R) ts
   cond := condO
-  loop := fun f k n z ws => loopO (meaning ds f (k + 2) noFields) n z ws
+  loop := fun f k R n z ws => loopO (meaning ds f (k + 2) (recO ds R)) n z ws
   nf := id
   img := some
 
@@ -136,9 +137,9 @@ theorem imageWith_den (ds : List (Defn S)) (R : Rec S)
   | cond c a b ihc iha ihb =>
     show condO _ _ _ = _
     simp only [den]; rw [ihc σ, iha σ, ihb σ]
-  | loop f k n z cs ihn ihz ihc =>
-    show loopO (meaning ds f (k + 2) noFields) _ _ _ = _
-    simp only [den]; rw [ihn σ, ihz σ]; congr; funext j; exact ihc j σ
+  | loop f k gs n z cs ihg ihn ihz ihc =>
+    show loopO (meaning ds f (k + 2) (recO ds (.read R gs))) _ _ _ = _
+    simp only [den, recO]; rw [ihn σ, ihz σ]; congr; funext j; exact ihc j σ
 
 theorem fieldImg_recO (ds : List (Defn S)) (R : Rec S) :
     fieldImg (T (St := St) ds) R = recO ds R := by
@@ -162,7 +163,8 @@ def Tree.Below (g : Nat) : {p : Nat} → Tree S p → Prop
   | _, .field _ _ args => ∀ j, Tree.Below g (args j)
   | _, .use f _ gs args => f < g ∧ (∀ r m, Tree.Below g (gs r m)) ∧ ∀ j, Tree.Below g (args j)
   | _, .cond c a b => Tree.Below g c ∧ Tree.Below g a ∧ Tree.Below g b
-  | _, .loop f _ n z cs => f < g ∧ Tree.Below g n ∧ Tree.Below g z ∧ ∀ j, Tree.Below g (cs j)
+  | _, .loop f _ gs n z cs =>
+      f < g ∧ (∀ r m, Tree.Below g (gs r m)) ∧ Tree.Below g n ∧ Tree.Below g z ∧ ∀ j, Tree.Below g (cs j)
 
 /-- Each body names only earlier definitions. -/
 def Ordered (ds : List (Defn S)) : Prop :=
@@ -180,8 +182,9 @@ theorem below_of_WF (D : Guards S) (ds : List (Defn S)) (n : Nat) (b : Bool) {p 
   | use f k gs args ihg ih =>
     intro G ⟨hf, _, hg, hw⟩; exact ⟨hf, fun r m => ihg r m [] (hg r m), fun j => ih j G (hw j)⟩
   | cond c a b' ihc iha ihb => intro G ⟨hc, ha, hb⟩; exact ⟨ihc G hc, iha _ ha, ihb _ hb⟩
-  | loop f k m z cs ihn ihz ihc =>
-    intro G ⟨hf, _, hn, hz, hc⟩; exact ⟨hf, ihn G hn, ihz G hz, fun j => ihc j G (hc j)⟩
+  | loop f k gs m z cs ihg ihn ihz ihc =>
+    intro G ⟨hf, _, hg, hn, hz, hc⟩
+    exact ⟨hf, fun r m => ihg r m [] (hg r m), ihn G hn, ihz G hz, fun j => ihc j G (hc j)⟩
 
 theorem ordered_of_WF (D : Guards S) (ds : List (Defn S)) (W : WF D ds) : Ordered ds :=
   fun g d hd => below_of_WF D ds g true d.body [] (W g d hd)
@@ -207,10 +210,15 @@ theorem den_below (ds : List (Defn S)) (g : Nat) {p : Nat} (t : Tree S p) (hb : 
   | cond c a b ihc iha ihb =>
     intro fo σ; obtain ⟨hc, ha, hb'⟩ := hb
     simp only [den]; rw [ihc hc fo σ, iha ha fo σ, ihb hb' fo σ]
-  | loop f k n z cs ihn ihz ihc =>
-    intro fo σ; obtain ⟨hf, hn, hz, hc⟩ := hb
+  | loop f k gs n z cs ihg ihn ihz ihc =>
+    intro fo σ; obtain ⟨hf, hg, hn, hz, hc⟩ := hb
     simp only [den, hf, ↓reduceIte]; rw [ihn hn fo σ, ihz hz fo σ]
-    congr; funext j; exact ihc j (hc j) fo σ
+    have e1 : (fun r m us => den (fun f => if f < g then meaning ds f else fun _ _ _ => none) fo us (gs r m)) =
+        fun r m us => den (meaning ds) fo us (gs r m) := by
+      funext r m us; exact ihg r m (hg r m) fo us
+    have e2 : (fun j => den (fun f => if f < g then meaning ds f else fun _ _ _ => none) fo σ (cs j)) =
+        fun j => den (meaning ds) fo σ (cs j) := funext fun j => ihc j (hc j) fo σ
+    rw [e1, e2]
 
 theorem meaning_eq (ds : List (Defn S)) (O : Ordered ds) (g : Nat) (d : Defn S)
     (hd : ds[g]? = some d) (k : Nat) (h : d.params = k) (fo : Oracle St)
@@ -230,7 +238,12 @@ theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St :
     have ha' : a = a' := ha
     have hb' : b = b' := hb
     rw [ha', hb']
-  nf_loop := fun _ _ _ _ _ => rfl
+  nf_loop := fun _ _ _ _ _ _ => rfl
+  nf_loop_rec := fun f k R R' n z ws h => by
+    have e : recO (St := St) ds R = recO ds R' := by
+      rw [← fieldImg_recO, ← fieldImg_recO]; funext r m us; exact h r m us
+    show loopO (meaning ds f (k + 2) (recO ds R)) n z ws = loopO (meaning ds f (k + 2) (recO ds R')) n z ws
+    rw [e]
   nf_rec := fun f k R R' ts h => by
     have e : recO (St := St) ds R = recO ds R' := by
       rw [← fieldImg_recO, ← fieldImg_recO]; funext r m us; exact h r m us
@@ -248,13 +261,14 @@ theorem normalForms (ds : List (Defn S)) (O : Ordered ds) : NormalForms (T (St :
   beta_cond_f := fun v a b h => by
     show condO (some v) a b = b
     simp [condO, h]
-  beta_loop := fun f k c m z ws hc => by
-    show loopO (meaning ds f (k + 2) noFields) (some c) z ws = stepN (T ds) f ws z m
+  beta_loop := fun f k R c m z ws hc => by
+    show loopO (meaning ds f (k + 2) (recO ds R)) (some c) z ws = stepN (T ds) f R ws z m
     simp only [loopO, hc]
     clear hc
     induction m with
     | zero => rfl
-    | succ m ih => show meaning ds f (k + 2) noFields _ = meaning ds f (k + 2) noFields _; rw [ih]
+    | succ m ih =>
+      show meaning ds f (k + 2) (recO ds R) _ = meaning ds f (k + 2) (recO ds R) _; rw [ih]
   nf_img := fun _ => rfl
   img_inj := fun _ _ h => Option.some.inj h
 
@@ -478,7 +492,10 @@ def stepBody : Tree SN 2 :=
 
 def prog3 : List (Defn SN) := [ { params := 2, body := stepBody } ]
 
-def test3 : Tree SN 0 := .loop 0 0 (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) Fin.elim0
+/-- The record of a loop whose step calls no field: constants it never reads. -/
+def noRecN : Nat → (m : Nat) → Tree SN m := fun _ _ => .form (.lit 0) Fin.elim0
+
+def test3 : Tree SN 0 := .loop 0 0 noRecN (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) Fin.elim0
 
 theorem stepBody_noUse : ∀ r m, ¬ stepBody.Uses r m := by
   intro r m h
@@ -497,11 +514,11 @@ theorem wf3 : WF DN prog3 := by
     · intro j; simp only [two]; split <;> trivial
 
 theorem test3_wf : Tree.WF DN prog3 prog3.length false [] test3 :=
-  ⟨by decide, ⟨_, rfl, rfl, stepBody_noUse⟩, ⟨Or.inl trivial, fun j => j.elim0⟩,
+  ⟨by decide, ⟨_, rfl, rfl⟩, fun _ _ => ⟨Or.inl trivial, fun j => j.elim0⟩, ⟨Or.inl trivial, fun j => j.elim0⟩,
     ⟨Or.inl trivial, fun j => j.elim0⟩, fun j => j.elim0⟩
 
-theorem step_eq (ts : Fin 2 → Option Nat) :
-    meaning (St := StN) prog3 0 2 noFields ts = den (meaning prog3) noFields ts stepBody := by
+theorem step_eq (fo : Oracle StN) (ts : Fin 2 → Option Nat) :
+    meaning (St := StN) prog3 0 2 fo ts = den (meaning prog3) fo ts stepBody := by
   rw [meaning_eq prog3 (ordered_of_WF DN prog3 wf3) 0 _ rfl 2 rfl]; rfl
 
 theorem test3_den : den (St := StN) (meaning prog3) noFields Fin.elim0 test3 = some 6 := by
@@ -540,7 +557,7 @@ def stepUse : Tree SN 3 :=
 def prog4 : List (Defn SN) := [ { params := 2, body := safeBody }, { params := 3, body := stepUse } ]
 
 def test4 : Tree SN 0 :=
-  .loop 1 1 (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) (fun _ => .form (.lit 2) Fin.elim0)
+  .loop 1 1 noRecN (.form (.lit 3) Fin.elim0) (.form (.lit 12) Fin.elim0) (fun _ => .form (.lit 2) Fin.elim0)
 
 theorem idReq_wf (n : Nat) (b : Bool) (r m : Nat) : Tree.WF DN prog4 n b [] (idReq r m) := by
   match m with
@@ -577,15 +594,16 @@ theorem wf4 : WF DN prog4 := by
     intro j; simp only [two]; split <;> trivial
 
 theorem test4_wf : Tree.WF DN prog4 prog4.length false [] test4 :=
-  ⟨by decide, ⟨_, rfl, rfl, stepUse_noUse⟩, ⟨Or.inl trivial, fun j => j.elim0⟩,
-    ⟨Or.inl trivial, fun j => j.elim0⟩, fun _ => ⟨Or.inl trivial, fun j => j.elim0⟩⟩
+  ⟨by decide, ⟨_, rfl, rfl⟩, fun _ _ => ⟨Or.inl trivial, fun j => j.elim0⟩,
+    ⟨Or.inl trivial, fun j => j.elim0⟩, ⟨Or.inl trivial, fun j => j.elim0⟩,
+    fun _ => ⟨Or.inl trivial, fun j => j.elim0⟩⟩
 
 theorem safe_eq (fo : Oracle StN) (ts : Fin 2 → Option Nat) :
     meaning (St := StN) prog4 0 2 fo ts = den (meaning prog4) fo ts safeBody := by
   rw [meaning_eq prog4 (ordered_of_WF DN prog4 wf4) 0 _ rfl 2 rfl]; rfl
 
-theorem stepUse_eq (ts : Fin 3 → Option Nat) :
-    meaning (St := StN) prog4 1 3 noFields ts = den (meaning prog4) noFields ts stepUse := by
+theorem stepUse_eq (fo : Oracle StN) (ts : Fin 3 → Option Nat) :
+    meaning (St := StN) prog4 1 3 fo ts = den (meaning prog4) fo ts stepUse := by
   rw [meaning_eq prog4 (ordered_of_WF DN prog4 wf4) 1 _ rfl 3 rfl]; rfl
 
 theorem test4_den : den (St := StN) (meaning prog4) noFields Fin.elim0 test4 = some 1 := by

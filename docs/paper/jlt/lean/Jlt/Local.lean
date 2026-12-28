@@ -381,6 +381,22 @@ theorem closed_pure {P : Nat → Prop} {n : Nat} (t : Tree S n) : Closed P t →
   | use => exact False.elim
   | loop => exact False.elim
 
+/-- A closed tree calls no field: a record put into it changes nothing. -/
+theorem closed_noUse {P : Nat → Prop} {n : Nat} (t : Tree S n) : Closed P t → ∀ r m, ¬ t.Uses r m := by
+  induction t with
+  | param => intro _ _ _ h; exact h
+  | call _ _ _ ih => intro h r m ⟨j, hu⟩; exact ih j (h.2 j) r m hu
+  | form _ _ ih => intro h r m ⟨j, hu⟩; exact ih j (h j) r m hu
+  | cond _ _ _ ihc iha ihb =>
+    intro h r m hu
+    rcases hu with hu | hu | hu
+    · exact ihc h.1 r m hu
+    · exact iha h.2.1 r m hu
+    · exact ihb h.2.2 r m hu
+  | field => intro h; exact h.elim
+  | use => intro h; exact h.elim
+  | loop => intro h; exact h.elim
+
 variable {dsT : List (Defn S)}
 
 /-- **L3**, `Run` ⇒ `X`: where `ds` holds the definitions of `dsT` as
@@ -620,18 +636,21 @@ theorem step_iff {f : Nat} {d : Defn S} (hd : dsT[f]? = some d) (h : d.params = 
       rwa [funext hv] at hb
 
 /-- **L4a ⇒ `Eval.loop`**: where `Eval` gives a loop of `f` without captured
-values a value, `times(x, n)` with step `f` has it. -/
+values a value, `times(x, n)` with step `f` has it.  The loop's record is any:
+a closed step reads none of it. -/
 theorem times_of_loop (H : Counter St ltF incF) (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i]? = some (lift d))
     (hcl : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → Closed (· < dsT.length) d.body)
     (hz : Closed (· < dsT.length) z) (hz0 : ∀ η, Eval St pk dsT η z (St.index 0))
     {f : Nat} (hf : f < dsT.length) {g : Nat}
     (hg : ds[g]? = some ⟨2, timesBody z ltF incF (stepCall f)⟩) (hM : ∀ i, M g i = .val)
-    {n : Nat} {η : Fin n → St.Val} {t₁ t₀ : Tree S n} {ws : Fin 0 → Tree S n} {v : St.Val}
+    {n : Nat} {η : Fin n → St.Val} {gs : Nat → (m : Nat) → Tree S m} {t₁ t₀ : Tree S n}
+    {ws : Fin 0 → Tree S n} {v : St.Val}
     (h₁ : Closed (· < dsT.length) t₁) (h₀ : Closed (· < dsT.length) t₀)
-    (e : Eval St pk dsT η (.loop f 0 t₁ t₀ ws) v) (F : Frame n) (σ : Store St) (hσ : Holds F.loc σ η) :
+    (e : Eval St pk dsT η (.loop f 0 gs t₁ t₀ ws) v) (F : Frame n) (σ : Store St) (hσ : Holds F.loc σ η) :
     X St M ds F σ (.ex (.call g 2 (two t₀ t₁))) (.val v) σ := by
   cases e with
-  | @loop _ _ _ _ _ _ _ c v₀ m ws' d vs hn hm hz' _ hd h h0 hs =>
+  | @loop _ _ _ _ _ _ _ _ c v₀ m ws' d vs hn hm hz' _ hd h h0 hs =>
+    rw [inst_of_noUse gs d.body (closed_noUse _ (hcl f d hd))] at hs
     have hec : Closed (· < dsT.length) (stepCall (S := S) f) :=
       ⟨hf, fun ⟨j, hj⟩ => by simp only [two]; split <;> trivial⟩
     refine times_call H hpre hcl hec hm hz hz0 hg hM
@@ -727,12 +746,12 @@ theorem loop_of_times (H : Counter St ltF incF) (hpre : ∀ (i : Nat) (d : Defn 
     (hz : Closed (· < dsT.length) z) (hz0 : ∀ η, Eval St pk dsT η z (St.index 0))
     {f : Nat} {d : Defn S} (hd : dsT[f]? = some d) (h2 : d.params = 0 + 2) {g : Nat}
     (hg : ds[g]? = some ⟨2, timesBody z ltF incF (stepCall f)⟩) (hM : ∀ i, M g i = .val)
-    {n : Nat} {η : Fin n → St.Val} {t₁ t₀ : Tree S n} {v : St.Val}
+    {n : Nat} {η : Fin n → St.Val} {gs : Nat → (m : Nat) → Tree S m} {t₁ t₀ : Tree S n} {v : St.Val}
     (h₁ : Closed (· < dsT.length) t₁) (h₀ : Closed (· < dsT.length) t₀)
     (hn : ∀ c, Eval St pk dsT η t₁ c → ∃ m, St.count c = some m)
     {F : Frame n} {σ σ' : Store St} (hσ : Holds F.loc σ η)
     (r : X St M ds F σ (.ex (.call g 2 (two t₀ t₁))) (.val v) σ') :
-    Eval St pk dsT η (.loop f 0 t₁ t₀ (fun j => j.elim0)) v := by
+    Eval St pk dsT η (.loop f 0 gs t₁ t₀ (fun j => j.elim0)) v := by
   have hec : Closed (· < dsT.length) (stepCall (S := S) f) :=
     ⟨(List.getElem?_eq_some_iff.mp hd).1, fun ⟨j, hj⟩ => by simp only [two]; split <;> trivial⟩
   cases r with
@@ -781,7 +800,9 @@ theorem loop_of_times (H : Counter St ltF incF) (hpre : ∀ (i : Nat) (d : Defn 
             simp only [List.getElem?_take, hl0', ite_true] at hx
             cases Option.some.inj (hx.symm.trans hv)
             exact .loop (ws := fun j => j.elim0) e1 hm e0 (fun j => j.elim0) hd h2 hv0
-              (fun i hi => (step_iff hd h2 _ (vs i) _ i).mpr (hs i (Nat.zero_le _) hi))
+              (fun i hi => by
+                rw [inst_of_noUse gs d.body (closed_noUse _ (hcl f d hd))]
+                exact (step_iff hd h2 _ (vs i) _ i).mpr (hs i (Nat.zero_le _) hi))
 
 /-- **L4a** as an equivalence: with the same hypotheses, `Eval` gives the loop
 the value `v` exactly when the machine gives `times(x, n)` that value. -/
@@ -790,11 +811,11 @@ theorem loop_iff (H : Counter St ltF incF) (hpre : ∀ (i : Nat) (d : Defn S), d
     (hz : Closed (· < dsT.length) z) (hz0 : ∀ η, Eval St pk dsT η z (St.index 0))
     {f : Nat} {d : Defn S} (hd : dsT[f]? = some d) (h2 : d.params = 0 + 2) {g : Nat}
     (hg : ds[g]? = some ⟨2, timesBody z ltF incF (stepCall f)⟩) (hM : ∀ i, M g i = .val)
-    {n : Nat} {η : Fin n → St.Val} {t₁ t₀ : Tree S n} {v : St.Val}
+    {n : Nat} {η : Fin n → St.Val} {gs : Nat → (m : Nat) → Tree S m} {t₁ t₀ : Tree S n} {v : St.Val}
     (h₁ : Closed (· < dsT.length) t₁) (h₀ : Closed (· < dsT.length) t₀)
     (hn : ∀ c, Eval St pk dsT η t₁ c → ∃ m, St.count c = some m)
     (F : Frame n) (σ : Store St) (hσ : Holds F.loc σ η) :
-    Eval St pk dsT η (.loop f 0 t₁ t₀ (fun j => j.elim0)) v ↔
+    Eval St pk dsT η (.loop f 0 gs t₁ t₀ (fun j => j.elim0)) v ↔
       X St M ds F σ (.ex (.call g 2 (two t₀ t₁))) (.val v) σ :=
   ⟨fun e => times_of_loop H hpre hcl hz hz0 (List.getElem?_eq_some_iff.mp hd).1 hg hM h₁ h₀ e F σ hσ,
    fun r => loop_of_times H hpre hcl hz hz0 hd h2 hg hM h₁ h₀ hn hσ r⟩
