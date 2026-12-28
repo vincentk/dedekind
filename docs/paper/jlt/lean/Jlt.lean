@@ -9,6 +9,7 @@ import Jlt.Restriction
 import Jlt.Machine
 import Jlt.Local
 import Jlt.Count
+import Jlt.Generic
 
 /-!
 # The Jlt paper in Lean

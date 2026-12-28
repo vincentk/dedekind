@@ -57,6 +57,19 @@ structure Fn (S : Sig) where
 /-- A definition of `Templates`, `return e;`. -/
 def lift (d : Defn S) : Fn S := ⟨d.params, .ret d.body⟩
 
+/-- Instantiation of a statement: `Tree.inst` at each of its expressions. -/
+def Stmt.inst (fs : Nat → (m : Nat) → Tree S m) : {n : Nat} → Stmt S n → Stmt S n
+  | _, .ret t => .ret (Tree.inst fs t)
+  | _, .skip => .skip
+  | _, .decl t s => .decl (Tree.inst fs t) (Stmt.inst fs s)
+  | _, .assign i t => .assign i (Tree.inst fs t)
+  | _, .seq a b => .seq (Stmt.inst fs a) (Stmt.inst fs b)
+  | _, .ite c a b => .ite (Tree.inst fs c) (Stmt.inst fs a) (Stmt.inst fs b)
+  | _, .loop c s => .loop (Tree.inst fs c) (Stmt.inst fs s)
+
+/-- The instance of a template at the required expressions `fs`. -/
+abbrev Fn.inst (fs : Nat → (m : Nat) → Tree S m) (D : Fn S) : Fn S := ⟨D.params, D.body.inst fs⟩
+
 inductive Code (S : Sig) (n : Nat) where
   | ex : Tree S n → Code S n
   | st : Stmt S n → Code S n
@@ -107,7 +120,10 @@ sequence" ([stmt.pre]/1).
 * `loop_*`: "the substatement is executed repeatedly until the value of the
   condition ... becomes false.  The test takes place before each execution of
   the substatement" ([stmt.while]/1), unrolled as /2 states it.
-* `call`: the body must return; falling off its end has no rule. -/
+* `call`: the body must return; falling off its end has no rule.
+* `use`: as `call`, with the template's body instantiated at the required
+  expressions `fs` (`Stmt.inst`); `Jlt.Generic` states what this rule plugs.
+  A call that the constraint names, `field`, has no rule of its own. -/
 inductive X (St : Std S) (M : Modes) (ds : List (Fn S)) :
     {n : Nat} → Frame n → Store St → Code S n → Res St.Val → Store St → Prop where
   | read {n : Nat} {F : Frame n} {σ : Store St} {v : St.Val} (i : Fin n) :
@@ -123,6 +139,14 @@ inductive X (St : Std S) (M : Modes) (ds : List (Fn S)) :
       X St M ds (callee M f F args vs (σs (Fin.last k)) h)
         (alloc (bindings M f F.loc args) vs (σs (Fin.last k))).1 (.st D.body) (.ret v) σ' →
       X St M ds F σ (.ex (.call f k args)) (.val v) (σ'.take (σs (Fin.last k)).length)
+  | use {n : Nat} {F : Frame n} {σ : Store St} {f k : Nat} {fs : Nat → (m : Nat) → Tree S m}
+      {args : Fin k → Tree S n} {vs : Fin k → St.Val} {D : Fn S} {v : St.Val} {σ' : Store St}
+      (σs : Fin (k + 1) → Store St) :
+      σs 0 = σ → (∀ j, X St M ds F (σs j.castSucc) (.ex (args j)) (.val (vs j)) (σs j.succ)) →
+      ds[f]? = some D → (h : D.params = k) →
+      X St M ds (callee M f F args vs (σs (Fin.last k)) h)
+        (alloc (bindings M f F.loc args) vs (σs (Fin.last k))).1 (.st (D.body.inst fs)) (.ret v) σ' →
+      X St M ds F σ (.ex (.use f k fs args)) (.val v) (σ'.take (σs (Fin.last k)).length)
   | cond_t {n : Nat} {F : Frame n} {σ σ₁ σ₂ : Store St} {c a b : Tree S n} {v w : St.Val} :
       X St M ds F σ (.ex c) (.val v) σ₁ → St.truth v = some true →
       X St M ds F σ₁ (.ex a) (.val w) σ₂ → X St M ds F σ (.ex (.cond c a b)) (.val w) σ₂
@@ -201,6 +225,11 @@ theorem keeps {n : Nat} {F : Frame n} {σ σ' : Store St} {c : Code S n} {o : Re
     show _ = _
     rw [← h0, ← chain_const σs iha (Fin.last _)]
     exact release_eq (alloc_prefix _ _ _) hlen hb
+  | use σs h0 _ _ _ _ iha ihb =>
+    obtain ⟨hlen, hb⟩ := ihb
+    show _ = _
+    rw [← h0, ← chain_const σs iha (Fin.last _)]
+    exact release_eq (alloc_prefix _ _ _) hlen hb
   | cond_t _ _ _ ihc iha => show _ = _; rw [show _ = _ from iha, show _ = _ from ihc]
   | cond_f _ _ _ ihc ihb => show _ = _; rw [show _ = _ from ihb, show _ = _ from ihc]
   | ret _ ih => cases (show _ = _ from ih); exact ⟨rfl, fun _ _ _ => rfl⟩
@@ -264,6 +293,19 @@ theorem det {n : Nat} {F : Frame n} {σ σ' : Store St} {c : Code S n} {o : Res 
       exact ⟨rfl, by rw [hc, hc', h0, h0']⟩
   | @call _ _ _ _ _ _ vs _ _ _ σs h0 hargs hD h _ iha ihb => intro _ _ e; cases e with
     | @call _ _ _ _ _ _ vs' _ _ _ σs' h0' hargs' hD' h' hb' =>
+      have hc := chain_const σs (fun j => keeps (hargs j))
+      have hc' := chain_const σs' (fun j => keeps (hargs' j))
+      have hv : vs = vs' := funext fun j => by
+        have := hargs' j
+        rw [hc' j.castSucc, h0', ← h0, ← hc j.castSucc] at this
+        exact Res.val.inj (iha j this).1
+      subst hv; rw [hD] at hD'; cases hD'
+      have hl : σs' (Fin.last _) = σs (Fin.last _) := by rw [hc, hc', h0, h0']
+      rw [hl] at hb'
+      obtain ⟨h1, h2⟩ := ihb hb'
+      cases h1; exact ⟨rfl, by rw [h2, hl]⟩
+  | @use _ _ _ _ _ _ _ vs _ _ _ σs h0 hargs hD h _ iha ihb => intro _ _ e; cases e with
+    | @use _ _ _ _ _ _ _ vs' _ _ _ σs' h0' hargs' hD' h' hb' =>
       have hc := chain_const σs (fun j => keeps (hargs j))
       have hc' := chain_const σs' (fun j => keeps (hargs' j))
       have hv : vs = vs' := funext fun j => by
@@ -379,6 +421,7 @@ theorem to_run (hpre : ∀ (i : Nat) (d : Defn S), dsT[i]? = some d → ds[i]? =
   | cond_t _ ht _ ihc iha => exact fun h => .cond_t (ihc h.1) ht (iha h.2.1)
   | cond_f _ hf _ ihc ihb => exact fun h => .cond_f (ihc h.1) hf (ihb h.2.2)
   | ret _ ih => exact ih
+  | use => exact fun h => h.elim
   | _ => trivial
 
 /-- Values ⇒ `X`, through `Machine.of_eval`. -/

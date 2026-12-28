@@ -26,8 +26,8 @@ namespace Jlt.Count
 
 open Jlt.Templates Jlt.Local
 
-/-- Forms: a byte literal, `~` and `==` at bytes; a counter literal, `<` and
-`++` at counters. -/
+/-- Forms: a byte literal, `~` and `==` at bytes; a counter literal, `<`,
+`++`, `~` and `==` at counters (the last two for `Jlt.Generic`). -/
 inductive Form where
   | blit : BitVec 8 → Form
   | compl : Form
@@ -35,6 +35,8 @@ inductive Form where
   | lit : Nat → Form
   | lt : Form
   | inc : Form
+  | scompl : Form
+  | seq : Form
 
 def sig : Sig where
   Form := Form
@@ -45,6 +47,8 @@ def sig : Sig where
     | .lit _ => 0
     | .lt => 2
     | .inc => 1
+    | .scompl => 1
+    | .seq => 2
 
 inductive Val (w : Nat) where
   | byte : BitVec 8 → Val w
@@ -78,6 +82,12 @@ abbrev std (w : Nat) : Std sig where
     | .inc, vs => match vs ⟨0, by decide⟩ with
       | .size a => some (.size (a + 1))
       | _ => none
+    | .scompl, vs => match vs ⟨0, by decide⟩ with
+      | .size a => some (.size (~~~a))
+      | _ => none
+    | .seq, vs => match vs ⟨0, by decide⟩, vs ⟨1, by decide⟩ with
+      | .size a, .size b => some (.truth (decide (a = b)))
+      | _, _ => none
   truth
     | .truth b => some b
     | _ => none
