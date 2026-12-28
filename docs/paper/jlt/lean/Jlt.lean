@@ -6,6 +6,7 @@ import Jlt.Desugar
 import Jlt.Model
 import Jlt.Loop
 import Jlt.Restriction
+import Jlt.Machine
 
 /-!
 # The Jlt paper in Lean
