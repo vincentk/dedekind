@@ -14,6 +14,8 @@ import Jlt.Record
 import Jlt.Typed
 import Jlt.Shape
 import Jlt.Image
+import Jlt.Temp
+import Jlt.Fixture
 
 /-!
 # The Jlt paper in Lean

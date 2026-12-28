@@ -30,10 +30,10 @@ These are findings to report in the paper.
 | Open choice | When a parameter's lifetime ends | Proved not to matter | `Machine.run_store` |
 | Hole | No closed statement of template instantiation ([temp.inst], [temp.spec.general]) | Under Rule 2, instantiation is substitution and cannot fail | `Generic.use_defined` |
 | Hole | No check of a template's body against its constraints | The check at the archetype | `Generic.WT_of_arch`, `Generic.use_defined_arch` |
-| Deviation | A temporary bound to a reference parameter lives to the end of the full expression ([class.temporary]/6.9); the machine releases it at return | To be proved unobservable | pending |
+| Deviation | A temporary bound to a reference parameter lives to the end of the full expression ([class.temporary]/6.9); the machine releases it at return | Proved unobservable for pure calls: a machine that keeps the call's objects to the end of the full expression gives the same value and the same final store. Nothing names them after the return, reading has no effect, and the machine's values have no destructor. Not yet lifted to bodies with statements | `Temp.full_iff` |
 | Boundary | Member access reads the member subobject ([expr.ref]/6.2); the machine reads the object and takes a component | The values agree. The readings differ only for a program that takes an address, and Jlt takes none | `Record.field_read` |
 | Boundary | Assignment at class type is member by member ([class.copy.assign]/12); the machine replaces the whole value | The same for a tuple, since Rule 1 excludes an assignment with an effect | `Record` |
-| Obligation | Coherence: every overload that can be chosen gives the value the one template gives | Required of the program, not checked | the choice `own` |
+| Obligation | Coherence: every overload that can be chosen gives the value the one template gives | Required of the program, not checked. Proved for the one pair the listings show, `times` at `bit_not<byte>` | the choice `own`; `Fixture.coherent` |
 | Obligation | A caller's constraints entail its callee's | Follows from Rule 2; a hypothesis of the archetype lemma | `Generic.Ren` |
 
 ## Decisions
@@ -106,7 +106,26 @@ The laws of the target (`Templates.NormalForms`) are to become named hypotheses 
 What no citation supplies is ours to prove: the image of a typed program is well typed.
 The paper's `Nat` is `∀X. X → (X → X) → X`, Girard's order of arguments, in which every closed normal term is a numeral; products and bits are encoded, so the cited theorems for pure System F apply.
 
+## Coverage of the listings
+
+The Lean stops when every listing as printed has its claim proved from the machine to the image.
+The listings are printed from `tools/jlt-lint/fixtures/involution.cpp`.
+
+| Listing | Lean |
+|---|---|
+| 1, `flip` and `twice` at `byte` | `Machine.flip_test`, `Machine.twice_test` |
+| 2, `flip` under `HasBitFlip` | `Generic.use_defined_arch`, `Generic.byte_test`, `Generic.size_test` |
+| 3, `times`, `Pair`, `Euclid`, `gcd` | `Record.gcd_spec`, `Record.gcd_test`, `Typed.times_defined`, `Image.times_join_image` |
+| 4, `times` at `bit_not<byte>` | `Fixture.coherent`, `Fixture.listing4_test`, `Fixture.listing4_big` |
+| Further tests of the fixture: `Succ`, `Pred`, `odd`, `include`, `nonzero`, `sum_below` | `Fixture.*_test`, `Fixture.sum_run` |
+
+Outside the Lean: `inverse_of` and `IsInvolution` (a trait on types), `Step<F, T>` (a class template), `times_as_read` and `sum_below_as_read` (`fold_left` over `iota`), `std::logical_not`, and every `static_cast`.
+The literals `0_b` and the `0` of `size_t i = 0` are modelled at their type; in C++ each is a conversion.
+`Fixture` has a signature of its own, and its `times` is the statement of `Record.timesBody` over that signature; the two are linked through the value (`Fixture.record_use`), not by a map of signatures.
+
 ## To verify at the source before citing
+
+- [intro.execution]/5 for the definition of a full-expression, and [expr.log.and]/1, both cited in `Temp` and `Fixture`.
 
 - [expr.static.cast], for the statement that a cast does what the implicit conversion does.
 - The specification of `std::strong_order` at floating types and of `std::bit_cast`.
