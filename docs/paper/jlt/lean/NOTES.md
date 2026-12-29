@@ -58,6 +58,13 @@ Fields are immutable because the machine has no rule that writes one, not becaus
 A value carries no class name; the name is in the type. C++26 reflection is the same: its queries are `consteval` and start from a construct in the source.
 A call of an object is a call of its call operator ([over.call]/1).
 
+**Struct templates.**
+A struct may be a template where a parameter occurs only as the type of a field or in the signature of its call operator, the struct has no specialisation, and it is always written applied.
+`Pair<T>` is then the product of its field types at `T`, expanded at each use. Inside a template with parameter `T` it is a type with a free variable, so no operator on types is abstracted over and the image stays in System F.
+A specialisation would be a case analysis on the type, which is how a trait works, and is not expressible.
+At a struct of archetypes, building it and reading its members are typed and nothing else is (`Poly.only_struct`, `Poly.compl_get_arch`), so the struct template opens no way round Rule 2. The renaming of types is defined on their structure and passes through the constructor (`Poly.subR`).
+The reason to have it: the kernel's loop has one accumulator, so a loop over several variables of parameter type needs a struct over those types. `Poly.both` is that case, checked at the archetypes (`both_WTF`), run at `byte` for every pair and count (`both_run`), and tested (`both_test`). Its image in the target is not stated.
+
 **Bits.**
 The value of an atom is its bit sequence. A struct is never read as bits, since padding has no determined value.
 `std::strong_order` at a floating type is consistent with IEEE's `totalOrder` ([cmp.alg]/1.3), a function of the value. `std::bit_cast` gives each bit of the source's object representation ([bit.cast]/2), which at an atom without padding is its value's bits.

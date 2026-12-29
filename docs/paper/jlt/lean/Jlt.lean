@@ -16,6 +16,7 @@ import Jlt.Image
 import Jlt.Temp
 import Jlt.Fixture
 import Jlt.Cast
+import Jlt.Poly
 
 /-!
 # The Jlt paper in Lean
