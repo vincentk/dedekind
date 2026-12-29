@@ -15,20 +15,25 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 
 \begin{figure}[!b]
 \centering
-\begin{tikzcd}[column sep=3.6em, row sep=2.4em]
-\Jltlist \arrow[r, hook, "\text{admitted}"] \arrow[ddr, "\text{machine}"']
-  & \text{Jlt} \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[dd, dashed, bend left=60, "\text{std}"]
+\begin{tikzcd}[column sep=2.4em, row sep=3em]
+\Jltlist \arrow[r, hook, "\text{admitted}"]
+  & \text{Jlt} \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[drr, phantom, "\text{\footnotesize\itshape argued}" description]
   & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
-  & \text{\Cpp{23}} \arrow[ddll, harpoon, "\text{std}"] \\
-  & \text{System~F} \arrow[d, "\text{eval}"'] & & \\
-  & \text{value} & &
+  & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \\
+  & \text{System~F} \arrow[rr, "\text{eval}"'] & & \text{value}
+\end{tikzcd}\\[1.2em]
+\begin{tikzcd}[column sep=6em, row sep=3em]
+\Jltlist \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[dr, "\text{machine}" description]
+  & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \arrow[dl, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.22}, "\text{\footnotesize\itshape Lean}" {description, pos=0.8}] \\
+\text{System~F} \arrow[r, "\text{eval}"'] & \text{value}
 \end{tikzcd}
-\caption{Three subsets of \Cpp{23}, each included in the next, and their maps to a value.
+\caption{Top: three subsets of \Cpp{23}, each included in the next, and the maps of this paper.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
-The posture is the set of programs that keep the three rules, and Jlt is the part of it on which the translation into System~F is defined.
-A program is \emph{admitted}, into \Jltlist{}, when a grammar derives it, and on \Jltlist{} the standard's evaluation is formalised as a machine (Equation~\eqref{eq:transcription}).
-The triangle of $\mathit{machine}$, $\mathit{meaning}$ and $\mathit{eval}$ commutes (Equation~\eqref{eq:agreement}), which Lean~4 checks.
-The dashed arrow is $\mathit{std}$ on the rest of Jlt, where it is argued to give the value of the $\mathit{meaning}$ (Equation~\eqref{eq:paths}).}
+The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into \Jltlist{}, when a grammar derives it.
+That the rectangle commutes is argued (Equation~\eqref{eq:paths}).
+Bottom: on \Jltlist{} three paths lead to one value.
+The standard's evaluation is formalised there as a machine.
+That $\mathit{machine}$ is $\mathit{std}$ on \Jltlist{} is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that it gives the value of the $\mathit{meaning}$ is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
 \label{fig:arrows}
 \end{figure}
 
