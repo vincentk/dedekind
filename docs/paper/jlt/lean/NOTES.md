@@ -19,6 +19,42 @@ Clause numbers refer to the C++23 working draft N4950.
 Rule 2 is Rule 1 one level up, with the record added: Rule 1 is about values constrained by types, Rule 2 about types constrained by concepts.
 Both are closedness conditions, no free state and no free names.
 
+## Three tiers
+
+    Jlt_list  ⊆  Jlt  ⊆  posture
+
+| Tier | Defined by | What it lets one check |
+|---|---|---|
+| Posture | Criteria whose breach can be seen | That a program is not in Jlt |
+| Jlt | Criteria for having a meaning | The affirmative, in principle |
+| Jlt_list | A grammar, with proofs here against the machine | That Jlt is inhabited by a non-trivial fragment that can be extended |
+
+Jlt and Jlt_list need not be complete for the posture. They need only be sound.
+The posture must not forbid what may later be wanted. The test for a restriction: is a breach an obstacle to having a meaning, or only something not yet proved? An obstacle belongs to the posture, everything else to Jlt or Jlt_list.
+
+| Restriction | Tier |
+|---|---|
+| No input but the arguments, no effect but the result | Posture, Rule 1 |
+| A body uses a parameter only through what its constraints name | Posture, Rule 2 |
+| Removing the chosen definition changes no value | Posture, Rule 2 |
+| The bound of a loop or recursion is stated | Posture, Rule 3 |
+| Constraints are stated as if by conjunction | Jlt and Jlt_list: a criterion for the affirmative |
+| Strict typing, casts only to unsigned atoms and `byte` | Jlt_list |
+| One accumulator and one assignment in a loop | Jlt_list |
+| `if` only with `else` and matching branches; the guard on a divisor written as a test | Jlt_list |
+| A struct's fields are public and a specialisation keeps them; no address is taken | Jlt_list |
+| A record's field is one operator or one call | Jlt_list |
+| A single thread | Jlt_list: a pure computation on another thread has no effect but its result, so threads are no obstacle |
+
+## Coherence
+
+The overloads of a name are one polymorphic function presented in pieces: functions on overlapping domains that agree where they overlap are one function on the union.
+The domain of a definition is the set of types at which it can be chosen: the types that satisfy a template's constraints, or the one type of a function that is not a template, of an explicit specialisation, or the pattern of a partial one. A concrete type is the limiting case.
+The criterion, in terms of what the compiler chooses: if the definition chosen at a type were removed, and another could then be chosen, no value would change. It is a test one can run.
+C++ permits overlapping definitions and resolves a use by ranking those that apply, rejecting it where none is best ([temp.func.order]/6.4, [over.match.best]/2.4, [temp.constr.order]). Haskell forbids overlap by default. So in C++ coherence is asked of the program.
+Constraints stated as if by conjunction make the choice orderable and entailment a matter of inclusion: the constraints of a declaration are joined by a logical and ([temp.constr.decl]/3.3), `A ∧ B` subsumes `A` ([temp.constr.order]/1), a negation is an atomic constraint and two equal negations do not subsume one another ([temp.constr.op]/5, note), and two atomic constraints are identical only if formed from the same appearance of the same expression ([temp.constr.atomic]/2), so constraints are comparable through named concepts. This is a criterion for the affirmative, not a rule of the posture: a disjunction has an image, a choice between two records, and a negation that only steers a choice is harmless under the criterion by removal.
+Proved here for one pair, `times` at `bit_not<byte>` against the template (`Fixture.coherent`).
+
 ## Where the machine meets the standard
 
 Each row is a place where the standard leaves a choice open, has no closed statement, or is departed from.
@@ -59,9 +95,10 @@ A value carries no class name; the name is in the type. C++26 reflection is the 
 A call of an object is a call of its call operator ([over.call]/1).
 
 **Struct templates.**
-A struct may be a template where a parameter occurs only as the type of a field or in the signature of its call operator, the struct has no specialisation, and it is always written applied.
+A struct may be a template where a parameter occurs only as the type of a field or in the signature of its call operator, and it is always written applied.
+A specialisation, explicit or partial, keeps the fields, and its call gives the value the template's call gives: the criterion by removal, applied to a struct. A specialisation with other fields is ruled out of Jlt, where the layout is the interface. It is not forbidden by the posture: a struct with hidden fields has a meaning as an abstract type.
+A type member defined by specialisation is a type determined by the arguments. Its image is one more type variable, at the archetype one more archetype, and the free theorem then quantifies over it too. It is in Jlt and not yet in Jlt_list; no proof here covers it.
 `Pair<T>` is then the product of its field types at `T`, expanded at each use. Inside a template with parameter `T` it is a type with a free variable, so no operator on types is abstracted over and the image stays in System F.
-A specialisation would be a case analysis on the type, which is how a trait works, and is not expressible.
 At a struct of archetypes, building it and reading its members are typed and nothing else is (`Poly.only_struct`, `Poly.compl_get_arch`), so the struct template opens no way round Rule 2. The renaming of types is defined on their structure and passes through the constructor (`Poly.subR`).
 The reason to have it: the kernel's loop has one accumulator, so a loop over several variables of parameter type needs a struct over those types. `Poly.both` is that case, checked at the archetypes (`both_WTF`), run at `byte` for every pair and count (`both_run`), and tested (`both_test`). Its image in the target is not stated.
 
