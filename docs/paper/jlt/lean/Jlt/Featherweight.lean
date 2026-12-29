@@ -186,8 +186,8 @@ inductive Constr (S : Atoms) where
   | concept : Name → List (Ty S) → Constr S
   | requires : List (Param S) → List (Req S) → Constr S
 
-/-- `template <typename ᾱ> requires Q̄`: the type parameters and the
-constraints, joined by `&&`. -/
+/-- `template <typename ᾱ> [requires Q̄]`: the type parameters and the
+constraints, joined by `&&`; no `requires` is an empty list. -/
 structure Header (S : Atoms) where
   params : List Name
   reqs : List (Constr S)
@@ -220,7 +220,7 @@ structure CallOp (S : Atoms) where
 inductive Decl (S : Atoms) where
   /-- `template <typename ᾱ> concept C = Q̄;` -/
   | concept : List Name → Name → List (Constr S) → Decl S
-  /-- `[template <typename ᾱ> requires Q̄] constexpr τ f(p̄) { B }`; `none` for a
+  /-- `[template <typename ᾱ> [requires Q̄]] constexpr τ f(p̄) { B }`; `none` for a
   function, `some` for a template. -/
   | func : Option (Header S) → Ty S → Name → List (Param S) → Body S → Decl S
   /-- `[template <typename ᾱ> [requires Q̄]] struct O { τ̄ y; [call] };` -/
@@ -229,10 +229,24 @@ inductive Decl (S : Atoms) where
 /-- `t ::= static_assert(e);` -/
 abbrev Test (S : Atoms) := Expr S
 
-/-- `P ::= D̄ t̄`. -/
+/-- An item of a program: a declaration or a test. -/
+inductive Item (S : Atoms) where
+  | decl : Decl S → Item S
+  | test : Test S → Item S
+
+/-- `P ::= (D | t)…`: declarations and tests, interleaved; each is read in
+the declarations before it. -/
 structure Program (S : Atoms) where
-  decls : List (Decl S)
-  tests : List (Test S)
+  items : List (Item S)
+
+/-- The declarations of a sequence of items, in order. -/
+def Item.decls : List (Item S) → List (Decl S)
+  | [] => []
+  | .decl d :: is => d :: Item.decls is
+  | .test _ :: is => Item.decls is
+
+/-- The declarations of a program. -/
+def Program.decls (p : Program S) : List (Decl S) := Item.decls p.items
 
 /-! ## Substitution -/
 
@@ -592,17 +606,19 @@ inductive DeclOK (P : List (Decl S)) : Decl S → Prop
       αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → (∀ f ∈ fs, TyOK P αs f.1) → CallOK P αs Qs fs c →
       DeclOK P (.struct (some ⟨αs, Qs⟩) O fs c)
 
-/-- Each declaration ok in those before it. -/
-def AllOK : List (Decl S) → List (Decl S) → Prop
-  | _, [] => True
-  | pre, d :: ds => DeclOK pre d ∧ AllOK (pre ++ [d]) ds
-
-/-- **Addition**, a test: `static_assert(e)` with `∅;∅ ⊢ e : bool`. -/
+/-- **Addition**, a test: `static_assert(e)` with `∅;∅ ⊢ e : bool`, in the
+declarations `P` before it. -/
 def TestOK (P : List (Decl S)) (t : Test S) : Prop := Typed P [] [] t (.atom S.bool)
 
-/-- The program's rules: its declarations ok in order, and its tests typed in
-all of its declarations. -/
-def Program.ok (p : Program S) : Prop := AllOK [] p.decls ∧ ∀ t ∈ p.tests, TestOK p.decls t
+/-- "A declaration is ok, and a test is typed at `bool`, among the
+declarations before it": `pre` are the declarations before the items. -/
+def ItemsOK : List (Decl S) → List (Item S) → Prop
+  | _, [] => True
+  | pre, .decl d :: is => DeclOK pre d ∧ ItemsOK (pre ++ [d]) is
+  | pre, .test t :: is => TestOK pre t ∧ ItemsOK pre is
+
+/-- The program's rules, each item in the declarations before it. -/
+def Program.ok (p : Program S) : Prop := ItemsOK [] p.items
 
 /-! ### The conditions of Table `tab:kernel-conditions`
 
@@ -611,7 +627,7 @@ template's body uses a value of type `α` only through its constraints (no
 operator is typed at `α`); a template it calls requires no more (`T_Use`
 asks `Δ ⊩ Q̄[σ̄/ᾱ]`); a required expression's shape (`ReqShape`, in `QOK`);
 constraints joined by `&&` (a list); a struct template always written applied
-(`TyOK`); a definition calls only definitions before it (`AllOK`); the cast
+(`TyOK`); a definition calls only definitions before it (`ItemsOK`); the cast
 (`S.castable`).
 
 Written below: the guard of an operator with no value at zero; a body assigns
@@ -817,11 +833,18 @@ inductive EBody (P : List (Decl S)) : Env S → Body S → Value S → Prop
       v = w (S.count c) → EBody P η (.loop i n s x) v
 end
 
-/-- **Addition**, a test holds: `∅ ⊢ e ⇓ true`. -/
+/-- **Addition**, a test holds: `∅ ⊢ e ⇓ true`, in the declarations `P`
+before it. -/
 def TestHolds (P : List (Decl S)) (t : Test S) : Prop := Eval P [] t (.atom S.tt)
 
-/-- Every test of the program holds. -/
-def Program.holds (p : Program S) : Prop := ∀ t ∈ p.tests, TestHolds p.decls t
+/-- "A test is evaluated among the declarations before it." -/
+def ItemsHold : List (Decl S) → List (Item S) → Prop
+  | _, [] => True
+  | pre, .decl d :: is => ItemsHold (pre ++ [d]) is
+  | pre, .test t :: is => TestHolds pre t ∧ ItemsHold pre is
+
+/-- Every test of the program holds, each in the declarations before it. -/
+def Program.holds (p : Program S) : Prop := ItemsHold [] p.items
 
 
 /-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`
@@ -1033,9 +1056,16 @@ end Four
 
 /-! ## The listings
 
-Each listing that the grammar derives, as a term; that it is ok by the static
-rules; and that its tests hold by the dynamic rules.  `0_b` is written as the
-constant `byte 0` (the caption of Listing 1: "`0_b` is `byte{0}`"). -/
+Each listing that the grammar derives, as a program in the order the fixture
+(`tools/jlt-lint/fixtures/involution.cpp`) has it; that it is ok by the static
+rules, and that its tests hold by the dynamic rules, each item among the
+declarations before it.
+
+The terms are the resolved program.  A literal is a constant of the type the
+context asks for: `2uz` and `64uz` are constants of `size_t`, `0u` one of
+`unsigned`, and the `1` of `(n & 1) == 1`, at `size_t`, is the constant
+`uz 1`.  `0_b` is the constant `byte 0` (the caption of Listing 1: "`0_b` is
+`byte{0}`"). -/
 
 namespace Listings
 open Four
@@ -1147,6 +1177,11 @@ macro_rules
       | (apply EBody.E_BranchTrue <;> fe)
       | (apply EBody.E_BranchFalse <;> fe))
 
+/-- Open `Program.ok`, `Program.holds` into one goal per item. -/
+macro "items" : tactic =>
+  `(tactic| (simp only [Program.ok, Program.holds, ItemsOK, ItemsHold, List.nil_append,
+    List.cons_append, and_true]; repeat' apply And.intro))
+
 /-! ### Shorthands -/
 
 abbrev tByte : Ty S4 := .atom .byte
@@ -1190,15 +1225,15 @@ assignment are none of its forms. -/
 
 def flipD : Decl S4 := .func none tByte "flip" [cref tByte "x"] (.ret (.un .compl (var "x")))
 def flipTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0)
-abbrev listing1 : Program S4 := ⟨[flipD], [flipTest]⟩
+abbrev listing1 : Program S4 := ⟨[.decl flipD, .test flipTest]⟩
 
 theorem listing1_ok : listing1.ok := by
-  refine ⟨⟨?_, trivial⟩, fa_cons ?_ fa_nil⟩
+  items
   · ft
   · unfold TestOK; ft
 
 theorem listing1_holds : listing1.holds := by
-  refine fa_cons ?_ fa_nil; unfold TestHolds; fe
+  items; unfold TestHolds; fe
 
 
 /-! ### Listing 2: the guess, and `flip` under `HasBitFlip`
@@ -1207,9 +1242,9 @@ theorem listing1_holds : listing1.holds := by
 template <typename T>
 constexpr T flip(T x) { return ~x; }
 ```
-The guess is derived only with an empty `requires`, which the grammar's
-`requires Q̄` allows and C++ does not write.  It is not ok (`guess_not_ok`):
-at the abstract `T` no operator is typed, and no constraint names `~`.
+The guess is a template without `requires`, an empty list of constraints.
+It is not ok (`guess_not_ok`): at the abstract `T` no operator is typed, and
+no constraint names `~`.  So it is no item of the program below.
 
 ```
 template <typename T>
@@ -1222,7 +1257,9 @@ static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
 HasBitFlip<T>`.  The test is not derived: the grammar has no explicit
 template arguments `f<τ̄>(ē)` and no concept as an expression.  Written here
 is `flip(flip(0_b)) == 0_b`, whose `σ̄` T-Use leaves to be found; and
-`!HasBitFlip<bool>` is the fact `not_hasBitFlip_bool` about `⊩`. -/
+`!HasBitFlip<bool>` is the fact `not_hasBitFlip_bool` about `⊩`.  The
+fixture has Listing 1 before this; the program here is Listing 2 alone, in
+the fixture's order. -/
 
 def flipGuessD : Decl S4 :=
   .func (some ⟨["T"], []⟩) (tv "T") "flip" [val (tv "T") "x"] (.ret (.un .compl (var "x")))
@@ -1237,7 +1274,9 @@ def flipTD : Decl S4 :=
 
 def flipTTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0)
 
-abbrev listing2 : Program S4 := ⟨[copyConstructibleD, hasBitFlipD, flipTD], [flipTTest]⟩
+abbrev decls2 : List (Decl S4) := [copyConstructibleD, hasBitFlipD, flipTD]
+abbrev listing2 : Program S4 :=
+  ⟨[.decl copyConstructibleD, .decl hasBitFlipD, .decl flipTD, .test flipTTest]⟩
 
 /-- Under no constraint nothing is named. -/
 theorem names_nil {P : List (Decl S4)} {Q : Constr S4} (h : Names P [] Q) : False := by
@@ -1291,13 +1330,13 @@ theorem flip_body_req :
     (by ft) rfl
 
 /-- `flip(0_b)`, a use at `byte`. -/
-theorem flip_use_typed (Γ : Ctx S4) (e : Expr S4) (he : Typed listing2.decls [] Γ e tByte) :
-    Typed listing2.decls [] Γ (.call "flip" [tByte] [e]) tByte := by
+theorem flip_use_typed (Γ : Ctx S4) (e : Expr S4) (he : Typed decls2 [] Γ e tByte) :
+    Typed decls2 [] Γ (.call "flip" [tByte] [e]) tByte := by
   apply Typed.T_Use (σs := [tByte]) <;> ft
 
 theorem listing2_ok : listing2.ok := by
   have := flip_body_req
-  refine ⟨⟨?_, ?_, ?_, trivial⟩, fa_cons ?_ fa_nil⟩
+  items
   · ft
   · ft
   · ft
@@ -1308,12 +1347,12 @@ theorem listing2_ok : listing2.ok := by
 
 /-- `flip(e)` at `byte`, through the instance of the template. -/
 theorem flip_use_eval (η : Env S4) (e : Expr S4) (x : BitVec 8)
-    (he : Eval listing2.decls η e (.atom (.byte x))) :
-    Eval listing2.decls η (.call "flip" [tByte] [e]) (.atom (.byte (~~~x))) := by
+    (he : Eval decls2 η e (.atom (.byte x))) :
+    Eval decls2 η (.call "flip" [tByte] [e]) (.atom (.byte (~~~x))) := by
   apply Eval.E_Use (σs := [tByte]) <;> fe
 
 theorem listing2_holds : listing2.holds := by
-  refine fa_cons ?_ fa_nil; unfold TestHolds
+  items; unfold TestHolds
   have h0 := flip_use_eval [] (b8 0) _ Eval.E_Const
   have h1 := flip_use_eval [] _ _ h0
   fe
@@ -1341,6 +1380,13 @@ static_assert(gcd(12u, 18u) == 6u);
 ```
 `gcd_loop` is not derived: `while` and a body of several assignments are no
 forms of the grammar.
+
+The program is the fixture's: the library (`copy_constructible`, `copyable`,
+`HasBitFlip`, `bit_not`), then `IsEndomorphism`, `times`, `Pair`, `Euclid`,
+`gcd` and the test of `gcd`.  The fixture has the test of `times` after the
+overload of Listing 4 (`listing4`); the paper prints it after `times`, where
+no overload is declared, and there it reaches the template only
+(`times_before_overload`).
 
 `bit_not<byte>` is the library's function object for `~`.  It is written as a
 struct template constrained by `HasBitFlip`: the library's
@@ -1387,7 +1433,9 @@ def gcdTest : Test S4 := eq (.call "gcd" [tUint, tUint] [u32 12, u32 18]) (u32 6
 
 abbrev decls3 : List (Decl S4) :=
   [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
-abbrev listing3 : Program S4 := ⟨decls3, [timesTest, gcdTest]⟩
+abbrev listing3 : Program S4 :=
+  ⟨[.decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl isEndoD,
+    .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest]⟩
 
 /-- `~x` in the call operator of `bit_not`, by T-Req under `HasBitFlip<T>`. -/
 theorem bitNot_body_req :
@@ -1421,7 +1469,7 @@ theorem times_use_typed (P : List (Decl S4)) (hT : timesD ∈ P) (Γ : Ctx S4) (
   · rfl
 
 theorem listing3_ok : listing3.ok := by
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, trivial⟩, fa_cons ?_ (fa_cons ?_ fa_nil)⟩
+  items
   · ft
   · ft
   · ft
@@ -1434,10 +1482,6 @@ theorem listing3_ok : listing3.ok := by
   · have := times_use_typed [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD,
       pairD, euclidD] (by mem) (ctx [val tUint "a", val tUint "b"]) tEuclid tPair
       [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64] (by ft) (by ft)
-    ft
-  · unfold TestOK
-    have := times_use_typed decls3 (by mem) [] tBitNot tByte [.agg tBitNot [], b8 0, uz 2]
-      (by ft) (by ft)
     ft
   · unfold TestOK; ft
 
@@ -1523,21 +1567,43 @@ theorem gcd_eval (P : List (Decl S4)) (hG : gcdD ∈ P) (hT : timesD ∈ P) (hE 
         · rfl
     · rfl
 
-theorem listing3_holds : listing3.holds := by
-  refine fa_cons ?_ (fa_cons ?_ fa_nil) <;> unfold TestHolds
-  · have := times_bitNot decls3 (by mem) (by mem) [] 2 (by decide)
-    fe
+/-- `gcd(12u, 18u) == 6u`, among the declarations of Listing 3. -/
+theorem gcdTest_holds : TestHolds decls3 gcdTest := by
+  unfold TestHolds
   · have := gcd_eval decls3 (by mem) (by mem) (by mem) (by mem) [] (BitVec.ofNat 32 12)
       (BitVec.ofNat 32 18)
     have h6 : S4.tt = S4.binFn .eq (.uint (Nat.repeat euclid 64 (BitVec.ofNat 32 12,
         BitVec.ofNat 32 18)).1) (.uint (BitVec.ofNat 32 6)) := by decide +kernel
     fe
 
+theorem listing3_holds : listing3.holds := by
+  items; exact gcdTest_holds
+
+/-- Listing 3's test of `times` as the paper prints it, after `times` and
+before any overload: typed and evaluated among the declarations of
+Listing 3, where `times` has no declaration but the template, so only T-Use
+and E-Use reach it. -/
+theorem times_before_overload :
+    TestOK decls3 timesTest ∧ TestHolds decls3 timesTest ∧
+      ∀ τ ps B, Decl.func none τ "times" ps B ∉ decls3 := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold TestOK
+    have := times_use_typed decls3 (by mem) [] tBitNot tByte [.agg tBitNot [], b8 0, uz 2]
+      (by ft) (by ft)
+    ft
+  · unfold TestHolds
+    have := times_bitNot decls3 (by mem) (by mem) [] 2 (by decide)
+    fe
+  · intro τ ps B h
+    simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+      gcdD] at h
+
 
 /-- The conditions of Table `tab:kernel-conditions` written here hold for
 Listing 3, the guard of `%` in `Euclid` included. -/
 theorem listing3_admitted : listing3.admitted := by
   refine ⟨listing3_ok, ?_⟩
+  simp only [Program.decls, Item.decls]
   repeat' refine fa_cons ?_ ?_
   all_goals first
     | exact fa_nil
@@ -1553,10 +1619,14 @@ constexpr byte times(bit_not<byte>, byte x, size_t n) {
   else return x; }
 static_assert(times(bit_not<byte>{}, 0_b, 1'000'000uz) == 0_b);
 ```
-Not derived as printed: the first parameter has no name, and `(n & 1) == 1`
-converts the `int` literal `1` to `size_t`, a conversion the grammar does not
-have.  Written with a name and with `1uz`.  The program is that of Listing 3
-with the overload after it, as in the fixture. -/
+Not derived as printed: the first parameter has no name; it is given one.
+The literal `1` is the constant `uz 1`, at the `size_t` its context asks for.
+
+The program is the fixture's: that of Listing 3, then the overload, then
+Listing 3's test of `times` (which the fixture places here, below the
+overload) and Listing 4's.  The test of `gcd`, before the overload, reaches
+the template only; the tests after it may reach either definition
+(`listing4_both`). -/
 
 def timesOverD : Decl S4 := .func none tByte "times" [val tBitNot "unused", val tByte "x", val tSize "n"]
   (.ite (eq (.bin .band (var "n") (uz 1)) (uz 1)) (.un .compl (var "x")) (var "x"))
@@ -1565,23 +1635,40 @@ def listing4Test : Test S4 :=
   eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 1000000]) (b8 0)
 
 abbrev decls4 : List (Decl S4) := decls3 ++ [timesOverD]
-abbrev listing4 : Program S4 := ⟨decls4, [timesTest, listing4Test]⟩
+abbrev listing4 : Program S4 :=
+  ⟨[.decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl isEndoD,
+    .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest,
+    .decl timesOverD, .test timesTest, .test listing4Test]⟩
 
 theorem listing4_ok : listing4.ok := by
-  refine ⟨?_, fa_cons ?_ (fa_cons ?_ fa_nil)⟩
-  · have h3 := listing3_ok.1
-    simp only [AllOK, List.nil_append, List.cons_append] at h3 ⊢
-    refine ⟨h3.1, h3.2.1, h3.2.2.1, h3.2.2.2.1, h3.2.2.2.2.1, h3.2.2.2.2.2.1, h3.2.2.2.2.2.2.1,
-      h3.2.2.2.2.2.2.2.1, h3.2.2.2.2.2.2.2.2.1, ?_, trivial⟩
-    ft
-  · unfold TestOK; ft
-  · unfold TestOK; ft
+  have h3 := listing3_ok
+  items
+  all_goals first
+    | exact h3.1 | exact h3.2.1 | exact h3.2.2.1 | exact h3.2.2.2.1 | exact h3.2.2.2.2.1
+    | exact h3.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.2.1
+    | exact h3.2.2.2.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.2.2.2
+    | ft
+    | (unfold TestOK; ft)
 
 theorem listing4_holds : listing4.holds := by
-  refine fa_cons ?_ (fa_cons ?_ fa_nil) <;> unfold TestHolds <;> fe
+  items
+  · exact gcdTest_holds
+  · unfold TestHolds; fe
+  · unfold TestHolds; fe
 
-/-- Clause 2b at one point: in the program of Listing 4, the test of
-Listing 3 has two derivations, by the overload (E-Call) and by the template
+/-- The conditions hold for Listing 4. -/
+theorem listing4_admitted : listing4.admitted := by
+  refine ⟨listing4_ok, ?_⟩
+  simp only [Program.decls, Item.decls]
+  repeat' refine fa_cons ?_ ?_
+  all_goals first
+    | exact fa_nil
+    | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
+        copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        timesOverD, S4, Four.zeroTest]
+
+/-- Clause 2b at one point: below the overload, the use in Listing 3's test
+of `times` has two derivations, by the overload (E-Call) and by the template
 (E-Use), and they give the same value. -/
 theorem listing4_both :
     Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2])
@@ -1601,17 +1688,17 @@ constexpr size_t sum_below(size_t n) {
   return x; }
 static_assert(sum_below(5uz) == 10uz);
 ```
-Written with `0uz` for the `int` literal `0`. -/
+The literal `0` is the constant `uz 0`, at the declared `size_t`. -/
 
 def sumBelowD : Decl S4 := .func none tSize "sum_below" [val tSize "n"]
   (.decl tSize "x" (uz 0) (.loop "i" "n" (.assign "x" (.bin .add (var "x") (var "i"))) "x"))
 
 def sumTest : Test S4 := eq (.call "sum_below" [tSize] [uz 5]) (uz 10)
 
-abbrev sumProg : Program S4 := ⟨[sumBelowD], [sumTest]⟩
+abbrev sumProg : Program S4 := ⟨[.decl sumBelowD, .test sumTest]⟩
 
 theorem sum_ok : sumProg.ok := by
-  refine ⟨⟨?_, trivial⟩, fa_cons ?_ fa_nil⟩
+  items
   · ft
   · unfold TestOK; ft
 
@@ -1621,8 +1708,8 @@ def sumW : Nat → S4.V
   | k + 1 => S4.binFn .add (sumW k) (S4.index k)
 
 theorem sum_holds : sumProg.holds := by
-  refine fa_cons ?_ fa_nil; unfold TestHolds
-  have h : Eval sumProg.decls [] (.call "sum_below" [tSize] [uz 5]) (.atom (sumW 5)) := by
+  items; unfold TestHolds
+  have h : Eval [sumBelowD] [] (.call "sum_below" [tSize] [uz 5]) (.atom (sumW 5)) := by
     refine Eval.E_Call (τ := tSize) (ps := [val tSize "n"])
       (B := .decl tSize "x" (uz 0) (.loop "i" "n" (.assign "x" (.bin .add (var "x") (var "i"))) "x"))
       (vs := [.atom (.size 5)]) (List.Mem.head _) rfl ?_ ?_
@@ -1639,7 +1726,9 @@ theorem sum_holds : sumProg.holds := by
   fe
 
 theorem sum_admitted : sumProg.admitted := by
-  refine ⟨sum_ok, fa_cons ?_ fa_nil⟩
+  refine ⟨sum_ok, ?_⟩
+  simp only [Program.decls, Item.decls]
+  refine fa_cons ?_ fa_nil
   simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, readOnly, sumBelowD]
 
 end Listings

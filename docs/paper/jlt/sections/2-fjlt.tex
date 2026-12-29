@@ -20,7 +20,7 @@ A program is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} 
 \begin{figure}[htbp]
 \centering\fitwidth{$\displaystyle
 \begin{array}{lcl@{\hspace{0.6em}}l}
-P &::=& \overline{D}\;\overline{t} & \text{program} \\[3pt]
+P &::=& \overline{D \mid t} & \text{program} \\[3pt]
 D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{Q}\texttt{;} & \text{concept} \\
   & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{function, template} \\
   &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{p}\texttt{) \{ } B \texttt{ \}} & \\
@@ -149,7 +149,7 @@ At an abstract type no operator is typed, so a value of a type parameter is used
 \caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
 $\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
 A struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}.
-A declaration is ok among the declarations before it, and a test is typed at \tc{bool} among all of them.}
+A declaration is ok, and a test is typed at \tc{bool} and evaluated, among the declarations before it.}
 \label{fig:fjlt-static-decl}
 \end{figure}
 
