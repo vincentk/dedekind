@@ -22,18 +22,22 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
   & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \\
   & \text{System~F} \arrow[rr, "\text{eval}"'] & & \text{value}
 \end{tikzcd}\\[1.2em]
-\begin{tikzcd}[column sep=6em, row sep=3em]
-\Jltlist \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[dr, "\text{machine}" description]
-  & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \arrow[dl, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.22}, "\text{\footnotesize\itshape Lean}" {description, pos=0.8}] \\
-\text{System~F} \arrow[r, "\text{eval}"'] & \text{value}
+\begin{tikzcd}[column sep=5.5em, row sep=2.6em]
+\text{\Cpp{23}} \arrow[r, harpoon, "\text{translate}"]
+  & \text{translated program} \arrow[dr, harpoon, "\text{execute}"]
+  & {} \\
+\Jltlist \arrow[u, hook] \arrow[r, "\text{translate}_{\text{list}}"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" description]
+  & \text{tree} \arrow[u, hook] \arrow[r, "\text{execute}_{\text{list}}"'] \arrow[d, "\llbracket\cdot\rrbracket"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.3}] \arrow[dr, phantom, "\text{\footnotesize\itshape Lean}" {description, pos=0.3}]
+  & \text{value} \\
+  & \text{System~F} \arrow[ur, "\text{eval}"'] & {}
 \end{tikzcd}
 \caption{Top: three subsets of \Cpp{23}, each included in the next, and the maps of this paper.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
 The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into \Jltlist{}, when a grammar derives it.
 That the rectangle commutes is argued (Equation~\eqref{eq:paths}).
-Bottom: on \Jltlist{} three paths lead to one value.
-The standard's evaluation is formalised there as a machine.
-That $\mathit{machine}$ is $\mathit{std}$ on \Jltlist{} is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that it gives the value of the $\mathit{meaning}$ is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
+Bottom: the standard idealises its evaluation as two stages, and on \Jltlist{} both are formalised.
+A tree is a translated program, read as its abstract syntax tree.
+That each formalised stage is the standard's on \Jltlist{} is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
 \label{fig:arrows}
 \end{figure}
 
@@ -52,13 +56,14 @@ The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Gu
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
 They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
 The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, a clause is \emph{adequate} when the standard gives its form the value that the term gives, and a list of readings when the replacements keep every value that the standard fixes at translation.
-Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and on \Jltlist{} a fourth, the machine:
+Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and on \Jltlist{} the standard's two stages are formalised:
 \begin{align}
-\mathit{meaning} &\mathrel{:=} \llbracket\cdot\rrbracket \circ \mathit{desugar} \label{eq:meaning} \\
+\mathit{meaning} &\mathrel{:=} \llbracket\cdot\rrbracket \circ \mathit{translate} \circ \mathit{desugar} \label{eq:meaning} \\
 \mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
 \mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled} \\[4pt]
-\mathit{std}|_{\Jltlist} &= \mathit{machine} \label{eq:transcription} \\
-\mathit{machine} &= \mathit{eval} \circ \mathit{meaning}|_{\Jltlist} \label{eq:agreement} \\
+\mathit{std}_{\mathrm{list}} &\mathrel{:=} \mathit{execute}_{\mathrm{list}} \circ \mathit{translate}_{\mathrm{list}} \label{eq:stdlist} \\[4pt]
+\mathit{std}|_{\Jltlist} &= \mathit{std}_{\mathrm{list}} \label{eq:transcription} \\
+\mathit{execute}_{\mathrm{list}} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \label{eq:agreement} \\
 \mathit{std}|_{\text{Jlt}} &= \mathit{eval} \circ \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
