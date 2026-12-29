@@ -5,6 +5,61 @@
 \label{app:kernel}
 \label{app:fjlt}
 
+\paragraph{The grammar of \Jltlist{}.}
+\phantomsection\label{app:grammar}A program is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
+
+\begin{figure}[htbp]
+\centering\fitwidth{$\displaystyle
+\begin{array}{lcl@{\hspace{0.6em}}l}
+P &::=& \overline{D}\;\overline{t} & \text{program} \\[3pt]
+D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{Q}\texttt{;} & \text{concept} \\
+  & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q}\,] & \text{function, template} \\
+  &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{p}\texttt{) \{ } B \texttt{ \}} & \\
+  & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{struct, its call} \\
+  &   & \qquad \texttt{struct } O \texttt{ \{ } \overline{\tau\; y\texttt{;}}\ \ [\,\texttt{constexpr } \tau \texttt{ operator()(}\overline{p}\texttt{) const \{ } B \texttt{ \}}\,] \texttt{ \};} & \\[3pt]
+Q &::=& C\texttt{<}\overline{\tau}\texttt{>} \;\mid\; \texttt{requires (}\overline{p}\texttt{) \{ } \overline{\texttt{\{ }e\texttt{ \} -> same\_as<}\tau\texttt{>;}} \texttt{ \}} & \text{constraint} \\[3pt]
+p &::=& \tau\; x \;\mid\; \texttt{const } \tau\; x \;\mid\; \texttt{const } \tau\texttt{\& } x & \text{parameter} \\[3pt]
+B &::=& \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{return } e\texttt{;} & \text{body} \\
+  & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{if (} e \texttt{) return } e\texttt{; else return } e\texttt{;} & \text{body with a branch} \\
+  & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{for (size\_t } i \texttt{ = 0; } i \texttt{ < } n\texttt{; ++}i\texttt{) } s\ \ \texttt{return } x\texttt{;} & \text{body with a bound} \\[3pt]
+s &::=& x \texttt{ = } e\texttt{;} \;\mid\; \texttt{if (} e \texttt{) } x \texttt{ = } e\texttt{; else } x \texttt{ = } e\texttt{;} & \text{step} \\[3pt]
+e &::=& x \;\mid\; c \;\mid\; \ominus e \;\mid\; e \oplus e \;\mid\; e \texttt{ ? } e \texttt{ : } e & \text{operators, choice} \\
+  & \mid & f\texttt{(}\overline{e}\texttt{)} \;\mid\; e\texttt{(}\overline{e}\texttt{)} \;\mid\; \tau\texttt{\{}\overline{e}\texttt{\}} \;\mid\; e\texttt{.}y \;\mid\; \texttt{static\_cast<}b\texttt{>(}e\texttt{)} & \text{calls, structs, cast} \\[3pt]
+t &::=& \texttt{static\_assert(}e\texttt{);} & \text{test} \\[3pt]
+\tau &::=& \alpha \;\mid\; b \;\mid\; O \;\mid\; O\texttt{<}\overline{\tau}\texttt{>} & \text{type} \\[3pt]
+b &::=& \texttt{byte} \;\mid\; \text{a fundamental arithmetic type} & \text{atom} \\
+\end{array}
+$}
+\caption{The grammar of \Jltlist{}, a subset of \Cpp{23}, with namespace qualifiers elided.
+Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
+The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
+$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms that have a value at every argument.
+In a step, the three $x$ are one variable, that of the \texttt{return}.}
+\label{fig:kernel-syntax}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it.}
+\label{tab:kernel-conditions}
+\begin{tabularx}{\linewidth}{@{}Xl@{}}
+\toprule
+Condition & Clause \\
+\midrule
+An initialiser, an assignment and an argument have exactly the type asked for. & \\
+A body assigns only to its own locals and to its parameters passed by value. & 1b \\
+A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
+A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
+A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
+A definition of a name already defined changes no result. & 2b \\
+The constraints of a declaration are stated as if by conjunction. & 2b \\
+In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$. & 3 \\
+A definition calls only definitions before it. & 3 \\
+An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
+The cast is from an integer literal or an unsigned atom to an unsigned atom or \texttt{byte}. & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 The paper's list of clauses (Definition~\ref{def:translation}) has the clauses of Lemma~\ref{lem:bits}, one for each row of the first part of Table~\ref{tab:bits}, those of Definitions~\ref{def:structural} and~\ref{def:dictionary}, and the clauses spelled out below.
 On its list the division behind a guard on its divisor comes before the conditional.
 Tables~\ref{tab:clauses} and~\ref{tab:clauses:templates} list those that the listings use, with the sections of the standard their arguments read.
