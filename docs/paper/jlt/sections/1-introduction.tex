@@ -17,7 +17,7 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \centering
 \begin{tikzcd}[column sep=2.4em, row sep=3em]
 \Jltlist \arrow[r, hook, "\text{admitted}"]
-  & \text{Jlt} \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[drr, phantom, "\text{\footnotesize\itshape argued}" description]
+  & \text{Jlt} \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[drr, phantom, "\text{\footnotesize\itshape by induction}" description]
   & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
   & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \\
   & \text{System~F} \arrow[rr, "\text{eval}"'] & & \text{value}
@@ -34,7 +34,7 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \caption{Top: three subsets of \Cpp{23}, each included in the next, and the maps of this paper.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
 The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into \Jltlist{}, when a grammar derives it.
-That the rectangle commutes is argued (Equation~\eqref{eq:paths}).
+That the rectangle commutes follows from the definition of Jlt, by induction on the resolved program (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
 Bottom: the standard idealises its evaluation as two stages, and on \Jltlist{} both are formalised.
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
 A tree is a resolved program of \Jltlist{}, formalised.
