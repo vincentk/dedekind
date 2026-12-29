@@ -1,0 +1,1647 @@
+/-!
+# Featherweight Jlt: the calculus of the paper's figures
+
+One calculus, written to be read beside Section 2 of the paper
+(`sections/2-fjlt.tex`): the grammar of Figure `fig:kernel-syntax`, the
+conditions of Table `tab:kernel-conditions`, the static rules of Figure
+`fig:fjlt-static` and the dynamic rules of Figure `fig:fjlt-dynamic`.  Each
+constructor of a relation carries the name of the paper's rule it writes; a
+constructor whose name the paper does not have is marked **Addition** and is a
+rule the figures leave to "are like".
+
+Stage 1 of the formalisation: definitions and the listings as examples.  No
+theorem about the calculus is stated here.
+
+Three choices, decided before this file was written:
+
+1. **Two stages.**  A use of a template is evaluated through its instance
+   (`Decl.inst`), the declaration with types put for its type parameters,
+   which is then called as an ordinary function (`E_Use`).
+2. **Atoms abstract.**  The calculus is parametrised by a signature of atoms
+   (`Atoms`), and `Four` is one instance, with `byte`, `unsigned`, `size_t`
+   and `bool`.
+3. **Struct values are tuples.**  A value is an atom's value or a list of
+   values (`Value`); it carries no class name.
+
+Where the static type of a subexpression decides what is called or read (a
+call, a call of an object, a member access), the term carries that type as an
+annotation, as the compiler's resolved tree does; see the doc comment of
+`Expr`.
+-/
+
+set_option autoImplicit false
+
+namespace Jlt.Featherweight
+
+/-- Names of variables, functions, concepts, structs and type parameters. -/
+abbrev Name := String
+
+/-! ## The signature of atoms -/
+
+/-- The atoms `b` of the grammar, abstractly: their names, their values, the
+operators `⊖` and `⊕` that have a value at every argument, the operators that
+have no value at a zero divisor (`%`), `bool` with its two values, `size_t`
+with what the counted loop needs, and the casts.
+
+An operator symbol is one symbol of the source (`~`, `==`, `%`), overloaded
+over the atoms: `unTy u b` is the result atom of `u` at an argument of atom
+`b`, if `u` is typed there.  Its function `unFn u` is total on all values;
+where `unTy` declares it, the law `unTy_ok` gives the result its atom.  Atom
+values are tagged with their atom (`atomOf`), so an operator symbol is
+resolved at run time by the values it is applied to. -/
+structure Atoms where
+  /-- The names of the atoms. -/
+  A : Type
+  /-- The values of all atoms together; `atomOf` says whose a value is. -/
+  V : Type
+  [decA : DecidableEq A]
+  [decV : DecidableEq V]
+  atomOf : V → A
+  /-- Unary operator symbols `⊖`. -/
+  USym : Type
+  /-- Binary operator symbols `⊕`, total at every argument. -/
+  BSym : Type
+  /-- Binary operator symbols with no value at a zero divisor. -/
+  PSym : Type
+  unTy : USym → A → Option A
+  unFn : USym → V → V
+  binTy : BSym → A → A → Option A
+  binFn : BSym → V → V → V
+  pbinTy : PSym → A → A → Option A
+  pbinFn : PSym → V → V → Option V
+  /-- `zeroTest o z = some true`: `d o z` holds exactly when `d` is zero (as
+  `d == 0`); `some false`: exactly when it is not (as `d != 0`). -/
+  zeroTest : BSym → V → Option Bool
+  bool : A
+  tt : V
+  ff : V
+  /-- `size_t`, the type of the loop's counter and bound. -/
+  size : A
+  zero : V
+  inc : V → V
+  /-- The number a value of `size_t` denotes. -/
+  count : V → Nat
+  /-- `castable b' b`: `static_cast<b>` is typed at an argument of atom `b'`. -/
+  castable : A → A → Bool
+  /-- `static_cast<b>(v)`, total; in `Four`, `v mod 2^N`. -/
+  castFn : A → V → V
+  tt_bool : atomOf tt = bool
+  ff_bool : atomOf ff = bool
+  zero_size : atomOf zero = size
+  inc_size : ∀ v, atomOf v = size → atomOf (inc v) = size
+  unTy_ok : ∀ u v b, unTy u (atomOf v) = some b → atomOf (unFn u v) = b
+  binTy_ok : ∀ o v w b, binTy o (atomOf v) (atomOf w) = some b → atomOf (binFn o v w) = b
+  pbinTy_ok : ∀ o v w b r, pbinTy o (atomOf v) (atomOf w) = some b → pbinFn o v w = some r →
+    atomOf r = b
+  /-- Where the test of a divisor against zero says it is not zero, the
+  partial operator has a value. -/
+  pbin_guard : ∀ p t z (g : Bool) x y b, zeroTest t z = some g →
+    binFn t y z = (if g then ff else tt) → atomOf y = atomOf z →
+    pbinTy p (atomOf x) (atomOf y) = some b → (pbinFn p x y).isSome = true
+  cast_ok : ∀ a v, castable (atomOf v) a = true → atomOf (castFn a v) = a
+
+attribute [instance] Atoms.decA Atoms.decV
+
+/-- The value of `size_t` that the counter has after `k` increments. -/
+def Atoms.index (S : Atoms) (k : Nat) : S.V := Nat.repeat S.inc k S.zero
+
+variable {S : Atoms}
+
+/-! ## Syntax (Figure `fig:kernel-syntax`) -/
+
+/-- `τ ::= α | b | O | O<τ̄>`. -/
+inductive Ty (S : Atoms) where
+  /-- `α`, a type parameter. -/
+  | var : Name → Ty S
+  /-- `b`, an atom. -/
+  | atom : S.A → Ty S
+  /-- `O`, a struct that is no template. -/
+  | str : Name → Ty S
+  /-- `O<τ̄>`, a struct template applied. -/
+  | app : Name → List (Ty S) → Ty S
+
+/-- The three forms of a parameter. -/
+inductive Mode where
+  /-- `τ x` -/
+  | val
+  /-- `const τ x` -/
+  | const
+  /-- `const τ& x` -/
+  | cref
+deriving DecidableEq
+
+/-- `p ::= τ x | const τ x | const τ& x`. -/
+structure Param (S : Atoms) where
+  mode : Mode
+  ty : Ty S
+  name : Name
+
+/-- `e`, the expressions.
+
+Three forms carry a type that the source does not write, the type the static
+rules give a subexpression:
+
+* `call f ts es`, `f(ē)`: `ts` are the types of the arguments.  They select
+  the declarations of `f` that apply (`T_Call`, `T_Use`, `E_Call`, `E_Use`).
+* `ocall τ e es`, `e(ē)`: `τ` is the type of `e`, the struct whose call
+  operator is called.
+* `mem τ e y`, `e.y`: `τ` is the type of `e`, whose fields give `y` its index.
+
+The values carry no class name (`Value`), so without these the dynamic rules
+could not tell which call operator to run or which component to read.  In a
+template's body an annotation may name a type parameter; the instance puts
+the argument for it, and so resolves the required expression (`Decl.inst`). -/
+inductive Expr (S : Atoms) where
+  /-- `x` -/
+  | var : Name → Expr S
+  /-- `c`, a constant of an atom, written at its type. -/
+  | const : S.V → Expr S
+  /-- `⊖ e` -/
+  | un : S.USym → Expr S → Expr S
+  /-- `e ⊕ e` -/
+  | bin : S.BSym → Expr S → Expr S → Expr S
+  /-- `e ⊘ e`, an operator with no value at a zero divisor (`%`).  **Addition**:
+  the grammar's `⊕` excludes it, Table `tab:kernel-conditions` conditions it. -/
+  | pbin : S.PSym → Expr S → Expr S → Expr S
+  /-- `e ? e : e` -/
+  | cond : Expr S → Expr S → Expr S → Expr S
+  /-- `f(ē)`, annotated with the types of the arguments. -/
+  | call : Name → List (Ty S) → List (Expr S) → Expr S
+  /-- `e(ē)`, annotated with the type of `e`. -/
+  | ocall : Ty S → Expr S → List (Expr S) → Expr S
+  /-- `τ{ē}` -/
+  | agg : Ty S → List (Expr S) → Expr S
+  /-- `e.y`, annotated with the type of `e`. -/
+  | mem : Ty S → Expr S → Name → Expr S
+  /-- `static_cast<b>(e)` -/
+  | cast : S.A → Expr S → Expr S
+
+/-- `{ e } -> same_as<τ>;`, a required expression and its type. -/
+structure Req (S : Atoms) where
+  expr : Expr S
+  ty : Ty S
+
+/-- `Q ::= C<τ̄> | requires (p̄) { {e} -> same_as<τ>; … }`. -/
+inductive Constr (S : Atoms) where
+  | concept : Name → List (Ty S) → Constr S
+  | requires : List (Param S) → List (Req S) → Constr S
+
+/-- `template <typename ᾱ> requires Q̄`: the type parameters and the
+constraints, joined by `&&`. -/
+structure Header (S : Atoms) where
+  params : List Name
+  reqs : List (Constr S)
+
+/-- `s ::= x = e; | if (e) x = e; else x = e;`.  The caption's condition, that
+the three `x` are one variable, that of the `return`, is asked by `T_Loop`. -/
+inductive Step (S : Atoms) where
+  | assign : Name → Expr S → Step S
+  | ite : Expr S → Name → Expr S → Name → Expr S → Step S
+
+/-- `B`, the three forms of a body.  The sequence of declarations
+`τ x = e;` in front of each is written as a chain of `decl`. -/
+inductive Body (S : Atoms) where
+  /-- `τ x = e;` followed by the rest of the body. -/
+  | decl : Ty S → Name → Expr S → Body S → Body S
+  /-- `return e;` -/
+  | ret : Expr S → Body S
+  /-- `if (e) return e; else return e;` -/
+  | ite : Expr S → Expr S → Expr S → Body S
+  /-- `for (size_t i = 0; i < n; ++i) s return x;`, as `loop i n s x`. -/
+  | loop : Name → Name → Step S → Name → Body S
+
+/-- `constexpr τ operator()(p̄) const { B }`. -/
+structure CallOp (S : Atoms) where
+  ret : Ty S
+  params : List (Param S)
+  body : Body S
+
+/-- `D`, the declarations. -/
+inductive Decl (S : Atoms) where
+  /-- `template <typename ᾱ> concept C = Q̄;` -/
+  | concept : List Name → Name → List (Constr S) → Decl S
+  /-- `[template <typename ᾱ> requires Q̄] constexpr τ f(p̄) { B }`; `none` for a
+  function, `some` for a template. -/
+  | func : Option (Header S) → Ty S → Name → List (Param S) → Body S → Decl S
+  /-- `[template <typename ᾱ> [requires Q̄]] struct O { τ̄ y; [call] };` -/
+  | struct : Option (Header S) → Name → List (Ty S × Name) → Option (CallOp S) → Decl S
+
+/-- `t ::= static_assert(e);` -/
+abbrev Test (S : Atoms) := Expr S
+
+/-- `P ::= D̄ t̄`. -/
+structure Program (S : Atoms) where
+  decls : List (Decl S)
+  tests : List (Test S)
+
+/-! ## Substitution -/
+
+/-- A substitution of types for type parameters, `[σ̄/ᾱ]`. -/
+abbrev TSubst (S : Atoms) := List (Name × Ty S)
+
+/-- `[σ̄/ᾱ]` -/
+def TSubst.mk (αs : List Name) (σs : List (Ty S)) : TSubst S := αs.zip σs
+
+mutual
+def Ty.subst (θ : TSubst S) : Ty S → Ty S
+  | .var α => (θ.lookup α).getD (.var α)
+  | .atom b => .atom b
+  | .str O => .str O
+  | .app O τs => .app O (Ty.substL θ τs)
+/-- `Ty.subst` on each; written out, so that it reduces. -/
+def Ty.substL (θ : TSubst S) : List (Ty S) → List (Ty S)
+  | [] => []
+  | τ :: τs => τ.subst θ :: Ty.substL θ τs
+end
+
+def Param.subst (θ : TSubst S) (p : Param S) : Param S := ⟨p.mode, p.ty.subst θ, p.name⟩
+
+mutual
+/-- Types put into the annotations, aggregates and casts of an expression. -/
+def Expr.subst (θ : TSubst S) : Expr S → Expr S
+  | .var x => .var x
+  | .const c => .const c
+  | .un u e => .un u (e.subst θ)
+  | .bin o a b => .bin o (a.subst θ) (b.subst θ)
+  | .pbin o a b => .pbin o (a.subst θ) (b.subst θ)
+  | .cond c a b => .cond (c.subst θ) (a.subst θ) (b.subst θ)
+  | .call f ts es => .call f (Ty.substL θ ts) (Expr.substL θ es)
+  | .ocall τ e es => .ocall (τ.subst θ) (e.subst θ) (Expr.substL θ es)
+  | .agg τ es => .agg (τ.subst θ) (Expr.substL θ es)
+  | .mem τ e y => .mem (τ.subst θ) (e.subst θ) y
+  | .cast b e => .cast b (e.subst θ)
+def Expr.substL (θ : TSubst S) : List (Expr S) → List (Expr S)
+  | [] => []
+  | e :: es => e.subst θ :: Expr.substL θ es
+end
+
+def Req.subst (θ : TSubst S) (r : Req S) : Req S := ⟨r.expr.subst θ, r.ty.subst θ⟩
+
+def Constr.subst (θ : TSubst S) : Constr S → Constr S
+  | .concept C τs => .concept C (Ty.substL θ τs)
+  | .requires ps rs => .requires (ps.map (Param.subst θ)) (rs.map (Req.subst θ))
+
+def Step.subst (θ : TSubst S) : Step S → Step S
+  | .assign x e => .assign x (e.subst θ)
+  | .ite c x a y b => .ite (c.subst θ) x (a.subst θ) y (b.subst θ)
+
+def Body.subst (θ : TSubst S) : Body S → Body S
+  | .decl τ x e B => .decl (τ.subst θ) x (e.subst θ) (B.subst θ)
+  | .ret e => .ret (e.subst θ)
+  | .ite c a b => .ite (c.subst θ) (a.subst θ) (b.subst θ)
+  | .loop i n s x => .loop i n (s.subst θ) x
+
+def CallOp.subst (θ : TSubst S) (c : CallOp S) : CallOp S :=
+  ⟨c.ret.subst θ, c.params.map (Param.subst θ), c.body.subst θ⟩
+
+/-- A substitution on a declaration, its header left out: what is under a
+header is its scope, and the header's own parameters are what `θ` is for. -/
+def Decl.subst (θ : TSubst S) : Decl S → Decl S
+  | .concept αs C Qs => .concept αs C (Qs.map (Constr.subst θ))
+  | .func h τ f ps B => .func h (τ.subst θ) f (ps.map (Param.subst θ)) (B.subst θ)
+  | .struct h O fs c => .struct h O (fs.map fun f => (f.1.subst θ, f.2)) (c.map (CallOp.subst θ))
+
+/-- **The instance** of a template at `σ̄`: the declaration with `σ̄` put for
+`ᾱ`, and no header.  A required expression is resolved at `σ̄` by the
+substitution: an operator by the atoms of its operands at run time, a call by
+its annotated argument types, a call of an object by its annotated type.  For
+a declaration that is no template, or at the wrong number of types, none. -/
+def Decl.inst (σs : List (Ty S)) : Decl S → Option (Decl S)
+  | .func (some h) τ f ps B =>
+    if σs.length = h.params.length then
+      some ((Decl.func none τ f ps B).subst (TSubst.mk h.params σs))
+    else none
+  | .struct (some h) O fs c =>
+    if σs.length = h.params.length then
+      some ((Decl.struct none O fs c).subst (TSubst.mk h.params σs))
+    else none
+  | _ => none
+
+mutual
+/-- `r[ē/ā]`: expressions put for variables. -/
+def Expr.substVars (ρ : List (Name × Expr S)) : Expr S → Expr S
+  | .var x => (ρ.lookup x).getD (.var x)
+  | .const c => .const c
+  | .un u e => .un u (e.substVars ρ)
+  | .bin o a b => .bin o (a.substVars ρ) (b.substVars ρ)
+  | .pbin o a b => .pbin o (a.substVars ρ) (b.substVars ρ)
+  | .cond c a b => .cond (c.substVars ρ) (a.substVars ρ) (b.substVars ρ)
+  | .call f ts es => .call f ts (Expr.substVarsL ρ es)
+  | .ocall τ e es => .ocall τ (e.substVars ρ) (Expr.substVarsL ρ es)
+  | .agg τ es => .agg τ (Expr.substVarsL ρ es)
+  | .mem τ e y => .mem τ (e.substVars ρ) y
+  | .cast b e => .cast b (e.substVars ρ)
+def Expr.substVarsL (ρ : List (Name × Expr S)) : List (Expr S) → List (Expr S)
+  | [] => []
+  | e :: es => e.substVars ρ :: Expr.substVarsL ρ es
+end
+
+/-! ## Contexts and lookups -/
+
+/-- `Γ`, the types of the variables in scope; the first entry for a name
+is the one in scope. -/
+abbrev Ctx (S : Atoms) := List (Name × Ty S)
+
+/-- `x̄ : τ̄`, the parameters as a context. -/
+def ctx (ps : List (Param S)) : Ctx S := ps.map fun p => (p.name, p.ty)
+
+/-- The fields of a struct as a context: in the body of its call operator a
+field is named by its name, as `this->y`. -/
+def fieldCtx (fs : List (Ty S × Name)) : Ctx S := fs.map fun f => (f.2, f.1)
+
+/-- The type of the field `y`. -/
+def fieldTy : List (Ty S × Name) → Name → Option (Ty S)
+  | [], _ => none
+  | f :: fs, y => if f.2 = y then some f.1 else fieldTy fs y
+
+/-- The index `k` of the field `y`, counted from 0. -/
+def fieldIdx : List (Ty S × Name) → Name → Option Nat
+  | [], _ => none
+  | f :: fs, y => if f.2 = y then some 0 else (fieldIdx fs y).map (· + 1)
+
+/-! ## Static rules (Figure `fig:fjlt-static`)
+
+`Typed P Δ Γ e τ` is `Δ;Γ ⊢ e : τ`, and `Ent P Δ Q` is `Δ ⊩ Q`.  `P` is the
+list of declarations before the one being checked, so that a definition calls
+only definitions before it (Table `tab:kernel-conditions`, clause 3). -/
+
+/-- **Addition.**  `Δ` names `Q`: `Q` is one of the constraints `Δ`, or one of
+those of a concept that `Δ` names, at its arguments.  The paper says "named
+by `Δ`" in `T-Req` and in the prose on `⊩` without a rule. -/
+inductive Names (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
+  | here {Q : Constr S} : Q ∈ Δ → Names P Δ Q
+  | unfold {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} {Q Q' : Constr S} :
+      Names P Δ (.concept C σs) → Decl.concept αs C Qs ∈ P → Q ∈ Qs →
+      Q' = Q.subst (TSubst.mk αs σs) → Names P Δ Q'
+
+mutual
+/-- `Δ;Γ ⊢ e : τ`. -/
+inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S → Ty S → Prop
+  /-- **T-Var** -/
+  | T_Var {Γ : Ctx S} {x : Name} {τ : Ty S} :
+      Γ.lookup x = some τ → Typed P Δ Γ (.var x) τ
+  /-- **T-Const**: `c` a constant of `b`. -/
+  | T_Const {Γ : Ctx S} {c : S.V} {b : S.A} :
+      S.atomOf c = b → Typed P Δ Γ (.const c) (.atom b)
+  /-- **Addition**, `⊖ e`, like T-Op. -/
+  | T_Un {Γ : Ctx S} {u : S.USym} {e : Expr S} {b₁ b : S.A} :
+      S.unTy u b₁ = some b → Typed P Δ Γ e (.atom b₁) → Typed P Δ Γ (.un u e) (.atom b)
+  /-- **T-Op**: `⊕ : b₁ × b₂ → b`. -/
+  | T_Op {Γ : Ctx S} {o : S.BSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
+      S.binTy o b₁ b₂ = some b → Typed P Δ Γ e₁ (.atom b₁) → Typed P Δ Γ e₂ (.atom b₂) →
+      Typed P Δ Γ (.bin o e₁ e₂) (.atom b)
+  /-- **Addition**, an operator with no value at a zero divisor, like T-Op.
+  That it occurs only under a guard is the condition `Expr.Guarded`. -/
+  | T_POp {Γ : Ctx S} {o : S.PSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
+      S.pbinTy o b₁ b₂ = some b → Typed P Δ Γ e₁ (.atom b₁) → Typed P Δ Γ e₂ (.atom b₂) →
+      Typed P Δ Γ (.pbin o e₁ e₂) (.atom b)
+  /-- **T-Choice** -/
+  | T_Choice {Γ : Ctx S} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
+      Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
+      Typed P Δ Γ (.cond e₀ e₁ e₂) τ
+  /-- **T-Cast**.  The paper's premise "`b, b'` unsigned" is `S.castable b' b`;
+  Table `tab:kernel-conditions` allows `byte` as the target. -/
+  | T_Cast {Γ : Ctx S} {e : Expr S} {b b' : S.A} :
+      Typed P Δ Γ e (.atom b') → S.castable b' b = true → Typed P Δ Γ (.cast b e) (.atom b)
+  /-- **T-Call**: `τ f(τ̄ x̄)`, with the annotation the parameter types. -/
+  | T_Call {Γ : Ctx S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {τ : Ty S}
+      {ps : List (Param S)} {B : Body S} :
+      Decl.func none τ f ps B ∈ P → ts = ps.map Param.ty → TArgs P Δ Γ es ts →
+      Typed P Δ Γ (.call f ts es) τ
+  /-- **T-Use**: `template<ᾱ> requires Q̄ τ f(τ̄ x̄)`, `Δ ⊩ Q̄[σ̄/ᾱ]`,
+  `Δ;Γ ⊢ eᵢ : τᵢ[σ̄/ᾱ]`; the annotation is `τ̄[σ̄/ᾱ]`.  The number of `σ̄`
+  is that of `ᾱ` (added). -/
+  | T_Use {Γ : Ctx S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {τ' τ : Ty S}
+      {αs : List Name} {Qs : List (Constr S)} {ps : List (Param S)} {B : Body S}
+      {σs : List (Ty S)} :
+      Decl.func (some ⟨αs, Qs⟩) τ f ps B ∈ P → σs.length = αs.length →
+      EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) →
+      ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)) → TArgs P Δ Γ es ts →
+      τ' = τ.subst (TSubst.mk αs σs) → Typed P Δ Γ (.call f ts es) τ'
+  /-- **T-Req**: `{ r } -> same_as<τ>` over `τ̄ a` is named by `Δ`,
+  `Δ;Γ ⊢ eᵢ : τᵢ`, and the expression is `r[ē/ā]`. -/
+  | T_Req {Γ : Ctx S} {e : Expr S} {ps : List (Param S)} {rs : List (Req S)} {r : Expr S}
+      {τ : Ty S} {es : List (Expr S)} :
+      Names P Δ (.requires ps rs) → (⟨r, τ⟩ : Req S) ∈ rs → TArgs P Δ Γ es (ps.map Param.ty) →
+      e = r.substVars ((ps.map Param.name).zip es) → Typed P Δ Γ e τ
+  /-- **Addition**, `e(ē)` at a struct `O`, like T-Call: the call of its call
+  operator. -/
+  | T_ObjCall {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)}
+      {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S} :
+      Typed P Δ Γ e (.str O) → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
+      TArgs P Δ Γ es (ps.map Param.ty) → Typed P Δ Γ (.ocall (.str O) e es) τ
+  /-- **Addition**, `e(ē)` at a struct template `O<σ̄>`, like T-Use. -/
+  | T_ObjUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
+      {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {τ τ' : Ty S}
+      {ps : List (Param S)} {B : Body S} :
+      Typed P Δ Γ e (.app O σs) → Decl.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩) ∈ P →
+      σs.length = αs.length → EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) →
+      TArgs P Δ Γ es (ps.map (fun p => p.ty.subst (TSubst.mk αs σs))) →
+      τ' = τ.subst (TSubst.mk αs σs) → Typed P Δ Γ (.ocall (.app O σs) e es) τ'
+  /-- **T-Agg**: `struct O { τ̄ y; }`. -/
+  | T_Agg {Γ : Ctx S} {O : Name} {es : List (Expr S)} {fs : List (Ty S × Name)}
+      {c : Option (CallOp S)} :
+      Decl.struct none O fs c ∈ P → TArgs P Δ Γ es (fs.map Prod.fst) →
+      Typed P Δ Γ (.agg (.str O) es) (.str O)
+  /-- **Addition**, `O<σ̄>{ē}`, like T-Agg with the constraints of `O` as in
+  T-Use. -/
+  | T_AggUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {es : List (Expr S)}
+      {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
+      Decl.struct (some ⟨αs, Qs⟩) O fs c ∈ P → σs.length = αs.length →
+      EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) →
+      TArgs P Δ Γ es (fs.map (fun f => f.1.subst (TSubst.mk αs σs))) →
+      Typed P Δ Γ (.agg (.app O σs) es) (.app O σs)
+  /-- **T-Mem**: `τ y` a field of `O`. -/
+  | T_Mem {Γ : Ctx S} {O : Name} {e : Expr S} {y : Name} {fs : List (Ty S × Name)}
+      {c : Option (CallOp S)} {τ : Ty S} :
+      Typed P Δ Γ e (.str O) → Decl.struct none O fs c ∈ P → fieldTy fs y = some τ →
+      Typed P Δ Γ (.mem (.str O) e y) τ
+  /-- **Addition**, `e.y` at `O<σ̄>`, like T-Mem. -/
+  | T_MemUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {y : Name}
+      {h : Header S} {fs : List (Ty S × Name)} {c : Option (CallOp S)} {τ τ' : Ty S} :
+      Typed P Δ Γ e (.app O σs) → Decl.struct (some h) O fs c ∈ P → fieldTy fs y = some τ →
+      τ' = τ.subst (TSubst.mk h.params σs) → Typed P Δ Γ (.mem (.app O σs) e y) τ'
+
+/-- `Δ;Γ ⊢ eᵢ : τᵢ` for each `i`. -/
+inductive TArgs (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Expr S) → List (Ty S) → Prop
+  | nil {Γ : Ctx S} : TArgs P Δ Γ [] []
+  | cons {Γ : Ctx S} {e : Expr S} {es : List (Expr S)} {τ : Ty S} {τs : List (Ty S)} :
+      Typed P Δ Γ e τ → TArgs P Δ Γ es τs → TArgs P Δ Γ (e :: es) (τ :: τs)
+
+/-- `Δ ⊩ Q`.  **Addition**: the paper states `⊩` in prose only. -/
+inductive Ent (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
+  /-- At type parameters, because `Δ` names it. -/
+  | Ent_Named {Q : Constr S} : Names P Δ Q → Ent P Δ Q
+  /-- A concept holds where its constraints hold at its arguments. -/
+  | Ent_Concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} :
+      Decl.concept αs C Qs ∈ P → σs.length = αs.length →
+      EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) → Ent P Δ (.concept C σs)
+  /-- A `requires` holds where each required expression is typed, over its
+  parameters, at the type it states. -/
+  | Ent_Req {ps : List (Param S)} {rs : List (Req S)} :
+      ReqsOK P Δ (ctx ps) rs → Ent P Δ (.requires ps rs)
+
+/-- `Δ ⊩ Q̄`, each of them. -/
+inductive EntAll (P : List (Decl S)) (Δ : List (Constr S)) : List (Constr S) → Prop
+  | nil : EntAll P Δ []
+  | cons {Q : Constr S} {Qs : List (Constr S)} : Ent P Δ Q → EntAll P Δ Qs → EntAll P Δ (Q :: Qs)
+
+/-- Each required expression typed at the type it states. -/
+inductive ReqsOK (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Req S) → Prop
+  | nil {Γ : Ctx S} : ReqsOK P Δ Γ []
+  | cons {Γ : Ctx S} {r : Expr S} {τ : Ty S} {rs : List (Req S)} :
+      Typed P Δ Γ r τ → ReqsOK P Δ Γ rs → ReqsOK P Δ Γ (⟨r, τ⟩ :: rs)
+end
+
+/-- **Addition**, the step of a loop that assigns `x`, like T-Var and
+T-Choice. -/
+inductive TStep (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Name → Step S → Ty S → Prop
+  | T_Assign {Γ : Ctx S} {x : Name} {e : Expr S} {τ : Ty S} :
+      Typed P Δ Γ e τ → TStep P Δ Γ x (.assign x e) τ
+  | T_StepIf {Γ : Ctx S} {x : Name} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
+      Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
+      TStep P Δ Γ x (.ite e₀ x e₁ x e₂) τ
+
+/-- `Δ;Γ ⊢ B : τ`, used by D-Fun and D-Template. -/
+inductive TBody (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Body S → Ty S → Prop
+  /-- **Addition**, `σ x = e;`: the initialiser has exactly the type declared. -/
+  | T_Decl {Γ : Ctx S} {σ : Ty S} {x : Name} {e : Expr S} {B : Body S} {τ : Ty S} :
+      Typed P Δ Γ e σ → TBody P Δ ((x, σ) :: Γ) B τ → TBody P Δ Γ (.decl σ x e B) τ
+  /-- **Addition**, `return e;`. -/
+  | T_Return {Γ : Ctx S} {e : Expr S} {τ : Ty S} :
+      Typed P Δ Γ e τ → TBody P Δ Γ (.ret e) τ
+  /-- **Addition**, `if (e) return e; else return e;`, like T-Choice. -/
+  | T_Branch {Γ : Ctx S} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
+      Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
+      TBody P Δ Γ (.ite e₀ e₁ e₂) τ
+  /-- **T-Loop**, for both forms of the step. -/
+  | T_Loop {Γ : Ctx S} {i n x : Name} {s : Step S} {τ : Ty S} :
+      Γ.lookup n = some (.atom S.size) → Γ.lookup x = some τ →
+      TStep P Δ ((i, .atom S.size) :: Γ) x s τ → TBody P Δ Γ (.loop i n s x) τ
+
+/-! ### Declarations -/
+
+/-- **Addition.**  A type is formed: its type parameters among `αs`, its
+structs declared before, a struct template applied to as many types as it has
+parameters.  The paper has no rule for it. -/
+inductive TyOK (P : List (Decl S)) (αs : List Name) : Ty S → Prop
+  | var {α : Name} : α ∈ αs → TyOK P αs (.var α)
+  | atom {b : S.A} : TyOK P αs (.atom b)
+  | str {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
+      Decl.struct none O fs c ∈ P → TyOK P αs (.str O)
+  | app {O : Name} {σs : List (Ty S)} {h : Header S} {fs : List (Ty S × Name)}
+      {c : Option (CallOp S)} :
+      Decl.struct (some h) O fs c ∈ P → σs.length = h.params.length →
+      (∀ σ ∈ σs, TyOK P αs σ) → TyOK P αs (.app O σs)
+
+/-- Table `tab:kernel-conditions`, clause 2a: a required expression is one
+operator or one function applied to the parameters of its `requires`, in
+order, each once.  A call of a parameter `f` that is an object is the call
+of one function. -/
+def ReqShape (ps : List (Param S)) : Expr S → Prop
+  | .un _ (.var a) => ps.map Param.name = [a]
+  | .bin _ (.var a) (.var b) => ps.map Param.name = [a, b]
+  | .call _ ts es => ts = ps.map Param.ty ∧ es = ps.map (fun p => .var p.name)
+  | .ocall τ (.var a) es =>
+      ∃ p rest, ps = p :: rest ∧ a = p.name ∧ τ = p.ty ∧ es = rest.map (fun p => .var p.name)
+  | _ => False
+
+/-- **Addition.**  A constraint is formed: a concept declared before, at as
+many types as it has parameters; a `requires` whose types are formed and
+whose required expressions have the shape of clause 2a. -/
+inductive QOK (P : List (Decl S)) (αs : List Name) : Constr S → Prop
+  | concept {C : Name} {σs : List (Ty S)} {βs : List Name} {Qs : List (Constr S)} :
+      Decl.concept βs C Qs ∈ P → σs.length = βs.length → (∀ σ ∈ σs, TyOK P αs σ) →
+      QOK P αs (.concept C σs)
+  | requires {ps : List (Param S)} {rs : List (Req S)} :
+      (∀ p ∈ ps, TyOK P αs p.ty) → (∀ r ∈ rs, TyOK P αs r.ty ∧ ReqShape ps r.expr) →
+      QOK P αs (.requires ps rs)
+
+/-- **Addition.**  The call operator of a struct, if it has one, typed over its
+parameters and the fields, under the struct's constraints. -/
+inductive CallOK (P : List (Decl S)) (αs : List Name) (Δ : List (Constr S))
+    (fs : List (Ty S × Name)) : Option (CallOp S) → Prop
+  | none : CallOK P αs Δ fs none
+  | some {τ : Ty S} {ps : List (Param S)} {B : Body S} :
+      (∀ p ∈ ps, TyOK P αs p.ty) → TyOK P αs τ → TBody P Δ (ctx ps ++ fieldCtx fs) B τ →
+      CallOK P αs Δ fs (some ⟨τ, ps, B⟩)
+
+/-- `⊢ D ok`, in the declarations `P` before `D`. -/
+inductive DeclOK (P : List (Decl S)) : Decl S → Prop
+  /-- **Addition**, a concept. -/
+  | D_Concept {αs : List Name} {C : Name} {Qs : List (Constr S)} :
+      αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → DeclOK P (.concept αs C Qs)
+  /-- **D-Fun**: `∅; x̄:τ̄ ⊢ B : τ`.  That the types are formed is added. -/
+  | D_Fun {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S} :
+      (∀ p ∈ ps, TyOK P [] p.ty) → TyOK P [] τ → TBody P [] (ctx ps) B τ →
+      DeclOK P (.func none τ f ps B)
+  /-- **D-Template**: `Q̄; x̄:τ̄ ⊢ B : τ` and `ᾱ` abstract.  "`ᾱ` abstract" is
+  written as: `ᾱ` distinct, and every type of the declaration formed over
+  `ᾱ`.  That no operator is typed at `α` is in T-Op, whose operands are
+  atoms. -/
+  | D_Template {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
+      {ps : List (Param S)} {B : Body S} :
+      αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → (∀ p ∈ ps, TyOK P αs p.ty) → TyOK P αs τ →
+      TBody P Qs (ctx ps) B τ → DeclOK P (.func (some ⟨αs, Qs⟩) τ f ps B)
+  /-- **Addition**, a struct and its call. -/
+  | D_Struct {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
+      (∀ f ∈ fs, TyOK P [] f.1) → CallOK P [] [] fs c → DeclOK P (.struct none O fs c)
+  /-- **Addition**, a struct template and its call, like D-Template. -/
+  | D_StructTemplate {αs : List Name} {Qs : List (Constr S)} {O : Name}
+      {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
+      αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → (∀ f ∈ fs, TyOK P αs f.1) → CallOK P αs Qs fs c →
+      DeclOK P (.struct (some ⟨αs, Qs⟩) O fs c)
+
+/-- Each declaration ok in those before it. -/
+def AllOK : List (Decl S) → List (Decl S) → Prop
+  | _, [] => True
+  | pre, d :: ds => DeclOK pre d ∧ AllOK (pre ++ [d]) ds
+
+/-- **Addition**, a test: `static_assert(e)` with `∅;∅ ⊢ e : bool`. -/
+def TestOK (P : List (Decl S)) (t : Test S) : Prop := Typed P [] [] t (.atom S.bool)
+
+/-- The program's rules: its declarations ok in order, and its tests typed in
+all of its declarations. -/
+def Program.ok (p : Program S) : Prop := AllOK [] p.decls ∧ ∀ t ∈ p.tests, TestOK p.decls t
+
+/-! ### The conditions of Table `tab:kernel-conditions`
+
+Written in the rules: exact types (every rule asks for the type itself); a
+template's body uses a value of type `α` only through its constraints (no
+operator is typed at `α`); a template it calls requires no more (`T_Use`
+asks `Δ ⊩ Q̄[σ̄/ᾱ]`); a required expression's shape (`ReqShape`, in `QOK`);
+constraints joined by `&&` (a list); a struct template always written applied
+(`TyOK`); a definition calls only definitions before it (`AllOK`); the cast
+(`S.castable`).
+
+Written below: the guard of an operator with no value at zero; a body assigns
+only its own locals and its parameters by value; the variables of a loop.
+
+Not written: that a parameter of a struct occurs only as the type of a field
+or in the signature of its call; that a specialisation keeps the fields (the
+grammar has no specialisation); that two definitions of a name give the same
+result where both apply (clause 2b, an obligation on the program). -/
+
+/-- The divisors a test makes safe in its two branches: `d == 0` in the
+`else`, `d != 0` in the `then`. -/
+def guards (c : Expr S) : List (Expr S) × List (Expr S) :=
+  match c with
+  | .bin o d (.const z) =>
+    match S.zeroTest o z with
+    | some true => ([], [d])
+    | some false => ([d], [])
+    | none => ([], [])
+  | _ => ([], [])
+
+mutual
+/-- "An operator that has no value at a zero divisor occurs only in the branch
+of a choice that tests that divisor against zero": `G` holds the divisors
+tested, and the divisor is written the same. -/
+def Expr.Guarded (G : List (Expr S)) : Expr S → Prop
+  | .var _ => True
+  | .const _ => True
+  | .un _ e => e.Guarded G
+  | .bin _ a b => a.Guarded G ∧ b.Guarded G
+  | .pbin _ a d => a.Guarded G ∧ d.Guarded G ∧ d ∈ G
+  | .cond c a b => c.Guarded G ∧ a.Guarded ((guards c).1 ++ G) ∧ b.Guarded ((guards c).2 ++ G)
+  | .call _ _ es => Expr.GuardedL G es
+  | .ocall _ e es => e.Guarded G ∧ Expr.GuardedL G es
+  | .agg _ es => Expr.GuardedL G es
+  | .mem _ e _ => e.Guarded G
+  | .cast _ e => e.Guarded G
+def Expr.GuardedL (G : List (Expr S)) : List (Expr S) → Prop
+  | [] => True
+  | e :: es => e.Guarded G ∧ Expr.GuardedL G es
+end
+
+def Step.Guarded : Step S → Prop
+  | .assign _ e => e.Guarded []
+  | .ite c _ a _ b => c.Guarded [] ∧ a.Guarded (guards c).1 ∧ b.Guarded (guards c).2
+
+/-- The conditions on a body: guards (above); "a body assigns only to its own
+locals and to its parameters passed by value" (clause 1b), with `ro` the
+names it may not assign; "in a loop, `n` is a variable … other than `x` and
+`i`" (clause 3), with `i ≠ x` added. -/
+def Body.Cond (ro : List Name) : Body S → Prop
+  | .decl _ x e B => e.Guarded [] ∧ B.Cond (ro.filter (· ≠ x))
+  | .ret e => e.Guarded []
+  | .ite c a b => c.Guarded [] ∧ a.Guarded (guards c).1 ∧ b.Guarded (guards c).2
+  | .loop i n s x => x ∉ ro ∧ n ≠ x ∧ n ≠ i ∧ i ≠ x ∧ s.Guarded
+
+/-- The parameters a body may not assign: those not passed by value. -/
+def readOnly (ps : List (Param S)) : List Name :=
+  (ps.filter (fun p => p.mode ≠ .val)).map Param.name
+
+/-- The conditions on a declaration.  The fields are read only in a call
+operator, which is `const`. -/
+def Decl.Cond : Decl S → Prop
+  | .func _ _ _ ps B => B.Cond (readOnly ps)
+  | .struct _ _ fs (some c) => c.body.Cond (readOnly c.params ++ fs.map Prod.snd)
+  | _ => True
+
+/-- Admitted: the rules, and the conditions written here. -/
+def Program.admitted (p : Program S) : Prop := p.ok ∧ ∀ d ∈ p.decls, d.Cond
+
+/-! ## Dynamic rules (Figure `fig:fjlt-dynamic`) -/
+
+/-- `v ::= c | (v̄)`: a constant of an atom, or a tuple.  The paper writes
+`O{v̄}`; here the value carries no class name. -/
+inductive Value (S : Atoms) where
+  | atom : S.V → Value S
+  | tuple : List (Value S) → Value S
+
+/-- `η`, the values of the variables in scope. -/
+abbrev Env (S : Atoms) := List (Name × Value S)
+
+/-- `[x̄ ↦ v̄]` -/
+def bindParams (ps : List (Param S)) (vs : List (Value S)) : Env S := (ps.map Param.name).zip vs
+
+/-- The fields of an object, by name, in the body of its call operator. -/
+def bindFields (fs : List (Ty S × Name)) (ws : List (Value S)) : Env S := (fs.map Prod.snd).zip ws
+
+/-- The struct a type names. -/
+def Ty.head : Ty S → Option Name
+  | .str O => some O
+  | .app O _ => some O
+  | _ => none
+
+mutual
+/-- `η ⊢ e ⇓ v`. -/
+inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
+  /-- **E-Var** -/
+  | E_Var {η : Env S} {x : Name} {v : Value S} :
+      η.lookup x = some v → Eval P η (.var x) v
+  /-- **E-Const** -/
+  | E_Const {η : Env S} {c : S.V} : Eval P η (.const c) (.atom c)
+  /-- **Addition**, `⊖ e`, like E-Op. -/
+  | E_Un {η : Env S} {u : S.USym} {e : Expr S} {v w : S.V} :
+      Eval P η e (.atom v) → w = S.unFn u v → Eval P η (.un u e) (.atom w)
+  /-- **E-Op**: `v = v₁ ⊕ v₂`. -/
+  | E_Op {η : Env S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
+      Eval P η e₁ (.atom v₁) → Eval P η e₂ (.atom v₂) → v = S.binFn o v₁ v₂ →
+      Eval P η (.bin o e₁ e₂) (.atom v)
+  /-- **Addition**, an operator with no value at a zero divisor: it has one
+  here. -/
+  | E_POp {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
+      Eval P η e₁ (.atom v₁) → Eval P η e₂ (.atom v₂) → S.pbinFn o v₁ v₂ = some v →
+      Eval P η (.pbin o e₁ e₂) (.atom v)
+  /-- **E-True** -/
+  | E_True {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
+      Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → Eval P η (.cond e₀ e₁ e₂) v
+  /-- **E-False** -/
+  | E_False {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
+      Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → Eval P η (.cond e₀ e₁ e₂) v
+  /-- **E-Call**: `τ f(τ̄ x̄) { B }`, a function whose parameter types are the
+  annotation. -/
+  | E_Call {η : Env S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {τ : Ty S}
+      {ps : List (Param S)} {B : Body S} {vs : List (Value S)} {v : Value S} :
+      Decl.func none τ f ps B ∈ P → ts = ps.map Param.ty → EArgs P η es vs →
+      EBody P (bindParams ps vs) B v → Eval P η (.call f ts es) v
+  /-- **E-Use**: `B'` the instance of `f` at `σ̄`, here the instance of the
+  whole declaration, whose parameter types are the annotation; then as
+  E-Call. -/
+  | E_Use {η : Env S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {h : Header S}
+      {τ₀ : Ty S} {ps₀ : List (Param S)} {B₀ : Body S}
+      {σs : List (Ty S)} {τ : Ty S} {ps : List (Param S)} {B' : Body S}
+      {vs : List (Value S)} {v : Value S} :
+      Decl.func (some h) τ₀ f ps₀ B₀ ∈ P →
+      (Decl.func (some h) τ₀ f ps₀ B₀).inst σs = some (.func none τ f ps B') →
+      ts = ps.map Param.ty →
+      EArgs P η es vs → EBody P (bindParams ps vs) B' v → Eval P η (.call f ts es) v
+  /-- **Addition**, `e(ē)` at a struct `O`: its call operator, with the fields
+  and the parameters in scope. -/
+  | E_ObjCall {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)} {ws : List (Value S)}
+      {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
+      {vs : List (Value S)} {v : Value S} :
+      Eval P η e (.tuple ws) → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
+      EArgs P η es vs → EBody P (bindParams ps vs ++ bindFields fs ws) B v →
+      Eval P η (.ocall (.str O) e es) v
+  /-- **Addition**, `e(ē)` at `O<σ̄>`: the call operator of the instance. -/
+  | E_ObjUse {η : Env S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
+      {ws : List (Value S)} {h : Header S} {fs₀ : List (Ty S × Name)} {c₀ : Option (CallOp S)}
+      {fs : List (Ty S × Name)} {τ : Ty S}
+      {ps : List (Param S)} {B : Body S} {vs : List (Value S)} {v : Value S} :
+      Eval P η e (.tuple ws) → Decl.struct (some h) O fs₀ c₀ ∈ P →
+      (Decl.struct (some h) O fs₀ c₀).inst σs = some (.struct none O fs (some ⟨τ, ps, B⟩)) →
+      EArgs P η es vs → EBody P (bindParams ps vs ++ bindFields fs ws) B v →
+      Eval P η (.ocall (.app O σs) e es) v
+  /-- **E-Agg**, with a tuple for `O{v̄}`. -/
+  | E_Agg {η : Env S} {τ : Ty S} {es : List (Expr S)} {vs : List (Value S)} :
+      EArgs P η es vs → Eval P η (.agg τ es) (.tuple vs)
+  /-- **E-Mem**: `y` the `k`th field of `O`, `O` from the annotation. -/
+  | E_Mem {η : Env S} {τ : Ty S} {e : Expr S} {y : Name} {vs : List (Value S)} {O : Name}
+      {h : Option (Header S)} {fs : List (Ty S × Name)} {c : Option (CallOp S)} {k : Nat}
+      {v : Value S} :
+      Eval P η e (.tuple vs) → τ.head = some O → Decl.struct h O fs c ∈ P →
+      fieldIdx fs y = some k → vs[k]? = some v → Eval P η (.mem τ e y) v
+  /-- **E-Cast**: `v mod 2^N` is `S.castFn b v`. -/
+  | E_Cast {η : Env S} {b : S.A} {e : Expr S} {v w : S.V} :
+      Eval P η e (.atom v) → w = S.castFn b v → Eval P η (.cast b e) (.atom w)
+
+/-- `η ⊢ eᵢ ⇓ vᵢ` for each `i`. -/
+inductive EArgs (P : List (Decl S)) : Env S → List (Expr S) → List (Value S) → Prop
+  | nil {η : Env S} : EArgs P η [] []
+  | cons {η : Env S} {e : Expr S} {es : List (Expr S)} {v : Value S} {vs : List (Value S)} :
+      Eval P η e v → EArgs P η es vs → EArgs P η (e :: es) (v :: vs)
+
+/-- **Addition**, the value a step assigns. -/
+inductive EStep (P : List (Decl S)) : Env S → Step S → Value S → Prop
+  | E_Assign {η : Env S} {x : Name} {e : Expr S} {v : Value S} :
+      Eval P η e v → EStep P η (.assign x e) v
+  | E_StepTrue {η : Env S} {e₀ e₁ e₂ : Expr S} {x y : Name} {v : Value S} :
+      Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → EStep P η (.ite e₀ x e₁ y e₂) v
+  | E_StepFalse {η : Env S} {e₀ e₁ e₂ : Expr S} {x y : Name} {v : Value S} :
+      Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → EStep P η (.ite e₀ x e₁ y e₂) v
+
+/-- `η ⊢ B ⇓ v`. -/
+inductive EBody (P : List (Decl S)) : Env S → Body S → Value S → Prop
+  /-- **Addition**, `σ x = e;`. -/
+  | E_Decl {η : Env S} {σ : Ty S} {x : Name} {e : Expr S} {B : Body S} {v w : Value S} :
+      Eval P η e v → EBody P ((x, v) :: η) B w → EBody P η (.decl σ x e B) w
+  /-- **Addition**, `return e;`. -/
+  | E_Return {η : Env S} {e : Expr S} {v : Value S} :
+      Eval P η e v → EBody P η (.ret e) v
+  /-- **Addition**, `if (e) return e; else return e;`, like E-True. -/
+  | E_BranchTrue {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
+      Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → EBody P η (.ite e₀ e₁ e₂) v
+  /-- **Addition**, like E-False. -/
+  | E_BranchFalse {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
+      Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → EBody P η (.ite e₀ e₁ e₂) v
+  /-- **E-Loop**: `η(n) = m`, `w₀ = η(x)`, and
+  `η[x ↦ w_k, i ↦ k] ⊢ s ⇓ w_{k+1}` for `k < m`; the value is `w_m`.  The
+  paper's `m` is a value of `size_t` and also the number of steps; here
+  `S.count c` is the number, and `S.index k` the value of `i`. -/
+  | E_Loop {η : Env S} {i n x : Name} {s : Step S} {c : S.V} {w : Nat → Value S} {v : Value S} :
+      η.lookup n = some (.atom c) → η.lookup x = some (w 0) →
+      (∀ k, k < S.count c → EStep P ((i, .atom (S.index k)) :: (x, w k) :: η) s (w (k + 1))) →
+      v = w (S.count c) → EBody P η (.loop i n s x) v
+end
+
+/-- **Addition**, a test holds: `∅ ⊢ e ⇓ true`. -/
+def TestHolds (P : List (Decl S)) (t : Test S) : Prop := Eval P [] t (.atom S.tt)
+
+/-- Every test of the program holds. -/
+def Program.holds (p : Program S) : Prop := ∀ t ∈ p.tests, TestHolds p.decls t
+
+
+/-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`
+
+As in `Jlt.Cast` and `Jlt.Fixture`: `byte` is `BitVec 8`, `unsigned` is
+`BitVec 32`, `size_t` is `BitVec 64`, arithmetic modulo `2^N`
+([basic.fundamental]/2).  Written afresh: the existing `Record.Val` and
+`Fixture.Form` belong to another signature (`Templates.Sig`), and a map
+between them would cost more than these definitions. -/
+
+namespace Four
+
+inductive A where
+  | byte | uint | size | bool
+deriving DecidableEq, Repr
+
+inductive V where
+  | byte (x : BitVec 8)
+  | uint (x : BitVec 32)
+  | size (x : BitVec 64)
+  | bool (b : Bool)
+deriving DecidableEq, Repr
+
+def V.atom : V → A
+  | .byte _ => .byte
+  | .uint _ => .uint
+  | .size _ => .size
+  | .bool _ => .bool
+
+/-- `~` (at `byte`, `unsigned`, `size_t`), unary `-` (at the unsigned
+integers), `!` (at `bool`).  `~` at `bool` promotes to `int`, which is no atom
+here, so it is not typed (Listing 2's `!HasBitFlip<bool>`). -/
+inductive U where
+  | compl | neg | not
+
+/-- `==`, `!=` (at each atom), `<` (unsigned integers), `&` (`byte` and the
+unsigned integers), `+`, `-` (unsigned integers), `&&` (`bool`, both operands
+evaluated: under the guard condition no operand lacks a value). -/
+inductive B where
+  | eq | ne | lt | band | add | sub | land
+
+/-- `%`, with no value at a zero divisor ([expr.mul]/4). -/
+inductive Pt where
+  | mod
+
+def unTy : U → A → Option A
+  | .compl, .byte => some .byte
+  | .compl, .uint => some .uint
+  | .compl, .size => some .size
+  | .neg, .uint => some .uint
+  | .neg, .size => some .size
+  | .not, .bool => some .bool
+  | _, _ => none
+
+def unFn : U → V → V
+  | .compl, .byte x => .byte (~~~x)
+  | .compl, .uint x => .uint (~~~x)
+  | .compl, .size x => .size (~~~x)
+  | .neg, .uint x => .uint (-x)
+  | .neg, .size x => .size (-x)
+  | .not, .bool b => .bool (!b)
+  | _, v => v
+
+def binTy : B → A → A → Option A
+  | .eq, a, b => if a = b then some .bool else none
+  | .ne, a, b => if a = b then some .bool else none
+  | .lt, .uint, .uint => some .bool
+  | .lt, .size, .size => some .bool
+  | .band, .byte, .byte => some .byte
+  | .band, .uint, .uint => some .uint
+  | .band, .size, .size => some .size
+  | .add, .uint, .uint => some .uint
+  | .add, .size, .size => some .size
+  | .sub, .uint, .uint => some .uint
+  | .sub, .size, .size => some .size
+  | .land, .bool, .bool => some .bool
+  | _, _, _ => none
+
+/-- Total; off the declared atoms the value is of no account. -/
+def binFn : B → V → V → V
+  | .eq, .byte x, .byte y => .bool (decide (x = y))
+  | .eq, .uint x, .uint y => .bool (decide (x = y))
+  | .eq, .size x, .size y => .bool (decide (x = y))
+  | .eq, .bool x, .bool y => .bool (decide (x = y))
+  | .eq, _, _ => .bool false
+  | .ne, .byte x, .byte y => .bool (!decide (x = y))
+  | .ne, .uint x, .uint y => .bool (!decide (x = y))
+  | .ne, .size x, .size y => .bool (!decide (x = y))
+  | .ne, .bool x, .bool y => .bool (!decide (x = y))
+  | .ne, _, _ => .bool false
+  | .lt, .uint x, .uint y => .bool (BitVec.ult x y)
+  | .lt, .size x, .size y => .bool (BitVec.ult x y)
+  | .lt, _, _ => .bool false
+  | .band, .byte x, .byte y => .byte (x &&& y)
+  | .band, .uint x, .uint y => .uint (x &&& y)
+  | .band, .size x, .size y => .size (x &&& y)
+  | .add, .uint x, .uint y => .uint (x + y)
+  | .add, .size x, .size y => .size (x + y)
+  | .sub, .uint x, .uint y => .uint (x - y)
+  | .sub, .size x, .size y => .size (x - y)
+  | .land, .bool x, .bool y => .bool (x && y)
+  | .land, _, _ => .bool false
+  | _, v, _ => v
+
+def pbinTy : Pt → A → A → Option A
+  | .mod, .uint, .uint => some .uint
+  | .mod, .size, .size => some .size
+  | _, _, _ => none
+
+def pbinFn : Pt → V → V → Option V
+  | .mod, .uint x, .uint y => if y = 0 then none else some (.uint (x % y))
+  | .mod, .size x, .size y => if y = 0 then none else some (.size (x % y))
+  | _, _, _ => none
+
+def zeroTest : B → V → Option Bool
+  | .eq, .uint z => if z = 0 then some true else none
+  | .eq, .size z => if z = 0 then some true else none
+  | .ne, .uint z => if z = 0 then some false else none
+  | .ne, .size z => if z = 0 then some false else none
+  | _, _ => none
+
+/-- The number a value denotes. -/
+def V.toNat : V → Nat
+  | .byte x => x.toNat
+  | .uint x => x.toNat
+  | .size x => x.toNat
+  | .bool b => b.toNat
+
+def inc : V → V
+  | .size x => .size (x + 1)
+  | v => v
+
+def count : V → Nat
+  | .size x => x.toNat
+  | _ => 0
+
+/-- From `unsigned` or `size_t` to `byte`, `unsigned` or `size_t`. -/
+def castable : A → A → Bool
+  | .uint, .byte | .uint, .uint | .uint, .size => true
+  | .size, .byte | .size, .uint | .size, .size => true
+  | _, _ => false
+
+/-- `v mod 2^N` ([conv.integral]/3; for `byte`, [expr.static.cast]/10). -/
+def castFn : A → V → V
+  | .byte, v => .byte (BitVec.ofNat 8 v.toNat)
+  | .uint, v => .uint (BitVec.ofNat 32 v.toNat)
+  | .size, v => .size (BitVec.ofNat 64 v.toNat)
+  | .bool, v => .bool (v.toNat != 0)
+
+theorem unTy_ok (u : U) (v : V) (b : A) (h : unTy u v.atom = some b) : (unFn u v).atom = b := by
+  cases u <;> cases v <;> simp [unTy, unFn, V.atom] at h ⊢ <;> exact h
+
+theorem binTy_ok (o : B) (v w : V) (b : A) (h : binTy o v.atom w.atom = some b) :
+    (binFn o v w).atom = b := by
+  cases o <;> cases v <;> cases w <;> simp [binTy, binFn, V.atom] at h ⊢ <;> exact h
+
+theorem pbinTy_ok (o : Pt) (v w : V) (b : A) (r : V) (h : pbinTy o v.atom w.atom = some b)
+    (hr : pbinFn o v w = some r) : r.atom = b := by
+  cases o <;> cases v <;> cases w <;> simp [pbinTy, pbinFn, V.atom] at h hr <;>
+    obtain ⟨_, rfl⟩ := hr <;> simp [V.atom] <;> exact h
+
+theorem pbin_guard (p : Pt) (t : B) (z : V) (g : Bool) (x y : V) (b : A)
+    (hz : zeroTest t z = some g) (ht : binFn t y z = (if g then .bool false else .bool true))
+    (ha : y.atom = z.atom) (hb : pbinTy p x.atom y.atom = some b) : (pbinFn p x y).isSome = true := by
+  cases p <;> cases t <;> cases z <;> cases y <;> cases x <;>
+    simp_all [zeroTest, binFn, pbinTy, pbinFn, V.atom]
+
+theorem cast_ok (a : A) (v : V) (h : castable v.atom a = true) : (castFn a v).atom = a := by
+  cases a <;> cases v <;> simp [castable, castFn, V.atom] at h ⊢
+
+end Four
+
+/-- The signature with four atoms. -/
+@[reducible] def S4 : Atoms where
+  A := Four.A
+  V := Four.V
+  atomOf := Four.V.atom
+  USym := Four.U
+  BSym := Four.B
+  PSym := Four.Pt
+  unTy := Four.unTy
+  unFn := Four.unFn
+  binTy := Four.binTy
+  binFn := Four.binFn
+  pbinTy := Four.pbinTy
+  pbinFn := Four.pbinFn
+  zeroTest := Four.zeroTest
+  bool := .bool
+  tt := .bool true
+  ff := .bool false
+  size := .size
+  zero := .size 0
+  inc := Four.inc
+  count := Four.count
+  castable := Four.castable
+  castFn := Four.castFn
+  tt_bool := rfl
+  ff_bool := rfl
+  zero_size := rfl
+  inc_size := by intro v h; cases v <;> simp_all [Four.V.atom, Four.inc]
+  unTy_ok := Four.unTy_ok
+  binTy_ok := Four.binTy_ok
+  pbinTy_ok := Four.pbinTy_ok
+  pbin_guard := by
+    intro p t z g x y b hz ht ha hb
+    exact Four.pbin_guard p t z g x y b hz (by cases g <;> exact ht) ha hb
+  cast_ok := Four.cast_ok
+
+
+/-! ## The listings
+
+Each listing that the grammar derives, as a term; that it is ok by the static
+rules; and that its tests hold by the dynamic rules.  `0_b` is written as the
+constant `byte 0` (the caption of Listing 1: "`0_b` is `byte{0}`"). -/
+
+namespace Listings
+open Four
+
+/-- `∀ x ∈ []`. -/
+theorem fa_nil {α : Type} {p : α → Prop} : ∀ x ∈ ([] : List α), p x := fun _ h => nomatch h
+
+/-- `∀ x ∈ a :: l`. -/
+theorem fa_cons {α : Type} {p : α → Prop} {a : α} {l : List α} (ha : p a) (hl : ∀ x ∈ l, p x) :
+    ∀ x ∈ a :: l, p x := by
+  intro x hx
+  cases hx with
+  | head => exact ha
+  | tail _ h => exact hl x h
+
+/-- A declaration found in a list. -/
+macro "mem" : tactic =>
+  `(tactic| ((repeat (first | exact List.Mem.head _ | apply List.Mem.tail)) <;> done))
+
+/-- Search for a derivation by the static rules, one constructor per rule,
+with backtracking.  T-Use and T-Req are not tried: their `σ̄` and `ē` are not
+determined by the goal; a derivation of either is given beforehand and found
+by `assumption`. -/
+syntax "ft" : tactic
+macro_rules
+  | `(tactic| ft) => `(tactic| first
+      | assumption
+      | rfl
+      | trivial
+      | decide
+      | mem
+      | (apply Typed.T_Var; rfl)
+      | (apply Typed.T_Const; rfl)
+      | (apply Typed.T_Un; rotate_left; all_goals ft)
+      | (apply Typed.T_Op; rotate_left; all_goals ft)
+      | (apply Typed.T_POp; rotate_left; all_goals ft)
+      | (apply Typed.T_Choice <;> ft)
+      | (apply Typed.T_Cast <;> ft)
+      | (apply Typed.T_Call <;> ft)
+      | (apply Typed.T_ObjCall <;> ft)
+      | (apply Typed.T_ObjUse <;> ft)
+      | (apply Typed.T_Agg <;> ft)
+      | (apply Typed.T_AggUse <;> ft)
+      | (apply Typed.T_Mem <;> ft)
+      | (apply Typed.T_MemUse <;> ft)
+      | apply TArgs.nil
+      | (apply TArgs.cons <;> ft)
+      | (apply Ent.Ent_Named; apply Names.here; mem)
+      | (apply Ent.Ent_Concept <;> ft)
+      | (apply Ent.Ent_Req <;> ft)
+      | apply EntAll.nil
+      | (apply EntAll.cons <;> ft)
+      | apply ReqsOK.nil
+      | (apply ReqsOK.cons <;> ft)
+      | (apply TStep.T_Assign <;> ft)
+      | (apply TStep.T_StepIf <;> ft)
+      | (apply TBody.T_Decl <;> ft)
+      | (apply TBody.T_Return <;> ft)
+      | (apply TBody.T_Branch <;> ft)
+      | (apply TBody.T_Loop <;> ft)
+      | (apply TyOK.var; mem)
+      | apply TyOK.atom
+      | (apply TyOK.str; mem)
+      | (apply TyOK.app <;> ft)
+      | (apply QOK.concept <;> ft)
+      | (apply QOK.requires <;> ft)
+      | apply CallOK.none
+      | (apply CallOK.some <;> ft)
+      | (apply DeclOK.D_Concept <;> ft)
+      | (apply DeclOK.D_Fun <;> ft)
+      | (apply DeclOK.D_Template <;> ft)
+      | (apply DeclOK.D_Struct <;> ft)
+      | (apply DeclOK.D_StructTemplate <;> ft)
+      | exact fa_nil
+      | (refine fa_cons ?_ ?_ <;> ft)
+      | (apply And.intro <;> ft)
+      | (simp only [ReqShape]
+         first | done | rfl | exact ⟨rfl, rfl⟩ | exact ⟨_, _, rfl, rfl, rfl, rfl⟩))
+
+/-- Search for a derivation by the dynamic rules, with backtracking (E-True
+before E-False).  E-Use and E-Loop are not tried: the types `σ̄` of a use and
+the values `w` of a loop are given by hand. -/
+syntax "fe" : tactic
+macro_rules
+  | `(tactic| fe) => `(tactic| first
+      | assumption
+      | rfl
+      | mem
+      | (apply Eval.E_Var; rfl)
+      | apply Eval.E_Const
+      | (apply Eval.E_Un <;> fe)
+      | (apply Eval.E_Op <;> fe)
+      | (apply Eval.E_POp <;> fe)
+      | (apply Eval.E_True <;> fe)
+      | (apply Eval.E_False <;> fe)
+      | (apply Eval.E_Call <;> fe)
+      | (apply Eval.E_ObjCall <;> fe)
+      | (apply Eval.E_ObjUse <;> fe)
+      | (apply Eval.E_Agg <;> fe)
+      | (apply Eval.E_Mem <;> fe)
+      | (apply Eval.E_Cast <;> fe)
+      | apply EArgs.nil
+      | (apply EArgs.cons <;> fe)
+      | (apply EStep.E_Assign <;> fe)
+      | (apply EStep.E_StepTrue <;> fe)
+      | (apply EStep.E_StepFalse <;> fe)
+      | (apply EBody.E_Decl <;> fe)
+      | (apply EBody.E_Return <;> fe)
+      | (apply EBody.E_BranchTrue <;> fe)
+      | (apply EBody.E_BranchFalse <;> fe))
+
+/-! ### Shorthands -/
+
+abbrev tByte : Ty S4 := .atom .byte
+abbrev tUint : Ty S4 := .atom .uint
+abbrev tSize : Ty S4 := .atom .size
+abbrev tBool : Ty S4 := .atom .bool
+abbrev tv (α : Name) : Ty S4 := .var α
+/-- `τ x` -/
+abbrev val (τ : Ty S4) (x : Name) : Param S4 := ⟨.val, τ, x⟩
+/-- `const τ x` -/
+abbrev cst (τ : Ty S4) (x : Name) : Param S4 := ⟨.const, τ, x⟩
+/-- `const τ& x` -/
+abbrev cref (τ : Ty S4) (x : Name) : Param S4 := ⟨.cref, τ, x⟩
+abbrev var (x : Name) : Expr S4 := .var x
+/-- `n_b`, a byte -/
+abbrev b8 (n : Nat) : Expr S4 := .const (.byte (BitVec.ofNat 8 n))
+/-- `nu`, an `unsigned` -/
+abbrev u32 (n : Nat) : Expr S4 := .const (.uint (BitVec.ofNat 32 n))
+/-- `nuz`, a `size_t` -/
+abbrev uz (n : Nat) : Expr S4 := .const (.size (BitVec.ofNat 64 n))
+abbrev eq (a b : Expr S4) : Expr S4 := .bin .eq a b
+
+/-! ### Library concepts
+
+`std::copy_constructible` and `std::copyable` are concepts of the library,
+whose definitions are outside the grammar.  Each is written as a concept with
+no constraint: a truth-valued trait read as a concept with an empty record. -/
+
+def copyConstructibleD : Decl S4 := .concept ["T"] "copy_constructible" []
+def copyableD : Decl S4 := .concept ["T"] "copyable" []
+
+/-! ### Listing 1, bottom: `flip` by const reference
+
+```
+constexpr byte flip(const byte& x) { return ~x; }
+static_assert(flip(flip(0_b)) == 0_b);
+```
+The top of Listing 1, `constexpr void flip(byte& x) { x = ~x; }`, is not
+derived by the grammar: `void`, a parameter `byte&`, and a body that is an
+assignment are none of its forms. -/
+
+def flipD : Decl S4 := .func none tByte "flip" [cref tByte "x"] (.ret (.un .compl (var "x")))
+def flipTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0)
+abbrev listing1 : Program S4 := ⟨[flipD], [flipTest]⟩
+
+theorem listing1_ok : listing1.ok := by
+  refine ⟨⟨?_, trivial⟩, fa_cons ?_ fa_nil⟩
+  · ft
+  · unfold TestOK; ft
+
+theorem listing1_holds : listing1.holds := by
+  refine fa_cons ?_ fa_nil; unfold TestHolds; fe
+
+
+/-! ### Listing 2: the guess, and `flip` under `HasBitFlip`
+
+```
+template <typename T>
+constexpr T flip(T x) { return ~x; }
+```
+The guess is derived only with an empty `requires`, which the grammar's
+`requires Q̄` allows and C++ does not write.  It is not ok (`guess_not_ok`):
+at the abstract `T` no operator is typed, and no constraint names `~`.
+
+```
+template <typename T>
+concept HasBitFlip = copy_constructible<T> && requires(T a) { { ~a } -> same_as<T>; };
+template <HasBitFlip T>
+constexpr T flip(T x) { return ~x; }
+static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
+```
+`template <HasBitFlip T>` is written `template <typename T> requires
+HasBitFlip<T>`.  The test is not derived: the grammar has no explicit
+template arguments `f<τ̄>(ē)` and no concept as an expression.  Written here
+is `flip(flip(0_b)) == 0_b`, whose `σ̄` T-Use leaves to be found; and
+`!HasBitFlip<bool>` is the fact `not_hasBitFlip_bool` about `⊩`. -/
+
+def flipGuessD : Decl S4 :=
+  .func (some ⟨["T"], []⟩) (tv "T") "flip" [val (tv "T") "x"] (.ret (.un .compl (var "x")))
+
+def hasBitFlipD : Decl S4 := .concept ["T"] "HasBitFlip"
+  [.concept "copy_constructible" [tv "T"],
+   .requires [val (tv "T") "a"] [⟨.un .compl (var "a"), tv "T"⟩]]
+
+def flipTD : Decl S4 :=
+  .func (some ⟨["T"], [.concept "HasBitFlip" [tv "T"]]⟩) (tv "T") "flip" [val (tv "T") "x"]
+    (.ret (.un .compl (var "x")))
+
+def flipTTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0)
+
+abbrev listing2 : Program S4 := ⟨[copyConstructibleD, hasBitFlipD, flipTD], [flipTTest]⟩
+
+/-- Under no constraint nothing is named. -/
+theorem names_nil {P : List (Decl S4)} {Q : Constr S4} (h : Names P [] Q) : False := by
+  induction h with
+  | here h => exact nomatch h
+  | unfold _ _ _ _ ih => exact ih
+
+/-- The guess is not ok: `~x` at `T` has no rule. -/
+theorem guess_not_ok : ¬ DeclOK [] flipGuessD := by
+  intro h
+  cases h with
+  | D_Template _ _ _ _ hB =>
+    cases hB with
+    | T_Return he =>
+      cases he with
+      | T_Req hN _ _ _ => exact names_nil hN
+
+/-- `!HasBitFlip<bool>`: `~` is not typed at `bool`. -/
+theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.concept "HasBitFlip" [tBool]) := by
+  intro h
+  cases h with
+  | Ent_Named hN => exact names_nil hN
+  | Ent_Concept hd _ hQ =>
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hd
+    rcases hd with hd | hd
+    · simp [copyConstructibleD] at hd
+    · cases hd
+      cases hQ with
+      | cons _ hQ =>
+        cases hQ with
+        | cons hR _ =>
+          cases hR with
+          | Ent_Named hN => exact names_nil hN
+          | Ent_Req hrs =>
+            cases hrs with
+            | cons he _ =>
+              cases he with
+              | T_Un hu ha =>
+                cases ha with
+                | T_Var hl => cases hl; simp [S4, Four.unTy] at hu
+                | T_Req hN _ _ _ => exact names_nil hN
+              | T_Req hN _ _ _ => exact names_nil hN
+
+/-- The body of `flip` at its constraint: `~x` by T-Req, the required
+expression `~a` of `HasBitFlip` at `a := x`. -/
+theorem flip_body_req :
+    Typed [copyConstructibleD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
+      (ctx [val (tv "T") "x"]) (.un .compl (var "x")) (tv "T") :=
+  Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), tv "T"⟩]) (es := [var "x"])
+    (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
+    (by ft) rfl
+
+/-- `flip(0_b)`, a use at `byte`. -/
+theorem flip_use_typed (Γ : Ctx S4) (e : Expr S4) (he : Typed listing2.decls [] Γ e tByte) :
+    Typed listing2.decls [] Γ (.call "flip" [tByte] [e]) tByte := by
+  apply Typed.T_Use (σs := [tByte]) <;> ft
+
+theorem listing2_ok : listing2.ok := by
+  have := flip_body_req
+  refine ⟨⟨?_, ?_, ?_, trivial⟩, fa_cons ?_ fa_nil⟩
+  · ft
+  · ft
+  · ft
+  · unfold TestOK
+    have h0 := flip_use_typed [] (b8 0) (by ft)
+    have h1 := flip_use_typed [] _ h0
+    ft
+
+/-- `flip(e)` at `byte`, through the instance of the template. -/
+theorem flip_use_eval (η : Env S4) (e : Expr S4) (x : BitVec 8)
+    (he : Eval listing2.decls η e (.atom (.byte x))) :
+    Eval listing2.decls η (.call "flip" [tByte] [e]) (.atom (.byte (~~~x))) := by
+  apply Eval.E_Use (σs := [tByte]) <;> fe
+
+theorem listing2_holds : listing2.holds := by
+  refine fa_cons ?_ fa_nil; unfold TestHolds
+  have h0 := flip_use_eval [] (b8 0) _ Eval.E_Const
+  have h1 := flip_use_eval [] _ _ h0
+  fe
+
+
+/-! ### Listing 3: `times`, `Pair`, `Euclid`, `gcd`
+
+```
+template <typename F, typename T>
+concept IsEndomorphism = copy_constructible<F> && copyable<T> &&
+  requires(const F f, T a) { { f(a) } -> same_as<T>; };
+template <typename F, typename T>
+  requires IsEndomorphism<F, T>
+constexpr T times(const F f, T x, size_t n) {
+  for (size_t i = 0; i < n; ++i) x = f(x);
+  return x; }
+static_assert(times(bit_not<byte>{}, 0_b, 2uz) == 0_b);
+struct Pair { unsigned a; unsigned b; };
+struct Euclid {
+  constexpr Pair operator()(Pair p) const {
+    return Pair{p.b == 0u ? p.a : p.b, p.b == 0u ? 0u : p.a % p.b}; } };
+constexpr unsigned gcd(unsigned a, unsigned b) {
+  return times(Euclid{}, Pair{a, b}, 64uz).a; }
+static_assert(gcd(12u, 18u) == 6u);
+```
+`gcd_loop` is not derived: `while` and a body of several assignments are no
+forms of the grammar.
+
+`bit_not<byte>` is the library's function object for `~`.  It is written as a
+struct template constrained by `HasBitFlip`: the library's
+`template <class T> struct bit_not` is unconstrained, and its call operator's
+`~x` at the abstract `T` would have no rule (as `guess_not_ok`). -/
+
+def isEndoD : Decl S4 := .concept ["F", "T"] "IsEndomorphism"
+  [.concept "copy_constructible" [tv "F"], .concept "copyable" [tv "T"],
+   .requires [cst (tv "F") "f", val (tv "T") "a"] [⟨.ocall (tv "F") (var "f") [var "a"], tv "T"⟩]]
+
+/-- The step `x = f(x)`: `f(x)` at the type `F` of `f`. -/
+abbrev timesStep : Step S4 := .assign "x" (.ocall (tv "F") (var "f") [var "x"])
+
+def timesD : Decl S4 :=
+  .func (some ⟨["F", "T"], [.concept "IsEndomorphism" [tv "F", tv "T"]]⟩) (tv "T") "times"
+    [cst (tv "F") "f", val (tv "T") "x", val tSize "n"]
+    (.loop "i" "n" timesStep "x")
+
+/-- `template <typename T> requires HasBitFlip<T>
+struct bit_not { constexpr T operator()(const T& x) const { return ~x; } };` -/
+def bitNotD : Decl S4 :=
+  .struct (some ⟨["T"], [.concept "HasBitFlip" [tv "T"]]⟩) "bit_not" []
+    (some ⟨tv "T", [cref (tv "T") "x"], .ret (.un .compl (var "x"))⟩)
+
+abbrev tBitNot : Ty S4 := .app "bit_not" [tByte]
+
+def pairD : Decl S4 := .struct none "Pair" [(tUint, "a"), (tUint, "b")] none
+abbrev tPair : Ty S4 := .str "Pair"
+abbrev pA : Expr S4 := .mem tPair (var "p") "a"
+abbrev pB : Expr S4 := .mem tPair (var "p") "b"
+
+def euclidD : Decl S4 := .struct none "Euclid" []
+  (some ⟨tPair, [val tPair "p"],
+    .ret (.agg tPair [.cond (eq pB (u32 0)) pA pB, .cond (eq pB (u32 0)) (u32 0) (.pbin .mod pA pB)])⟩)
+abbrev tEuclid : Ty S4 := .str "Euclid"
+
+def gcdD : Decl S4 := .func none tUint "gcd" [val tUint "a", val tUint "b"]
+  (.ret (.mem tPair
+    (.call "times" [tEuclid, tPair, tSize] [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a"))
+
+def timesTest : Test S4 :=
+  eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2]) (b8 0)
+def gcdTest : Test S4 := eq (.call "gcd" [tUint, tUint] [u32 12, u32 18]) (u32 6)
+
+abbrev decls3 : List (Decl S4) :=
+  [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+abbrev listing3 : Program S4 := ⟨decls3, [timesTest, gcdTest]⟩
+
+/-- `~x` in the call operator of `bit_not`, by T-Req under `HasBitFlip<T>`. -/
+theorem bitNot_body_req :
+    Typed [copyConstructibleD, copyableD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
+      (ctx [cref (tv "T") "x"] ++ fieldCtx []) (.un .compl (var "x")) (tv "T") :=
+  Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), tv "T"⟩]) (es := [var "x"])
+    (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
+    (by ft) rfl
+
+/-- `f(x)` in the body of `times`, by T-Req under `IsEndomorphism<F, T>`. -/
+theorem times_step_req (P : List (Decl S4)) (hP : isEndoD ∈ P) :
+    Typed P [.concept "IsEndomorphism" [tv "F", tv "T"]]
+      (("i", tSize) :: ctx [cst (tv "F") "f", val (tv "T") "x", val tSize "n"])
+      (.ocall (tv "F") (var "f") [var "x"]) (tv "T") :=
+  Typed.T_Req (ps := [cst (tv "F") "f", val (tv "T") "a"])
+    (rs := [⟨.ocall (tv "F") (var "f") [var "a"], tv "T"⟩]) (es := [var "f", var "x"])
+    (Names.unfold (Names.here (by mem)) hP (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl)
+    (by mem) (by ft) rfl
+
+/-- A use of `times`, typed by T-Use at `σ̄`. -/
+theorem times_use_typed (P : List (Decl S4)) (hT : timesD ∈ P) (Γ : Ctx S4) (F T : Ty S4)
+    (es : List (Expr S4)) (hQ : Ent P [] (.concept "IsEndomorphism" [F, T]))
+    (hes : TArgs P [] Γ es [F, T, tSize]) :
+    Typed P [] Γ (.call "times" [F, T, tSize] es) T := by
+  apply Typed.T_Use (σs := [F, T])
+  · exact hT
+  · rfl
+  · exact EntAll.cons hQ EntAll.nil
+  · rfl
+  · exact hes
+  · rfl
+
+theorem listing3_ok : listing3.ok := by
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, trivial⟩, fa_cons ?_ (fa_cons ?_ fa_nil)⟩
+  · ft
+  · ft
+  · ft
+  · have := bitNot_body_req; ft
+  · ft
+  · have := times_step_req [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD] (by mem)
+    ft
+  · ft
+  · ft
+  · have := times_use_typed [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD,
+      pairD, euclidD] (by mem) (ctx [val tUint "a", val tUint "b"]) tEuclid tPair
+      [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64] (by ft) (by ft)
+    ft
+  · unfold TestOK
+    have := times_use_typed decls3 (by mem) [] tBitNot tByte [.agg tBitNot [], b8 0, uz 2]
+      (by ft) (by ft)
+    ft
+  · unfold TestOK; ft
+
+/-! #### Evaluation of the tests of Listing 3 -/
+
+/-- `~` applied `k` times. -/
+def complN (k : Nat) (x : BitVec 8) : BitVec 8 := Nat.repeat (fun y => ~~~y) k x
+
+/-- One step of `times` at `bit_not<byte>`: `x = f(x)` gives `~x`. -/
+theorem bitNot_step (P : List (Decl S4)) (hP : bitNotD ∈ P) (η : Env S4) (i : Value S4)
+    (x : BitVec 8) (hf : η.lookup "f" = some (.tuple [])) :
+    EStep P (("i", i) :: ("x", .atom (.byte x)) :: η)
+      (timesStep.subst (TSubst.mk ["F", "T"] [tBitNot, tByte])) (.atom (.byte (~~~x))) := by
+  apply EStep.E_Assign
+  apply Eval.E_ObjUse
+  · apply Eval.E_Var; simpa [List.lookup] using hf
+  · exact hP
+  · rfl
+  · fe
+  · fe
+
+/-- The use in `times(bit_not<byte>{}, 0_b, n)`: `~` applied `n` times. -/
+theorem times_bitNot (P : List (Decl S4)) (hT : timesD ∈ P) (hB : bitNotD ∈ P) (η : Env S4)
+    (n : Nat) (hn : n < 2 ^ 64) :
+    Eval P η (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz n])
+      (.atom (.byte (complN n 0))) := by
+  apply Eval.E_Use (σs := [tBitNot, tByte]) hT rfl rfl
+  · fe
+  · apply EBody.E_Loop (c := Four.V.size (BitVec.ofNat 64 n))
+      (w := fun k => .atom (Four.V.byte (complN k 0)))
+    · rfl
+    · rfl
+    · intro k _
+      exact bitNot_step P hB _ _ _ (by rfl)
+    · show _ = Value.atom (S := S4) (Four.V.byte (complN (BitVec.ofNat 64 n).toNat 0))
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
+
+/-- One step of Euclid's algorithm, as `Euclid::operator()` computes it. -/
+def euclid (p : BitVec 32 × BitVec 32) : BitVec 32 × BitVec 32 :=
+  if p.2 = 0 then (p.1, 0) else (p.2, p.1 % p.2)
+
+abbrev pairV (p : BitVec 32 × BitVec 32) : Value S4 := .tuple [.atom (.uint p.1), .atom (.uint p.2)]
+
+/-- One step of `times` at `Euclid`, both branches of its choices. -/
+theorem euclid_step (P : List (Decl S4)) (hE : euclidD ∈ P) (hP : pairD ∈ P) (η : Env S4)
+    (i : Value S4) (p : BitVec 32 × BitVec 32) (hf : η.lookup "f" = some (.tuple [])) :
+    EStep P (("i", i) :: ("x", pairV p) :: η)
+      (timesStep.subst (TSubst.mk ["F", "T"] [tEuclid, tPair])) (pairV (euclid p)) := by
+  obtain ⟨a, b⟩ := p
+  apply EStep.E_Assign
+  apply Eval.E_ObjCall
+  · apply Eval.E_Var; simpa [List.lookup] using hf
+  · exact hE
+  · fe
+  · by_cases hb : b = 0
+    · subst hb
+      fe
+    · have hff : S4.ff = S4.binFn .eq (.uint b) (.uint 0) := by
+        simp only [S4, Four.binFn, Four.V.bool.injEq]; simpa using hb
+      have hmod : S4.pbinFn .mod (.uint a) (.uint b) = some (.uint (a % b)) := by
+        show (if b = 0 then none else some (Four.V.uint (a % b))) = _
+        exact ite_eq_right_of_eq_false _ _ (eq_false hb)
+      simp only [euclid, hb, ite_false]
+      fe
+
+/-- `gcd(a, b)` is the first component after 64 steps. -/
+theorem gcd_eval (P : List (Decl S4)) (hG : gcdD ∈ P) (hT : timesD ∈ P) (hE : euclidD ∈ P)
+    (hP : pairD ∈ P) (η : Env S4) (a b : BitVec 32) :
+    Eval P η (.call "gcd" [tUint, tUint] [.const (.uint a), .const (.uint b)])
+      (.atom (.uint (Nat.repeat euclid 64 (a, b)).1)) := by
+  apply Eval.E_Call hG rfl
+  · fe
+  · apply EBody.E_Return
+    refine Eval.E_Mem (k := 0) (vs := [.atom (Four.V.uint (Nat.repeat euclid 64 (a, b)).1),
+      .atom (Four.V.uint (Nat.repeat euclid 64 (a, b)).2)]) ?_ rfl hP rfl ?_
+    · apply Eval.E_Use (σs := [tEuclid, tPair]) hT rfl rfl
+      · fe
+      · apply EBody.E_Loop (c := Four.V.size 64) (w := fun k => pairV (Nat.repeat euclid k (a, b)))
+        · rfl
+        · rfl
+        · intro k _
+          exact euclid_step P hE hP _ _ _ (by rfl)
+        · rfl
+    · rfl
+
+theorem listing3_holds : listing3.holds := by
+  refine fa_cons ?_ (fa_cons ?_ fa_nil) <;> unfold TestHolds
+  · have := times_bitNot decls3 (by mem) (by mem) [] 2 (by decide)
+    fe
+  · have := gcd_eval decls3 (by mem) (by mem) (by mem) (by mem) [] (BitVec.ofNat 32 12)
+      (BitVec.ofNat 32 18)
+    have h6 : S4.tt = S4.binFn .eq (.uint (Nat.repeat euclid 64 (BitVec.ofNat 32 12,
+        BitVec.ofNat 32 18)).1) (.uint (BitVec.ofNat 32 6)) := by decide +kernel
+    fe
+
+
+/-- The conditions of Table `tab:kernel-conditions` written here hold for
+Listing 3, the guard of `%` in `Euclid` included. -/
+theorem listing3_admitted : listing3.admitted := by
+  refine ⟨listing3_ok, ?_⟩
+  repeat' refine fa_cons ?_ ?_
+  all_goals first
+    | exact fa_nil
+    | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
+        copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        S4, Four.zeroTest]
+
+/-! ### Listing 4: the case of `times` for `~` at a byte
+
+```
+constexpr byte times(bit_not<byte>, byte x, size_t n) {
+  if ((n & 1) == 1) return ~x;
+  else return x; }
+static_assert(times(bit_not<byte>{}, 0_b, 1'000'000uz) == 0_b);
+```
+Not derived as printed: the first parameter has no name, and `(n & 1) == 1`
+converts the `int` literal `1` to `size_t`, a conversion the grammar does not
+have.  Written with a name and with `1uz`.  The program is that of Listing 3
+with the overload after it, as in the fixture. -/
+
+def timesOverD : Decl S4 := .func none tByte "times" [val tBitNot "unused", val tByte "x", val tSize "n"]
+  (.ite (eq (.bin .band (var "n") (uz 1)) (uz 1)) (.un .compl (var "x")) (var "x"))
+
+def listing4Test : Test S4 :=
+  eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 1000000]) (b8 0)
+
+abbrev decls4 : List (Decl S4) := decls3 ++ [timesOverD]
+abbrev listing4 : Program S4 := ⟨decls4, [timesTest, listing4Test]⟩
+
+theorem listing4_ok : listing4.ok := by
+  refine ⟨?_, fa_cons ?_ (fa_cons ?_ fa_nil)⟩
+  · have h3 := listing3_ok.1
+    simp only [AllOK, List.nil_append, List.cons_append] at h3 ⊢
+    refine ⟨h3.1, h3.2.1, h3.2.2.1, h3.2.2.2.1, h3.2.2.2.2.1, h3.2.2.2.2.2.1, h3.2.2.2.2.2.2.1,
+      h3.2.2.2.2.2.2.2.1, h3.2.2.2.2.2.2.2.2.1, ?_, trivial⟩
+    ft
+  · unfold TestOK; ft
+  · unfold TestOK; ft
+
+theorem listing4_holds : listing4.holds := by
+  refine fa_cons ?_ (fa_cons ?_ fa_nil) <;> unfold TestHolds <;> fe
+
+/-- Clause 2b at one point: in the program of Listing 4, the test of
+Listing 3 has two derivations, by the overload (E-Call) and by the template
+(E-Use), and they give the same value. -/
+theorem listing4_both :
+    Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2])
+      (.atom (.byte 0)) ∧
+    Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2])
+      (.atom (.byte (complN 2 0))) ∧
+    complN 2 0 = 0 := by
+  refine ⟨?_, times_bitNot decls4 (by mem) (by mem) [] 2 (by decide), by decide⟩
+  apply Eval.E_Call (ps := [val tBitNot "unused", val tByte "x", val tSize "n"]) (by mem) rfl <;> fe
+
+/-! ### Not printed: `sum_below`, a loop whose step reads its counter
+
+```
+constexpr size_t sum_below(size_t n) {
+  size_t x = 0;
+  for (size_t i = 0; i < n; ++i) x = x + i;
+  return x; }
+static_assert(sum_below(5uz) == 10uz);
+```
+Written with `0uz` for the `int` literal `0`. -/
+
+def sumBelowD : Decl S4 := .func none tSize "sum_below" [val tSize "n"]
+  (.decl tSize "x" (uz 0) (.loop "i" "n" (.assign "x" (.bin .add (var "x") (var "i"))) "x"))
+
+def sumTest : Test S4 := eq (.call "sum_below" [tSize] [uz 5]) (uz 10)
+
+abbrev sumProg : Program S4 := ⟨[sumBelowD], [sumTest]⟩
+
+theorem sum_ok : sumProg.ok := by
+  refine ⟨⟨?_, trivial⟩, fa_cons ?_ fa_nil⟩
+  · ft
+  · unfold TestOK; ft
+
+/-- The accumulator after `k` steps. -/
+def sumW : Nat → S4.V
+  | 0 => S4.zero
+  | k + 1 => S4.binFn .add (sumW k) (S4.index k)
+
+theorem sum_holds : sumProg.holds := by
+  refine fa_cons ?_ fa_nil; unfold TestHolds
+  have h : Eval sumProg.decls [] (.call "sum_below" [tSize] [uz 5]) (.atom (sumW 5)) := by
+    refine Eval.E_Call (τ := tSize) (ps := [val tSize "n"])
+      (B := .decl tSize "x" (uz 0) (.loop "i" "n" (.assign "x" (.bin .add (var "x") (var "i"))) "x"))
+      (vs := [.atom (.size 5)]) (List.Mem.head _) rfl ?_ ?_
+    · fe
+    · apply EBody.E_Decl Eval.E_Const
+      apply EBody.E_Loop (c := Four.V.size 5) (w := fun k => .atom (sumW k))
+      · rfl
+      · rfl
+      · intro k _
+        apply EStep.E_Assign
+        fe
+      · rfl
+  have h10 : S4.tt = S4.binFn .eq (sumW 5) (.size 10) := by decide
+  fe
+
+theorem sum_admitted : sumProg.admitted := by
+  refine ⟨sum_ok, fa_cons ?_ fa_nil⟩
+  simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, readOnly, sumBelowD]
+
+end Listings
+
+end Jlt.Featherweight

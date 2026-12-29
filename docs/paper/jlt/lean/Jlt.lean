@@ -17,6 +17,7 @@ import Jlt.Temp
 import Jlt.Fixture
 import Jlt.Cast
 import Jlt.Poly
+import Jlt.Featherweight
 
 /-!
 # The Jlt paper in Lean
