@@ -130,26 +130,29 @@ It \emph{has an image} where each of these has one and where instantiating the b
 
 \noindent For \texttt{flip} of Listing~\ref{lst:guess} at \cppinline{byte}, $q$ is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, and $\llbracket$\cppinline{flip<byte>(byte{0})}$\rrbracket$ evaluates to the byte with every bit set, the value the standard gives (Appendix~\ref{app:clause:template}).
 
-\begin{definition}[Restriction]
-\label{def:restriction}
-An overload or a specialisation is a \emph{restriction}~\cite[Section~8]{halmos1974naive} of a template when, wherever the compiler chooses it, it gives the value that the template's body gives with the required expressions of that use put in (Definition~\ref{def:use}), as \RuleTwo{} asks.
-\end{definition}
-
-\begin{definition}[Choice among overloads]
+\begin{definition}[Choice among definitions]
 \label{def:choice}
 Let $n$ be a name in the body of a template that no concept names.
 Where the body is instantiated, the standard resolves a use of $n$ at types $\bar\sigma$ (Definition~\ref{def:use}) to exactly one definition, $\mathit{choice}_n(\bar\sigma)$, by overload resolution among its candidate functions and by the choice of a specialisation~\cite[{\texttt{over.match.general}}, {\texttt{temp.over}}, {\texttt{temp.spec.partial.match}}]{cpp23standard}.
 That definition may differ from use to use.
-A list of clauses takes one template among them for $n$, $t_n$.
+At the template's own parameters, the definition chosen is the one against which the body is checked.
 \end{definition}
+
+\begin{definition}[Agreement]
+\label{def:agreement}\label{def:restriction}
+Two definitions of a name \emph{agree} when, at any types and values at which both apply, the standard gives their calls the same value.
+One that applies only where the other does is then a \emph{restriction}~\cite[Section~8]{halmos1974naive} of it.
+\end{definition}
+
 \begin{definition}[Coherence]
 \label{def:coherent}
-A program is \emph{coherent}~\cite{racordon2025coherence}, with a translation, when each choice (Definition~\ref{def:choice}) is a restriction (Definition~\ref{def:restriction}) of the template $t_n$ of that translation: at any types $\bar\sigma$ at which the use of $t_n$ has an image, and any values $\bar v$,
+A program is \emph{coherent}~\cite{racordon2025coherence} when any two definitions of a name agree, as clause~(2b) of \RuleTwo{} asks.
+Then a call in the body of a template gives, at every use, the value of the definition against which the body is checked:
 \begin{equation}
 \label{eq:coherent}
-\mathit{std}\;\mathit{choice}_n(\bar\sigma)(\bar v) \;=\; \mathit{std}\;t_n\langle\bar\sigma\rangle(\bar v) .
+\mathit{std}\;\mathit{choice}_n(\bar\sigma)(\bar v) \;=\; \mathit{std}\;\mathit{choice}_n(\bar T)\langle\bar\sigma\rangle(\bar v) ,
 \end{equation}
-$\mathit{coherent}$ is the identity on the programs coherent with $\llbracket\cdot\rrbracket$, and is undefined elsewhere.
+since both definitions apply at $\bar\sigma$.
 Appendix~\ref{app:settles} has a condition for it that can be checked at the template alone.
 \end{definition}
 

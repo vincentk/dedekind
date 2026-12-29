@@ -51,7 +51,7 @@ A body assigns only to its own locals and to its parameters passed by value. & 1
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
-A definition of a name already defined changes no result. & 2b \\
+Two definitions of a name give the same result where both apply. & 2b \\
 The constraints of a declaration are stated as if by conjunction. & 2b \\
 In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$. & 3 \\
 A definition calls only definitions before it. & 3 \\
@@ -75,7 +75,7 @@ Writing through a parameter: a reference not to \texttt{const}, an rvalue refere
 A function returning \texttt{void} & 1b & All it does is an effect. \\
 Input and output, an exception thrown & 1b & An effect that the result carries, as in \texttt{std::expected}, breaks none. \\
 A template whose body uses what its constraints do not name & 2a & \\
-A definition of a name that changes a result & 2b & \\
+Two definitions of a name that differ where both apply & 2b & \\
 A loop on a condition, a recursion without a bound & 3 & \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{The standard fixes no value for it}} \\
