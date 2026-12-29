@@ -46,24 +46,6 @@ A \emph{named term} is a name defined to be a term of System~F, as Girard define
 A \emph{type abbreviation} is a name for a type, over type arguments where it has them, replaced likewise.
 \end{definition}
 
-\paragraph{Jlt.}
-\phantomsection\label{sec:meaning:criteria}
-\begin{definition}[Admissible form]
-\label{def:admissible}
-A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when it has an \emph{image}, a term of System~F, such that
-(C1)~the image is built from the images of the form's parts,
-(C2)~the image of a well-typed form is well typed, at the image of its type, and
-(C3)~where the execution of each part gives the value of its image, the execution of the form gives the value of its image.
-\end{definition}
-
-\begin{definition}[Jlt]
-\label{def:jlt:criteria}
-A program of the posture (Definition~\ref{def:posture}) is in \emph{Jlt} when the equivalences that the standard states carry it to a program whose forms are all admissible.
-Its $\mathit{meaning}$ is the image of its resolved program.
-\end{definition}
-
-\noindent By induction on the resolved program, with (C3) at each form, the standard gives a program of Jlt the value of its $\mathit{meaning}$ (Equation~\eqref{eq:paths}).
-
 \paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 \begin{definition}[Program]
@@ -256,6 +238,7 @@ Appendix~\ref{app:adequate} reads this at a structural form, at a call of a func
 
 \noindent What is in a kernel is an operator with the types of its operands, its signature, and not a type: \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int} has none, as the standard gives a signed sum that overflows no value.
 
+% The equation for FJlt below is SUPERSEDED by Definition def:fjlt:grammar (FJlt is the grammar).
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is the domain of definition of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$~\cite[Section~2.1]{pierce2002tapl}.
@@ -363,6 +346,30 @@ After the pass of a reading no node matches its form, and no later pass brings o
 Then no reading applies, and each pass is the identity.
 Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt.Desugar.desugar\_clean}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
 \end{proof}
+
+\noindent A program is read through its fixed point, to which the standard holds it equivalent (Definition~\ref{def:sugar}): what is said of a program from here on is said of its fixed point.
+
+\phantomsection\label{sec:meaning:criteria}
+\begin{definition}[Admissible form]
+\label{def:admissible}
+A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when it has an \emph{image}, a term of System~F, such that
+(C1)~the image is built from the images of the form's parts,
+(C2)~the image of a well-typed form is well typed, at the image of its type, and
+(C3)~where the execution of each part gives the value of its image, the execution of the form gives the value of its image.
+\end{definition}
+
+\begin{definition}[Jlt]
+\label{def:jlt:criteria}
+A program of the posture (Definition~\ref{def:posture}) is in \emph{Jlt} when its forms are all admissible.
+Its $\mathit{meaning}$ is the image of its resolved program.
+\end{definition}
+
+\begin{definition}[FJlt]
+\label{def:fjlt:grammar}
+A program is in \emph{FJlt}, Featherweight Jlt, when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
+\end{definition}
+
+\noindent By induction on the resolved program, with (C3) at each form, the standard gives a program of Jlt the value of its $\mathit{meaning}$ (Equation~\eqref{eq:paths}).
 
 % SUPERSEDED by Definition def:jlt:criteria (Jlt by admissible forms): the union over
 % adequate translations is taken there once, form by form. Kept until Section 3 is rebuilt.
