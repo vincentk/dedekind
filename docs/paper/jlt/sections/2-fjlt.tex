@@ -1,5 +1,7 @@
 % !TEX root = ../jlt.tex
-% SKELETON, 12-29: a featherweight presentation, for eyeballing. Not checked against the Lean rule by rule.
+% SKELETON, 12-29: a featherweight presentation. Checked against the Lean on 12-29 by an independent read:
+% the figures are NOT the Lean's rules yet (two languages there, trees and statements; no image of statements;
+% instantiation inside evaluation). Each proof below says what Lean covers today.
 \providecommand{\rl}[3]{\dfrac{#2}{#3}\;\textsc{\scriptsize #1}}
 \providecommand{\ev}{\Downarrow}
 \providecommand{\tc}[1]{\texttt{#1}}
@@ -103,7 +105,7 @@ $\Delta \Vdash Q$ says that a constraint holds: at type parameters because $\Del
 \rl{D-Template}{\overline{Q};\overline{x : \tau} \vdash B : \tau \quad \overline{\alpha} \text{ abstract}}{\vdash \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
 \end{gather*}
 \caption{The static rules of FJlt, $\mathit{translate}_{\mathrm{FJlt}}$: typing, and the check of a template at its definition.
-At an abstract type no operator is typed, so \textsc{T-Req} is the only rule that uses a value of a type parameter.
+At an abstract type no operator is typed, so a value of a type parameter is used by \textsc{T-Req} or passed on.
 The rules for a call of an object, for declarations and for the two branching forms are like \textsc{T-Call}, \textsc{T-Var} and \textsc{T-Choice}.}
 \label{fig:fjlt-static}
 \end{figure}
@@ -145,7 +147,7 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 \rl{E-Loop}{\eta(n) = m \quad w_0 = \eta(x) \quad \eta[x \mapsto w_k, i \mapsto k] \vdash e \ev w_{k+1} \;\; (k < m)}{\eta \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } x \tc{ = } e\tc{; return } x\tc{;} \ev w_m}
 \end{gather*}
 \caption{The dynamic rules of FJlt, $\mathit{execute}_{\mathrm{FJlt}}$.
-No rule writes a variable of the caller, and no rule has a premise on the order in which the arguments of a call are evaluated.}
+No rule writes a variable of the caller.}
 \label{fig:fjlt-dynamic}
 \end{figure}
 
@@ -158,7 +160,8 @@ Let $f$ be a function of an admitted program whose definitions are all ok.
 At any values $\overline{v}$ of the types of its parameters there is exactly one $v$ with $[\overline{x \mapsto v}] \vdash B \ev v$, and $v$ has the type that $f$ returns.
 \end{theorem}
 \begin{proof}
-Checked in Lean (\texttt{Typed.st\_total}, \texttt{Local.det}, \texttt{Machine.run\_store}, \texttt{Machine.args\_any\_order})~\cite{Krautler_dedekind_2026}.
+Lean checks this for a body that uses no template, given that each function it calls has a value at every argument (\texttt{Typed.st\_total}, \texttt{Shape.gty\_sem}, \texttt{Local.det})~\cite{Krautler_dedekind_2026}.
+NOT YET CHECKED: the induction over the definitions of a program, and a use of a template inside a body.
 \end{proof}
 
 \begin{theorem}[Total templates]
@@ -168,7 +171,8 @@ Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\si
 So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
 \end{theorem}
 \begin{proof}
-Checked in Lean (\texttt{Generic.WT\_of\_arch}, \texttt{Generic.use\_defined\_arch})~\cite{Krautler_dedekind_2026}.
+Lean checks this for a template whose body is one \texttt{return} without a loop (\texttt{Generic.WT\_of\_arch}, \texttt{Generic.use\_defined\_arch}), and for the two templates with a loop that the listings have (\texttt{Typed.times\_defined}, \texttt{Poly.both\_defined})~\cite{Krautler_dedekind_2026}.
+NOT YET CHECKED: a template with a loop, in general.
 \end{proof}
 
 \subsection{These rules are the standard's}
@@ -232,7 +236,8 @@ Let $e$ be an expression of an admitted program whose definitions are all ok.
 If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$: $\mathit{execute}_{\mathrm{FJlt}} = \mathit{eval} \circ \llbracket\cdot\rrbracket$ (Equation~\eqref{eq:agreement}).
 \end{theorem}
 \begin{proof}
-Checked in Lean (\texttt{Templates.adequacy}, \texttt{Image.times\_join\_image})~\cite{Krautler_dedekind_2026}, given the cited laws of System~F (Theorems~\ref{thm:sn} and~\ref{thm:canonical}).
+Lean checks this for an expression without local state (\texttt{Templates.adequacy}) and for \texttt{times} of Listing~\ref{lst:loop} (\texttt{Image.times\_join\_image})~\cite{Krautler_dedekind_2026}, given the cited laws of System~F (Theorems~\ref{thm:sn} and~\ref{thm:canonical}) and that the image of a typed expression is well typed (\texttt{Types.ImageOK}).
+NOT YET CHECKED: a body with declarations, a loop other than that of \texttt{times}, and the images of types, structs and definitions as Figure~\ref{fig:fjlt-image} writes them.
 \end{proof}
 
 \noindent So what System~F proves of the image holds of the program.
