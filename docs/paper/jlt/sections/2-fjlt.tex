@@ -55,7 +55,8 @@ In a step, the three $x$ are one variable, that of the \texttt{return}.}
 \toprule
 Condition & Clause \\
 \midrule
-An initialiser, an assignment and an argument have exactly the type asked for. & \\
+An initialiser, an assignment, an argument and a returned value have exactly the type asked for. & \\
+An integer literal of type \texttt{int} takes the type asked for, or the type of the other operand of its operator where that operand is not promoted, if its value fits there. & \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
@@ -77,6 +78,7 @@ The cast is from an integer literal or an unsigned atom to an unsigned atom or \
 The rules are stated on the resolved program.
 There a call carries the types of the parameters of the definition it reaches, $f^{\overline{\tau}}\tc{(}\overline{e}\tc{)}$, and a call of an object and a member access carry the type of the object, $e^{\tau}\tc{(}\overline{e}\tc{)}$ and $e^{\tau}\tc{.}y$.
 The source does not write these types, and the translation supplies them.
+An integer literal that takes another type stands there as the constant of that type, which is the value the standard converts it to~\cite[{\texttt{conv.integral}, \texttt{expr.arith.conv}}]{cpp23standard}.
 
 The judgement $\Delta;\Gamma \vdash e : \tau$ types an expression under the constraints $\Delta$ of the enclosing template and the types $\Gamma$ of the variables in scope (Figure~\ref{fig:fjlt-static}).
 $\Delta;\Gamma \vdash B : \tau$ types a body, and $\Delta \Vdash Q$ says that a constraint holds (Figure~\ref{fig:fjlt-static-decl}).
