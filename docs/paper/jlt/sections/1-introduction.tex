@@ -15,22 +15,20 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 
 \begin{figure}[!b]
 \centering
-\begin{tikzcd}[column sep=3.6em, row sep=3.2em]
-\text{FJlt} \arrow[d, "\llbracket\cdot\rrbracket"']
-  & \text{Jlt} \arrow[l, "\text{desugar}"'] \arrow[r, hook, "\text{admitted}"] \arrow[dr, dashed, "\text{std}"']
+\begin{tikzcd}[column sep=3.6em, row sep=2.4em]
+\Jltlist \arrow[r, hook] \arrow[ddr, "\text{machine}"']
+  & \text{Jlt} \arrow[r, hook] \arrow[d, "{\llbracket\cdot\rrbracket\circ\text{desugar}}"'] \arrow[dd, dashed, bend left=60, "\text{std}"]
   & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
-  & \text{\Cpp{23}} \arrow[d, harpoon, dotted, "\texttt{clang++}"] \arrow[dl, harpoon', "\text{std}"'] \\
-\text{System~F} \arrow[rr, "\text{eval}"']
-  &
-  & \text{value}
-  & \text{LLVM IR} \arrow[l, harpoon, dotted, "\text{run}"]
+  & \text{\Cpp{23}} \arrow[ddll, harpoon, "\text{std}"] \\
+  & \text{System~F} \arrow[d, "\text{eval}"'] & & \\
+  & \text{value} & &
 \end{tikzcd}
-\caption{A program of Jlt is a coherent program of \Cpp{23} that adequate lists carry into a kernel.
-The diagram commutes at the values that the standard fixes at translation: on Jlt the standard, $\mathit{std}$, gives the value that evaluation in System~F gives (Theorem~\ref{thm:composition}).
-A hooked arrow is the inclusion of a subset, labelled by the condition its programs satisfy, and a half head marks a partial map.
-A solid line is defined, by the paper or, for $\mathit{std}$, by the standard.
-The dashed arrow is $\mathit{std}$ on Jlt: that the square to its left commutes is proved (Theorem~\ref{thm:composition}), and a dotted one is an implementation, assumed to conform and used here for testing.
-Argued, not proved, are that the coherent programs built from the paper's own clauses are in Jlt (Claim~\ref{hyp:adequacy}) and the inclusion $\mathit{admitted}$ of Jlt into the posture (Claim~\ref{claim:admitted}).}
+\caption{Three subsets of \Cpp{23}, each included in the next, and their maps to a value.
+A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
+The posture is the set of programs that keep the three rules, and Jlt is the part of it on which the translation into System~F is defined.
+\Jltlist{} is given by a grammar, and on it the standard's evaluation is formalised as a machine (Equation~\eqref{eq:transcription}).
+The triangle of $\mathit{machine}$, the translation and $\mathit{eval}$ commutes (Equation~\eqref{eq:agreement}), which Lean~4 checks.
+The dashed arrow is $\mathit{std}$ on the rest of Jlt, where its agreement with the $\mathit{meaning}$ is argued (Equation~\eqref{eq:paths}).}
 \label{fig:arrows}
 \end{figure}
 
@@ -50,16 +48,17 @@ The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Gu
 They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
 A fourth, $\mathit{coherent}$, keeps only a program in which the choice among overloads changes no value (Definition~\ref{def:coherent}), and is the identity on FJlt, so Figure~\ref{fig:arrows} does not draw it.
 The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, a clause is \emph{adequate} when the standard gives its form the value that the term gives, and a list of readings when the replacements keep every value that the standard fixes at translation.
-Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and a fourth is the inclusion of Jlt:
+Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and on \Jltlist{} a fourth, the machine:
 \begin{align}
-\mathit{inclusion} &\mathrel{:=} \mathit{rules} \circ \mathit{admitted} \label{eq:inclusion} \\
 \mathit{meaning} &\mathrel{:=} \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{coherent} \circ \mathit{desugar} \label{eq:meaning} \\
 \mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
 \mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled} \\[4pt]
-\mathit{std} \circ \mathit{inclusion} &= \mathit{meaning} \label{eq:paths} \\
+\mathit{std}|_{\Jltlist} &= \mathit{machine} \label{eq:transcription} \\
+\mathit{machine} &= \mathit{meaning}|_{\Jltlist} \label{eq:agreement} \\
+\mathit{std}|_{\text{Jlt}} &= \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
-Equation~\eqref{eq:inclusion} is the inclusion of Jlt in \Cpp{23}.
+Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of the grammar, and Equation~\eqref{eq:agreement} in Lean~4 (Appendix~\ref{app:lean}).
 The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total (Equation~\eqref{eq:meaning});
 the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
