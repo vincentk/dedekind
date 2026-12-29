@@ -81,13 +81,13 @@ $\Delta \Vdash Q$ says that a constraint holds: at type parameters because $\Del
 \rl{T-Var}{\Gamma(x) = \tau}{\Delta;\Gamma \vdash x : \tau}
 \qquad
 \rl{T-Const}{c \text{ a constant of } b}{\Delta;\Gamma \vdash c : b}
-\qquad
-\rl{T-Op}{\oplus : b_1 \times b_2 \to b \quad \Delta;\Gamma \vdash e_i : b_i}{\Delta;\Gamma \vdash e_1 \oplus e_2 : b}
 \\[8pt]
 \rl{T-Choice}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 : \tau}
 \qquad
 \rl{T-Cast}{\Delta;\Gamma \vdash e : b' \quad b, b' \text{ unsigned}}{\Delta;\Gamma \vdash \tc{static\_cast<}b\tc{>(}e\tc{)} : b}
 \\[8pt]
+\rl{T-Op}{\oplus : b_1 \times b_2 \to b \quad \Delta;\Gamma \vdash e_i : b_i}{\Delta;\Gamma \vdash e_1 \oplus e_2 : b}
+\qquad
 \rl{T-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash f\tc{(}\overline{e}\tc{)} : \tau}
 \\[8pt]
 \rl{T-Use}{\tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}] \quad \Delta;\Gamma \vdash e_i : \tau_i[\overline{\sigma}/\overline{\alpha}]}{\Delta;\Gamma \vdash f\tc{(}\overline{e}\tc{)} : \tau[\overline{\sigma}/\overline{\alpha}]}
