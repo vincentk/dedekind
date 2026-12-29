@@ -24,7 +24,7 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \end{tikzcd}\\[1.2em]
 \begin{tikzcd}[column sep=5.5em, row sep=2.6em]
 \text{\Cpp{23}} \arrow[r, harpoon, "\text{translate}"]
-  & \text{translated program} \arrow[dr, harpoon, "\text{execute}"]
+  & \text{resolved program} \arrow[dr, harpoon, "\text{execute}"]
   & {} \\
 \Jltlist \arrow[u, hook] \arrow[r, "\text{translate}_{\text{list}}"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" description]
   & \text{tree} \arrow[u, hook] \arrow[r, "\text{execute}_{\text{list}}"'] \arrow[d, "\llbracket\cdot\rrbracket"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.3}] \arrow[dr, phantom, "\text{\footnotesize\itshape Lean}" {description, pos=0.3}]
@@ -36,7 +36,8 @@ A hooked arrow is the inclusion of a subset, and a half head marks a partial map
 The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into \Jltlist{}, when a grammar derives it.
 That the rectangle commutes is argued (Equation~\eqref{eq:paths}).
 Bottom: the standard idealises its evaluation as two stages, and on \Jltlist{} both are formalised.
-A tree is a translated program, read as its abstract syntax tree.
+A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
+A tree is a resolved program of \Jltlist{}, formalised.
 That each formalised stage is the standard's on \Jltlist{} is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
 \label{fig:arrows}
 \end{figure}
