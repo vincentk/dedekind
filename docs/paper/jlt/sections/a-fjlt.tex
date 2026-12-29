@@ -7,6 +7,7 @@
 
 \paragraph{The grammar of \Jltlist{}.}
 \phantomsection\label{app:grammar}A program is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
+Table~\ref{tab:kernel-absent} lists what the grammar leaves out because it breaks a clause of a rule or because the standard fixes no value for it, and Table~\ref{tab:kernel-notyet} what is only not yet in the list.
 
 \begin{figure}[htbp]
 \centering\fitwidth{$\displaystyle
@@ -56,6 +57,58 @@ In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$. & 
 A definition calls only definitions before it. & 3 \\
 An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
 The cast is from an integer literal or an unsigned atom to an unsigned atom or \texttt{byte}. & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\caption{What the grammar of Figure~\ref{fig:kernel-syntax} leaves out for a reason of principle.}
+\label{tab:kernel-absent}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Not in the grammar & Clause & Remark \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{It breaks a clause of a rule}} \\
+A result that depends on an address: comparing addresses, converting one to an integer & 1a & \\
+Reading a mutable global, keeping state between calls & 1a & \\
+Writing through a parameter: a reference not to \texttt{const}, an rvalue reference, a pointer & 1b & \\
+A function returning \texttt{void} & 1b & All it does is an effect. \\
+Input and output, an exception thrown & 1b & An effect that the result carries, as in \texttt{std::expected}, breaks none. \\
+A template whose body uses what its constraints do not name & 2a & \\
+A definition of a name that changes a result & 2b & \\
+A loop on a condition, a recursion without a bound & 3 & \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{The standard fixes no value for it}} \\
+Arithmetic at a signed or a floating type & & Undefined where the result cannot be represented. \\
+Division, remainder and shifts outside a guard & & Undefined at some arguments. With the guard, in the grammar. \\
+The bits of a struct, the bytes of an atom in sequence & & Padding and byte order are the implementation's. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\caption{What the grammar of Figure~\ref{fig:kernel-syntax} leaves out for no reason of principle.}
+\label{tab:kernel-notyet}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.4\linewidth}@{}}
+\toprule
+Not in the grammar & Remark \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{It is not yet in the list}} \\
+Taking an address that is not observed: indexing a sequence, a view & \\
+Assignment to a field & \\
+A loop over several variables, nested loops & Written today with a struct and helper functions. \\
+Recursion with a bound & \\
+\texttt{if} without \texttt{else}, an early return & \\
+Implicit conversions, casts at signed and floating types and at \texttt{bool} & \\
+Disjunction and negation of constraints & A disjunction has an image, a choice between two records. \\
+Type members of a struct & Its image is one more type variable. \\
+Private members, a specialisation with other fields & Has a meaning as an abstract type. \\
+Other member functions, constructors, inheritance, virtual functions & \\
+Dynamic allocation & \\
+Threads & A pure computation on another thread has no effect but its result. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{The standard defines it by an equivalence}} \\
+The general \texttt{for} loop, the range-based \texttt{for}, a lambda, a constrained or \texttt{auto} parameter & In Jlt as sugar, where the equivalent is in the grammar. \\
 \bottomrule
 \end{tabularx}
 \end{table}
