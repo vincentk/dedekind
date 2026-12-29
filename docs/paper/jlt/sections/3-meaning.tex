@@ -69,6 +69,7 @@ Its $\mathit{meaning}$ is the image of its resolved program.
 \begin{definition}[Program]
 \label{def:program}
 A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23}, read as its abstract syntax tree~\cite{clangast}, of nodes and their child nodes, with every name, overload and template argument resolved, and a name that depends on a template parameter resolved at each use of the template~\cite{brick2026}.
+It is a \emph{resolved program}: what the standard's translation yields, with each expression typed, as elaboration yields it in the Definition of Standard~ML~\cite{milner1997definition}.
 Below its root are its \emph{definitions}~\cite[\texttt{basic.def}]{cpp23standard}, type aliases and \emph{tests}, the \cppinline{static_assert}s, at namespace scope, in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}, \texttt{module.import}]{cpp23standard}.
 Appendix~\ref{app:program} has how member functions, local classes and names of the standard library are read.
 \end{definition}
