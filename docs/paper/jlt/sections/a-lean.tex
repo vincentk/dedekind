@@ -36,22 +36,4 @@ Three further theorems are not in the table.
 \paragraph{Where the formalisation meets the standard.}
 \phantomsection\label{app:plugs}Table~\ref{tab:plugs} lists each place where the formalised stages of FJlt (Figure~\ref{fig:arrows}) supply a reading that the standard does not state, fix a choice that it leaves open, or depart from its text.
 
-\begin{table}[htbp]
-\caption{Where the formalisation supplies a reading, fixes a choice or departs from the standard's text, and how each is treated.
-The names are theorems of the Lean development.}
-\label{tab:plugs}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-Kind & Place & Treatment \\
-\midrule
-Reading supplied & The standard has no closed statement of the instantiation of a template~\cite[{\texttt{temp.inst}, \texttt{temp.spec.general}}]{cpp23standard}. & Instantiation is the substitution of the arguments, and under clause~2a it cannot fail (\texttt{Generic.use\_defined}). \\
-Reading supplied & The standard does not check a template's body against its constraints. & The body is checked at the archetype of its constraints~\cite{siek2000concept}, and a body that passes is defined at every use (\texttt{Generic.WT\_of\_arch}, \texttt{Generic.use\_defined\_arch}). \\
-Choice left open & The order in which the arguments of a call are evaluated~\cite[{\texttt{expr.call}}]{cpp23standard}. & Proved not to matter (\texttt{Machine.args\_any\_order}). \\
-Choice left open & When the lifetime of a parameter ends. & Proved not to matter (\texttt{Machine.run\_store}). \\
-Departure & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the formalisation releases it at the return. & Proved unobservable for a call without statements (\texttt{Temp.full\_iff}). \\
-Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{cpp23standard}, and the formalisation reads the object and takes a component. & The values agree. The readings differ only for a program that takes an address, and the grammar has no form that takes one (\texttt{Record.field\_read}). \\
-Boundary & Assignment at a class type is member by member~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and the formalisation replaces the whole value. & The same for a struct of the grammar, under clause~1b. \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
