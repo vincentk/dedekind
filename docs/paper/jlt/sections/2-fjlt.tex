@@ -101,7 +101,7 @@ $\Delta \Vdash Q$ says that a constraint holds: at type parameters because $\Del
 \rl{T-Loop}{\Gamma(n) = \tc{size\_t} \quad \Gamma(x) = \tau \quad \Delta;\Gamma, i : \tc{size\_t} \vdash e : \tau}{\Delta;\Gamma \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } x \tc{ = } e\tc{; return } x\tc{;} : \tau}
 \\[8pt]
 \rl{D-Fun}{\emptyset;\overline{x : \tau} \vdash B : \tau}{\vdash \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
-\qquad
+\\[8pt]
 \rl{D-Template}{\overline{Q};\overline{x : \tau} \vdash B : \tau \quad \overline{\alpha} \text{ abstract}}{\vdash \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
 \end{gather*}
 \caption{The static rules of FJlt, $\mathit{translate}_{\mathrm{FJlt}}$: typing, and the check of a template at its definition.
@@ -219,7 +219,8 @@ $\begin{array}{@{}r@{\;=\;}l@{\qquad}r@{\;=\;}l@{}}
 \llbracket C\tc{<}\overline{\tau}\tc{>} \rrbracket & \{\overline{r : \llbracket\overline{\tau_a}\rrbracket \to \llbracket\tau_r\rrbracket}\} & \llbracket e_0 \tc{ ? } e_1 \tc{ : } e_2 \rrbracket & \mathit{if}\;\llbracket e_0\rrbracket\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
 \llbracket O\tc{\{}\overline{e}\tc{\}} \rrbracket & \{\overline{y = \llbracket e\rrbracket}\} & \llbracket e\tc{.}y \rrbracket & \llbracket e\rrbracket.y \\
 \llbracket f\tc{(}\overline{e}\tc{)} \rrbracket & f\;\overline{\llbracket e\rrbracket} & \llbracket f\tc{(}\overline{e}\tc{)} \rrbracket_{\text{use at }\overline{\sigma}} & f\;\overline{\llbracket\sigma\rrbracket}\;\overline{q}\;\overline{\llbracket e\rrbracket} \\
-\llbracket r[\overline{e}/\overline{a}] \rrbracket & q.r\;\overline{\llbracket e\rrbracket} & \llbracket \text{loop} \rrbracket & \pi_1\,(\mathit{iter}\;(\mathit{nat}\;n)\;(\lambda p.\,(\llbracket e\rrbracket[\pi_1 p / x, \pi_2 p / i],\, \mathit{inc}\,(\pi_2 p)))\;(x, 0))
+\llbracket r[\overline{e}/\overline{a}] \rrbracket & q.r\;\overline{\llbracket e\rrbracket} \\
+\multicolumn{4}{@{}l@{}}{\llbracket \text{loop} \rrbracket \;=\; \pi_1\,(\mathit{iter}\;(\mathit{nat}\;n)\;(\lambda p.\,(\llbracket e\rrbracket[\pi_1 p / x, \pi_2 p / i],\, \mathit{inc}\,(\pi_2 p)))\;(x, 0))}
 \end{array}$\\[8pt]
 $\begin{array}{@{}r@{\;=\;}l@{}}
 \llbracket \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \rrbracket & \lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\llbracket B\rrbracket \\
