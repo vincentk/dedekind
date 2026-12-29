@@ -46,7 +46,7 @@ A \emph{named term} is a name defined to be a term of System~F, as Girard define
 A \emph{type abbreviation} is a name for a type, over type arguments where it has them, replaced likewise.
 \end{definition}
 
-\paragraph{Jlt, by criteria.}
+\paragraph{Jlt.}
 \phantomsection\label{sec:meaning:criteria}
 \begin{definition}[Admissible form]
 \label{def:admissible}
@@ -56,7 +56,7 @@ A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when
 (C3)~where the execution of each part gives the value of its image, the execution of the form gives the value of its image.
 \end{definition}
 
-\begin{definition}[Jlt, by criteria]
+\begin{definition}[Jlt]
 \label{def:jlt:criteria}
 A program of the posture (Definition~\ref{def:posture}) is in \emph{Jlt} when the equivalences that the standard states carry it to a program whose forms are all admissible.
 Its $\mathit{meaning}$ is the image of its resolved program.
@@ -363,6 +363,8 @@ Then no reading applies, and each pass is the identity.
 Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt.Desugar.desugar\_clean}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
+% SUPERSEDED by Definition def:jlt:criteria (Jlt by admissible forms): the union over
+% adequate translations is taken there once, form by form. Kept until Section 3 is rebuilt.
 \begin{definition}[Jlt]
 \label{def:jlt}
 \emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that have a $\mathit{meaning}$,
