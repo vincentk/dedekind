@@ -1,7 +1,8 @@
 % !TEX root = ../jlt.tex
-% SKELETON, 12-29: a featherweight presentation. Checked against the Lean on 12-29 by an independent read:
-% the figures are NOT the Lean's rules yet (two languages there, trees and statements; no image of statements;
-% instantiation inside evaluation). Each proof below says what Lean covers today.
+% SKELETON, 12-29: a featherweight presentation.
+% The syntax and the static and dynamic rules are those of lean/Jlt/Featherweight.lean (stage 1, no theorems there yet);
+% struct templates have their own constructors there and are covered by the captions here.
+% The theorems are not yet proved of this calculus: each proof below says what the older Lean modules cover.
 \providecommand{\rl}[3]{\dfrac{#2}{#3}\;\textsc{\scriptsize #1}}
 \providecommand{\ev}{\Downarrow}
 \providecommand{\tc}[1]{\texttt{#1}}
@@ -31,7 +32,7 @@ B &::=& \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{return } e\textt
   & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{if (} e \texttt{) return } e\texttt{; else return } e\texttt{;} & \text{body with a branch} \\
   & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{for (size\_t } i \texttt{ = 0; } i \texttt{ < } n\texttt{; ++}i\texttt{) } s\ \ \texttt{return } x\texttt{;} & \text{body with a bound} \\[3pt]
 s &::=& x \texttt{ = } e\texttt{;} \;\mid\; \texttt{if (} e \texttt{) } x \texttt{ = } e\texttt{; else } x \texttt{ = } e\texttt{;} & \text{step} \\[3pt]
-e &::=& x \;\mid\; c \;\mid\; \ominus e \;\mid\; e \oplus e \;\mid\; e \texttt{ ? } e \texttt{ : } e & \text{operators, choice} \\
+e &::=& x \;\mid\; c \;\mid\; \ominus e \;\mid\; e \oplus e \;\mid\; e \oslash e \;\mid\; e \texttt{ ? } e \texttt{ : } e & \text{operators, choice} \\
   & \mid & f\texttt{(}\overline{e}\texttt{)} \;\mid\; e\texttt{(}\overline{e}\texttt{)} \;\mid\; \tau\texttt{\{}\overline{e}\texttt{\}} \;\mid\; e\texttt{.}y \;\mid\; \texttt{static\_cast<}b\texttt{>(}e\texttt{)} & \text{calls, structs, cast} \\[3pt]
 t &::=& \texttt{static\_assert(}e\texttt{);} & \text{test} \\[3pt]
 \tau &::=& \alpha \;\mid\; b \;\mid\; O \;\mid\; O\texttt{<}\overline{\tau}\texttt{>} & \text{type} \\[3pt]
@@ -42,6 +43,7 @@ $}
 Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
 The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
 $\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms that have a value at every argument.
+$\oslash$ are those that have no value at a zero divisor.
 In a step, the three $x$ are one variable, that of the \texttt{return}.}
 \label{fig:kernel-syntax}
 \end{figure}
@@ -72,8 +74,13 @@ The cast is from an integer literal or an unsigned atom to an unsigned atom or \
 \subsection{Translation: types, constraints and instances}
 \label{sec:fjlt:static}
 
+The rules are stated on the resolved program.
+There a call carries the types of the parameters of the definition it reaches, $f^{\overline{\tau}}\tc{(}\overline{e}\tc{)}$, and a call of an object and a member access carry the type of the object, $e^{\tau}\tc{(}\overline{e}\tc{)}$ and $e^{\tau}\tc{.}y$.
+The source does not write these types, and the translation supplies them.
+
 The judgement $\Delta;\Gamma \vdash e : \tau$ types an expression under the constraints $\Delta$ of the enclosing template and the types $\Gamma$ of the variables in scope (Figure~\ref{fig:fjlt-static}).
-$\Delta \Vdash Q$ says that a constraint holds: at type parameters because $\Delta$ names it, and at concrete types because each of its required expressions is typed there at the type it states.
+$\Delta;\Gamma \vdash B : \tau$ types a body, and $\Delta \Vdash Q$ says that a constraint holds (Figure~\ref{fig:fjlt-static-decl}).
+$\Delta$ \emph{names} a constraint that is one of its own, or one of those of a concept that $\Delta$ names, at that concept's arguments.
 
 \begin{figure}[htbp]
 \centering
@@ -81,45 +88,81 @@ $\Delta \Vdash Q$ says that a constraint holds: at type parameters because $\Del
 \rl{T-Var}{\Gamma(x) = \tau}{\Delta;\Gamma \vdash x : \tau}
 \qquad
 \rl{T-Const}{c \text{ a constant of } b}{\Delta;\Gamma \vdash c : b}
-\\[8pt]
-\rl{T-Choice}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 : \tau}
 \qquad
-\rl{T-Cast}{\Delta;\Gamma \vdash e : b' \quad b, b' \text{ unsigned}}{\Delta;\Gamma \vdash \tc{static\_cast<}b\tc{>(}e\tc{)} : b}
+\rl{T-Un}{\ominus : b_1 \to b \quad \Delta;\Gamma \vdash e : b_1}{\Delta;\Gamma \vdash \ominus e : b}
 \\[8pt]
 \rl{T-Op}{\oplus : b_1 \times b_2 \to b \quad \Delta;\Gamma \vdash e_i : b_i}{\Delta;\Gamma \vdash e_1 \oplus e_2 : b}
 \qquad
-\rl{T-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash f\tc{(}\overline{e}\tc{)} : \tau}
+\rl{T-Cast}{\Delta;\Gamma \vdash e : b' \quad b' \text{ casts to } b}{\Delta;\Gamma \vdash \tc{static\_cast<}b\tc{>(}e\tc{)} : b}
 \\[8pt]
-\rl{T-Use}{\tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}] \quad \Delta;\Gamma \vdash e_i : \tau_i[\overline{\sigma}/\overline{\alpha}]}{\Delta;\Gamma \vdash f\tc{(}\overline{e}\tc{)} : \tau[\overline{\sigma}/\overline{\alpha}]}
+\rl{T-Choice}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 : \tau}
 \\[8pt]
-\rl{T-Req}{\tc{\{ } r \tc{ \} -> same\_as<}\tau\tc{>} \text{ over } \overline{\tau\; a} \text{ is named by } \Delta \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash r[\overline{e}/\overline{a}] : \tau}
+\rl{T-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} : \tau}
 \\[8pt]
-\rl{T-Agg}{\tc{struct } O \tc{ \{ } \overline{\tau\; y\tc{;}} \tc{ \}} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash O\tc{\{}\overline{e}\tc{\}} : O}
+\rl{T-Obj}{\Delta;\Gamma \vdash e : O \quad \tau \tc{ operator()(}\overline{\tau\; x}\tc{)} \text{ of } O \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash e^{O}\tc{(}\overline{e}\tc{)} : \tau}
+\\[8pt]
+\rl{T-Use}{\tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad |\overline{\sigma}| = |\overline{\alpha}| \quad \Delta \Vdash \overline{Q}\theta \quad \Delta;\Gamma \vdash e_i : \tau_i\theta}{\Delta;\Gamma \vdash f^{\overline{\tau\theta}}\tc{(}\overline{e}\tc{)} : \tau\theta}
+\\[8pt]
+\rl{T-Req}{\Delta \text{ names } \tc{requires (}\overline{\tau\; a}\tc{) \{ } \ldots \tc{\{ } r \tc{ \} -> same\_as<}\tau\tc{>;} \ldots \tc{ \}} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash r[\overline{e}/\overline{a}] : \tau}
+\\[8pt]
+\rl{T-Agg}{\tc{struct } O \tc{ \{ } \overline{\tau\; y\tc{;}} \ldots \tc{ \}} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash O\tc{\{}\overline{e}\tc{\}} : O}
 \qquad
-\rl{T-Mem}{\Delta;\Gamma \vdash e : O \quad \tau\; y \text{ a field of } O}{\Delta;\Gamma \vdash e\tc{.}y : \tau}
+\rl{T-Mem}{\Delta;\Gamma \vdash e : O \quad \tau\; y \text{ a field of } O}{\Delta;\Gamma \vdash e^{O}\tc{.}y : \tau}
+\end{gather*}
+\caption{The static rules of FJlt for expressions.
+In \textsc{T-Use}, $\theta = [\overline{\sigma}/\overline{\alpha}]$.
+An operator $\oslash$ is typed as $\oplus$, and $b'$ casts to $b$ as Table~\ref{tab:kernel-conditions} states.
+At a struct template, \textsc{T-Agg}, \textsc{T-Mem} and \textsc{T-Obj} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and the declaration's types under $\theta$, and \textsc{T-Agg} and \textsc{T-Obj} ask for $\Delta \Vdash \overline{Q}\theta$ as \textsc{T-Use} does.
+At an abstract type no operator is typed, so a value of a type parameter is used by \textsc{T-Req} or passed on.}
+\label{fig:fjlt-static}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{gather*}
+\rl{T-Decl}{\Delta;\Gamma \vdash e : \sigma \quad \Delta;\Gamma, x : \sigma \vdash B : \tau}{\Delta;\Gamma \vdash \sigma\; x \tc{ = } e\tc{; } B : \tau}
+\qquad
+\rl{T-Return}{\Delta;\Gamma \vdash e : \tau}{\Delta;\Gamma \vdash \tc{return } e\tc{;} : \tau}
 \\[8pt]
-\rl{T-Loop}{\Gamma(n) = \tc{size\_t} \quad \Gamma(x) = \tau \quad \Delta;\Gamma, i : \tc{size\_t} \vdash e : \tau}{\Delta;\Gamma \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } x \tc{ = } e\tc{; return } x\tc{;} : \tau}
+\rl{T-Branch}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash \tc{if (} e_0 \tc{) return } e_1\tc{; else return } e_2\tc{;} : \tau}
+\\[8pt]
+\rl{T-Loop}{\Gamma(n) = \tc{size\_t} \quad \Gamma(x) = \tau \quad \Delta;\Gamma, i : \tc{size\_t} \vdash s : \tau}{\Delta;\Gamma \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } s \tc{ return } x\tc{;} : \tau}
+\\[8pt]
+\rl{T-Assign}{\Delta;\Gamma \vdash e : \tau}{\Delta;\Gamma \vdash x \tc{ = } e\tc{;} : \tau}
+\qquad
+\rl{T-Step}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash \tc{if (} e_0 \tc{) } x \tc{ = } e_1\tc{; else } x \tc{ = } e_2\tc{;} : \tau}
+\\[8pt]
+\rl{Q-Named}{\Delta \text{ names } Q}{\Delta \Vdash Q}
+\\[8pt]
+\rl{Q-Concept}{\tc{template<}\overline{\alpha}\tc{> concept } C \tc{ = } \overline{Q} \quad |\overline{\sigma}| = |\overline{\alpha}| \quad \Delta \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]}{\Delta \Vdash C\tc{<}\overline{\sigma}\tc{>}}
+\\[8pt]
+\rl{Q-Req}{\Delta;\overline{a : \tau} \vdash r_j : \tau_j}{\Delta \Vdash \tc{requires (}\overline{\tau\; a}\tc{) \{ } \overline{\tc{\{ } r \tc{ \} -> same\_as<}\tau\tc{>;}} \tc{ \}}}
 \\[8pt]
 \rl{D-Fun}{\emptyset;\overline{x : \tau} \vdash B : \tau}{\vdash \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
+\qquad
+\rl{D-Struct}{\emptyset;\overline{x : \tau}, \overline{y : \tau'} \vdash B : \tau}{\vdash \tc{struct } O \tc{ \{ } \overline{\tau'\; y\tc{;}}\;\; \tau \tc{ operator()(}\overline{\tau\; x}\tc{) \{ } B \tc{ \} \}} \;\text{ok}}
 \\[8pt]
 \rl{D-Template}{\overline{Q};\overline{x : \tau} \vdash B : \tau \quad \overline{\alpha} \text{ abstract}}{\vdash \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
 \end{gather*}
-\caption{The static rules of FJlt, $\mathit{translate}_{\mathrm{FJlt}}$: typing, and the check of a template at its definition.
-At an abstract type no operator is typed, so a value of a type parameter is used by \textsc{T-Req} or passed on.
-The rules for a call of an object, for declarations and for the two branching forms are like \textsc{T-Call}, \textsc{T-Var} and \textsc{T-Choice}.}
-\label{fig:fjlt-static}
+\caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
+$\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
+A struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}.
+A declaration is ok among the declarations before it, and a test is typed at \tc{bool} among all of them.}
+\label{fig:fjlt-static-decl}
 \end{figure}
 
 \noindent Two rules are where the clauses of \RuleTwo{} enter.
 \textsc{D-Template} checks a body once, against its constraints alone (clause~2a).
 \textsc{T-Use} asks that the caller's constraints give the callee's.
-The \emph{instance} of a template at types $\overline{\sigma}$ is its body with $\overline{\sigma}$ put for $\overline{\alpha}$ and each required expression resolved at $\overline{\sigma}$, and where several definitions of a name apply, any of them (clause~2b).
+The \emph{instance} of a template at types $\overline{\sigma}$ is its declaration with $\overline{\sigma}$ put for $\overline{\alpha}$, in the types that its calls carry as elsewhere, which resolves each required expression at $\overline{\sigma}$.
+Where several definitions of a name apply, any of them is taken (clause~2b).
 
 \subsection{Execution: values}
 \label{sec:fjlt:dynamic}
 
-A value is a constant of an atom or a struct of values, $v ::= c \mid O\tc{\{}\overline{v}\tc{\}}$.
-The judgement $\eta \vdash e \ev v$ gives an expression its value under the values $\eta$ of the variables in scope (Figure~\ref{fig:fjlt-dynamic}).
+A value is a constant of an atom or a tuple of values, $v ::= c \mid \tc{(}\overline{v}\tc{)}$.
+It carries no name of a struct.
+The judgement $\eta \vdash e \ev v$ gives an expression its value under the values $\eta$ of the variables in scope, and $\eta \vdash B \ev v$ a body (Figure~\ref{fig:fjlt-dynamic}).
 
 \begin{figure}[htbp]
 \centering
@@ -127,6 +170,8 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 \rl{E-Var}{\eta(x) = v}{\eta \vdash x \ev v}
 \qquad
 \rl{E-Const}{}{\eta \vdash c \ev c}
+\\[8pt]
+\rl{E-Un}{\eta \vdash e \ev v_1 \quad v = \ominus v_1}{\eta \vdash \ominus e \ev v}
 \qquad
 \rl{E-Op}{\eta \vdash e_i \ev v_i \quad v = v_1 \oplus v_2}{\eta \vdash e_1 \oplus e_2 \ev v}
 \\[8pt]
@@ -134,19 +179,31 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 \qquad
 \rl{E-False}{\eta \vdash e_0 \ev \tc{false} \quad \eta \vdash e_2 \ev v}{\eta \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 \ev v}
 \\[8pt]
-\rl{E-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}] \vdash B \ev v}{\eta \vdash f\tc{(}\overline{e}\tc{)} \ev v}
+\rl{E-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}] \vdash B \ev v}{\eta \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} \ev v}
 \\[8pt]
-\rl{E-Use}{B' \text{ the instance of } f \text{ at } \overline{\sigma} \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}] \vdash B' \ev v}{\eta \vdash f\tc{(}\overline{e}\tc{)} \ev v}
+\rl{E-Use}{\tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \text{ an instance of } f \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}] \vdash B \ev v}{\eta \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} \ev v}
 \\[8pt]
-\rl{E-Agg}{\eta \vdash e_i \ev v_i}{\eta \vdash O\tc{\{}\overline{e}\tc{\}} \ev O\tc{\{}\overline{v}\tc{\}}}
+\rl{E-Obj}{\begin{array}{c}\tau \tc{ operator()(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \text{ of } O \text{, with fields } \overline{y} \\ \eta \vdash e \ev \tc{(}\overline{w}\tc{)} \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}, \overline{y \mapsto w}] \vdash B \ev v\end{array}}{\eta \vdash e^{O}\tc{(}\overline{e}\tc{)} \ev v}
+\\[8pt]
+\rl{E-Agg}{\eta \vdash e_i \ev v_i}{\eta \vdash \tau\tc{\{}\overline{e}\tc{\}} \ev \tc{(}\overline{v}\tc{)}}
 \qquad
-\rl{E-Mem}{\eta \vdash e \ev O\tc{\{}\overline{v}\tc{\}} \quad y \text{ the } k\text{th field of } O}{\eta \vdash e\tc{.}y \ev v_k}
+\rl{E-Mem}{\eta \vdash e \ev \tc{(}\overline{v}\tc{)} \quad y \text{ the } k\text{th field of } O}{\eta \vdash e^{O}\tc{.}y \ev v_k}
 \\[8pt]
 \rl{E-Cast}{\eta \vdash e \ev v \quad b \text{ of width } N}{\eta \vdash \tc{static\_cast<}b\tc{>(}e\tc{)} \ev v \bmod 2^{N}}
 \\[8pt]
-\rl{E-Loop}{\eta(n) = m \quad w_0 = \eta(x) \quad \eta[x \mapsto w_k, i \mapsto k] \vdash e \ev w_{k+1} \;\; (k < m)}{\eta \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } x \tc{ = } e\tc{; return } x\tc{;} \ev w_m}
+\rl{E-Decl}{\eta \vdash e \ev v \quad \eta[x \mapsto v] \vdash B \ev w}{\eta \vdash \sigma\; x \tc{ = } e\tc{; } B \ev w}
+\qquad
+\rl{E-Return}{\eta \vdash e \ev v}{\eta \vdash \tc{return } e\tc{;} \ev v}
+\qquad
+\rl{E-Assign}{\eta \vdash e \ev v}{\eta \vdash x \tc{ = } e\tc{;} \ev v}
+\\[8pt]
+\rl{E-Loop}{\eta(n) = c \quad w_0 = \eta(x) \quad \eta[x \mapsto w_k, i \mapsto \underline{k}] \vdash s \ev w_{k+1} \;\; (k < |c|)}{\eta \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } s \tc{ return } x\tc{;} \ev w_{|c|}}
 \end{gather*}
 \caption{The dynamic rules of FJlt, $\mathit{execute}_{\mathrm{FJlt}}$.
+$|c|$ is the number that a constant $c$ of \tc{size\_t} stands for, and $\underline{k}$ the constant that stands for $k$.
+An operator $\oslash$ is evaluated as $\oplus$, where it has a value.
+The body with a branch and the step with a branch are evaluated as the choice is, by \textsc{E-True} and \textsc{E-False}.
+At a struct template, \textsc{E-Obj} and \textsc{E-Mem} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and take the instance of its declaration, and \textsc{E-Use} takes an instance at any types.
 No rule writes a variable of the caller.}
 \label{fig:fjlt-dynamic}
 \end{figure}
