@@ -22,7 +22,7 @@ A program is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} 
 \begin{array}{lcl@{\hspace{0.6em}}l}
 P &::=& \overline{D}\;\overline{t} & \text{program} \\[3pt]
 D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{Q}\texttt{;} & \text{concept} \\
-  & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{> requires } \overline{Q}\,] & \text{function, template} \\
+  & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{function, template} \\
   &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{p}\texttt{) \{ } B \texttt{ \}} & \\
   & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{struct, its call} \\
   &   & \qquad \texttt{struct } O \texttt{ \{ } \overline{\tau\; y\texttt{;}}\ \ [\,\texttt{constexpr } \tau \texttt{ operator()(}\overline{p}\texttt{) const \{ } B \texttt{ \}}\,] \texttt{ \};} & \\[3pt]
