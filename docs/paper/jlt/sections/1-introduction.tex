@@ -16,7 +16,7 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \begin{figure}[!b]
 \centering
 \begin{tikzcd}[column sep=2.4em, row sep=3em]
-\Jltlist \arrow[r, hook, "\text{admitted}"]
+\text{FJlt} \arrow[r, hook, "\text{admitted}"]
   & \text{Jlt} \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[drr, phantom, "\text{\footnotesize\itshape by induction}" description]
   & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
   & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \\
@@ -26,19 +26,19 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \text{\Cpp{23}} \arrow[r, harpoon, "\text{translate}"]
   & \text{resolved program} \arrow[dr, harpoon, "\text{execute}"]
   & {} \\
-\Jltlist \arrow[u, hook] \arrow[r, "\text{translate}_{\text{list}}"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" description]
-  & \text{tree} \arrow[u, hook] \arrow[r, "\text{execute}_{\text{list}}"'] \arrow[d, "\llbracket\cdot\rrbracket"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.3}] \arrow[dr, phantom, "\text{\footnotesize\itshape Lean}" {description, pos=0.3}]
+\text{FJlt} \arrow[u, hook] \arrow[r, "\text{translate}_{\text{FJlt}}"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" description]
+  & \text{tree} \arrow[u, hook] \arrow[r, "\text{execute}_{\text{FJlt}}"'] \arrow[d, "\llbracket\cdot\rrbracket"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.3}] \arrow[dr, phantom, "\text{\footnotesize\itshape Lean}" {description, pos=0.3}]
   & \text{value} \\
   & \text{System~F} \arrow[ur, "\text{eval}"'] & {}
 \end{tikzcd}
 \caption{Top: three subsets of \Cpp{23}, each included in the next, and the maps of this paper.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
-The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into \Jltlist{}, when a grammar derives it.
+The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into FJlt, when a grammar derives it.
 That the rectangle commutes follows from the definition of Jlt, by induction on the resolved program (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
-Bottom: the standard idealises its evaluation as two stages, and on \Jltlist{} both are formalised.
+Bottom: the standard idealises its evaluation as two stages, and on FJlt both are formalised.
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
-A tree is a resolved program of \Jltlist{}, formalised.
-That each formalised stage is the standard's on \Jltlist{} is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
+A tree is a resolved program of FJlt, formalised.
+That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
 \label{fig:arrows}
 \end{figure}
 
@@ -57,14 +57,14 @@ The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Gu
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
 They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
 The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, a clause is \emph{adequate} when the standard gives its form the value that the term gives, and a list of readings when the replacements keep every value that the standard fixes at translation.
-Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and on \Jltlist{} the standard's two stages are formalised:
+Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and on FJlt the standard's two stages are formalised:
 \begin{align}
 \mathit{meaning} &\mathrel{:=} \llbracket\cdot\rrbracket \circ \mathit{translate} \circ \mathit{desugar} \label{eq:meaning} \\
 \mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
 \mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled} \\[4pt]
-\mathit{std}_{\mathrm{list}} &\mathrel{:=} \mathit{execute}_{\mathrm{list}} \circ \mathit{translate}_{\mathrm{list}} \label{eq:stdlist} \\[4pt]
-\mathit{std}|_{\Jltlist} &= \mathit{std}_{\mathrm{list}} \label{eq:transcription} \\
-\mathit{execute}_{\mathrm{list}} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \label{eq:agreement} \\
+\mathit{std}_{\mathrm{FJlt}} &\mathrel{:=} \mathit{execute}_{\mathrm{FJlt}} \circ \mathit{translate}_{\mathrm{FJlt}} \label{eq:stdlist} \\[4pt]
+\mathit{std}|_{\text{FJlt}} &= \mathit{std}_{\mathrm{FJlt}} \label{eq:transcription} \\
+\mathit{execute}_{\mathrm{FJlt}} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \label{eq:agreement} \\
 \mathit{std}|_{\text{Jlt}} &= \mathit{eval} \circ \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}

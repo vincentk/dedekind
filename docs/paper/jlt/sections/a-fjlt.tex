@@ -5,9 +5,9 @@
 \label{app:kernel}
 \label{app:fjlt}
 
-\paragraph{The grammar of \Jltlist{}.}
+\paragraph{The grammar of FJlt.}
 \phantomsection\label{app:grammar}A program is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
-Table~\ref{tab:kernel-absent} lists what the grammar leaves out because it breaks a clause of a rule or because the standard fixes no value for it, and Table~\ref{tab:kernel-notyet} what is only not yet in the list.
+Table~\ref{tab:kernel-absent} lists what the grammar leaves out because it breaks a clause of a rule or because the standard fixes no value for it, and Table~\ref{tab:kernel-notyet} what is only not yet in FJlt.
 
 \begin{figure}[htbp]
 \centering\fitwidth{$\displaystyle
@@ -31,7 +31,7 @@ t &::=& \texttt{static\_assert(}e\texttt{);} & \text{test} \\[3pt]
 b &::=& \texttt{byte} \;\mid\; \text{a fundamental arithmetic type} & \text{atom} \\
 \end{array}
 $}
-\caption{The grammar of \Jltlist{}, a subset of \Cpp{23}, with namespace qualifiers elided.
+\caption{The grammar of FJlt, a subset of \Cpp{23}, with namespace qualifiers elided.
 Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
 The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
 $\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms that have a value at every argument.
@@ -93,7 +93,7 @@ The bits of a struct, the bytes of an atom in sequence & & Padding and byte orde
 \toprule
 Not in the grammar & Remark \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{It is not yet in the list}} \\
+\multicolumn{2}{@{}l}{\emph{It is not yet in FJlt}} \\
 Taking an address that is not observed: indexing a sequence, a view & \\
 Assignment to a field & \\
 A loop over several variables, nested loops & Written today with a struct and helper functions. \\
