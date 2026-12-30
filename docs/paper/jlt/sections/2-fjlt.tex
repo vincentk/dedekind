@@ -352,14 +352,16 @@ Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
 Let $e$ be an expression as in Theorem~\ref{thm:fjlt:agreement}, with value $v$.
 In System~F with primitive types, the atoms are types, their values are constants, and their operators and the count are constants that reduce by their functions~\cite[Section~3]{plotkin1975callbyname}.
 There the image of $e$, with the images of the values of its variables and of the definitions of the program substituted in, is a closed term that reduces to $\llbracket v\rrbracket$ and has no other value.
-Each step of that reduction is a sequence of $\beta$-steps of System~F as Figure~\ref{fig:fiter} writes it, where $\llbracket v\rrbracket$ is therefore the normal form of the image.
+With the atoms, their operators and the count replaced by the terms of Figure~\ref{fig:fiter}, the image is a term of System~F without primitives.
+It evaluates to the encoding of $v$ and to no other value, and that encoding is its normal form.
 \end{lemma}
 \begin{proof}
 The statement with primitive types is checked in Lean (\texttt{Subst.agreement\_subst} and \texttt{Subst.EvS.reds}, and \texttt{Subst.program\_tests\_reduce} for the tests of a program)~\cite{Krautler_dedekind_2026}.
 It rests on Theorem~\ref{thm:fjlt:agreement} and on evaluation with environments and evaluation by substitution giving the same value, which is Plotkin's Theorem~1~\cite[p.~131]{plotkin1975callbyname} for a calculus with abstractions of several arguments, abstraction over types, tuples, a conditional, operators and the count.
-The last statement is on paper.
-A tuple, a projection, the conditional and $\mathit{iter}$ are the terms of Figure~\ref{fig:fiter}, an operator at constants reduces to the constructor term of its value (Lemma~\ref{lem:bits}), and the count unfolds as Appendix~\ref{app:clause:fold} gives.
-The term $\llbracket v\rrbracket$ is a constructor term and so normal, and a normal form is unique (Theorem~\ref{thm:sn}).
+The statement without primitives is checked in Lean for the terms with their types erased, at any coding of the atoms in bits (\texttt{Pure.pur\_pure}, \texttt{Pure.pur\_sim}, and \texttt{Pure.program\_tests\_pure} for the tests of a program), and the atoms of the listings are so coded (\texttt{Pure.s4\_operators\_pure}).
+The Lean evaluates by value, and so delays the branches of its conditional, which the conditional of Figure~\ref{fig:fiter} need not.
+That the terms have the types of Figure~\ref{fig:fiter} is on paper (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}).
+A typed term has one normal form, whatever the order of reduction (Theorem~\ref{thm:sn}), so the value is that normal form.
 \end{proof}
 
 \noindent So what System~F proves of the image holds of the program.
