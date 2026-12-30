@@ -317,6 +317,16 @@ NOT YET CHECKED: that Figure~\ref{fig:fjlt-image} writes the image as the Lean d
 
 \noindent So what System~F proves of the image holds of the program.
 In particular a template commutes with every homomorphism of its concept (Theorem~\ref{thm:homomorphism}).
+For \cppinline{times} of Listing~\ref{lst:loop}, write $\mathit{times}_f$ for its image at a function $f$, its type and the record of its concept, and take a function $f$ on a type $A$, a function $g$ on a type $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
+Relate the types of the functions by the terms $\beta\eta$-equal to $f$ and to $g$, and $A$ and $B$ by the graph of $h$: the records are then related, by the premise, and the theorem gives, for closed $x$ and $n$,
+\begin{equation}
+\label{eq:free}
+h\,(\mathit{times}_f\;x\;n) \;=_{\beta\eta}\; \mathit{times}_g\;(h\,x)\;n ,
+\end{equation}
+a free theorem in Wadler's sense~\cite{wadler1989theorems}.
+At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise.
+What parametricity adds is that it holds for every body of that signature.
+All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
 
 \subsection{Beyond FJlt}
 \label{sec:fjlt:beyond}
