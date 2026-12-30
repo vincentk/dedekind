@@ -68,7 +68,7 @@ A parameter of a struct occurs only as the type of a field or in the signature o
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
 The constraints of a declaration are stated as if by conjunction. & 2b \\
 In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$, and $i$ is other than $x$. & 3 \\
-A definition calls only definitions before it, and a required expression names only definitions before it. & 3 \\
+A definition calls only definitions before it. A required expression calls only functions declared before it, and no function of such a name is declared after it. & 3 \\
 An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
 A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. & \\
 A concept that stands as an expression has closed types as its arguments, and it holds by the rules of this section exactly when the standard says it is satisfied. & \\

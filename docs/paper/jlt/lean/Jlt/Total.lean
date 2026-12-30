@@ -225,7 +225,11 @@ def ItemsBool : List (Decl S) → List (Item S) → Prop
 namespace Listings
 
 theorem listing1_admitted : listing1.admitted := by
-  refine ⟨listing1_ok, ?_, ?_, ?_, ?_⟩
+  have hD : ∀ d ∈ listing1.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, litD, flipD]
+  have hR : ItemsReq [] listing1.items := by
+    simp [ItemsReq, Decl.reqCalls, Decl.fname, litD, flipD]
+  refine ⟨listing1_ok, ?_, ?_, ?_, ?_, hD, hR⟩
   · simp only [Program.decls, Item.decls]
     refine fa_cons ?_ (fa_cons ?_ fa_nil)
     · simp [Decl.Cond, Body.Cond, Expr.Guarded, litD]

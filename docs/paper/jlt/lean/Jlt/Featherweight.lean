@@ -750,7 +750,9 @@ constraints joined by `&&` (a list); a struct template always written applied
 
 Written below: the guard of an operator with no value at zero; a body assigns
 only its own locals and its parameters by value; the variables of a loop; a
-local has a name not in scope where it is declared.
+local has a name not in scope where it is declared; the type parameters of a
+function template deducible; a function called in a required expression
+declared before, and none of its name after.
 
 Not written: that a parameter of a struct occurs only as the type of a field
 or in the signature of its call; that a specialisation keeps the fields (the
@@ -834,6 +836,73 @@ def Decl.Fresh : Decl S → Prop
   | _ => True
 
 mutual
+/-- The type parameter `α` occurs in `τ`. -/
+def Ty.Occurs (α : Name) : Ty S → Prop
+  | .var β => β = α
+  | .atom _ => False
+  | .str _ => False
+  | .app _ τs => Ty.OccursL α τs
+/-- `α` occurs in one of `τs`. -/
+def Ty.OccursL (α : Name) : List (Ty S) → Prop
+  | [] => False
+  | τ :: τs => τ.Occurs α ∨ Ty.OccursL α τs
+end
+
+/-- **Addition.**  Every type parameter of a function template can be deduced
+from the types of its parameters.  A call `f(ē)` names no template arguments,
+so C++ deduces them from the arguments, and "if a template parameter is used
+only in non-deduced contexts and is not explicitly specified, template
+argument deduction fails" ([temp.deduct.type]/4); in a requires-expression
+that makes the requirement false, not ill-formed ([expr.prim.req.general]/5),
+while `T_Use` accepts any `σ̄`.  The non-deduced contexts of
+[temp.deduct.type]/5 (a nested-name-specifier, a `decltype`, a non-type
+argument, a default argument, …) cannot be written in the types of FJlt,
+`α | b | O | O<τ̄>`, and `T` and `O<T̄>` are forms of /8 from which `T` is
+deduced; so "deducible" is "occurs in the type of some parameter".
+
+The call operator of a struct template needs no such condition: it is no
+template of its own ([temp.mem.func]), its type parameters are those of the
+struct, fixed by the type `O<σ̄>` of the object (`T_ObjUse`), and `O<σ̄>{ē}`
+writes `σ̄` (`T_AggUse`). -/
+def Decl.Deducible : Decl S → Prop
+  | .func (some h) _ _ ps _ => ∀ α ∈ h.params, ∃ p ∈ ps, p.ty.Occurs α
+  | _ => True
+
+/-- The functions called in the required expressions of a constraint. -/
+def Constr.reqCalls : Constr S → List Name
+  | .concept _ _ => []
+  | .requires _ rs => rs.filterMap fun r => match r.expr with
+    | .call g _ _ => some g
+    | _ => none
+
+/-- The functions called in the required expressions of a declaration: of a
+concept's constraints, or of a template's header. -/
+def Decl.reqCalls : Decl S → List Name
+  | .concept _ _ Qs => Qs.flatMap Constr.reqCalls
+  | .func (some h) _ _ _ _ => h.reqs.flatMap Constr.reqCalls
+  | .struct (some h) _ _ _ => h.reqs.flatMap Constr.reqCalls
+  | _ => []
+
+/-- The name of a function or function template. -/
+def Decl.fname : Decl S → Option Name
+  | .func _ _ f _ _ => some f
+  | _ => none
+
+/-- **Addition.**  "A definition calls only definitions before it", for the
+calls in required expressions: `Ent` checks a requirement in the declarations
+before the point where it is asked, not before the concept or template that
+states it.  So each function called in a required expression is declared
+before the declaration that states it, and no function of that name is
+declared after it: a later overload would be reached by `Ent` but, at an atom,
+not by C++'s lookup from the concept's definition ([temp.dep.candidate]). -/
+def ItemsReq : List (Decl S) → List (Item S) → Prop
+  | _, [] => True
+  | pre, .decl d :: is =>
+    (∀ g ∈ d.reqCalls, ∃ e ∈ pre, e.fname = some g) ∧
+    (∀ g, d.fname = some g → ∀ e ∈ pre, g ∉ e.reqCalls) ∧ ItemsReq (pre ++ [d]) is
+  | pre, .test _ :: is => ItemsReq pre is
+
+mutual
 /-- "A concept-id has the value of its constraint where it is written": each
 `C<σ̄>` of the expression is at closed types, and its annotation is `true`
 exactly where `⊩ C<σ̄>` holds in the declarations `P` before it.  Satisfaction
@@ -891,7 +960,108 @@ declarations and on the tests (the guard condition applies to a test as to
 any expression, since a typed test with an unguarded `%` has no value). -/
 def Program.admitted (p : Program S) : Prop :=
   p.ok ∧ (∀ d ∈ p.decls, d.Cond) ∧ (∀ t ∈ Item.tests p.items, t.Guarded []) ∧
-    (∀ d ∈ p.decls, d.Fresh) ∧ ItemsSat [] p.items
+    (∀ d ∈ p.decls, d.Fresh) ∧ ItemsSat [] p.items ∧ (∀ d ∈ p.decls, d.Deducible) ∧
+    ItemsReq [] p.items
+
+/-! ### What deducibility buys -/
+
+mutual
+/-- Where two substitutions give a type the same instance, they agree on each
+type parameter that occurs in it. -/
+theorem Ty.subst_agree {θ θ' : TSubst S} {α : Name} :
+    ∀ τ : Ty S, τ.subst θ = τ.subst θ' → τ.Occurs α →
+      (θ.lookup α).getD (.var α) = (θ'.lookup α).getD (.var α)
+  | .var β, h, ho => by
+    simp only [Ty.Occurs] at ho; subst ho; simpa only [Ty.subst] using h
+  | .atom _, _, ho => ho.elim
+  | .str _, _, ho => ho.elim
+  | .app _ τs, h, ho => by
+    simp only [Ty.subst, Ty.app.injEq, true_and] at h
+    exact Ty.substL_agree τs h ho
+theorem Ty.substL_agree {θ θ' : TSubst S} {α : Name} :
+    ∀ τs : List (Ty S), Ty.substL θ τs = Ty.substL θ' τs → Ty.OccursL α τs →
+      (θ.lookup α).getD (.var α) = (θ'.lookup α).getD (.var α)
+  | [], _, ho => ho.elim
+  | τ :: τs, h, ho => by
+    simp only [Ty.substL, List.cons.injEq] at h
+    rcases ho with ho | ho
+    · exact Ty.subst_agree τ h.1 ho
+    · exact Ty.substL_agree τs h.2 ho
+end
+
+/-- At as many types as parameters, `[σ̄/ᾱ]` has an entry for each `α ∈ ᾱ`. -/
+theorem TSubst.lookup_mk {α : Name} :
+    ∀ {αs : List Name} {σs : List (Ty S)}, α ∈ αs → σs.length = αs.length →
+      ∃ σ, (TSubst.mk αs σs).lookup α = some σ
+  | β :: αs, σ :: σs, hα, hl => by
+    by_cases h : α = β
+    · subst h; exact ⟨σ, by simp [TSubst.mk]⟩
+    · have hα' : α ∈ αs := by simpa [h] using hα
+      obtain ⟨σ', hσ'⟩ := TSubst.lookup_mk (σs := σs) hα' (by simpa using hl)
+      have hb : (α == β) = false := beq_false_of_ne h
+      exact ⟨σ', by simpa [TSubst.mk, List.lookup, hb] using hσ'⟩
+  | [], _, hα, _ => nomatch hα
+  | _ :: _, [], _, hl => nomatch hl
+
+/-- At distinct parameters, `[σ̄/ᾱ]` is determined by its entries. -/
+theorem TSubst.mk_inj :
+    ∀ {αs : List Name} {σs σs' : List (Ty S)}, αs.Nodup → σs.length = αs.length →
+      σs'.length = αs.length →
+      (∀ α ∈ αs, (TSubst.mk αs σs).lookup α = (TSubst.mk αs σs').lookup α) → σs = σs'
+  | [], [], [], _, _, _, _ => rfl
+  | α :: αs, σ :: σs, σ' :: σs', hnd, hl, hl', h => by
+    have hnd' := List.nodup_cons.mp hnd
+    have h0 := h α (List.Mem.head _)
+    simp only [TSubst.mk, List.zip_cons_cons, List.lookup, beq_self_eq_true,
+      Option.some.injEq] at h0
+    subst h0
+    congr 1
+    refine TSubst.mk_inj hnd'.2 (by simpa using hl) (by simpa using hl') fun β hβ => ?_
+    have hne : β ≠ α := fun e => hnd'.1 (e ▸ hβ)
+    have hb : (β == α) = false := beq_false_of_ne hne
+    have := h β (List.Mem.tail _ hβ)
+    simpa [TSubst.mk, List.lookup, hb] using this
+
+/-- **Deduction is unique.**  For a deducible template, two substitutions of
+types for its type parameters that give its parameters the same types agree
+on every type parameter. -/
+theorem deduce_agree {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
+    (hD : (Decl.func (some h) τ f ps B).Deducible) {σs σs' : List (Ty S)}
+    (hl : σs.length = h.params.length) (hl' : σs'.length = h.params.length)
+    (heq : ps.map (fun p => p.ty.subst (TSubst.mk h.params σs)) =
+      ps.map (fun p => p.ty.subst (TSubst.mk h.params σs'))) :
+    ∀ α ∈ h.params, (TSubst.mk h.params σs).lookup α = (TSubst.mk h.params σs').lookup α := by
+  intro α hα
+  obtain ⟨p, hp, ho⟩ := hD α hα
+  have hagree := Ty.subst_agree p.ty (List.map_inj_left.mp heq p hp) ho
+  obtain ⟨σ, hσ⟩ := TSubst.lookup_mk hα hl
+  obtain ⟨σ', hσ'⟩ := TSubst.lookup_mk hα hl'
+  rw [hσ, hσ'] at hagree ⊢
+  simpa using hagree
+
+/-- **Deduction is unique**, at distinct type parameters (as `D_Template`
+asks): the types `σ̄` are determined by the types of the parameters. -/
+theorem deduce_unique {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
+    (hD : (Decl.func (some h) τ f ps B).Deducible) (hnd : h.params.Nodup) {σs σs' : List (Ty S)}
+    (hl : σs.length = h.params.length) (hl' : σs'.length = h.params.length)
+    (heq : ps.map (fun p => p.ty.subst (TSubst.mk h.params σs)) =
+      ps.map (fun p => p.ty.subst (TSubst.mk h.params σs'))) : σs = σs' :=
+  TSubst.mk_inj hnd hl hl' (deduce_agree hD hl hl' heq)
+
+/-- **Corollary for `T_Use`.**  The annotation `ts` of a call, the types of
+its arguments (`TArgs P Δ Γ es ts`), fixes the `σ̄` at which `T_Use` types the
+call by a deducible template with distinct type parameters, and so the type
+it gives the call. -/
+theorem use_unique {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
+    {ps : List (Param S)} {B : Body S}
+    (hD : (Decl.func (some ⟨αs, Qs⟩) τ f ps B).Deducible) (hnd : αs.Nodup)
+    {ts σs σs' : List (Ty S)} (hl : σs.length = αs.length) (hl' : σs'.length = αs.length)
+    (h₁ : ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)))
+    (h₂ : ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs'))) :
+    σs = σs' ∧ τ.subst (TSubst.mk αs σs) = τ.subst (TSubst.mk αs σs') := by
+  have := deduce_unique (h := ⟨αs, Qs⟩) hD hnd hl hl' (h₁ ▸ h₂)
+  subst this
+  exact ⟨rfl, rfl⟩
 
 /-! ## Dynamic rules (Figure `fig:fjlt-dynamic`) -/
 
@@ -1985,7 +2155,11 @@ theorem times_before_overload :
 /-- The conditions of Table `tab:kernel-conditions` written here hold for
 Listing 3, the guard of `%` in `Euclid` included. -/
 theorem listing3_admitted : listing3.admitted := by
-  refine ⟨listing3_ok, ?_, ?_, ?_, ?_⟩
+  have hD : ∀ d ∈ listing3.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+  have hR : ItemsReq [] listing3.items := by
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+  refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest]
@@ -2057,7 +2231,11 @@ theorem listing4_holds : listing4.holds := by
 
 /-- The conditions hold for Listing 4. -/
 theorem listing4_admitted : listing4.admitted := by
-  refine ⟨listing4_ok, ?_, ?_, ?_, ?_⟩
+  have hD : ∀ d ∈ listing4.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
+  have hR : ItemsReq [] listing4.items := by
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
+  refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest, timesOverD, timesTest, listing4Test]
@@ -2142,7 +2320,11 @@ theorem sum_holds : sumProg.holds := by
   fe
 
 theorem sum_admitted : sumProg.admitted := by
-  refine ⟨sum_ok, ?_, ?_, ?_, ?_⟩
+  have hD : ∀ d ∈ sumProg.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, sumBelowD]
+  have hR : ItemsReq [] sumProg.items := by
+    simp [ItemsReq, Decl.reqCalls, Decl.fname, sumBelowD]
+  refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
   rotate_left 2
@@ -2265,7 +2447,11 @@ theorem pred_holds : predProg.holds := by
   decide
 
 theorem pred_admitted : predProg.admitted := by
-  refine ⟨pred_ok, ?_, ?_, ?_, ?_⟩
+  have hD : ∀ d ∈ predProg.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, copyConstructibleD, isPredD, isOddD, holdsD]
+  have hR : ItemsReq [] predProg.items := by
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, isPredD, isOddD, holdsD]
+  refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
       holdsD, predTest]
@@ -2368,11 +2554,64 @@ theorem int_holds : intProg.holds := by
   items <;> unfold TestHolds <;> fe
 
 theorem int_admitted : intProg.admitted := by
-  refine ⟨int_ok, ?_, ?_, ?_, ?_⟩
+  have hD : ∀ d ∈ intProg.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible]
+  have hR : ItemsReq [] intProg.items := by
+    simp [ItemsReq]
+  refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR⟩
   · simp [Program.decls, Item.decls]
   · simp [Item.tests, Expr.Guarded]
   · simp [Program.decls, Item.decls]
   · simp [ItemsSat, Expr.Sat]
+
+/-! ### Not printed: a type parameter that cannot be deduced
+
+```
+template <typename U> constexpr unsigned g(unsigned x) { return x; }
+template <typename T> concept P = requires (T a) { { g(a) } -> same_as<T>; };
+static_assert(!P<unsigned>);
+```
+In C++ `g(a)` deduces no `U` ([temp.deduct.type]/4), so the requirement is
+false ([expr.prim.req.general]/5) and the test holds.  `T_Use` types `g(a)` at
+any `σ̄` (`undeducible_ent`), so `⊩ P<unsigned>`, and the concept-id is
+annotated `true` as `Expr.Sat` asks.  The program meets every condition but
+`Decl.Deducible` (`undeducible_rules`), which refuses it
+(`undeducible_not_admitted`). -/
+
+def gUndD : Decl S4 := .func (some ⟨["U"], []⟩) tUint "g" [val tUint "x"] (.ret (var "x"))
+def pUndD : Decl S4 := .concept ["T"] "P"
+  [.requires [val (tv "T") "a"] [⟨.call "g" [tv "T"] [var "a"], .sameAs, tv "T"⟩]]
+def undTest : Test S4 := .un .not (.cid "P" [tUint] true)
+abbrev undProg : Program S4 := ⟨[.decl gUndD, .decl pUndD, .test undTest]⟩
+
+/-- `⊩ P<unsigned>` in the calculus: `g(a)` by `T_Use` at any `U`, here
+`bool`. -/
+theorem undeducible_ent : Ent [gUndD, pUndD] [] (.concept "P" [tUint]) := by
+  have hg : Typed [gUndD, pUndD] [] [("a", tUint)] (.call "g" [tUint] [var "a"]) tUint := by
+    apply Typed.T_Use (σs := [tBool]) <;> ft
+  ft
+
+/-- Every condition but deducibility holds. -/
+theorem undeducible_rules :
+    undProg.ok ∧ (∀ d ∈ undProg.decls, d.Cond) ∧ (∀ t ∈ Item.tests undProg.items, t.Guarded []) ∧
+      (∀ d ∈ undProg.decls, d.Fresh) ∧ ItemsSat [] undProg.items ∧ ItemsReq [] undProg.items := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · items
+    · ft
+    · ft
+    · unfold TestOK; ft
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, gUndD, pUndD]
+  · simp [Item.tests, Expr.Guarded, undTest]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, gUndD, pUndD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, gUndD, pUndD, undTest]
+    exact ⟨TyOK.atom, undeducible_ent⟩
+  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, gUndD, pUndD]
+
+/-- **The condition refuses it**: `U` occurs in no parameter type of `g`. -/
+theorem undeducible_not_admitted : ¬ undProg.admitted := by
+  intro h
+  have := h.2.2.2.2.2.1 gUndD (List.Mem.head _)
+  simp [gUndD, Decl.Deducible, Ty.Occurs] at this
 
 end Listings
 

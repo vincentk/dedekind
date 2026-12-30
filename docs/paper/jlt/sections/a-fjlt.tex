@@ -133,12 +133,13 @@ integer literal & \texttt{lex.icon}/3, \texttt{conv.integral}/3, \texttt{expr.ar
 fresh local & \texttt{basic.scope.pdecl}/1, \texttt{basic.scope.block}/2 & \texttt{Decl.Fresh} & \\
 assigns own locals (1b) & \texttt{expr.ass}/1, \texttt{class.mfct.non.static}/2 & \texttt{Decl.Cond}, \texttt{readOnly} & \\
 body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst}/17 & \texttt{D\_Template}, \texttt{T\_Use} & \\
+deducible type parameters & \texttt{temp.deduct.type}/4, /5, /8, \texttt{expr.prim.req.general}/5 & \texttt{Decl.Deducible}, \texttt{use\_unique}, \texttt{undeducible\_not\_admitted} & In the types of the grammar no context is non-deduced, so a parameter can be deduced where it occurs. \\
 required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
 struct parameter, written applied & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4 & \texttt{TyOK.app} & Not written in Lean. \\
 coherence (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & \\
 conjunction (2b) & \texttt{temp.constr.decl}/3, \texttt{temp.constr.op}/2 & a list in \texttt{Header} & \\
 loop variables (3) & \texttt{stmt.for}/1, \texttt{stmt.while}/1 & \texttt{Body.Cond} & \\
-definitions before (3) & \texttt{basic.scope.pdecl}/1, \texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1 & \texttt{ItemsOK} & Asked of the definitions that a required expression names too. \\
+definitions before (3) & \texttt{basic.scope.pdecl}/1, \texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1 & \texttt{ItemsOK}, \texttt{ItemsReq} & Asked of the definitions that a required expression names too. \\
 guard & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{Expr.Guarded} & \\
 cast & \texttt{expr.static.cast}/4, /10, \texttt{concept.convertible}/1 & \texttt{Casts} & \\
 \end{longtable}
