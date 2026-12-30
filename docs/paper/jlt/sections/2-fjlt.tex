@@ -19,13 +19,14 @@ Tables~\ref{tab:kernel-absent} and~\ref{tab:kernel-notyet} list what it leaves o
 A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions}, and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
 Apart from the row on two definitions of a name, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax, so a linter can decide it (Appendix~\ref{sec:check}).
 The programs of Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch} that have a meaning are admitted, which is mechanised (\texttt{listing1\_admitted} to \texttt{listing4\_admitted})~\cite{Krautler_dedekind_2026}.
-They are admitted as their resolved trees and through the readings of Table~\ref{tab:sugar}, and the concepts \cppinline{copy_constructible} and \cppinline{copyable} and the function object \cppinline{bit_not} are declarations of the library, which the Lean program declares.
+They are admitted as their resolved trees and through the readings of Table~\ref{tab:sugar}, each in a namespace that the print leaves out, as it does the qualifier \texttt{std::}, and the concepts \cppinline{copy_constructible} and \cppinline{copyable} and the function object \cppinline{bit_not} are declarations of the library, which the Lean program declares.
 The two concepts ask of a type that it can be copied, as every type of FJlt can, and are declared there without a required expression.
 
 \begin{figure}[htbp]
 \centering\fitwidth{$\displaystyle
 \begin{array}{lcl@{\hspace{0.6em}}l}
-P &::=& \overline{D \mid t} & \text{program} \\[3pt]
+P &::=& \overline{N} & \text{program} \\
+N &::=& \texttt{namespace } n \texttt{ \{ } \overline{D \mid t \mid N} \texttt{ \}} & \text{namespace} \\[3pt]
 D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{Q}\texttt{;} & \text{concept} \\
   & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{function, template} \\
   &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{p}\texttt{) \{ } B \texttt{ \}} & \\
@@ -46,7 +47,8 @@ t &::=& \texttt{static\_assert(}e\texttt{);} & \text{test} \\[3pt]
 b &::=& \texttt{byte} \;\mid\; \text{a fundamental arithmetic type} & \text{atom} \\
 \end{array}
 $}
-\caption{The grammar of FJlt, a subset of \Cpp{23}, with namespace qualifiers elided.
+\caption{The grammar of FJlt, a subset of \Cpp{23}.
+$n$ are names of namespaces, and the name of a function, a struct or a concept may be written qualified, $n\texttt{::}f$.
 Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
 The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
 $\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms, other than the comma, that assign nothing and have a value at every argument.
@@ -67,6 +69,7 @@ An integer literal of type \texttt{int} may stand where the standard converts it
 A local has a name that is not in scope where it is declared. & \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
+A function called at an argument whose type depends on a type parameter is named by a qualified name~\cite[{\texttt{temp.dep}, \texttt{basic.lookup.argdep}}]{cpp23standard}. & 2a \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
