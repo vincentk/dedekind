@@ -113,14 +113,6 @@ The image is well typed, by (C2) of Definition~\ref{def:admissible}.
 Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Theorems~\ref{thm:sn} and~\ref{thm:canonical}, as the image of a test is closed and of type $\mathit{Bool}$.
 \end{proof}
 
-\begin{corollary}[Defined on Jlt]
-\label{cor:stddefined}\label{prop:defined}
-The standard gives a form of a program of Jlt a value wherever it evaluates the form: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
-\end{corollary}
-\begin{proof}
-By the induction of Lemma~\ref{thm:jlt:sufficient}: (C3) gives a form the value of its image, which has one (Theorem~\ref{thm:sn}), where each of its parts has the value of its own.
-\end{proof}
-
 \begin{corollary}[Functions]
 \label{cor:functions}
 Let $f$ be a constexpr-suitable function~\cite[{\texttt{dcl.constexpr}}]{cpp23standard} of a program $P$ of Jlt and $\bar v$ arguments, such that $P$, with $f$ declared \cppinline{constexpr} and with the variable \cppinline{constexpr auto c = f(}$\bar v$\cppinline{);}, is in Jlt.

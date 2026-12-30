@@ -174,3 +174,19 @@ The induction is mechanised in Lean~4 for any signature of forms and any clauses
 \noindent The lemma is short because the criteria state its conclusion form by form: what it gives is that a form is argued once, alone, and then holds in every program.
 That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
 For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria.fjlt\_adequate}).
+
+\begin{corollary}[Defined on Jlt]
+\label{cor:stddefined}\label{prop:defined}
+Without the limits of an implementation, both sides of Equation~\eqref{eq:paths} are defined at every node $a$ of a program of Jlt that the standard evaluates, at translation and at run time:
+\begin{equation}
+\label{eq:defined}
+\llbracket \mathit{std}\;a \rrbracket \;=\; \mathit{eval}\,\llbracket a \rrbracket .
+\end{equation}
+So no undefined behaviour of the core language arises in it.
+\end{corollary}
+\begin{proof}
+The right side is defined by Corollary~\ref{cor:meaning}.
+The left is, by induction on the program as a term over its forms, on paper: a clause is adequate only where the standard gives its form a value at any values of its parts (Definition~\ref{def:adequate}), and that is the step.
+The induction of \texttt{Criteria.adequacy} has the other direction only.
+On FJlt the statement is Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, which are mechanised.
+\end{proof}
