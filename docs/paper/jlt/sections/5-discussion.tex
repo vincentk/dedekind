@@ -15,15 +15,9 @@ A stock compiler can be made to run that check, by instantiating the template at
 Järvi et al.\ name the hazard that remains where dispatch is kept: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
 Clause~(2b) excludes it: the definition chosen at an instance agrees with the one the body was checked against.
 
-\paragraph{Declaration order.}
-The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice, and the body of a template sees the overloads declared before it where its names are not looked up in the namespaces of their arguments (Appendix~\ref{app:settles}).
-That one overload is a restriction of another has to be shown for each pair, as Section~\ref{sec:fjlt} does for \cppinline{times}.
-A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
-
 \paragraph{Undefined behaviour.}
 A program of Jlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}).
 What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.
-Outside Jlt, a well-typed \Cpp{} program can meet undefined behaviour that no rule of the paper sees, and constant evaluation refuses some of it where run time does not.
 
 \subsection{Related work}
 \label{sec:related}
@@ -48,9 +42,7 @@ ADsafety is the nearest in how its evidence is layered: for a sublanguage of Jav
 The safety profiles aimed at \Cpp{29}~\cite{sutter2025profiles,sutter2026london} are named sets of rules the compiler would enforce, and the criticism of them is that a profile should come with the invariant it upholds~\cite{muller2025principled}: the posture reads as a functional profile whose invariant is the translation.
 
 \paragraph{Functional programming in \Cpp{}.}
-In practice it is taught as idiom: lambdas, algorithms in place of loops, and values kept immutable by convention~\cite{cukic2018functional,parent2013seasoning}.
-Carmack, writing for practitioners, sees ``a sound case for a pure keyword in future C/\Cpp{} standards''~\cite{carmack2012functional}.
-Libraries have brought the idioms of functional languages to \Cpp{}, FC++ early among them~\cite{mcnamara2004fcpp}, and Stepanov and McJones state the laws of regular types and of concepts in prose~\cite{stepanov2009elements}; none of these says which programs are inside.
+Stepanov and McJones state the laws of regular types and of concepts in prose~\cite{stepanov2009elements}, and do not say which programs are inside.
 The nearest ancestor of \RuleOne{} is \cppinline{constexpr} as first designed: its functions ``define a functional sub-language'', without loops or assignment, which the compiler enforced~\cite{dosreis2010constexpr}.
 \Cpp{14} admitted loops and local state~\cite{smith2013relaxing}; the posture keeps that syntax and reads it as sugar.
 

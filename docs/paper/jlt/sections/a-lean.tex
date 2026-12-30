@@ -4,6 +4,7 @@
 \label{app:lean}
 
 The Lean development~\cite{Krautler_dedekind_2026} states FJlt as Section~\ref{sec:fjlt} does: its grammar as data types, its static and dynamic rules as relations, and its image as a relation to the terms of a target, System~F with the atoms as primitive types and their operators and the count as constants.
+Against Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}, it writes a field as its position in the order of declaration, and an abstraction takes its arguments together.
 Table~\ref{tab:lean} lists its modules with the results of the paper that cite them.
 A name is cited as \texttt{M.x} for the declaration \texttt{x} of the file \texttt{Jlt/M.lean}, and those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} are in \texttt{Objects}.
 No theorem uses \texttt{sorry} or an axiom other than the three of Lean's library, \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
