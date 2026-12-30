@@ -162,14 +162,15 @@ A program of the posture (Definition~\ref{def:posture}) is in \emph{Jlt} when it
 Its $\mathit{meaning}$ is the image of its resolved program.
 \end{definition}
 
-\begin{theorem}[Sufficiency]
+\begin{lemma}[Sufficiency]
 \label{thm:jlt:sufficient}
-The standard gives a program of Jlt the value of its $\mathit{meaning}$ (Equation~\eqref{eq:paths}).
-\end{theorem}
+Equation~\eqref{eq:paths} holds at every node of a program of Jlt to which the standard gives a value.
+\end{lemma}
 \begin{proof}
-By induction on the resolved program as a term over its forms (Lemma~\ref{thm:compositional}), with (C3) at each form.
-This is mechanised in Lean~4 for any signature of forms and any clauses that meet (C3) (\texttt{Criteria.adequacy})~\cite{Krautler_dedekind_2026}.
+By induction on the program as a term over its forms (Lemma~\ref{thm:compositional}): (C1) builds the image of a node from those of its parts, and (C3) is the step.
+The induction is mechanised in Lean~4 for any signature of forms and any clauses that meet (C3) (\texttt{Criteria.adequacy})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
-\noindent That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
+\noindent The lemma is short because the criteria state its conclusion form by form: what it gives is that a form is argued once, alone, and then holds in every program.
+That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
 For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria.fjlt\_adequate}).

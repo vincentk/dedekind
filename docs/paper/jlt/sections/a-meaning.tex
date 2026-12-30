@@ -118,7 +118,7 @@ Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Theorems~\ref{thm:sn} and~\re
 The standard gives a form of a program of Jlt a value wherever it evaluates the form: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
 \end{corollary}
 \begin{proof}
-By the induction of Theorem~\ref{thm:jlt:sufficient}: (C3) gives a form the value of its image, which has one (Theorem~\ref{thm:sn}), where each of its parts has the value of its own.
+By the induction of Lemma~\ref{thm:jlt:sufficient}: (C3) gives a form the value of its image, which has one (Theorem~\ref{thm:sn}), where each of its parts has the value of its own.
 \end{proof}
 
 \begin{corollary}[Functions]
@@ -127,6 +127,6 @@ Let $f$ be a constexpr-suitable function~\cite[{\texttt{dcl.constexpr}}]{cpp23st
 Then $\llbracket\mathit{std}\,f(\bar v)\rrbracket = \mathit{eval}\,\llbracket c\rrbracket$, at translation and at run time: the image of $f$ gives, at the images of the arguments, the image of the value that the standard gives.
 \end{corollary}
 \begin{proof}
-By Theorem~\ref{thm:jlt:sufficient} at $c$, whose value is that of its initialiser.
+By Lemma~\ref{thm:jlt:sufficient} at $c$, whose value is that of its initialiser.
 Constant evaluation follows the rules of the abstract machine, and an invocation of a constexpr function produces the same result as one of the function not so declared~\cite[{\texttt{expr.const}, \texttt{dcl.constexpr}}]{cpp23standard}.
 \end{proof}
