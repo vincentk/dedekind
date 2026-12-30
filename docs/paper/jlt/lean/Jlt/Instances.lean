@@ -151,6 +151,7 @@ theorem Expr.subst_nil : ∀ e : Expr S, e.subst [] = e
   | .agg τ es => by simp only [Expr.subst]; rw [Ty.subst_nil, Expr.substL_nil es]
   | .mem τ e y => by simp only [Expr.subst]; rw [Ty.subst_nil, Expr.subst_nil e]
   | .cast b e => by simp only [Expr.subst]; rw [Expr.subst_nil e]
+  | .cid C σs b => by simp only [Expr.subst]; rw [Ty.substL_nil]
 theorem Expr.substL_nil : ∀ es : List (Expr S), Expr.substL [] es = es
   | [] => rfl
   | e :: es => by simp only [Expr.substL]; rw [Expr.subst_nil e, Expr.substL_nil es]
@@ -215,6 +216,7 @@ theorem Expr.subst_substVars (θ : TSubst S) (ρ : List (Name × Expr S)) : ∀ 
     simp only [Expr.substVars, Expr.subst]; rw [Expr.substL_substVarsL θ ρ es]
   | .mem τ e y => by simp only [Expr.substVars, Expr.subst]; rw [Expr.subst_substVars θ ρ e]
   | .cast b e => by simp only [Expr.substVars, Expr.subst]; rw [Expr.subst_substVars θ ρ e]
+  | .cid _ _ _ => rfl
 theorem Expr.substL_substVarsL (θ : TSubst S) (ρ : List (Name × Expr S)) : ∀ es : List (Expr S),
     Expr.substL θ (Expr.substVarsL ρ es) =
       Expr.substVarsL (ρ.map (fun p => (p.1, p.2.subst θ))) (Expr.substL θ es)
@@ -1025,6 +1027,9 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
     cases h' with
     | E_Cast h1 hw =>
       have e := hvu _ h1; injection e with e; subst e hw; rfl
+  | .T_Cid _ _ => fun _ _ _ => by
+    simp only [Expr.subst, Ty.subst]
+    exact ⟨_, .E_Cid, .atom (S.ofBool_bool _), fun v' h' => by cases h'; rfl⟩
   | @Typed.T_Call _ _ _ _ f ts es τ ps B hm hts ha => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨vs, hE, hvs⟩ := prog3_args H hΔ hΔs ha hA hg hG
@@ -1482,6 +1487,7 @@ theorem Eval.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {η : 
   | .E_Agg ha => .E_Agg (EArgs.mono hs ha)
   | .E_Mem he hO hm hk hv => .E_Mem (Eval.mono hs he) hO (hs _ hm) hk hv
   | .E_Cast h1 hw => .E_Cast (Eval.mono hs h1) hw
+  | .E_Cid => .E_Cid
 termination_by structural h
 theorem EArgs.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {η : Env S}
     {es : List (Expr S)} {vs : List (Value S)} (h : EArgs P η es vs) : EArgs Q η es vs :=
@@ -1661,7 +1667,7 @@ declares no struct and no concept twice evaluates, among the declarations
 before it, to exactly one value, `true` or `false`. -/
 theorem tests_boolean (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
     (hC : Coherent p.decls) : ItemsBool [] p.items :=
-  items_bool3 p.items [] had.1 trivial (by simpa [Program.decls] using had.2.1) had.2.2
+  items_bool3 p.items [] had.1 trivial (by simpa [Program.decls] using had.2.1) had.2.2.1
     (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
 
 
@@ -1732,6 +1738,7 @@ theorem vsub_e {P : List (Decl S)} {Γ₀ Γ' : Ctx S} {ρ : List (Name × Expr 
   | .T_AggUse hm hlen hQ ha => .T_AggUse hm hlen hQ (vsub_args hρ ha)
   | .T_Mem he hm hf => .T_Mem (vsub_e hρ he) hm hf
   | .T_MemUse he hm hl hf hτ => .T_MemUse (vsub_e hρ he) hm hl hf hτ
+  | .T_Cid hm hl => .T_Cid hm hl
 termination_by structural h
 theorem vsub_args {P : List (Decl S)} {Γ₀ Γ' : Ctx S} {ρ : List (Name × Expr S)}
     (hρ : ∀ x τ, Γ₀.lookup x = some τ → ∃ e, ρ.lookup x = some e ∧ Typed P [] Γ' e τ)
@@ -1776,6 +1783,9 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
   | .T_Choice h0 h1 h2 =>
     .T_Choice (sub_e hsub hU hW hΔ h0) (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
   | .T_Cast he hc => .T_Cast (sub_e hsub hU hW hΔ he) hc
+  | .T_Cid hm hl => by
+    simp only [Expr.subst, Ty.subst]
+    exact .T_Cid (hsub _ hm) (by rw [Ty.substL_eq, List.length_map]; exact hl)
   | @Typed.T_Call _ _ _ _ f ts es τ ps B hm hts ha => by
     have ha' := sub_args hsub hU hW hΔ ha
     subst hts
@@ -2229,7 +2239,17 @@ theorem coherent2 : Coherent decls2 := by
   exact absurd rfl hne
 
 theorem listing2_admitted : listing2.admitted := by
-  refine ⟨listing2_ok, ?_, ?_⟩
+  refine ⟨listing2_ok, ?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, hasBitFlipD,
+      flipTD, flipTTest]
+    exact ⟨TyOK.atom, not_hasBitFlip_decls2⟩
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, hasBitFlipD, flipTD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_

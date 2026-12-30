@@ -1072,6 +1072,11 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
         simp only [Expr.subst] at hv
         cases hv
         rfl⟩
+  | .cid (b := b) _ _ => ⟨.node (Sg := fsig S) (.const (S.ofBool b)) (fun j => j.elim0), rfl,
+      fun θ η G _ _ _ _ v hv => by
+        simp only [Expr.subst] at hv
+        cases hv
+        rfl⟩
   | .un (u := uo) _ he => by
     obtain ⟨u, rfl, hu⟩ := cover_e H hΔs hDR he
     refine ⟨.node (Sg := fsig S) (.un uo) (fun _ => u), rfl, fun θ η G hΔ hA hg hG v hv => ?_⟩
@@ -1639,7 +1644,7 @@ theorem items_agree_criteria :∀ (is : List (Item S)) (pre : List (Decl S)) (td
 theorem tests_agreement_criteria (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
     (hC : Coherent p.decls) : ItemsWith (TestAgrees T) [] [] p.items :=
   items_agree_criteria T p.items [] [] .nil had.1 trivial (by simpa [Program.decls] using had.2.1)
-    had.2.2 (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
+    had.2.2.1 (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
 
 end Main
 

@@ -162,6 +162,9 @@ inductive Run (C : Choice S) (lt : S.V → S.V → Bool) (P : List (Decl S)) :
       ρ.lookup x = some l → read σ l = some v → Run C lt P ρ cb σ (.var x) v σ
   | R_Const {ρ : Frame} {cb : Nat} {σ : Store S} {c : S.V} :
       Run C lt P ρ cb σ (.const c) (.atom c) σ
+  /-- A concept-id reads no object: the value of its annotation. -/
+  | R_Cid {ρ : Frame} {cb : Nat} {σ : Store S} {C' : Name} {σs : List (Ty S)} {b : Bool} :
+      Run C lt P ρ cb σ (.cid C' σs b) (.atom (S.ofBool b)) σ
   | R_Un {ρ : Frame} {cb : Nat} {σ σ₁ : Store S} {u : S.USym} {e : Expr S} {v w : S.V} :
       Run C lt P ρ cb σ e (.atom v) σ₁ → w = S.unFn u v → Run C lt P ρ cb σ (.un u e) (.atom w) σ₁
   | R_Op {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ : Store S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
@@ -420,6 +423,7 @@ theorem run_prefix {ρ : Frame} {cb : Nat} {σ σ' : Store S} {e : Expr S} {v : 
   match h with
   | .R_Var _ _ => List.prefix_refl _
   | .R_Const => List.prefix_refl _
+  | .R_Cid => List.prefix_refl _
   | .R_Un h _ => run_prefix h
   | .R_Op h₁ h₂ _ => (run_prefix h₁).trans (run_prefix h₂)
   | .R_POp h₁ h₂ _ => (run_prefix h₁).trans (run_prefix h₂)
@@ -608,6 +612,7 @@ theorem run_early (hp : C.parLate = false) (ht : C.tmpLate = false) {ρ : Frame}
   match h with
   | .R_Var _ _ => rfl
   | .R_Const => rfl
+  | .R_Cid => rfl
   | .R_Un h _ => run_early hp ht h
   | .R_Op h₁ h₂ _ => (run_early hp ht h₂).trans (run_early hp ht h₁)
   | .R_POp h₁ h₂ _ => (run_early hp ht h₂).trans (run_early hp ht h₁)
@@ -1159,6 +1164,7 @@ theorem run_sound (hP : ∀ d ∈ P, d.Cond) (hlt : Counter S lt) {ρ : Frame} {
   match h with
   | .R_Var hx hr => fun hh _ => .E_Var (by rw [hh, hx]; exact hr)
   | .R_Const => fun _ _ => .E_Const
+  | .R_Cid => fun _ _ => .E_Cid
   | .R_Un h e => fun hh hl => .E_Un (run_sound hP hlt h hh hl) e
   | .R_Op h₁ h₂ e => fun hh hl =>
     .E_Op (run_sound hP hlt h₁ hh hl)
@@ -1741,6 +1747,7 @@ theorem eval_complete (hP : ∀ d ∈ P, d.Cond ∧ declNamed d) (hlt : Counter 
     obtain ⟨l, hl, hr⟩ := holds_get hh hx
     exact ⟨_, .R_Var hl hr⟩
   | .E_Const => fun _ _ => ⟨_, .R_Const⟩
+  | .E_Cid => fun _ _ => ⟨_, .R_Cid⟩
   | .E_Un he e => fun hh hl => by
     obtain ⟨_, r⟩ := eval_complete hP hlt he hh hl
     exact ⟨_, .R_Un r e⟩

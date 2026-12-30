@@ -281,6 +281,7 @@ theorem eval_fwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval P η e v) :
   | .E_Agg ha => .E_Agg (eargs_fwd ha)
   | .E_Mem he hh hm hk hv => .E_Mem (eval_fwd he) hh (mem_unbranch hm) hk hv
   | .E_Cast he e => .E_Cast (eval_fwd he) e
+  | .E_Cid => .E_Cid
 theorem eargs_fwd {η : Env S} {es : List (Expr S)} {vs : List (Value S)} (h : EArgs P η es vs) :
     EArgs (P.map Decl.unbranch) η es vs :=
   match h with
@@ -356,6 +357,7 @@ theorem eval_bwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval (P.map Decl.u
     obtain ⟨c₀, rfl, rfl⟩ := unbranch_struct e
     exact .E_Mem (eval_bwd he) hh hd hk hv
   | .E_Cast he e => .E_Cast (eval_bwd he) e
+  | .E_Cid => .E_Cid
 theorem eargs_bwd {η : Env S} {es : List (Expr S)} {vs : List (Value S)}
     (h : EArgs (P.map Decl.unbranch) η es vs) : EArgs P η es vs :=
   match h with

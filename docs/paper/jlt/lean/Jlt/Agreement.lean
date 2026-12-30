@@ -426,6 +426,11 @@ inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
       Tr P DR Γ e (.app O σs) t → Decl.struct (some h) O fs c ∈ P →
       σs.length = h.params.length → fieldTy fs y = some τ → fieldIdx fs y = some k →
       τ' = τ.subst (TSubst.mk h.params σs) → Tr P DR Γ (.mem (.app O σs) e y) τ' (.proj k t)
+  /-- `C<σ̄>`: the constant of its annotation. -/
+  | cid {Γ : Ctx S} {C : Name} {σs : List (Ty S)} {b : Bool} {αs : List Name}
+      {Qs : List (Constr S)} :
+      Decl.concept αs C Qs ∈ P → σs.length = αs.length →
+      Tr P DR Γ (.cid C σs b) (.atom S.bool) (.const (S.ofBool b))
 
 inductive TrArgs (P : List (Decl S)) (DR : List (Constr S × TVar)) :
     Ctx S → List (Expr S) → List (Ty S) → List (Tm S) → Prop
@@ -554,6 +559,7 @@ theorem Tr.typed (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {e : E
   | .aggUse hm hl hQ ha => .T_AggUse hm hl (TrEntAll.ent hDR hQ) (TrArgs.typed hDR ha)
   | .mem he hm hf _ => .T_Mem (Tr.typed hDR he) hm hf
   | .memUse he hm hl hf _ hτ => .T_MemUse (Tr.typed hDR he) hm hl hf hτ
+  | .cid hm hl => .T_Cid hm hl
 termination_by structural h
 
 theorem TrArgs.typed (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {es : List (Expr S)}
@@ -654,6 +660,7 @@ theorem Typed.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {e : E
   | .T_MemUse he hm hl hf hτ =>
     let ⟨_, a⟩ := Typed.tr hcov he; let ⟨_, hk⟩ := fieldIdx_of_ty hf
     ⟨_, .memUse a hm hl hf hk hτ⟩
+  | .T_Cid hm hl => ⟨_, .cid hm hl⟩
 termination_by structural h
 
 theorem TArgs.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {es : List (Expr S)}
@@ -1018,6 +1025,10 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
     cases hv with
     | E_Var hl' => exact T.var (hV _ _ _ hl hl')
   | .const _ => fun _ _ _ _ _ _ v hv => by
+    simp only [Expr.subst] at hv
+    cases hv
+    exact T.const
+  | .cid _ _ => fun _ _ _ _ _ _ v hv => by
     simp only [Expr.subst] at hv
     cases hv
     exact T.const
@@ -1712,6 +1723,7 @@ theorem Expr.guarded_subst (θ : TSubst S) : ∀ {G : List (Expr S)} (e : Expr S
   | _, .agg _ es, h => Expr.guardedL_subst θ es h
   | _, .mem _ e _, h => Expr.guarded_subst θ e h
   | _, .cast _ e, h => Expr.guarded_subst θ e h
+  | _, .cid _ _ _, _ => trivial
 theorem Expr.guardedL_subst (θ : TSubst S) : ∀ {G : List (Expr S)} (es : List (Expr S)),
     Expr.GuardedL G es → Expr.GuardedL (G.map (Expr.subst θ)) (Expr.substL θ es)
   | _, [], _ => trivial
@@ -2143,7 +2155,7 @@ theorem items_agree : ∀ (is : List (Item S)) (pre : List (Decl S)) (tds : List
 every test agrees (`TestAgrees`), each in the declarations before it. -/
 theorem tests_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
     (hC : Coherent p.decls) : ItemsWith (TestAgrees T) [] [] p.items :=
-  items_agree T p.items [] [] .nil had.1 trivial (by simpa [Program.decls] using had.2.1) had.2.2
+  items_agree T p.items [] [] .nil had.1 trivial (by simpa [Program.decls] using had.2.1) had.2.2.1
     (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
 
 /-- A test's images evaluate to `true` and nothing else. -/

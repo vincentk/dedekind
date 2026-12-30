@@ -111,6 +111,14 @@ attribute [instance] Atoms.decA Atoms.decV
 /-- The value of `size_t` that the counter has after `k` increments. -/
 def Atoms.index (S : Atoms) (k : Nat) : S.V := Nat.repeat S.inc k S.zero
 
+/-- The value of `bool` for a truth value. -/
+def Atoms.ofBool (S : Atoms) (b : Bool) : S.V := if b then S.tt else S.ff
+
+theorem Atoms.ofBool_bool (S : Atoms) (b : Bool) : S.atomOf (S.ofBool b) = S.bool := by
+  cases b
+  · exact S.ff_bool
+  · exact S.tt_bool
+
 variable {S : Atoms}
 
 /-! ## Syntax (Figure `fig:kernel-syntax`) -/
@@ -181,6 +189,11 @@ inductive Expr (S : Atoms) where
   | mem : Ty S → Expr S → Name → Expr S
   /-- `static_cast<b>(e)` -/
   | cast : S.A → Expr S → Expr S
+  /-- `C<τ̄>`, a concept as an expression of type `bool` ([temp.names], "a
+  concept-id is a prvalue of type bool" (to verify)), annotated with its
+  value: whether the constraint is satisfied where it is written.  The
+  condition `Expr.Sat` asks that the annotation be that of `⊩` there. -/
+  | cid : Name → List (Ty S) → Bool → Expr S
 
 /-- `{ e } -> same_as<τ>;`, a required expression and its type. -/
 structure Req (S : Atoms) where
@@ -290,6 +303,7 @@ def Expr.subst (θ : TSubst S) : Expr S → Expr S
   | .agg τ es => .agg (τ.subst θ) (Expr.substL θ es)
   | .mem τ e y => .mem (τ.subst θ) (e.subst θ) y
   | .cast b e => .cast b (e.subst θ)
+  | .cid C σs b => .cid C (Ty.substL θ σs) b
 def Expr.substL (θ : TSubst S) : List (Expr S) → List (Expr S)
   | [] => []
   | e :: es => e.subst θ :: Expr.substL θ es
@@ -351,6 +365,7 @@ def Expr.substVars (ρ : List (Name × Expr S)) : Expr S → Expr S
   | .agg τ es => .agg τ (Expr.substVarsL ρ es)
   | .mem τ e y => .mem τ (e.substVars ρ) y
   | .cast b e => .cast b (e.substVars ρ)
+  | .cid C σs b => .cid C σs b
 def Expr.substVarsL (ρ : List (Name × Expr S)) : List (Expr S) → List (Expr S)
   | [] => []
   | e :: es => e.substVars ρ :: Expr.substVarsL ρ es
@@ -483,6 +498,11 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       Typed P Δ Γ e (.app O σs) → Decl.struct (some h) O fs c ∈ P →
       σs.length = h.params.length → fieldTy fs y = some τ →
       τ' = τ.subst (TSubst.mk h.params σs) → Typed P Δ Γ (.mem (.app O σs) e y) τ'
+  /-- **Addition**, `C<σ̄>` at `bool`: a concept declared before, at as many
+  types as it has parameters.  Its annotation is asked by `Expr.Sat`. -/
+  | T_Cid {Γ : Ctx S} {C : Name} {σs : List (Ty S)} {b : Bool} {αs : List Name}
+      {Qs : List (Constr S)} :
+      Decl.concept αs C Qs ∈ P → σs.length = αs.length → Typed P Δ Γ (.cid C σs b) (.atom S.bool)
 
 /-- `Δ;Γ ⊢ eᵢ : τᵢ` for each `i`. -/
 inductive TArgs (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Expr S) → List (Ty S) → Prop
@@ -642,7 +662,8 @@ constraints joined by `&&` (a list); a struct template always written applied
 (`S.castable`).
 
 Written below: the guard of an operator with no value at zero; a body assigns
-only its own locals and its parameters by value; the variables of a loop.
+only its own locals and its parameters by value; the variables of a loop; a
+local has a name not in scope where it is declared.
 
 Not written: that a parameter of a struct occurs only as the type of a field
 or in the signature of its call; that a specialisation keeps the fields (the
@@ -676,6 +697,7 @@ def Expr.Guarded (G : List (Expr S)) : Expr S → Prop
   | .agg _ es => Expr.GuardedL G es
   | .mem _ e _ => e.Guarded G
   | .cast _ e => e.Guarded G
+  | .cid _ _ _ => True
 def Expr.GuardedL (G : List (Expr S)) : List (Expr S) → Prop
   | [] => True
   | e :: es => e.Guarded G ∧ Expr.GuardedL G es
@@ -706,6 +728,72 @@ def Decl.Cond : Decl S → Prop
   | .struct _ _ fs (some c) => c.body.Cond (readOnly c.params ++ fs.map Prod.snd)
   | _ => True
 
+/-- "A local has a name that is not in scope where it is declared", with `sc`
+the names in scope: the parameters, the fields of the enclosing struct, the
+locals before.  The name of a local is in scope in its own initialiser
+([basic.scope.pdecl]/1), while `T_Decl` types the initialiser before binding
+the name; the condition keeps the two readings of a name the same.  The
+counter `i` of a loop is not asked: its initialiser is `0`, which names no
+variable, and in the step `T_Loop` and `E_Loop` bind it as C++ does. -/
+def Body.Fresh (sc : List Name) : Body S → Prop
+  | .decl _ x _ B => x ∉ sc ∧ B.Fresh (x :: sc)
+  | _ => True
+
+/-- The names in scope of each body of a declaration fresh: in a function its
+parameters, in a call operator its parameters and the fields. -/
+def Decl.Fresh : Decl S → Prop
+  | .func _ _ _ ps B => B.Fresh (ps.map Param.name)
+  | .struct _ _ fs (some c) => c.body.Fresh (c.params.map Param.name ++ fs.map Prod.snd)
+  | _ => True
+
+mutual
+/-- "A concept-id has the value of its constraint where it is written": each
+`C<σ̄>` of the expression is at closed types, and its annotation is `true`
+exactly where `⊩ C<σ̄>` holds in the declarations `P` before it.  Satisfaction
+is decided at the point of the concept-id; a program where it would differ at
+another point is ill-formed, no diagnostic required ([temp.constr.atomic]/3
+(to verify)). -/
+def Expr.Sat (P : List (Decl S)) : Expr S → Prop
+  | .var _ => True
+  | .const _ => True
+  | .un _ e => e.Sat P
+  | .bin _ a b => a.Sat P ∧ b.Sat P
+  | .pbin _ a b => a.Sat P ∧ b.Sat P
+  | .cond c a b => c.Sat P ∧ a.Sat P ∧ b.Sat P
+  | .call _ _ es => Expr.SatL P es
+  | .ocall _ e es => e.Sat P ∧ Expr.SatL P es
+  | .agg _ es => Expr.SatL P es
+  | .mem _ e _ => e.Sat P
+  | .cast _ e => e.Sat P
+  | .cid C σs b => (∀ σ ∈ σs, TyOK P [] σ) ∧ (b = true ↔ Ent P [] (.concept C σs))
+def Expr.SatL (P : List (Decl S)) : List (Expr S) → Prop
+  | [] => True
+  | e :: es => e.Sat P ∧ Expr.SatL P es
+end
+
+def Step.Sat (P : List (Decl S)) : Step S → Prop
+  | .assign _ e => e.Sat P
+  | .ite c _ a _ b => c.Sat P ∧ a.Sat P ∧ b.Sat P
+
+def Body.Sat (P : List (Decl S)) : Body S → Prop
+  | .decl _ _ e B => e.Sat P ∧ B.Sat P
+  | .ret e => e.Sat P
+  | .ite c a b => c.Sat P ∧ a.Sat P ∧ b.Sat P
+  | .loop _ _ s _ => s.Sat P
+
+/-- The concept-ids of a declaration, in the declarations `P` before it. -/
+def Decl.Sat (P : List (Decl S)) : Decl S → Prop
+  | .func _ _ _ _ B => B.Sat P
+  | .struct _ _ _ (some c) => c.body.Sat P
+  | _ => True
+
+/-- `Expr.Sat` for each declaration and each test, among the declarations
+before it. -/
+def ItemsSat : List (Decl S) → List (Item S) → Prop
+  | _, [] => True
+  | pre, .decl d :: is => d.Sat pre ∧ ItemsSat (pre ++ [d]) is
+  | pre, .test t :: is => t.Sat pre ∧ ItemsSat pre is
+
 /-- The tests of a sequence of items, in order. -/
 def Item.tests : List (Item S) → List (Test S)
   | [] => []
@@ -714,10 +802,10 @@ def Item.tests : List (Item S) → List (Test S)
 
 /-- Admitted: the rules, and the conditions written here, on the
 declarations and on the tests (the guard condition applies to a test as to
-any expression; added in stage 2, where a typed test with an unguarded `%`
-has no value). -/
+any expression, since a typed test with an unguarded `%` has no value). -/
 def Program.admitted (p : Program S) : Prop :=
-  p.ok ∧ (∀ d ∈ p.decls, d.Cond) ∧ ∀ t ∈ Item.tests p.items, t.Guarded []
+  p.ok ∧ (∀ d ∈ p.decls, d.Cond) ∧ (∀ t ∈ Item.tests p.items, t.Guarded []) ∧
+    (∀ d ∈ p.decls, d.Fresh) ∧ ItemsSat [] p.items
 
 /-! ## Dynamic rules (Figure `fig:fjlt-dynamic`) -/
 
@@ -814,6 +902,9 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
   /-- **E-Cast**: `v mod 2^N` is `S.castFn b v`. -/
   | E_Cast {η : Env S} {b : S.A} {e : Expr S} {v w : S.V} :
       Eval P η e (.atom v) → w = S.castFn b v → Eval P η (.cast b e) (.atom w)
+  /-- **Addition**, `C<σ̄>`: the value of its annotation. -/
+  | E_Cid {η : Env S} {C : Name} {σs : List (Ty S)} {b : Bool} :
+      Eval P η (.cid C σs b) (.atom (S.ofBool b))
 
 /-- `η ⊢ eᵢ ⇓ vᵢ` for each `i`. -/
 inductive EArgs (P : List (Decl S)) : Env S → List (Expr S) → List (Value S) → Prop
@@ -1138,6 +1229,7 @@ macro_rules
       | (apply Typed.T_AggUse <;> ft)
       | (apply Typed.T_Mem <;> ft)
       | (apply Typed.T_MemUse <;> ft)
+      | (apply Typed.T_Cid <;> ft)
       | apply TArgs.nil
       | (apply TArgs.cons <;> ft)
       | (apply Ent.Ent_Named; apply Names.here; mem)
@@ -1194,6 +1286,7 @@ macro_rules
       | (apply Eval.E_Agg <;> fe)
       | (apply Eval.E_Mem <;> fe)
       | (apply Eval.E_Cast <;> fe)
+      | apply Eval.E_Cid
       | apply EArgs.nil
       | (apply EArgs.cons <;> fe)
       | (apply EStep.E_Assign <;> fe)
@@ -1281,12 +1374,13 @@ constexpr T flip(T x) { return ~x; }
 static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
 ```
 `template <HasBitFlip T>` is written `template <typename T> requires
-HasBitFlip<T>`.  The test is not derived: the grammar has no explicit
-template arguments `f<τ̄>(ē)` and no concept as an expression.  Written here
-is `flip(flip(0_b)) == 0_b`, whose `σ̄` T-Use leaves to be found; and
-`!HasBitFlip<bool>` is the fact `not_hasBitFlip_bool` about `⊩`.  The
-fixture has Listing 1 before this; the program here is Listing 2 alone, in
-the fixture's order. -/
+HasBitFlip<T>`, its reading (`Listings.flipTD_read` in `Jlt.Readings`).
+`flip<byte>(e)` is the call annotated with the parameter type at `byte`, the
+reading of explicit template arguments (`Listings.flip_explicit`); `0_b` is
+the constant `byte 0` (`Listings.b8_udl`); `!HasBitFlip<bool>` is `!` of the
+concept-id annotated `false`, which `⊩` refutes (`not_hasBitFlip_decls2`).
+The fixture has Listing 1 before this; the program here is Listing 2 alone,
+in the fixture's order. -/
 
 def flipGuessD : Decl S4 :=
   .func (some ⟨["T"], []⟩) (tv "T") "flip" [val (tv "T") "x"] (.ret (.un .compl (var "x")))
@@ -1299,7 +1393,9 @@ def flipTD : Decl S4 :=
   .func (some ⟨["T"], [.concept "HasBitFlip" [tv "T"]]⟩) (tv "T") "flip" [val (tv "T") "x"]
     (.ret (.un .compl (var "x")))
 
-def flipTTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0)
+def flipTTest : Test S4 :=
+  .bin .land (eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0))
+    (.un .not (.cid "HasBitFlip" [tBool] false))
 
 abbrev decls2 : List (Decl S4) := [copyConstructibleD, hasBitFlipD, flipTD]
 abbrev listing2 : Program S4 :=
@@ -1346,6 +1442,37 @@ theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.conc
                 | T_Var hl => cases hl; simp [S4, Four.unTy] at hu
                 | T_Req hN _ _ _ => exact names_nil hN
               | T_Req hN _ _ _ => exact names_nil hN
+
+/-- `!HasBitFlip<bool>` among the declarations of Listing 2. -/
+theorem not_hasBitFlip_decls2 : ¬ Ent decls2 [] (.concept "HasBitFlip" [tBool]) := by
+  intro h
+  cases h with
+  | Ent_Named hN => exact names_nil hN
+  | Ent_Concept hd _ hQ =>
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hd
+    rcases hd with hd | hd | hd
+    · simp [copyConstructibleD] at hd
+    · cases hd
+      cases hQ with
+      | cons _ hQ =>
+        cases hQ with
+        | cons hR _ =>
+          cases hR with
+          | Ent_Named hN => exact names_nil hN
+          | Ent_Req hrs =>
+            cases hrs with
+            | cons he _ =>
+              cases he with
+              | T_Un hu ha =>
+                cases ha with
+                | T_Var hl => cases hl; simp [S4, Four.unTy] at hu
+                | T_Req hN _ _ _ => exact names_nil hN
+              | T_Req hN _ _ _ => exact names_nil hN
+    · simp [flipTD] at hd
+
+/-- `HasBitFlip<size_t>`, not printed: `~` is typed at `size_t`. -/
+theorem hasBitFlip_size : Ent decls2 [] (.concept "HasBitFlip" [tSize]) := by
+  ft
 
 /-- The body of `flip` at its constraint: `~x` by T-Req, the required
 expression `~a` of `HasBitFlip` at `a := x`. -/
@@ -1629,7 +1756,17 @@ theorem times_before_overload :
 /-- The conditions of Table `tab:kernel-conditions` written here hold for
 Listing 3, the guard of `%` in `Euclid` included. -/
 theorem listing3_admitted : listing3.admitted := by
-  refine ⟨listing3_ok, ?_, ?_⟩
+  refine ⟨listing3_ok, ?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+      gcdTest]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+          timesD, pairD, euclidD, gcdD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_
@@ -1691,7 +1828,17 @@ theorem listing4_holds : listing4.holds := by
 
 /-- The conditions hold for Listing 4. -/
 theorem listing4_admitted : listing4.admitted := by
-  refine ⟨listing4_ok, ?_, ?_⟩
+  refine ⟨listing4_ok, ?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+      gcdTest, timesOverD, timesTest, listing4Test]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+          timesD, pairD, euclidD, gcdD, timesOverD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_
@@ -1765,7 +1912,13 @@ theorem sum_holds : sumProg.holds := by
   fe
 
 theorem sum_admitted : sumProg.admitted := by
-  refine ⟨sum_ok, ?_, ?_⟩
+  refine ⟨sum_ok, ?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    refine fa_cons ?_ fa_nil
+    simp [Decl.Fresh, Body.Fresh, sumBelowD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_
@@ -1775,6 +1928,29 @@ theorem sum_admitted : sumProg.admitted := by
   simp only [Program.decls, Item.decls]
   refine fa_cons ?_ fa_nil
   simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, readOnly, sumBelowD]
+
+/-! ### Not printed: a local named as a field
+
+```
+struct O { unsigned y;
+  constexpr unsigned operator()() const { unsigned y = y; return y; } };
+```
+By `T_Decl` the initialiser `y` is the field; in C++ it is the local itself,
+not yet initialised ([basic.scope.pdecl]/1).  The rules accept the struct; the
+condition `Decl.Fresh` refuses it. -/
+
+def selfInitD : Decl S4 :=
+  .struct none "O" [(tUint, "y")] (some ⟨tUint, [], .decl tUint "y" (var "y") (.ret (var "y"))⟩)
+
+abbrev selfInitProg : Program S4 := ⟨[.decl selfInitD]⟩
+
+theorem selfInit_ok : selfInitProg.ok := by
+  items; ft
+
+theorem selfInit_not_admitted : ¬ selfInitProg.admitted := by
+  intro h
+  have := h.2.2.2.1 selfInitD (List.Mem.head _)
+  simp [selfInitD, Decl.Fresh, Body.Fresh] at this
 
 end Listings
 

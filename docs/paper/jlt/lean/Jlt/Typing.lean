@@ -610,6 +610,7 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
   match h with
   | .var hl => fun hC => .var (hC.v _ _ hl)
   | .const hc => fun _ => by subst hc; exact .const
+  | .cid _ _ => fun _ => (S.ofBool_bool _) ▸ .const
   | .un hu he => fun hC => .un hu (ty_e H he hC)
   | .bin hb h₁ h₂ => fun hC => .bin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
   | .pbin hb h₁ h₂ => fun hC => .pbin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
