@@ -8,10 +8,8 @@
 \section{Featherweight Jlt}
 \label{sec:fjlt}
 
-\noindent FJlt is a subset of \Cpp{23} given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
-On it a function is total, a template is total, and both have a $\mathit{meaning}$ in System~F that the execution agrees with.
-It lies in the posture of Section~\ref{sec:posture}, whose five clauses its rules keep (\texttt{Posture}, Appendix~\ref{app:lean}), clause~(2b) as the hypothesis that the definitions of a name agree.
-Tables~\ref{tab:kernel-absent} and~\ref{tab:kernel-notyet} list what it leaves out, and why.
+\noindent FJlt is a subset of Jlt given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
+That it lies in Jlt is mechanised in two parts: its rules keep the five clauses of the posture (\texttt{Posture}, Appendix~\ref{app:lean}), clause~(2b) as the hypothesis that the definitions of a name agree, and its forms meet the criteria (\texttt{Criteria.fjlt\_adequate}, Lemma~\ref{lem:fjlt:typing}), by rules that are the standard's as Proposition~\ref{prop:transcription} says.
 
 \subsection{Syntax}
 \label{sec:fjlt:syntax}
