@@ -9,6 +9,7 @@ Two lines of work have each gone part of the way to bridging it.
 On the one hand, an extension proposed for \Cpp{0x} read concepts as type classes and translated them into System~F~\cite{girard1972interpretation,reynolds1974towards} by dictionary passing~\cite{siek2005essential}; it checked a template's definition against its constraints~\cite{gregor2006concepts}, let a concept state axioms~\cite{gregor2006n2081,dosreis2009axioms,bagge2009axioms}, and was withdrawn in 2009~\cite{stroustrup2009remove}.
 It was remarked of \Cpp{03} that template specialisation corresponds closely to type classes and their instances, and is what remains when the dictionaries of that translation are optimised away~\cite[Section~6.2]{dosreis2006specifying}.
 On the other hand, the language as it is can be restricted to a subset of which more can be guaranteed than of the whole~\cite{stroustrup2005sell}.
+Such a restriction keeps the cost of the language at run time: \Cpp{} implementations obey the zero-overhead principle, ``What you don't use, you don't pay for''~\cite{stroustrup2005abstraction}, and a program of the subset is compiled as any other, so the records of the translation are never passed at run time.
 The \Cpp{} Core Guidelines are such a restriction, with clang-tidy to check part of it~\cite{cppcoreguidelines,clangtidy}.
 They promise type and resource safety ``guaranteed by tools''~\cite[P.8]{cppcoreguidelines}.
 Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{delozier2013ironclad}.
