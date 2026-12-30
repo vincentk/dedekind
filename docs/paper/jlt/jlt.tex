@@ -47,14 +47,13 @@ Featherweight Jlt is one grammar that meets the criteria, small enough for its p
 On Featherweight Jlt a function is total, and a template is total at every type that satisfies its constraints and is checked once, at its definition.
 The execution of a program is the evaluation of its image in System~F, where a template is a polymorphic function and a concept the type of a record of functions.
 The image is well typed, so a template has the theorems of System~F, among them the free theorems that follow from its type alone.
-A grammar that meets the criteria of Jlt has them likewise.
 % Grounding
 For Featherweight Jlt, totality, the agreement with System~F and the typing of the image are mechanised in Lean~4, with the arithmetic types of the standard added to System~F as primitives.
 That these are definable in System~F is mechanised as well, up to the types of the defining terms, which are given on paper.
 That each formalised rule says what the clauses it cites say is proved on paper, rule by rule.
 That no other clause bears on it is argued, and tested with programs written to break it.
 What the standard leaves open is settled by a theorem or stated as a hypothesis.
-For Jlt, that a grammar meeting the criteria keeps these theorems is mechanised, and that a given form meets them is argued and tested.
+For Jlt, it is mechanised that agreement with the standard at each form gives agreement for every program, and that a given form agrees is argued and tested.
 The metatheory of System~F is cited.
 % Importance
 A mainstream systems language, as standardised and with a stock compiler, has a total functional core with a mechanised meaning.
