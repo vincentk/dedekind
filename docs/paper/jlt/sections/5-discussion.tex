@@ -28,7 +28,7 @@ Where a trait chooses a case of a function, that the case agrees with the genera
 \paragraph{The lists are open.}
 To add a form to the kernel is to give it a clause, argue that the clause is adequate, and check the list of readings against the larger kernel (Definition~\ref{def:adequatereading}).
 To add it as sugar is to give it a reading and argue the same of it.
-Neither touches the proofs of Section~\ref{sec:meaning}.
+Neither touches the proof of Theorem~\ref{thm:jlt:sufficient}.
 
 \paragraph{Undefined behaviour.}
 A program of Jlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}).
@@ -81,7 +81,7 @@ The build can run the Core Guidelines checks of clang-tidy beside the linter, an
 \label{sec:conclusion}
 
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
-That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:jlt:sufficient}), and that the paper's own clauses and readings are adequate is argued and tested, not proved (Claim~\ref{hyp:adequacy}).
+That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:jlt:sufficient}), it is mechanised on FJlt, and that a form outside FJlt is admissible is argued and tested.
 What is assumed is that the compiler conforms, and that it keeps the bits of a NaN that it copies (Appendix~\ref{app:kernel}).
 The compiler holds no rule in full.
 The rest is held by the author, a linter and a reviewer.

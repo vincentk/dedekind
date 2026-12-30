@@ -1,4 +1,4 @@
-% Appendix D: the linter, outlined and then defined, and its runs.
+% Appendix D: the linter, outlined, and its runs.
 \section{The Linter}
 \label{sec:check}
 
@@ -6,89 +6,14 @@
 The repository of this paper has such a tool: a linter, \texttt{jlt-lint}, built, like clang-tidy~\cite{clangtidy,cppcoreguidelines}, on Clang's own libraries, and run in continuous integration.
 It parses a file with the compiler's front end, so what it reads is the program of Definition~\ref{def:program}, and it classifies one definition at a time: its verdicts are per definition.
 
-\begin{definition}[Membership of a definition]
-\label{def:definition}
-The image of a definition or a test (Definition~\ref{def:program}) is a closed named term of System~F, a type abbreviation (Definition~\ref{def:named}), or both for a class with a call operator.
-A definition is \emph{in the kernel} of a translation when the translation has a clause for each of its forms and its image is well typed, given the types of the definitions it uses.
-Its \emph{fixed point} is what $\mathit{desugar}$ makes of it, given the declarations of the definitions it uses.
-With an adequate pair of lists, a definition is in Jlt when its fixed point is in the kernel, and in FJlt when it is its own fixed point.
-Membership of a definition is relative to the definitions it uses: its image names them, and it has a meaning only where they are in as well.
-Coherence (Definition~\ref{def:coherent}) is asked of the program, and not of a definition.
-\end{definition}
-
-\begin{proposition}[By definitions]
-\label{prop:bydefinitions}
-A program in which each definition uses only definitions before it is in the kernel of a translation exactly when each of its definitions is, and its fixed point under a list of readings is in that kernel exactly when each definition's is.
-So, with an adequate pair of lists, a program whose fixed point is coherent is in Jlt exactly when each of its definitions is.
-\end{proposition}
-\begin{proof}
-By Lemma~\ref{thm:compositional}: each definition uses only those before it and abbreviates a closed term, so the whole is well typed exactly when each body is, under the types of the definitions before it.
-The fixed point of the program is the sequence of those of its definitions (Proposition~\ref{prop:local}, Appendix~\ref{app:linter}).
-\end{proof}
-
-\noindent So a linter may judge a definition alone, given the types of the definitions it uses (Appendix~\ref{app:linter} states what else it may read).
-Fix such a pair of lists, and write $\chi(d)$ for \emph{in} or \emph{out}, as the fixed point of a definition $d$ is in that kernel or not.
-For a program $p$ in which each definition uses only those before it, Proposition~\ref{prop:bydefinitions} reads
-\begin{equation}
-\label{eq:conjunction}
-\chi(p) \;=\; \textstyle\bigwedge_{d \in p} \chi(d) .
-\end{equation}
-
-\noindent The linter gives a definition one of three verdicts, admitted, refused or undecided, by three \emph{factors} (Definition~\ref{def:linter}, Appendix~\ref{app:linter}).
-$\mathit{kinds}$ classes each node of Clang's syntax tree by its \emph{kind}~\cite{clangast}, through an admission table, as kernel, sugar, scaffolding (no image of its own, as a namespace), refused or open (not in the table), and the table names a clause for each kernel kind and a reading for each sugar kind.
-$\mathit{deny}$ runs the \emph{deny-rules}, the patterns of the linter's rule book, over the tree.
-An \emph{obstacle} is a breach of a rule that speaks of the text, \RuleTwo{} or \RuleThree{}, or a form that, taken on its own, has an unstructured effect or has no value at some value of its parts.
-A deny-rule is \emph{refusing} when each of its \emph{findings}, a match with its line, shows an obstacle.
-$\mathit{admit}$ compiles a template at the \emph{archetypes} of its concepts, types with the calls a concept names and no others~\cite[\S5]{siek2000concept}, and a template for which the linter cannot form that substitution is \emph{unjudged}.
-A definition is refused where a refusing deny-rule has a finding, where one of its kinds is refused, or where it fails at its archetypes.
-Otherwise it is undecided where one of its kinds is open or it is unjudged, and otherwise admitted, at Jlt where it has sugar and at FJlt where it has none, named after the arrow of Figure~\ref{fig:arrows}.
-The archetypes of jlt-lint have the copy and the assignment that every value of the kernel has (Appendix~\ref{app:clause:copy}), and nothing else that no concept names.
-On the definitions that the compiler's front end accepts, the verdict $\mathit{lint}$ is total (Proposition~\ref{prop:total}).
-
-\paragraph{The linter and the arrow \textit{admitted}.}
-Let $c$ send the verdicts admitted at FJlt and at Jlt to \emph{in}, and refused and undecided to $\bot$.
-At the linter's lists, those of the paper with the clauses and readings of its own that its table names, the linter aims to approximate $\chi$ in the order of Kleene's three truth values~\cite{kleene1952metamathematics}, where $\bot$ lies below the other two:
-\begin{equation}
-\label{eq:approx}
-c \circ \mathit{lint} \;\sqsubseteq\; \chi .
-\end{equation}
-That is, an admitted definition is in Jlt, where those lists are adequate, so that the admitted definitions lie in the posture through the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}.
-A refused one has an obstacle, named with its line, and an undecided one may be either.
-Kleene's conjunction is monotone in $\sqsubseteq$, so where Equation~\eqref{eq:approx} holds of the definitions of a program, by Equation~\eqref{eq:conjunction} it holds of the program.
-
-\begin{proposition}[Built from clauses]
-\label{thm:certified}
-A definition is in the kernel of the paper's translation when (i) each of its forms has a clause of Appendix~\ref{app:kernel}, under the condition its clause states, (ii) it uses only definitions before it, (iii) it compiles, and (iv) in a template, each expression that depends on a type parameter has the type that its place asks for, as an argument that of its parameter and a returned expression that of the result.
-\end{proposition}
-\begin{proof}
-By recursion on the tree (Lemma~\ref{thm:compositional}).
-Each clause gives its term the image of the type of its form when its parts have the images of theirs: a structural or a dictionary clause by the typing rule of its construct, a clause on bits by Lemma~\ref{lem:bits}, and the fold by the types its form states (Appendix~\ref{app:clause:fold}).
-The types of the parts are the images of the types the compiler has given, or, under (iv), of those it states, which $\mathit{admit}$ checks.
-\end{proof}
-
-\begin{conjecture}[Sound]
-\label{conj:sound}
-The linter's own clauses and readings are adequate, Equation~\eqref{eq:approx} holds, so that an admitted definition of a coherent program (Definition~\ref{def:coherent}) is in Jlt, and each finding of a refusing rule or of a refused kind, and each failure of a template at its archetypes, is an obstacle.
-Then the share of a code base that $\mathit{lint}$ admits is a lower bound on its share in Jlt.
-\end{conjecture}
-\begin{conjecture}[Archetypes]
-\label{conj:archetypes}
-Under the hypotheses the linter checks (Appendix~\ref{app:linter}), where a template passes at its archetypes, the body of its image is well typed under its type parameters and its records (Definition~\ref{def:dictionary}).
-\end{conjecture}
-
-\noindent Proposition~\ref{thm:certified} is about a definition, not about the linter's verdict: a definition built from forms with clauses of the paper is in the kernel of the paper's translation, and under Claim~\ref{hyp:adequacy} in Jlt.
-At a template, hypothesis (iv) is what $\mathit{admit}$ checks, by Conjecture~\ref{conj:archetypes}.
-That an admitted definition is such a definition, or is carried to one by sugar, is Conjecture~\ref{conj:sound}, since a kind is coarser than a form.
-That a finding is an obstacle holds of a refusing deny-rule that shows a rule broken, as the rule that a generic body uses only what its constraints name.
-It holds of a kind that shows a form with no value, as an addition at a signed type whose operands are not constants.
-A refusal because a template fails at its archetypes rests on Conjecture~\ref{conj:sound}: the body then uses an operation that no constraint names, a breach of \RuleTwo{}, so the template is outside the posture, and outside Jlt (Definition~\ref{def:jlt:criteria}).
-That the failure is the body's and not the tool's is part of the conjecture.
-What the linter cannot prove is undecided.
-It reports a choice that the constraint does not settle (Appendix~\ref{app:settles}) where the candidates differ in a constraint, and not where they differ in parameter types alone, as in Listing~\ref{lst:branch}, where coherence is left to a proof.
-The linter decides form by form: a definition each of whose forms has an adequate clause is in Jlt, and one that is in Jlt only through a form on no list of the linter is not admitted.
-
-\noindent Of the listings, \texttt{flip} under \texttt{HasBitFlip} and \texttt{flip} by \texttt{const byte\&} are admitted at FJlt, and \texttt{times} at Jlt, its loop being sugar.
-The unconstrained \texttt{flip} is refused, by the rule that a generic body uses only what its constraints name (Table~\ref{tab:cases}, Appendix~\ref{app:linter}).
+The linter gives a definition one of three verdicts, admitted, refused or undecided.
+It classes each node of Clang's syntax tree by its \emph{kind}~\cite{clangast}, through a table that names a clause or a reading for each kind it admits.
+It runs the \emph{deny-rules}, the patterns of its rule book, over the tree.
+It compiles a template at the \emph{archetypes} of its concepts, types with the calls a concept names and no others~\cite[\S5]{siek2000concept}.
+A definition is refused where a rule or a kind shows a breach of one of the three rules, or a form with no value at some value of its parts, or where a template fails at its archetypes.
+It is admitted where each of its kinds has a clause or a reading in the table, and undecided otherwise.
+The linter is older than FJlt and does not yet follow its grammar: its table has clauses and readings of its own, argued in the repository, and that an admitted definition is in Jlt is not proved.
+So the numbers below show that such a check is feasible on code not written for it, and no more.
 
 \paragraph{The rule book.}
 For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
@@ -112,7 +37,7 @@ Each rule has a fixture of cases it must find and cases it must pass.
 \lintinput generated/summary-table.tex
 \bottomrule
 \end{tabular}
-\caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them admitted, at FJlt or at Jlt, refused and undecided, in per cent, and of its function templates, constrained or not, the number $\mathit{admit}$ passes, fails and cannot judge.
+\caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them admitted, at FJlt or at Jlt, refused and undecided, in per cent, and of its function templates, constrained or not, the number the archetype check passes, fails and cannot judge.
 The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler; Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
 The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.}
 \label{tab:summary}
@@ -126,12 +51,12 @@ The row \emph{listings} counts the program that holds the paper's listings and t
 Every build checks the library and compares this table with its own.
 The table gives shares of definitions, each judged given what it uses, and is to be read as a figure of test coverage is.
 The paper reports these shares at one commit, and the build holds by a ratchet the findings of every rule and the number admitted in each body of code, so that neither moves the wrong way without a written reason.
-Under Conjecture~\ref{conj:sound} a share admitted is a lower bound on what is written in the fragment, as an undecided definition may be in it, and it is not the share that has a meaning, which needs the definitions used to be in as well.
+Were the linter's table adequate, a share admitted would be a lower bound on what is written in the fragment, as an undecided definition may be in it, and it is not the share that has a meaning, which needs the definitions used to be in as well.
 The lists are those of the paper with the linter's own, and they are open: most admitted definitions of the library use at least one clause or reading that is argued in the repository and not in the paper, and adding one there raises the share, which is the intended use.
 Each rule is tested on cases it must find and cases it must pass, and the verdict of every definition of the listings is pinned and was read by hand.
 No sample of the admitted definitions of the code bases was read.
 Whether the three code bases are coherent was not examined, beyond the choices that the linter reports as unsettled.
-About half of the library's definitions are undecided, nine in ten of them templates that $\mathit{admit}$ does not judge, a gap in the tool.
+About half of the library's definitions are undecided, nine in ten of them templates that the archetype check does not judge, a gap in the tool.
 Where a definition is undecided, that it means what its signature says rests on deny-rules and review.
 
 \paragraph{The code bases.}
@@ -141,5 +66,5 @@ The library is every file of its module directory.
 The standard ranges are the headers of \texttt{\_\_ranges/} of libc++~\cite{libcxx23}, copied as the compiler in use ships them, on every platform.
 Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its headers and its sources apart.
 The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
-$\mathit{admit}$ judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
+The archetype check judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
 For two fifths of the library's undecided templates that gap is the only reason.

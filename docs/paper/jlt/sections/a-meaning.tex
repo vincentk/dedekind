@@ -1,4 +1,4 @@
-% Appendix B: what Section 3 (Jlt) leaves out, and the paper's own clauses and readings.
+% Appendix B: what Section 3 (Jlt) leaves out: the clauses every list has, the corollaries, clauses on bits, readings.
 \section{Jlt: Clauses and Readings}
 \label{sec:meaning}
 
@@ -44,7 +44,7 @@ Its parts are the types and the required expressions $e_r[\overline{\sigma}/\ove
 It \emph{has an image} where each of these has one and where instantiating the body, as the standard does~\cite[{\texttt{temp.inst}}]{cpp23standard}, gives the template's tree with $\overline{\sigma}$ put for $\overline{T}$ (Appendix~\ref{app:uses}).
 \end{definition}
 
-\noindent For \texttt{flip} of Listing~\ref{lst:guess} at \cppinline{byte}, $q$ is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, and $\llbracket$\cppinline{flip<byte>(byte{0})}$\rrbracket$ evaluates to the byte with every bit set, the value the standard gives (Appendix~\ref{app:clause:template}).
+\noindent For \texttt{flip} of Listing~\ref{lst:guess} at \cppinline{byte}, $q$ is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, and $\llbracket$\cppinline{flip<byte>(byte{0})}$\rrbracket$ evaluates to the byte with every bit set, the value the standard gives.
 
 \begin{definition}[Choice among definitions]
 \label{def:choice}
@@ -72,50 +72,7 @@ since both definitions apply at $\bar\sigma$.
 Appendix~\ref{app:settles} has a condition for it that can be checked at the template alone.
 \end{definition}
 
-\noindent What is in a kernel is an operator with the types of its operands, its signature, and not a type: \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int} has none, as the standard gives a signed sum that overflows no value.
-
-\begin{definition}[Kernel]
-\label{def:kernel}
-The \emph{kernel} of a translation is the domain of definition of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$~\cite[Section~2.1]{pierce2002tapl}.
-Where none is named, the kernel is that of the translation at hand.
-The \emph{paper's kernel} is that of the paper's translation (Appendix~\ref{app:kernel}).
-\end{definition}
-
-\begin{lemma}[Values]
-\label{lem:parameters}
-Let a coherent program be in the kernel of an adequate translation, and let $b$ be the body of one of its definitions, with parameters $x_1, \ldots, x_n$.
-At any values $v_1, \ldots, v_n$ of the parameters, and for a template at any use at concrete types that has an image, with its types and dictionaries put in, the standard gives the body a value, $\mathit{std}\,b(v_1, \ldots, v_n)$, and
-\begin{equation}
-\label{eq:values}
-\llbracket\, \mathit{std}\,b(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; \llbracket b\rrbracket\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
-\end{equation}
-\end{lemma}
-
-\begin{proof}
-By induction on the definitions and their trees (Appendix~\ref{app:values}).
-Lean checks it (\texttt{Jlt.Templates.values}, \texttt{Jlt.Types.defined}, \texttt{Jlt.Types.adequacy\_test})~\cite{Krautler_dedekind_2026} under the hypotheses of Table~\ref{tab:lean}.
-\end{proof}
-
-\begin{proposition}[Decidable]
-\label{prop:decidable}
-Given its resolved tree, whether a program is in the kernel of a given translation is decidable.
-\end{proposition}
-\begin{proof}
-Each arrow of Definition~\ref{def:image} is computable and ends.
-$\mathit{parse}$ matches against a finite list.
-$\mathit{clauses}$ goes by recursion on the tree, on which the cycles among definitions are found and whether a use has an image is decided (Appendix~\ref{app:uses}).
-$\mathit{check}$ goes by rules directed by the syntax of the term, which is decidable~\cite[Corollary~5.2.18]{barendregt1992lambda}.
-\end{proof}
-
-\begin{claim}[Posture]
-\label{lem:posture}
-A kernel keeps the rules: no coherent program in the kernel of an adequate translation breaks one of the three.
-\end{claim}
-\begin{proof}[Argument]
-A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its nodes has a form with a clause (Definition~\ref{def:parse}).
-An effect has no adequate clause (Definition~\ref{def:adequate}), a form in a template has one term for all types, a name that no concept names included (Definitions~\ref{def:dictionary} and~\ref{def:coherent}), and a loop has a clause only with a bound that it meets exactly (Appendix~\ref{app:translation}, condition~(c)).
-Appendix~\ref{app:posture} takes the rules one by one.
-\end{proof}
+\noindent What has a clause is an operator with the types of its operands, its signature, and not a type: \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int} has none, as the standard gives a signed sum that overflows no value.
 
 \paragraph{Readings.}
 \phantomsection\label{sec:meaning:sugar}
@@ -128,7 +85,7 @@ The arrow $\mathit{desugar}$ (Figure~\ref{fig:arrows}) is given by a finite sequ
 \mathit{desugar} \;\mathrel{:=}\; \hat\rho_1 \circ \cdots \circ \hat\rho_k ,
 \end{equation}
 where the \emph{pass} $\hat\rho$ of a reading puts its tree for every node that matches its form, by recursion on the tree, the parts of a node before the node.
-A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done (Appendix~\ref{app:readings}, conditions (a) and (b) of six).
+A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done (Appendix~\ref{app:readings}, conditions (a) and (b) of six), and a program is read through what $\mathit{desugar}$ makes of it, to which the standard holds it equivalent (Definition~\ref{def:sugar}).
 \end{definition}
 
 \begin{definition}[Adequate list]
@@ -141,72 +98,6 @@ A list of readings is \emph{adequate}, with a translation $\llbracket\cdot\rrbra
 with $\mathit{std}\,c$ the standard's value of its initialiser.
 It is enough that each pass $\hat\rho_i$ keeps it.
 \end{definition}
-
-\begin{proposition}[Fixed point]
-\label{prop:fixedpoint}
-No node of $\mathit{desugar}(P)$ matches a form with a reading, so $\mathit{desugar}(\mathit{desugar}(P)) = \mathit{desugar}(P)$.
-It is the \emph{fixed point} of the program $P$.
-\end{proposition}
-\begin{proof}
-After the pass of a reading no node matches its form, and no later pass brings one back (Definition~\ref{def:desugar}, condition~(b)).
-Then no reading applies, and each pass is the identity.
-Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt.Desugar.desugar\_clean}, Table~\ref{tab:lean})~\cite{Krautler_dedekind_2026}.
-\end{proof}
-
-\noindent A program is read through its fixed point, to which the standard holds it equivalent (Definition~\ref{def:sugar}): what is said of a program from here on is said of its fixed point.
-
-\paragraph{The lists and the criteria.}
-\phantomsection\label{sec:meaning:criteria}\label{sec:meaning:claim}
-
-For a definition $d$ that is a test or a variable usable in constant expressions, let $\mathit{std}\,d$ be the value that the standard gives its operand or its initialiser, and $d'$ that definition in the program's fixed point under $\mathit{desugar}$.
-A program is well-formed, so at a test that value is $\mathit{true}$~\cite[{\texttt{dcl.pre}}]{cpp23standard}.
-
-\begin{proposition}[Adequate lists]
-\label{thm:composition}
-Let a coherent program have its fixed point in the kernel of an adequate translation, by a list of readings that is adequate with it.
-The standard gives every such definition $d$ of the program the value of its image:
-\begin{equation}
-\label{eq:adequacy}
-\llbracket\mathit{std}\,d\rrbracket \;=\; \llbracket\mathit{std}\,d'\rrbracket \;=\; \mathit{eval}\,\llbracket d' \rrbracket ,
-\end{equation}
-so the image of every test evaluates to $\mathit{true}$.
-\end{proposition}
-\begin{proof}
-The first step is Definition~\ref{def:adequatereading}, and at a test both sides are $\mathit{true}$, as the fixed point is a program.
-The second is Lemma~\ref{lem:parameters}, as the fixed point is in the kernel.
-Lean checks this (\texttt{Jlt.\allowbreak Desugar.\allowbreak adequacy\_sugar})~\cite{Krautler_dedekind_2026} for closed expressions that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
-\end{proof}
-
-\begin{claim}[The paper's lists]
-\label{hyp:adequacy}
-The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets its conditions.
-In a coherent program, each of their forms is then admissible (Definition~\ref{def:admissible}).
-\end{claim}
-\begin{proof}[Argument]
-That a clause or a reading is adequate is argued form by form (Appendices~\ref{app:kernel} and~\ref{app:jlt}).
-(C1) is Equation~\eqref{eq:clause} at a kernel form and the derived clause at sugar (Definition~\ref{def:sugar}).
-(C2) is what $\mathit{check}$ asks of each definition (Definition~\ref{def:check}), and of a form below one what the types written out in its clause ask.
-(C3) is the step of the induction in the proof of Lemma~\ref{lem:parameters} at a kernel form, and Definition~\ref{def:adequatereading} at sugar.
-\end{proof}
-
-\begin{claim}[Admitted]
-\label{claim:admitted}
-A coherent program whose fixed point is in the kernel of an adequate translation, by a list of readings that is adequate with it and meets its conditions, breaks none of the three rules.
-So it is a program of the posture, as Definition~\ref{def:jlt:criteria} asks.
-\end{claim}
-\begin{proof}[Argument]
-By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix~\ref{app:readings} for sugar, by induction on the definitions and their trees (Appendix~\ref{app:posture}).
-\end{proof}
-
-\begin{proposition}[Chain]
-\label{prop:chain}
-(a) $\mathit{desugar}$ is the identity on a kernel.
-(b) Under Claims~\ref{hyp:adequacy} and~\ref{claim:admitted}, a coherent program whose fixed point under the paper's readings is in the paper's kernel is in Jlt.
-\end{proposition}
-\begin{proof}
-(a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
-(b) Its forms are admissible by the first claim, and it is a program of the posture by the second (Definition~\ref{def:jlt:criteria}).
-\end{proof}
 
 \paragraph{The programs of Jlt.}
 \phantomsection\label{sec:meaning:admitted}
@@ -228,7 +119,6 @@ The standard gives a form of a program of Jlt a value wherever it evaluates the 
 \end{corollary}
 \begin{proof}
 By the induction of Theorem~\ref{thm:jlt:sufficient}: (C3) gives a form the value of its image, which has one (Theorem~\ref{thm:sn}), where each of its parts has the value of its own.
-For the paper's lists this is Lemma~\ref{lem:parameters} at a kernel form and condition~(f) of Appendix~\ref{app:readings} at sugar.
 \end{proof}
 
 \begin{corollary}[Functions]
@@ -240,56 +130,3 @@ Then $\llbracket\mathit{std}\,f(\bar v)\rrbracket = \mathit{eval}\,\llbracket c\
 By Theorem~\ref{thm:jlt:sufficient} at $c$, whose value is that of its initialiser.
 Constant evaluation follows the rules of the abstract machine, and an invocation of a constexpr function produces the same result as one of the function not so declared~\cite[{\texttt{expr.const}, \texttt{dcl.constexpr}}]{cpp23standard}.
 \end{proof}
-
-\noindent Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Theorem~\ref{thm:jlt:sufficient} compares the execution of a program with the evaluation of its image, and not their resolutions.
-For the paper's lists the hypothesis of Proposition~\ref{thm:composition} is Claim~\ref{hyp:adequacy}, and with a conforming compiler the chain has one link more:
-\begin{equation}
-\label{eq:chain}
-\llbracket\mathit{compiled}\,d\rrbracket
-\;\underset{\text{Equation~\eqref{eq:conforms}}}{=}\; \llbracket\mathit{std}\,d\rrbracket
-\;\underset{\text{Claim~\ref{hyp:adequacy}, readings}}{=}\; \llbracket\mathit{std}\,d'\rrbracket
-\;\underset{\text{Claim~\ref{hyp:adequacy}, clauses}}{=}\; \mathit{eval}\,\llbracket d' \rrbracket .
-\end{equation}
-The first link is assumed: the compiler conforms.
-The last also rests on Lemma~\ref{lem:parameters}, which is proved of a coherent program.
-Claim~\ref{hyp:adequacy} is argued for the readings (Appendix~\ref{app:jlt}) and the clauses (Appendix~\ref{app:kernel}) that the listings use, and stated for the others.
-An \emph{argument} reads, by hand, the sections of the standard that define a form, with those they refer to for conversions and preconditions.
-It is tested by the \cppinline{static_assert}s of the listings, each at one point, against the normal form of the image, computed by hand.
-
-\paragraph{An equation from a signature.}
-\phantomsection\label{sec:meaning:free}
-
-\noindent Equation~\eqref{eq:free} is the theorem at \cppinline{times} of Listing~\ref{lst:loop}.
-The test program that holds the listings in the repository~\cite{Krautler_dedekind_2026} checks Equation~\eqref{eq:free} at one point, where $f$ adds one to a count, $g$ is \cppinline{!} on truth values, $h$ is ``is odd'' and $n$ is three.
-
-\begin{listing}[htb]
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-constexpr byte times(bit_not<byte>, byte x,
-                     size_t n) {
-  if ((n & 1) == 1) return ~x;
-  else return x; }
-static_assert(times(bit_not<byte>{},
-  0_b, 1'000'000uz) == 0_b);
-\end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{sysf}
-times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
-  if (eq (and n 1) 1) (compl₈ x) x
-\end{sysf}
-\end{minipage}
-\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
-Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}.}
-\label{lst:branch}
-\end{listing}
-
-Listing~\ref{lst:branch} is an example of such reasoning: its case of \cppinline{times} for the bitwise negation of a byte follows from Equation~\eqref{eq:free}, with a count as $A$ and its parity as $h$ (Appendix~\ref{app:clause:fold}).
-Lean checks the same by induction on the count (\texttt{Jlt.Restriction.listing4}), and a criterion for any overload of a loop (\texttt{Jlt.Restriction.restriction}, Appendix~\ref{app:clause:fold})~\cite{Krautler_dedekind_2026}.
-The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-That line calls the overload and has its image.
-In the body of a template the name has the loop's image, and at a byte the compiler may call the overload.
-Under Claim~\ref{hyp:adequacy} the overload is a restriction of the loop (Definition~\ref{def:restriction}), so a program in which a template calls \cppinline{times} stays coherent.
-
-An axiom in the sense of Dos~Reis, Stroustrup and Meredith~\cite{dosreis2009axioms} is an equation between two such templates at a record.
-The theorem is the tool for carrying one along a homomorphism, and stating axioms is left to later work.
