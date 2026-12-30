@@ -102,7 +102,7 @@ structure Atoms where
   /-- Where the test of a divisor against zero says it is not zero, the
   partial operator has a value. -/
   pbin_guard : ∀ p t z (g : Bool) x y b, zeroTest t z = some g →
-    binFn t y z = (if g then ff else tt) → binTy t (atomOf y) (atomOf z) = some bool →
+    binFn t y z = (if g then ff else tt) →
     pbinTy p (atomOf x) (atomOf y) = some b → (pbinFn p x y).isSome = true
   cast_ok : ∀ a v, castable (atomOf v) a = true → atomOf (castFn a v) = a
 
@@ -476,10 +476,12 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       {c : Option (CallOp S)} {τ : Ty S} :
       Typed P Δ Γ e (.str O) → Decl.struct none O fs c ∈ P → fieldTy fs y = some τ →
       Typed P Δ Γ (.mem (.str O) e y) τ
-  /-- **Addition**, `e.y` at `O<σ̄>`, like T-Mem. -/
+  /-- **Addition**, `e.y` at `O<σ̄>`, like T-Mem; as many `σ̄` as `O` has
+  parameters, as in T-AggUse (added in stage 3). -/
   | T_MemUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {y : Name}
       {h : Header S} {fs : List (Ty S × Name)} {c : Option (CallOp S)} {τ τ' : Ty S} :
-      Typed P Δ Γ e (.app O σs) → Decl.struct (some h) O fs c ∈ P → fieldTy fs y = some τ →
+      Typed P Δ Γ e (.app O σs) → Decl.struct (some h) O fs c ∈ P →
+      σs.length = h.params.length → fieldTy fs y = some τ →
       τ' = τ.subst (TSubst.mk h.params σs) → Typed P Δ Γ (.mem (.app O σs) e y) τ'
 
 /-- `Δ;Γ ⊢ eᵢ : τᵢ` for each `i`. -/
@@ -567,15 +569,18 @@ def ReqShape (ps : List (Param S)) : Expr S → Prop
   | _ => False
 
 /-- **Addition.**  A constraint is formed: a concept declared before, at as
-many types as it has parameters; a `requires` whose types are formed and
-whose required expressions have the shape of clause 2a. -/
+many types as it has parameters; a `requires` whose parameters have distinct
+names (added in stage 3: two parameters of one name in one scope are
+ill-formed C++),
+whose types are formed and whose required expressions have the shape of
+clause 2a. -/
 inductive QOK (P : List (Decl S)) (αs : List Name) : Constr S → Prop
   | concept {C : Name} {σs : List (Ty S)} {βs : List Name} {Qs : List (Constr S)} :
       Decl.concept βs C Qs ∈ P → σs.length = βs.length → (∀ σ ∈ σs, TyOK P αs σ) →
       QOK P αs (.concept C σs)
   | requires {ps : List (Param S)} {rs : List (Req S)} :
-      (∀ p ∈ ps, TyOK P αs p.ty) → (∀ r ∈ rs, TyOK P αs r.ty ∧ ReqShape ps r.expr) →
-      QOK P αs (.requires ps rs)
+      (ps.map Param.name).Nodup → (∀ p ∈ ps, TyOK P αs p.ty) →
+      (∀ r ∈ rs, TyOK P αs r.ty ∧ ReqShape ps r.expr) → QOK P αs (.requires ps rs)
 
 /-- **Addition.**  The call operator of a struct, if it has one, typed over its
 parameters and the fields, under the struct's constraints. -/
@@ -939,18 +944,27 @@ def binTy : B → A → A → Option A
   | .land, .bool, .bool => some .bool
   | _, _, _ => none
 
-/-- Total; off the declared atoms the value is of no account. -/
+/-- The number a value denotes. -/
+def V.toNat : V → Nat
+  | .byte x => x.toNat
+  | .uint x => x.toNat
+  | .size x => x.toNat
+  | .bool b => b.toNat
+
+/-- Total; off the declared atoms the value is of no account, except that `==`
+and `!=` of two atoms compare the numbers they denote, so that a divisor the
+test against zero rejects is no zero whatever its atom (`pbin_guard`). -/
 def binFn : B → V → V → V
   | .eq, .byte x, .byte y => .bool (decide (x = y))
   | .eq, .uint x, .uint y => .bool (decide (x = y))
   | .eq, .size x, .size y => .bool (decide (x = y))
   | .eq, .bool x, .bool y => .bool (decide (x = y))
-  | .eq, _, _ => .bool false
+  | .eq, a, b => .bool (decide (a.toNat = b.toNat))
   | .ne, .byte x, .byte y => .bool (!decide (x = y))
   | .ne, .uint x, .uint y => .bool (!decide (x = y))
   | .ne, .size x, .size y => .bool (!decide (x = y))
   | .ne, .bool x, .bool y => .bool (!decide (x = y))
-  | .ne, _, _ => .bool false
+  | .ne, a, b => .bool (!decide (a.toNat = b.toNat))
   | .lt, .uint x, .uint y => .bool (BitVec.ult x y)
   | .lt, .size x, .size y => .bool (BitVec.ult x y)
   | .lt, _, _ => .bool false
@@ -981,13 +995,6 @@ def zeroTest : B → V → Option Bool
   | .ne, .uint z => if z = 0 then some false else none
   | .ne, .size z => if z = 0 then some false else none
   | _, _ => none
-
-/-- The number a value denotes. -/
-def V.toNat : V → Nat
-  | .byte x => x.toNat
-  | .uint x => x.toNat
-  | .size x => x.toNat
-  | .bool b => b.toNat
 
 def inc : V → V
   | .size x => .size (x + 1)
@@ -1024,10 +1031,11 @@ theorem pbinTy_ok (o : Pt) (v w : V) (b : A) (r : V) (h : pbinTy o v.atom w.atom
 
 theorem pbin_guard (p : Pt) (t : B) (z : V) (g : Bool) (x y : V) (b : A)
     (hz : zeroTest t z = some g) (ht : binFn t y z = (if g then .bool false else .bool true))
-    (ha : binTy t y.atom z.atom = some .bool) (hb : pbinTy p x.atom y.atom = some b) :
+    (hb : pbinTy p x.atom y.atom = some b) :
     (pbinFn p x y).isSome = true := by
   cases p <;> cases t <;> cases z <;> cases y <;> cases x <;>
-    simp_all [zeroTest, binFn, binTy, pbinTy, pbinFn, V.atom]
+    simp_all [zeroTest, binFn, pbinTy, pbinFn, V.atom, V.toNat]
+  all_goals (rintro rfl; simp at ht)
 
 theorem cast_ok (a : A) (v : V) (h : castable v.atom a = true) : (castFn a v).atom = a := by
   cases a <;> cases v <;> simp [castable, castFn, V.atom] at h ⊢
@@ -1068,8 +1076,8 @@ end Four
   binTy_ok := Four.binTy_ok
   pbinTy_ok := Four.pbinTy_ok
   pbin_guard := by
-    intro p t z g x y b hz ht ha hb
-    exact Four.pbin_guard p t z g x y b hz (by cases g <;> exact ht) ha hb
+    intro p t z g x y b hz ht hb
+    exact Four.pbin_guard p t z g x y b hz (by cases g <;> exact ht) hb
   cast_ok := Four.cast_ok
 
 

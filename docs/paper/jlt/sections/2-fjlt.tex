@@ -1,8 +1,7 @@
 % !TEX root = ../jlt.tex
-% SKELETON, 12-29: a featherweight presentation.
-% The syntax and the static and dynamic rules are those of lean/Jlt/Featherweight.lean (stage 1, no theorems there yet);
-% struct templates have their own constructors there and are covered by the captions here.
-% The theorems are not yet proved of this calculus: each proof below says what the older Lean modules cover.
+% A featherweight presentation. The syntax and the rules are those of lean/Jlt/Featherweight.lean,
+% where struct templates have constructors of their own that the captions here cover.
+% Theorems 1 and 2 are lean/Jlt/Instances.lean. Agreement is not yet proved of this calculus.
 \providecommand{\rl}[3]{\dfrac{#2}{#3}\;\textsc{\scriptsize #1}}
 \providecommand{\ev}{\Downarrow}
 \providecommand{\tc}[1]{\texttt{#1}}
@@ -219,8 +218,8 @@ Let $f$ be a function of an admitted program whose definitions are all ok.
 At any values $\overline{v}$ of the types of its parameters there is exactly one $v$ with $[\overline{x \mapsto v}] \vdash B \ev v$, and $v$ has the type that $f$ returns.
 \end{theorem}
 \begin{proof}
-Lean checks this for a program without templates that has one definition for each name and types of parameters (\texttt{Total.total\_functions}, and \texttt{Total.total\_call\_operators} for the call of a struct)~\cite{Krautler_dedekind_2026}.
-NOT YET CHECKED: a program with templates.
+Checked in Lean (\texttt{Instances.functions\_total}, and \texttt{Instances.call\_operators\_total} for the call of a struct)~\cite{Krautler_dedekind_2026}.
+Of the conditions of Table~\ref{tab:kernel-conditions}, clause~2b enters as the hypothesis \texttt{Coherent}, and of \Cpp{23} that a struct and a concept are declared once.
 \end{proof}
 
 \begin{theorem}[Total templates]
@@ -230,8 +229,7 @@ Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\si
 So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
 \end{theorem}
 \begin{proof}
-Lean checks this for a template whose body is one \texttt{return} without a loop (\texttt{Generic.WT\_of\_arch}, \texttt{Generic.use\_defined\_arch}), and for the two templates with a loop that the listings have (\texttt{Typed.times\_defined}, \texttt{Poly.both\_defined})~\cite{Krautler_dedekind_2026}.
-NOT YET CHECKED: a template with a loop, in general.
+Checked in Lean, by substitution in the derivation that types the body (\texttt{Instances.instance\_typed}), and then as Theorem~\ref{thm:fjlt:functions} (\texttt{Instances.templates\_total}, and \texttt{Instances.struct\_templates\_total} for the call of a struct template)~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \subsection{These rules are the standard's}
@@ -253,8 +251,8 @@ The names are theorems of the Lean development.}
 \toprule
 Kind & Place & Treatment \\
 \midrule
-Reading supplied & The standard has no closed statement of the instantiation of a template~\cite[{\texttt{temp.inst}, \texttt{temp.spec.general}}]{cpp23standard}. & Instantiation is the substitution of the arguments, and under clause~2a it cannot fail (\texttt{Generic.use\_defined}). \\
-Reading supplied & The standard does not check a template's body against its constraints. & The body is checked at the archetype of its constraints~\cite{siek2000concept}, and a body that passes is defined at every use (\texttt{Generic.WT\_of\_arch}, \texttt{Generic.use\_defined\_arch}). \\
+Reading supplied & The standard has no closed statement of the instantiation of a template~\cite[{\texttt{temp.inst}, \texttt{temp.spec.general}}]{cpp23standard}. & Instantiation is the substitution of the arguments, and under clause~2a it cannot fail (\texttt{Instances.instance\_typed}). \\
+Reading supplied & The standard does not check a template's body against its constraints. & The body is checked at the archetype of its constraints~\cite{siek2000concept}, and a body that passes is defined at every use (\texttt{Instances.templates\_total}). \\
 Choice left open & The order in which the arguments of a call are evaluated~\cite[{\texttt{expr.call}}]{cpp23standard}. & Proved not to matter (\texttt{Machine.args\_any\_order}). \\
 Choice left open & When the lifetime of a parameter ends. & Proved not to matter (\texttt{Machine.run\_store}). \\
 Departure & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the formalisation releases it at the return. & Proved unobservable for a call without statements (\texttt{Temp.full\_iff}). \\

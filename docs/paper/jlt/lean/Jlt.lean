@@ -13,9 +13,9 @@ import Jlt.Typed
 import Jlt.Shape
 import Jlt.Image
 import Jlt.Temp
-import Jlt.Poly
 import Jlt.Featherweight
 import Jlt.Total
+import Jlt.Instances
 
 /-!
 # The Jlt paper in Lean
