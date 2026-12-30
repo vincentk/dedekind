@@ -3,7 +3,6 @@ import Jlt.Templates
 import Jlt.Types
 import Jlt.Desugar
 import Jlt.Model
-import Jlt.Loop
 import Jlt.Restriction
 import Jlt.Machine
 import Jlt.Local
@@ -14,8 +13,6 @@ import Jlt.Typed
 import Jlt.Shape
 import Jlt.Image
 import Jlt.Temp
-import Jlt.Fixture
-import Jlt.Cast
 import Jlt.Poly
 import Jlt.Featherweight
 import Jlt.Total

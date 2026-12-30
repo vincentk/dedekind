@@ -1,3 +1,5 @@
+> **12-30.** The paper's calculus is now `Jlt/Featherweight.lean` (syntax, static and dynamic rules, the listings) with `Jlt/Total.lean` (total functions, programs without templates). The modules `Loop`, `Cast` and `Fixture` of the older development were removed as unused by the paper; names below that refer to them are historical. The other older modules stay while the paper still cites them.
+
 # Design notes for the Lean development
 
 These notes record why the machine is built as it is.

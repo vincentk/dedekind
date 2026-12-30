@@ -219,8 +219,8 @@ Let $f$ be a function of an admitted program whose definitions are all ok.
 At any values $\overline{v}$ of the types of its parameters there is exactly one $v$ with $[\overline{x \mapsto v}] \vdash B \ev v$, and $v$ has the type that $f$ returns.
 \end{theorem}
 \begin{proof}
-Lean checks this for a body that uses no template, given that each function it calls has a value at every argument (\texttt{Typed.st\_total}, \texttt{Shape.gty\_sem}, \texttt{Local.det})~\cite{Krautler_dedekind_2026}.
-NOT YET CHECKED: the induction over the definitions of a program, and a use of a template inside a body.
+Lean checks this for a program without templates that has one definition for each name and types of parameters (\texttt{Total.total\_functions}, and \texttt{Total.total\_call\_operators} for the call of a struct)~\cite{Krautler_dedekind_2026}.
+NOT YET CHECKED: a program with templates.
 \end{proof}
 
 \begin{theorem}[Total templates]
