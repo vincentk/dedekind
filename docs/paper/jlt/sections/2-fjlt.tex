@@ -15,6 +15,7 @@ On it a function is total, a template is total, and both have a $\mathit{meaning
 \label{sec:fjlt:syntax}
 
 A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
+Apart from the row on two definitions of a name, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax.
 
 \begin{figure}[htbp]
 \centering\fitwidth{$\displaystyle
@@ -33,7 +34,8 @@ B &::=& \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{return } e\textt
   & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{for (size\_t } i \texttt{ = 0; } i \texttt{ < } n\texttt{; ++}i\texttt{) } s\ \ \texttt{return } x\texttt{;} & \text{body with a bound} \\[3pt]
 s &::=& x \texttt{ = } e\texttt{;} \;\mid\; \texttt{if (} e \texttt{) } x \texttt{ = } e\texttt{; else } x \texttt{ = } e\texttt{;} & \text{step} \\[3pt]
 e &::=& x \;\mid\; c \;\mid\; \ominus e \;\mid\; e \oplus e \;\mid\; e \oslash e \;\mid\; e \texttt{ ? } e \texttt{ : } e & \text{operators, choice} \\
-  & \mid & f\texttt{(}\overline{e}\texttt{)} \;\mid\; e\texttt{(}\overline{e}\texttt{)} \;\mid\; \tau\texttt{\{}\overline{e}\texttt{\}} \;\mid\; e\texttt{.}y \;\mid\; \texttt{static\_cast<}\tau\texttt{>(}e\texttt{)} & \text{calls, structs, cast} \\[3pt]
+  & \mid & f\texttt{(}\overline{e}\texttt{)} \;\mid\; e\texttt{(}\overline{e}\texttt{)} \;\mid\; \tau\texttt{\{}\overline{e}\texttt{\}} \;\mid\; e\texttt{.}y \;\mid\; \texttt{static\_cast<}\tau\texttt{>(}e\texttt{)} & \text{calls, structs, cast} \\
+  & \mid & C\texttt{<}\overline{\tau}\texttt{>} & \text{concept, as a truth value} \\[3pt]
 t &::=& \texttt{static\_assert(}e\texttt{);} & \text{test} \\[3pt]
 \tau &::=& \alpha \;\mid\; b \;\mid\; O \;\mid\; O\texttt{<}\overline{\tau}\texttt{>} & \text{type} \\[3pt]
 b &::=& \texttt{byte} \;\mid\; \text{a fundamental arithmetic type} & \text{atom} \\
@@ -68,6 +70,7 @@ In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$. & 
 A definition calls only definitions before it. & 3 \\
 An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
 A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. & \\
+A concept that stands as an expression has closed types as its arguments, and it holds by the rules of this section exactly when the standard says it is satisfied. & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -102,6 +105,8 @@ The converted value $\mathit{conv}_{\tau}(v)$ is $v$ at the type of $v$, at \tex
 \qquad
 \rl{T-Cast}{\Delta;\Gamma \vdash e : \tau' \quad \tau' \text{ casts to } \tau}{\Delta;\Gamma \vdash \tc{static\_cast<}\tau\tc{>(}e\tc{)} : \tau}
 \\[8pt]
+\rl{T-Cid}{\tc{template<}\overline{\alpha}\tc{> concept } C \tc{ = } \overline{Q} \quad |\overline{\sigma}| = |\overline{\alpha}|}{\Delta;\Gamma \vdash C\tc{<}\overline{\sigma}\tc{>} : \tc{bool}}
+\\[8pt]
 \rl{T-Choice}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 : \tau}
 \\[8pt]
 \rl{T-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} : \tau}
@@ -121,6 +126,7 @@ The converted value $\mathit{conv}_{\tau}(v)$ is $v$ at the type of $v$, at \tex
 \caption{The static rules of FJlt for expressions.
 In \textsc{T-Use}, $\theta = [\overline{\sigma}/\overline{\alpha}]$.
 An operator $\oslash$ is typed as $\oplus$.
+\textsc{T-Cid} types a concept as a truth value, a prvalue of type \tc{bool}~\cite[{\texttt{temp.names}}]{cpp23standard}.
 \textsc{T-Conv} is the only rule that types an expression required with \tc{convertible\_to}, so a body uses its result only under the cast.
 At a struct template, \textsc{T-Agg}, \textsc{T-Mem} and \textsc{T-Obj} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and the declaration's types under $\theta$, and \textsc{T-Agg} and \textsc{T-Obj} ask for $\Delta \Vdash \overline{Q}\theta$ as \textsc{T-Use} does.
 At an abstract type no operator is typed, so a value of a type parameter is used by \textsc{T-Req} or passed on.}
@@ -205,6 +211,8 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 \rl{E-Cast}{\eta \vdash e \ev v}{\eta \vdash \tc{static\_cast<}\tau\tc{>(}e\tc{)} \ev \mathit{conv}_{\tau}(v)}
 \qquad
 \rl{E-Assign}{\eta \vdash e \ev v}{\eta \vdash x \tc{ = } e\tc{;} \ev v}
+\\[8pt]
+\rl{E-Cid}{c \text{ is } \tc{true} \text{ where } \emptyset \Vdash C\tc{<}\overline{\sigma}\tc{>}, \text{ and } \tc{false} \text{ otherwise}}{\eta \vdash C\tc{<}\overline{\sigma}\tc{>} \ev c}
 \\[8pt]
 \rl{E-Decl}{\eta \vdash e \ev v \quad \eta[x \mapsto v] \vdash B \ev w}{\eta \vdash \sigma\; x \tc{ = } e\tc{; } B \ev w}
 \qquad
