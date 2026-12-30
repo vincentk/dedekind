@@ -150,7 +150,7 @@ theorem Expr.subst_nil : ∀ e : Expr S, e.subst [] = e
     simp only [Expr.subst]; rw [Ty.subst_nil, Expr.subst_nil e, Expr.substL_nil es]
   | .agg τ es => by simp only [Expr.subst]; rw [Ty.subst_nil, Expr.substL_nil es]
   | .mem τ e y => by simp only [Expr.subst]; rw [Ty.subst_nil, Expr.subst_nil e]
-  | .cast b e => by simp only [Expr.subst]; rw [Expr.subst_nil e]
+  | .cast τ e => by simp only [Expr.subst]; rw [Ty.subst_nil, Expr.subst_nil e]
   | .cid C σs b => by simp only [Expr.subst]; rw [Ty.substL_nil]
 theorem Expr.substL_nil : ∀ es : List (Expr S), Expr.substL [] es = es
   | [] => rfl
@@ -215,7 +215,7 @@ theorem Expr.subst_substVars (θ : TSubst S) (ρ : List (Name × Expr S)) : ∀ 
   | .agg τ es => by
     simp only [Expr.substVars, Expr.subst]; rw [Expr.substL_substVarsL θ ρ es]
   | .mem τ e y => by simp only [Expr.substVars, Expr.subst]; rw [Expr.subst_substVars θ ρ e]
-  | .cast b e => by simp only [Expr.substVars, Expr.subst]; rw [Expr.subst_substVars θ ρ e]
+  | .cast τ e => by simp only [Expr.substVars, Expr.subst]; rw [Expr.subst_substVars θ ρ e]
   | .cid _ _ _ => rfl
 theorem Expr.substL_substVarsL (θ : TSubst S) (ρ : List (Name × Expr S)) : ∀ es : List (Expr S),
     Expr.substL θ (Expr.substVarsL ρ es) =
@@ -493,15 +493,15 @@ theorem wf_concept {Pf : List (Decl S)} (hW : WF Pf) {αs : List Name} {C : Name
 
 /-- A closed constraint holds by its meaning: a concept where its constraints
 hold at its arguments; a `requires` where each required expression, at any
-values of the types of its parameters, has exactly one value, of the type it
-states. -/
+values of the types of its parameters, has exactly one value, which, as its
+result is used (`Req.out`), is of the type it states. -/
 inductive Sem (Pf : List (Decl S)) : Constr S → Prop
   | concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} :
       Decl.concept αs C Qs ∈ Pf → σs.length = αs.length →
       (∀ Q ∈ Qs, Sem Pf (Q.subst (TSubst.mk αs σs))) → Sem Pf (.concept C σs)
   | requires {ps : List (Param S)} {rs : List (Req S)} :
       (∀ r ∈ rs, ∀ vs, VTys Pf vs (ps.map Param.ty) → ∃ v, Eval Pf (bindParams ps vs) r.expr v ∧
-        VTy Pf v r.ty ∧ ∀ v', Eval Pf (bindParams ps vs) r.expr v' → v' = v) →
+        VTy Pf (r.out v) r.ty ∧ ∀ v', Eval Pf (bindParams ps vs) r.expr v' → v' = v) →
       Sem Pf (.requires ps rs)
 
 /-- A body with exactly one value, of type `τ`, at any values of the types of
@@ -1020,13 +1020,10 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
   | .T_Cast he hcast => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨v, hv, hvt, hvu⟩ := prog3_e H hΔ hΔs he hA hg hG
-    simp only [Ty.subst] at hvt
-    obtain ⟨c, rfl, hc⟩ := vty_atom hvt
-    simp only [Expr.subst, Ty.subst]
-    refine ⟨_, .E_Cast hv rfl, .atom (S.cast_ok _ _ (hc ▸ hcast)), fun v' h' => ?_⟩
+    simp only [Expr.subst]
+    refine ⟨_, .E_Cast hv rfl, vty_conv hvt (hcast.subst θ), fun v' h' => ?_⟩
     cases h' with
-    | E_Cast h1 hw =>
-      have e := hvu _ h1; injection e with e; subst e hw; rfl
+    | E_Cast h1 hw => rw [hw, hvu _ h1]
   | .T_Cid _ _ => fun _ _ _ => by
     simp only [Expr.subst, Ty.subst]
     exact ⟨_, .E_Cid, .atom (S.ofBool_bool _), fun v' h' => by cases h'; rfl⟩
@@ -1080,6 +1077,25 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
       obtain ⟨v, hv, hvt, hu⟩ := hreq _ (List.mem_map.2 ⟨_, hr, rfl⟩) vs hvs
       exact ⟨v, (req_eval hrs hnd hlen hE).1 hv, hvt,
         fun v' h' => hu _ ((req_eval hrs hnd hlen hE).2 h')⟩
+  | @Typed.T_Conv _ _ _ _ _ ps rs r τ es hN hr ha he => fun hA hg hG => by
+    subst he
+    simp only [Expr.Guarded] at hg
+    obtain ⟨hnd, hsh⟩ := names_shaped H.sub H.wf hΔs hN
+    have hrs : ReqShape ps r := hsh _ hr
+    have hlen : es.length = ps.length := by simpa using ha.length
+    have hgl := req_guard hrs hnd hlen hg
+    obtain ⟨vs, hE, hvs⟩ := prog3_args H hΔ hΔs ha hA hgl hG
+    have hsem := names_sem H.sub H.uniq H.wf hΔ hN
+    simp only [Constr.subst] at hsem
+    cases hsem with
+    | requires hreq =>
+      rw [Expr.substL_eq] at hE
+      rw [Ty.substL_eq, ← tys_subst] at hvs
+      obtain ⟨v, hv, hvt, hu⟩ := hreq _ (List.mem_map.2 ⟨_, hr, rfl⟩) vs hvs
+      simp only [Expr.subst]
+      refine ⟨_, .E_Cast ((req_eval hrs hnd hlen hE).1 hv) rfl, hvt, fun v' h' => ?_⟩
+      cases h' with
+      | E_Cast h1 hw => rw [hw, hu _ ((req_eval hrs hnd hlen hE).2 h1)]
   | @Typed.T_ObjCall _ _ _ _ O e es fs τ ps B he hm ha => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨v₀, hv₀, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs he hA hg.1 hG
@@ -1255,13 +1271,19 @@ theorem sem_reqs {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {�
     (hΔ : ∀ Q ∈ Δ, Sem Pf (Q.subst θ)) (hΔs : ∀ Q ∈ Δ, Q.Shaped)
     {Γ : Ctx S} {rs : List (Req S)} (h : ReqsOK P Δ Γ rs) :
     (∀ r ∈ rs, r.expr.Guarded []) → ∀ r ∈ rs, ∀ η : Env S, Agree Pf η (Γ.substC θ) →
-      ∃ v, Eval Pf η (r.expr.subst θ) v ∧ VTy Pf v (r.ty.subst θ) ∧
+      ∃ v, Eval Pf η (r.expr.subst θ) v ∧ VTy Pf ((r.subst θ).out v) (r.ty.subst θ) ∧
         ∀ v', Eval Pf η (r.expr.subst θ) v' → v' = v :=
   match h with
   | .nil => fun _ _ hr _ => nomatch hr
   | .cons ht hs => fun hg r hr η hA => by
     rcases List.mem_cons.1 hr with e | hr
     · rw [e]; exact prog3_e H hΔ hΔs ht hA (hg _ (List.mem_cons_self ..)) (gok3_nil _ _ _)
+    · exact sem_reqs H hΔ hΔs hs (fun r h => hg r (List.mem_cons_of_mem _ h)) r hr η hA
+  | .conv ht hc hs => fun hg r hr η hA => by
+    rcases List.mem_cons.1 hr with e | hr
+    · rw [e]
+      obtain ⟨v, hv, hvt, hu⟩ := prog3_e H hΔ hΔs ht hA (hg _ (List.mem_cons_self ..)) (gok3_nil _ _ _)
+      exact ⟨v, hv, vty_conv hvt (hc.subst θ).casts, hu⟩
     · exact sem_reqs H hΔ hΔs hs (fun r h => hg r (List.mem_cons_of_mem _ h)) r hr η hA
 termination_by structural h
 end
@@ -1688,12 +1710,30 @@ theorem entall_mem {P : List (Decl S)} {Δ : List (Constr S)} :
     · exact entall_mem hs h
 
 theorem reqs_mem {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} :
-    ∀ {rs : List (Req S)}, ReqsOK P Δ Γ rs → ∀ {r : Req S}, r ∈ rs → Typed P Δ Γ r.expr r.ty
-  | _, .nil, _, h => nomatch h
-  | _, .cons ht hs, _, h => by
+    ∀ {rs : List (Req S)}, ReqsOK P Δ Γ rs → ∀ {r : Expr S} {τ : Ty S},
+      (⟨r, .sameAs, τ⟩ : Req S) ∈ rs → Typed P Δ Γ r τ
+  | _, .nil, _, _, h => nomatch h
+  | _, .cons ht hs, _, _, h => by
     rcases List.mem_cons.1 h with e | h
-    · rw [e]; exact ht
+    · cases e; exact ht
     · exact reqs_mem hs h
+  | _, .conv _ _ hs, _, _, h => by
+    rcases List.mem_cons.1 h with e | h
+    · cases e
+    · exact reqs_mem hs h
+
+theorem reqs_mem_conv {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} :
+    ∀ {rs : List (Req S)}, ReqsOK P Δ Γ rs → ∀ {r : Expr S} {τ : Ty S},
+      (⟨r, .convertibleTo, τ⟩ : Req S) ∈ rs → ∃ τ', Typed P Δ Γ r τ' ∧ Converts τ' τ
+  | _, .nil, _, _, h => nomatch h
+  | _, .cons _ hs, _, _, h => by
+    rcases List.mem_cons.1 h with e | h
+    · cases e
+    · exact reqs_mem_conv hs h
+  | _, .conv ht hc hs, _, _, h => by
+    rcases List.mem_cons.1 h with e | h
+    · cases e; exact ⟨_, ht, hc⟩
+    · exact reqs_mem_conv hs h
 
 theorem targs_lookup {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} :
     ∀ {es : List (Expr S)} {ts : List (Ty S)}, TArgs P Δ Γ es ts → ∀ (xs : List Name) {x : Name}
@@ -1732,6 +1772,7 @@ theorem vsub_e {P : List (Decl S)} {Γ₀ Γ' : Ctx S} {ρ : List (Name × Expr 
   | .T_Call hm hts ha => .T_Call hm hts (vsub_args hρ ha)
   | .T_Use hm hlen hQ hts ha hτ => .T_Use hm hlen hQ hts (vsub_args hρ ha) hτ
   | .T_Req hN _ _ _ => (names_nil' hN).elim
+  | .T_Conv hN _ _ _ => (names_nil' hN).elim
   | .T_ObjCall he hm ha => .T_ObjCall (vsub_e hρ he) hm (vsub_args hρ ha)
   | .T_ObjUse he hm hlen hQ ha hτ => .T_ObjUse (vsub_e hρ he) hm hlen hQ (vsub_args hρ ha) hτ
   | .T_Agg hm ha => .T_Agg hm (vsub_args hρ ha)
@@ -1782,7 +1823,7 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
   | .T_POp hb h1 h2 => .T_POp hb (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
   | .T_Choice h0 h1 h2 =>
     .T_Choice (sub_e hsub hU hW hΔ h0) (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
-  | .T_Cast he hc => .T_Cast (sub_e hsub hU hW hΔ he) hc
+  | .T_Cast he hc => .T_Cast (sub_e hsub hU hW hΔ he) (hc.subst θ)
   | .T_Cid hm hl => by
     simp only [Expr.subst, Ty.subst]
     exact .T_Cid (hsub _ hm) (by rw [Ty.substL_eq, List.length_map]; exact hl)
@@ -1816,6 +1857,21 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
       rw [Expr.subst_substVars, ← zip_map_right', ← Expr.substL_eq]
       rw [Ty.substL_eq, ← tys_subst] at ha'
       refine vsub_e (fun x τ hx => ?_) hr'
+      rw [ctx_eq, names_subst] at hx
+      exact targs_lookup ha' _ hx
+  | @Typed.T_Conv _ _ _ _ _ ps rs r τ es hN hr ha he => by
+    have ha' := sub_args hsub hU hW hΔ ha
+    subst he
+    have hent := names_ent hsub hU hW hΔ hN
+    simp only [Constr.subst] at hent
+    cases hent with
+    | Ent_Named hN' => exact (names_nil' hN').elim
+    | Ent_Req hrs =>
+      obtain ⟨τ', hr', hc⟩ := reqs_mem_conv hrs (List.mem_map.2 ⟨_, hr, rfl⟩)
+      simp only [Expr.subst]
+      rw [Expr.subst_substVars, ← zip_map_right', ← Expr.substL_eq]
+      rw [Ty.substL_eq, ← tys_subst] at ha'
+      refine .T_Cast (vsub_e (fun x τ hx => ?_) hr') hc.casts
       rw [ctx_eq, names_subst] at hx
       exact targs_lookup ha' _ hx
   | @Typed.T_ObjCall _ _ _ _ O e es fs τ ps B he hm ha => by
@@ -1906,6 +1962,7 @@ theorem sub_reqs {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU
   match h with
   | .nil => .nil
   | .cons ht hs => .cons (sub_e hsub hU hW hΔ ht) (sub_reqs hsub hU hW hΔ hs)
+  | .conv ht hc hs => .conv (sub_e hsub hU hW hΔ ht) (hc.subst θ) (sub_reqs hsub hU hW hΔ hs)
 termination_by structural h
 end
 
@@ -2138,7 +2195,7 @@ abbrev gcdB : Body S4 := .ret (.mem tPair
     (.call "times" [tEuclid, tPair, tSize] [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a")
 
 abbrev litPs : List (Param S4) := [⟨.val, .atom .ull, "n"⟩]
-abbrev litB : Body S4 := .ret (.cast .byte (.var "n"))
+abbrev litB : Body S4 := .ret (.cast (.atom .byte) (.var "n"))
 
 /-- The definitions a call can reach in the declarations of Listing 4. -/
 theorem picks4 {f : Name} {ts : List (Ty S4)} {ps : List (Param S4)} {B : Body S4}
@@ -2381,6 +2438,64 @@ theorem listing1_tests : ItemsBool [] listing1.items :=
 
 theorem sum_tests : ItemsBool [] sumProg.items :=
   tests_boolean sumProg sum_admitted unique3_func coherent_func
+
+/-! ### The predicate whose call converts to `bool` -/
+
+theorem uniqueP : Unique3 predProg.decls := by
+  constructor
+  · intro h h' O fs fs' c c' h1 h2
+    simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at h1 h2
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := h1
+    obtain ⟨rfl, -, rfl, rfl⟩ := h2
+    exact ⟨rfl, rfl, rfl⟩
+  · intro αs αs' C Qs Qs' h1 h2
+    simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at h1 h2
+    rcases h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+      rcases h2 with ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ <;>
+      first | exact ⟨rfl, rfl⟩ | simp_all
+
+/-- A call reaches only instances of `holds`, one at each type of `p`. -/
+theorem coherentP : Coherent predProg.decls := by
+  intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  have key : ∀ {ps : List (Param S4)} {B : Body S4}, Picks predProg.decls f ts ps B →
+      ∃ T, f = "holds" ∧ ps = [cst T "p", val tUint "x"] ∧
+        B = (Body.ret (.cast tBool predCall) : Body S4).subst (TSubst.mk ["F"] [T]) ∧
+        ts = [T, tUint] := by
+    intro ps B h
+    rcases h with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, hi, hts⟩
+    · simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at hm
+    · simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at hm
+      obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
+      simp only [Decl.inst] at hi
+      split at hi
+      · rename_i hl
+        match σs, hl with
+        | [T], _ =>
+          simp only [Decl.subst, Option.some.injEq, Decl.func.injEq, true_and] at hi
+          obtain ⟨rfl, rfl, rfl⟩ := hi
+          refine ⟨T, rfl, ?_, rfl, ?_⟩
+          · simp [Param.subst, Ty.subst, TSubst.mk, List.lookup]
+          · subst hts
+            simp [Param.subst, Ty.subst, TSubst.mk, List.lookup]
+      · exact nomatch hi
+  obtain ⟨T, rfl, rfl, rfl, rfl⟩ := key h1
+  obtain ⟨T', -, rfl, rfl, hts⟩ := key h2
+  simp only [List.cons.injEq, and_true] at hts
+  subst hts
+  exact absurd rfl hne
+
+/-- The instance of `holds` at `IsOdd` is total. -/
+theorem holds_isOdd_total (vs : List (Value S4)) (hvs : VTys predProg.decls vs [tIsOdd, tUint]) :
+    ∃ v, EBody predProg.decls (bindParams [cst tIsOdd "p", val tUint "x"] vs)
+        (.ret (.cast tBool (.ocall tIsOdd (var "p") [var "x"]))) v ∧
+      VTy predProg.decls v tBool ∧
+      ∀ v', EBody predProg.decls (bindParams [cst tIsOdd "p", val tUint "x"] vs)
+        (.ret (.cast tBool (.ocall tIsOdd (var "p") [var "x"]))) v' → v' = v :=
+  templates_total predProg pred_admitted uniqueP coherentP
+    (hd := (by mem : holdsD ∈ predProg.decls)) (σs := [tIsOdd]) rfl (by ft) vs hvs
+
+theorem pred_tests : ItemsBool [] predProg.items :=
+  tests_boolean predProg pred_admitted uniqueP coherentP
 
 end Listings
 

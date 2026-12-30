@@ -57,6 +57,21 @@ theorem vty_atom {P : List (Decl S)} {v : Value S} {b : S.A} (h : VTy P v (.atom
   cases h with
   | atom hc => exact ⟨_, rfl, hc⟩
 
+/-- At a type that is no atom, the conversion is the value itself. -/
+theorem Value.conv_not_atom {τ : Ty S} (hτ : ∀ b, τ ≠ .atom b) (v : Value S) : v.conv τ = v := by
+  cases v <;> cases τ <;> first | rfl | exact absurd rfl (hτ _)
+
+/-- A value of a type that casts to `τ`, converted to `τ`, is of type `τ`. -/
+theorem vty_conv {P : List (Decl S)} {v : Value S} {τ' τ : Ty S} (hv : VTy P v τ')
+    (h : Casts τ' τ) : VTy P (v.conv τ) τ := by
+  cases h with
+  | atom hc =>
+    obtain ⟨c, rfl, rfl⟩ := vty_atom hv
+    exact .atom (S.cast_ok _ _ hc)
+  | var α => cases hv
+  | str O => rwa [Value.conv_not_atom (τ := .str O) (fun _ h => nomatch h)]
+  | app O σs => rwa [Value.conv_not_atom (τ := .app O σs) (fun _ h => nomatch h)]
+
 theorem vty_str {P : List (Decl S)} {v : Value S} {O : Name} (h : VTy P v (.str O)) :
     ∃ vs fs c, v = .tuple vs ∧ Decl.struct none O fs c ∈ P ∧ VTys P vs (fs.map Prod.fst) := by
   cases h with

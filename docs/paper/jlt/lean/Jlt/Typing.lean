@@ -604,6 +604,15 @@ theorem ty_n (H : TyHyp Pf E P) {Γ : Ctx S} {Ω : TCtx S} (hC : CtxOK Pf E P DR
     cases hd with
     | D_Concept _ hQ => rw [he]; exact (hQ Q (List.mem_of_getElem? hk)).clen hs _
 
+/-- The image of a conversion has the image of the type converted to. -/
+theorem ty_convTm {Ω : TCtx S} {t : Tm S} {τ' τ : Ty S} (hc : Casts τ' τ)
+    (ht : HasTy Ω t (tyImg E τ')) : HasTy Ω (convTm τ t) (tyImg E τ) := by
+  cases hc with
+  | atom h => exact .cast h ht
+  | var => exact ht
+  | str => exact ht
+  | app => exact ht
+
 mutual
 theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
     (h : Tr P DR Γ e τ t) : ∀ {Ω : TCtx S}, CtxOK Pf E P DR Γ Ω → HasTy Ω t (tyImg E τ) :=
@@ -615,7 +624,7 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
   | .bin hb h₁ h₂ => fun hC => .bin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
   | .pbin hb h₁ h₂ => fun hC => .pbin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
   | .cond h₀ h₁ h₂ => fun hC => .ite (ty_e H h₀ hC) (ty_e H h₁ hC) (ty_e H h₂ hC)
-  | .cast he hc => fun hC => .cast hc (ty_e H he hC)
+  | .cast he hc => fun hC => ty_convTm hc (ty_e H he hC)
   | @Tr.call _ _ _ _ f ts es τ ps B i As hi hts ha => fun hC => by
     have hg := hC.g i _ hi
     simp only [dImg] at hg
@@ -641,6 +650,12 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
     rw [e1, e2, ← tyImg_subst hcl hlen hτw.vin, ← hτ] at hT
     exact .app (.app hT (ty_entall H hQ hC)) (ty_args H ha hC)
   | @Tr.req _ _ _ _ _ ps rs r τ es j tq As hN hj ha he => fun hC => by
+    obtain ⟨hq, _⟩ := ty_n H hC hN
+    simp only [cImg] at hq
+    have hA := ty_args H ha hC
+    rw [List.map_map] at hA
+    exact .app (.proj hq (by simp [List.getElem?_map, hj])) hA
+  | @Tr.conv _ _ _ _ _ ps rs r τ es j tq As hN hj ha he => fun hC => by
     obtain ⟨hq, _⟩ := ty_n H hC hN
     simp only [cImg] at hq
     have hA := ty_args H ha hC
@@ -740,6 +755,12 @@ theorem ty_reqs (H : TyHyp Pf E P) {Γ : Ctx S} {rs : List (Req S)} {Fs : List (
     rw [ctx_fst, ctx_snd] at hC'
     rw [← hΓ] at hC'
     exact .cons (.lam (by simp [locs]) (ty_e H hF hC')) (ty_reqs H hs ps hΓ hC)
+  | .conv hF hc hs => fun ps hΓ _ _ hC => by
+    have hC' := ((hC.push (ctx ps)).mono (Γ₀ := ctx ps) (fun x τ hx => by
+      rw [List.lookup_append, hx]; rfl))
+    rw [ctx_fst, ctx_snd] at hC'
+    rw [← hΓ] at hC'
+    exact .cons (.lam (by simp [locs]) (ty_convTm hc.casts (ty_e H hF hC'))) (ty_reqs H hs ps hΓ hC)
 termination_by structural h
 end
 
@@ -1345,6 +1366,9 @@ theorem listing3_typed : ItemsWith TestTyped [] [] listing3.items :=
 
 theorem listing4_typed : ItemsWith TestTyped [] [] listing4.items :=
   tests_typed listing4 listing4_admitted unique4
+
+theorem pred_typed : ItemsWith TestTyped [] [] predProg.items :=
+  tests_typed predProg pred_admitted uniqueP
 
 end Listings
 

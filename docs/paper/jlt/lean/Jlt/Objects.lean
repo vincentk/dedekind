@@ -224,9 +224,9 @@ inductive Run (C : Choice S) (lt : S.V → S.V → Bool) (P : List (Decl S)) :
       {c : Option (CallOp S)} {k : Nat} {v : Value S} :
       Run C lt P ρ cb σ e (.tuple vs) σ₁ → τ.head = some O → Decl.struct h O fs c ∈ P →
       fieldIdx fs y = some k → vs[k]? = some v → Run C lt P ρ cb σ (.mem τ e y) v σ₁
-  | R_Cast {ρ : Frame} {cb : Nat} {σ σ₁ : Store S} {b : S.A} {e : Expr S} {v w : S.V} :
-      Run C lt P ρ cb σ e (.atom v) σ₁ → w = S.castFn b v →
-      Run C lt P ρ cb σ (.cast b e) (.atom w) σ₁
+  | R_Cast {ρ : Frame} {cb : Nat} {σ σ₁ : Store S} {τ : Ty S} {e : Expr S} {v w : Value S} :
+      Run C lt P ρ cb σ e v σ₁ → w = v.conv τ →
+      Run C lt P ρ cb σ (.cast τ e) w σ₁
 
 /-- The elements of an aggregate, in order. -/
 inductive RList (C : Choice S) (lt : S.V → S.V → Bool) (P : List (Decl S)) :

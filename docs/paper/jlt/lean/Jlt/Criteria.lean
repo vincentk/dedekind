@@ -4,7 +4,7 @@ import Jlt.Agreement
 # The criteria, and FJlt as forms that meet them
 
 The generic statement of Definitions (Form), (clauses), (Translation), Lemma
-(Compositional) and Definition (Adequate) of `sections/3-meaning.tex`: terms
+(Compositional) and Definition (Adequate) of `sections/2-jlt.tex`: terms
 over a signature of forms with sorts, the source's evaluation given form by
 form, a clause per form, a reading of the target at each sort, and Theorem
 `adequacy`: where every clause is adequate, the compositional translation
@@ -168,8 +168,9 @@ inductive FForm : FSort S → Type where
   | pbin {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (o : S.PSym) :
       FForm (.expr P DR Γ)
   | cond {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} : FForm (.expr P DR Γ)
-  | cast {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (b : S.A) :
-      FForm (.expr P DR Γ)
+  /-- T-Cast: from `τ'` to `τ`. -/
+  | cast {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (τ' τ : Ty S) :
+      Casts τ' τ → FForm (.expr P DR Γ)
   /-- T-Call: the function at place `i`. -/
   | call {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (f : Name)
       (ps : List (Param S)) (B : Body S) (τ : Ty S) (i : Nat) :
@@ -183,7 +184,11 @@ inductive FForm : FSort S → Type where
   /-- T-Req: the required expression `j` of the record `tq`. -/
   | req {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (ps : List (Param S))
       (rs : List (Req S)) (r : Expr S) (τ : Ty S) (j : Nat) (tq : Tm S) :
-      NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, τ⟩ → FForm (.expr P DR Γ)
+      NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, .sameAs, τ⟩ → FForm (.expr P DR Γ)
+  /-- T-Conv: the required expression `j` of the record `tq`, converted. -/
+  | conv {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (ps : List (Param S))
+      (rs : List (Req S)) (r : Expr S) (τ : Ty S) (j : Nat) (tq : Tm S) :
+      NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, .convertibleTo, τ⟩ → FForm (.expr P DR Γ)
   /-- A call of an object of the struct at place `i`. -/
   | ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
       (fs : List (Ty S × Name)) (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat) :
@@ -221,7 +226,11 @@ inductive FForm : FSort S → Type where
   | rnil {P : List (Decl S)} {DR : List (Constr S × TVar)} {ps : List (Param S)} :
       FForm (.reqs P DR ps [])
   | rcons {P : List (Decl S)} {DR : List (Constr S × TVar)} {ps : List (Param S)} (r : Expr S)
-      (τ : Ty S) (rs : List (Req S)) : FForm (.reqs P DR ps (⟨r, τ⟩ :: rs))
+      (τ : Ty S) (rs : List (Req S)) : FForm (.reqs P DR ps (⟨r, .sameAs, τ⟩ :: rs))
+  /-- A required expression with `convertible_to<τ>`, typed at `τ'`. -/
+  | rconv {P : List (Decl S)} {DR : List (Constr S × TVar)} {ps : List (Param S)} (r : Expr S)
+      (τ' τ : Ty S) (rs : List (Req S)) :
+      Converts τ' τ → FForm (.reqs P DR ps (⟨r, .convertibleTo, τ⟩ :: rs))
   | assign {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} : FForm (.step P DR Γ)
   | sIte {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} : FForm (.step P DR Γ)
   | decl {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (σ : Ty S) (x : Name) :
@@ -258,6 +267,7 @@ def FForm.arity {s : FSort S} : FForm s → Nat
   | .call .. => 1
   | .use .. => 2
   | .req .. => 1
+  | .conv .. => 1
   | .ocall .. => 2
   | .ouse .. => 3
   | .agg => 1
@@ -272,6 +282,7 @@ def FForm.arity {s : FSort S} : FForm s → Nat
   | .econs .. => 2
   | .rnil => 0
   | .rcons .. => 2
+  | .rconv .. => 2
   | .assign => 1
   | .sIte => 3
   | .decl .. => 2
@@ -308,11 +319,12 @@ def FForm.part : {s : FSort S} → (φ : FForm s) → Fin φ.arity → FSort S
   | .expr P DR Γ, .bin _, _ => .expr P DR Γ
   | .expr P DR Γ, .pbin _, _ => .expr P DR Γ
   | .expr P DR Γ, .cond, _ => .expr P DR Γ
-  | .expr P DR Γ, .cast _, _ => .expr P DR Γ
+  | .expr P DR Γ, .cast .., _ => .expr P DR Γ
   | .expr P DR Γ, .call .., _ => .args P DR Γ
   | .expr P DR Γ, .use αs Qs _ _ _ _ σs _ _ _, j =>
       two (.ents P DR (Qs.map (Constr.subst (TSubst.mk αs σs)))) (.args P DR Γ) j
   | .expr P DR Γ, .req .., _ => .args P DR Γ
+  | .expr P DR Γ, .conv .., _ => .args P DR Γ
   | .expr P DR Γ, .ocall .., j => two (.expr P DR Γ) (.args P DR Γ) j
   | .expr P DR Γ, .ouse _ σs αs Qs _ _ _ _ _ _ _, j =>
       three (.expr P DR Γ) (.ents P DR (Qs.map (Constr.subst (TSubst.mk αs σs)))) (.args P DR Γ) j
@@ -324,6 +336,7 @@ def FForm.part : {s : FSort S} → (φ : FForm s) → Fin φ.arity → FSort S
   | .ent P DR _, .ereq ps rs, _ => .reqs P DR ps rs
   | .ents P DR _, .econs Q Qs, j => two (.ent P DR Q) (.ents P DR Qs) j
   | .reqs P DR ps _, .rcons _ _ rs, j => two (.expr P DR (ctx ps)) (.reqs P DR ps rs) j
+  | .reqs P DR ps _, .rconv _ _ _ rs _, j => two (.expr P DR (ctx ps)) (.reqs P DR ps rs) j
   | .step P DR Γ, .assign, _ => .expr P DR Γ
   | .step P DR Γ, .sIte, _ => .expr P DR Γ
   | .body P DR Γ, .decl σ x, j => two (.expr P DR Γ) (.body P DR ((x, σ) :: Γ)) j
@@ -371,12 +384,6 @@ def pbinOp (o : S.PSym) (vs : Fin 2 → Value S) : Option (Value S) :=
   | .atom a, .atom b => (S.pbinFn o a b).map .atom
   | _, _ => none
 
-/-- `static_cast<b>`, at an atom. -/
-def castOp (b : S.A) (vs : Fin 1 → Value S) : Option (Value S) :=
-  match vs 0 with
-  | .atom a => some (.atom (S.castFn b a))
-  | _ => none
-
 /-- The evaluation of a strict form with the operation `op`: the parts at the
 form's environment, and the value `op` gives theirs. -/
 def strict {n : Nat} (op : (Fin n → Value S) → Option (Value S))
@@ -411,7 +418,8 @@ def FForm.rule (Pf : List (Decl S)) : {s : FSort S} → (φ : FForm s) →
   | _, .bin o, ms => strict (binOp o) ms
   | _, .pbin o, ms => strict (pbinOp o) ms
   | _, .cond, ms => condRule (ms ⟨0, lt0⟩) (ms ⟨1, lt1⟩) (ms ⟨2, lt2⟩)
-  | _, .cast b, ms => strict (castOp b) ms
+  | _, .cast τ' τ _, ms => fun E v =>
+      ∃ v₀, ms ⟨0, lt0⟩ E v₀ ∧ VTy Pf v₀ (τ'.subst E.1) ∧ v = v₀.conv (τ.subst E.1)
   | _, .call _ ps B _ _ _, ms => fun E v =>
       ∃ vs, ms ⟨0, lt0⟩ E vs ∧ VTys Pf vs (ps.map Param.ty) ∧ EBody Pf (bindParams ps vs) B v
   | _, .use αs Qs ps B _ _ σs _ _ _, ms => fun E v =>
@@ -423,6 +431,10 @@ def FForm.rule (Pf : List (Decl S)) : {s : FSort S} → (φ : FForm s) →
   | _, .req ps _ r _ _ _ _ _, ms => fun E v =>
       ∃ vs, ms ⟨0, lt0⟩ E vs ∧ VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) ∧
         Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.subst E.1) v
+  | _, .conv ps _ r τ _ _ _ _, ms => fun E v =>
+      ∃ vs, ms ⟨0, lt0⟩ E vs ∧ VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) ∧
+        ∃ v₀, Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.subst E.1) v₀ ∧
+          v = v₀.conv (τ.subst E.1)
   | _, .ocall _ fs _ ps B _ _, ms => fun E v =>
       ∃ ws vs, ms ⟨0, lt0⟩ E (.tuple ws) ∧ ms ⟨1, lt1⟩ E vs ∧ VTys Pf ws (fs.map Prod.fst) ∧
         VTys Pf vs (ps.map Param.ty) ∧ EBody Pf (bindParams ps vs ++ bindFields fs ws) B v
@@ -450,6 +462,11 @@ def FForm.rule (Pf : List (Decl S)) : {s : FSort S} → (φ : FForm s) →
       (∀ vs, VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) → ∀ v,
         Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.subst E.1) v →
         ms ⟨0, lt0⟩ (E.1, bindParams (ps.map (Param.subst E.1)) vs) v) ∧ ms ⟨1, lt1⟩ E ()
+  | .reqs _ _ ps _, .rconv r τ' _ _ _, ms => fun E _ =>
+      (∀ vs, VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) → ∀ v,
+        Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.subst E.1) v →
+        ms ⟨0, lt0⟩ (E.1, bindParams (ps.map (Param.subst E.1)) vs) v ∧
+          VTy Pf v (τ'.subst E.1)) ∧ ms ⟨1, lt1⟩ E ()
   | _, .assign, ms => ms ⟨0, lt0⟩
   | _, .sIte, ms => condRule (ms ⟨0, lt0⟩) (ms ⟨1, lt1⟩) (ms ⟨2, lt2⟩)
   | _, .decl _ x, ms => fun E w => ∃ v, ms ⟨0, lt0⟩ E v ∧ ms ⟨1, lt1⟩ (E.1, (x, v) :: E.2) w
@@ -497,10 +514,11 @@ def FForm.cl : {s : FSort S} → (φ : FForm s) → ((j : Fin φ.arity) → (φ.
   | _, .bin o, ts => .bin o (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩)
   | _, .pbin o, ts => .pbin o (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩)
   | _, .cond, ts => .ite (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩) (ts ⟨2, lt2⟩)
-  | _, .cast b, ts => .cast b (ts ⟨0, lt0⟩)
+  | _, .cast _ τ _, ts => convTm τ (ts ⟨0, lt0⟩)
   | _, .call _ _ _ _ i _, ts => .app (.var (.glob i)) (ts ⟨0, lt0⟩)
   | _, .use _ _ _ _ _ _ _ i _ _, ts => .app (.app (.tapp (.var (.glob i))) (ts ⟨0, lt0⟩)) (ts ⟨1, lt1⟩)
   | _, .req _ _ _ _ j tq _ _, ts => .app (.proj j tq) (ts ⟨0, lt0⟩)
+  | _, .conv _ _ _ _ j tq _ _, ts => .app (.proj j tq) (ts ⟨0, lt0⟩)
   | _, .ocall _ fs _ _ _ i _, ts =>
       .app (.var (.glob i)) (List.append (α := Tm S) (ts ⟨1, lt1⟩) (projs fs.length (ts ⟨0, lt0⟩)))
   | _, .ouse _ _ _ _ fs _ _ _ i _ _, ts =>
@@ -518,6 +536,7 @@ def FForm.cl : {s : FSort S} → (φ : FForm s) → ((j : Fin φ.arity) → (φ.
   | _, .econs .., ts => ts ⟨0, lt0⟩ :: ts ⟨1, lt1⟩
   | _, .rnil, _ => []
   | _, .rcons .., ts => ts ⟨0, lt0⟩ :: ts ⟨1, lt1⟩
+  | _, .rconv _ _ τ _ _, ts => convTm τ (ts ⟨0, lt0⟩) :: ts ⟨1, lt1⟩
   | _, .assign, ts => ts ⟨0, lt0⟩
   | _, .sIte, ts => .ite (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩) (ts ⟨2, lt2⟩)
   | _, .decl _ x, ts => .app (.lam [.loc x] (ts ⟨1, lt1⟩)) [ts ⟨0, lt0⟩]
@@ -579,7 +598,7 @@ def fout (T : Target S) (Pf : List (Decl S)) : (s : FSort S) → FEnv S → TEnv
       ∀ (j : Nat) (r : Req S) (F : Tm S), rs[j]? = some r → (@id (List (Tm S)) Fs)[j]? = some F →
       ∀ vs, VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) →
       ∀ v, Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.expr.subst E.1) v →
-      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F (vimg v)
+      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F (vimg ((r.subst E.1).out v))
   | .step .., _, ρ, t, v => T.ev ρ t (vimg v)
   | .body .., _, ρ, t, v => T.ev ρ t (vimg v)
   | .dcl _ d, _, ρ, td, _ => DImpl T Pf d (gval ρ td) ∧ ∀ G, T.ev G td (gval G td)
@@ -634,17 +653,6 @@ theorem pbin_adequate (o : S.PSym) : AdequateOp T (pbinOp o) (fun ts => .pbin o 
   rw [hb] at h1
   exact T.pbin h0 h1 hc
 
-theorem cast_adequate (b : S.A) : AdequateOp T (castOp b) (fun ts => .cast b (ts 0)) := by
-  intro vs v hop ρ ts hts
-  have h0 := hts 0
-  cases h : vs 0 with
-  | atom a =>
-    simp only [castOp, h, Option.some.injEq] at hop
-    subst hop
-    rw [h] at h0
-    exact T.cast h0
-  | tuple _ => simp [castOp, h] at hop
-
 variable {Pf : List (Decl S)}
 
 /-- The invariant under a binder of local variables. -/
@@ -670,7 +678,7 @@ theorem ereq_impl {θ : TSubst S} {ρ : TEnv S} {ps : List (Param S)} {rs : List
     (hall : ∀ (j : Nat) (r : Req S) (F : Tm S), rs[j]? = some r → Fs[j]? = some F →
       ∀ vs, VTys Pf vs ((ps.map (Param.subst θ)).map Param.ty) →
       ∀ v, Eval Pf (bindParams (ps.map (Param.subst θ)) vs) (r.expr.subst θ) v →
-      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F (vimg v)) :
+      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F (vimg ((r.subst θ).out v))) :
     RImpl T Pf ((Constr.requires ps rs).subst θ) (.tuple (Fs.map (TVal.clo ρ (locs ps)))) := by
   simp only [Constr.subst]
   refine .requires (by simp [hlen]) (fun j r f hj hf vs hvs v hv => ?_)
@@ -684,13 +692,13 @@ theorem ereq_impl {θ : TSubst S} {ρ : TEnv S} {ps : List (Param S)} {rs : List
 
 /-- The required expressions of a list, from the first and the rest. -/
 theorem rcons_out {P : List (Decl S)} {DR : List (Constr S × TVar)} {E : FEnv S} {ρ : TEnv S}
-    {ps : List (Param S)} {r : Expr S} {τ : Ty S} {rs : List (Req S)}
+    {ps : List (Param S)} {r0 : Req S} {rs : List (Req S)}
     (F0 : Tm S) (Fs : List (Tm S))
     (h0 : ∀ vs, VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) →
-      ∀ v, Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.subst E.1) v →
-      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F0 (vimg v))
+      ∀ v, Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r0.expr.subst E.1) v →
+      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F0 (vimg ((r0.subst E.1).out v)))
     (hrest : fout T Pf (.reqs P DR ps rs) E ρ Fs ()) :
-    fout T Pf (.reqs P DR ps (⟨r, τ⟩ :: rs)) E ρ (F0 :: Fs) () := by
+    fout T Pf (.reqs P DR ps (r0 :: rs)) E ρ (F0 :: Fs) () := by
   obtain ⟨hlen, hrest⟩ := hrest
   refine ⟨by simp only [List.length_cons]; exact congrArg (· + 1) hlen,
     fun j r' F hj hF vs hvs v hv => ?_⟩
@@ -754,9 +762,10 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
   | pbin o =>
     intro ms ts hag E ρ hr v ⟨vs, hvs, hop⟩
     exact pbin_adequate T o vs v hop ρ ts (fun j => hag j E ρ hr (vs j) (hvs j))
-  | cast b =>
-    intro ms ts hag E ρ hr v ⟨vs, hvs, hop⟩
-    exact cast_adequate T b vs v hop ρ ts (fun j => hag j E ρ hr (vs j) (hvs j))
+  | cast τ' τ hc =>
+    intro ms ts hag E ρ hr v ⟨v₀, h0, hvt, hv⟩
+    subst hv
+    exact convTm_ev (T := T) hc hvt (hag ⟨0, lt0⟩ E ρ hr v₀ h0)
   | cond =>
     intro ms ts hag E ρ hr v hv
     rcases hv with ⟨e0, e1⟩ | ⟨e0, e2⟩
@@ -790,7 +799,7 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
     cases hRd with
     | requires hfl hf =>
       rename_i fs
-      have hj' : (rs.map (Req.subst E.1))[j]? = some ((⟨r, τ⟩ : Req S).subst E.1) := by
+      have hj' : (rs.map (Req.subst E.1))[j]? = some ((⟨r, .sameAs, τ⟩ : Req S).subst E.1) := by
         simp [List.getElem?_map, hj]
       have hjl : j < fs.length := by
         rw [hfl, List.length_map]
@@ -799,6 +808,26 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
         · rw [List.getElem?_eq_none h'] at hj; cases hj
       obtain ⟨f, hfj⟩ : ∃ f, fs[j]? = some f := ⟨_, List.getElem?_eq_getElem hjl⟩
       obtain ⟨ρ', xs, b, rfl, hl, hb⟩ := hf j _ f hj' hfj vs hvs v hv
+      exact T.app (T.proj hd hfj) hA hl hb
+  | conv ps rs r τ j tq hN hj =>
+    intro ms ts hag E ρ hr v ⟨vs, hargs, hvs, v₀, hv₀, hv⟩
+    subst hv
+    have hA : EvL T.ev ρ (ts ⟨0, lt0⟩) (vs.map vimg) := hag ⟨0, lt0⟩ E ρ hr vs hargs
+    obtain ⟨d, hd, hRd⟩ := agr_n T hr.1.hyp hr.1.ra hN
+    simp only [Constr.subst] at hRd
+    cases hRd with
+    | requires hfl hf =>
+      rename_i fs
+      have hj' : (rs.map (Req.subst E.1))[j]? =
+          some ((⟨r, .convertibleTo, τ⟩ : Req S).subst E.1) := by
+        simp [List.getElem?_map, hj]
+      have hjl : j < fs.length := by
+        rw [hfl, List.length_map]
+        rcases Nat.lt_or_ge j rs.length with h' | h'
+        · exact h'
+        · rw [List.getElem?_eq_none h'] at hj; cases hj
+      obtain ⟨f, hfj⟩ : ∃ f, fs[j]? = some f := ⟨_, List.getElem?_eq_getElem hjl⟩
+      obtain ⟨ρ', xs, b, rfl, hl, hb⟩ := hf j _ f hj' hfj vs hvs v₀ hv₀
       exact T.app (T.proj hd hfj) hA hl hb
   | ocall O fs τ ps B i hi =>
     intro ms ts hag E ρ hr v ⟨ws, vs, h0, hargs, hws, hvs, hb⟩
@@ -901,6 +930,19 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
       exact va_zip (ps.map Param.name) vs ρ (ctx ps)
     exact hag ⟨0, lt0⟩ (E.1, bindParams (ps.map (Param.subst E.1)) vs) _
       ⟨hr.zip T (ps.map Param.name) _, hV⟩ v (hall vs hvs v hv)
+  | rconv r τ' τ rs hc =>
+    rename_i P DR ps
+    intro ms ts hag E ρ hr _ ⟨hall, h1⟩
+    refine rcons_out T (P := P) (DR := DR) (r0 := ⟨r, .convertibleTo, τ⟩) (convTm τ (ts ⟨0, lt0⟩))
+      (ts ⟨1, lt1⟩) (fun vs hvs v hv => ?_) (hag ⟨1, lt1⟩ E ρ hr () h1)
+    have hV : VA ((locs ps).zip (vs.map vimg) ++ ρ) (bindParams (ps.map (Param.subst E.1)) vs)
+        (ctx ps) := by
+      unfold bindParams
+      rw [names_subst]
+      exact va_zip (ps.map Param.name) vs ρ (ctx ps)
+    obtain ⟨h0, hvt⟩ := hall vs hvs v hv
+    exact convTm_ev (T := T) hc.casts hvt (hag ⟨0, lt0⟩ (E.1, bindParams (ps.map (Param.subst E.1)) vs) _
+      ⟨hr.zip T (ps.map Param.name) _, hV⟩ v h0)
   | assign =>
     intro ms ts hag E ρ hr v hv
     exact hag ⟨0, lt0⟩ E ρ hr v hv
@@ -1120,15 +1162,18 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
       exact .inl ⟨hu₀ θ η G hΔ hA hg.1 hG _ e0, hu₁ θ η _ hΔ hA hg.2.1 (gok3_then e0 hG) _ e1⟩
     | E_False e0 e2 =>
       exact .inr ⟨hu₀ θ η G hΔ hA hg.1 hG _ e0, hu₂ θ η _ hΔ hA hg.2.2 (gok3_else e0 hG) _ e2⟩
-  | .cast (b := b) he _ => by
+  | .cast (τ := τ) (τ' := τ') he hc => by
     obtain ⟨u, rfl, hu⟩ := cover_e H hΔs hDR he
-    refine ⟨.node (Sg := fsig S) (.cast b) (fun _ => u), rfl, fun θ η G hΔ hA hg hG v hv => ?_⟩
+    refine ⟨.node (Sg := fsig S) (.cast τ' τ hc) (fun _ => u), rfl,
+      fun θ η G hΔ hA hg hG v hv => ?_⟩
     simp only [Expr.Guarded] at hg
     simp only [Expr.subst] at hv
     cases hv with
     | E_Cast h1 hw =>
       subst hw
-      exact ⟨fun _ => .atom _, fin1_all (hu θ η G hΔ hA hg hG _ h1), rfl⟩
+      obtain ⟨v₀, _, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs (he.typed hDR) hA hg hG
+      obtain rfl := hu₀ _ h1
+      exact ⟨_, hu θ η G hΔ hA hg hG _ h1, hvt₀, rfl⟩
   | @Tr.call _ _ _ _ f ts es τ ps B i As hi hts ha => by
     obtain ⟨ua, rfl, hua⟩ := cover_args H hΔs hDR ha
     refine ⟨.node (Sg := fsig S) (.call f ps B τ i hi) (fun _ => ua), rfl,
@@ -1192,6 +1237,23 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
     rw [Expr.substL_eq] at hE
     rw [Ty.substL_eq, ← tys_subst] at hvs
     exact ⟨vs, hargs, hvs, (req_eval hrs hnd hlen hE).2 hv⟩
+  | @Tr.conv _ _ _ _ _ ps rs r τ es j tq As hN hj ha he => by
+    obtain ⟨ua, rfl, hua⟩ := cover_args H hΔs hDR ha
+    refine ⟨.node (Sg := fsig S) (.conv ps rs r τ j tq hN hj) (fun _ => ua), rfl,
+      fun θ η G hΔ hA hg hG v hv => ?_⟩
+    subst he
+    simp only [Expr.Guarded] at hg
+    obtain ⟨hnd, hsh⟩ := names_shaped H.sub H.wf hΔs (hN.names hDR)
+    have hrs : ReqShape ps r := hsh _ (List.mem_of_getElem? hj)
+    have hlen : es.length = ps.length := by simpa using (ha.typed hDR).length
+    have hgl := req_guard hrs hnd hlen hg
+    obtain ⟨vs, hE, hvs⟩ := prog3_args H hΔ hΔs (ha.typed hDR) hA hgl hG
+    have hargs := hua θ η G hΔ hA hgl hG vs hE.args
+    rw [Expr.substL_eq] at hE
+    rw [Ty.substL_eq, ← tys_subst] at hvs
+    simp only [Expr.subst] at hv
+    cases hv with
+    | E_Cast h1 hw => exact ⟨vs, hargs, hvs, _, (req_eval hrs hnd hlen hE).2 h1, hw⟩
   | @Tr.ocall _ _ _ _ O e es fs τ ps B i t As he hi ha => by
     obtain ⟨u₀, rfl, hu₀⟩ := cover_e H hΔs hDR he
     obtain ⟨ua, rfl, hua⟩ := cover_args H hΔs hDR ha
@@ -1379,6 +1441,19 @@ theorem cover_reqs {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
       have hA : Agree Pf (bindParams (ps.map (Param.subst θ)) vs) ((ctx ps).substC θ) := by
         rw [← ctx_subst]; exact agree_params hvs
       exact hu θ _ [] hΔ hA (hg _ (List.mem_cons_self ..)) (gok3_nil _ _ _) v hv
+    · exact hus θ η hΔ (fun r h => hg r (List.mem_cons_of_mem _ h))
+  | .conv (r := r) (τ := τ) (τ' := τ') (rs := rs) hr hc hs => fun ps hΓ => by
+    obtain ⟨u, rfl, hu⟩ := cover_e H hΔs hDR hr
+    obtain ⟨us, rfl, hus⟩ := cover_reqs H hΔs hDR hs ps hΓ
+    subst hΓ
+    refine ⟨.node (Sg := fsig S) (.rconv r τ' τ rs hc) (dtwo u us), rfl, fun θ η hΔ hg => ⟨?_, ?_⟩⟩
+    · intro vs hvs v hv
+      have hA : Agree Pf (bindParams (ps.map (Param.subst θ)) vs) ((ctx ps).substC θ) := by
+        rw [← ctx_subst]; exact agree_params hvs
+      have hg0 := hg _ (List.mem_cons_self ..)
+      obtain ⟨v₀, _, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs (hr.typed hDR) hA hg0 (gok3_nil _ _ _)
+      obtain rfl := hu₀ _ hv
+      exact ⟨hu θ _ [] hΔ hA hg0 (gok3_nil _ _ _) _ hv, hvt₀⟩
     · exact hus θ η hΔ (fun r h => hg r (List.mem_cons_of_mem _ h))
 termination_by structural h
 end

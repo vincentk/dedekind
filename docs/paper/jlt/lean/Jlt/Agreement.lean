@@ -349,6 +349,12 @@ inductive NTr (P : List (Decl S)) (DR : List (Constr S × TVar)) : Constr S → 
       NTr P DR (.concept C σs) t → Decl.concept αs C Qs ∈ P → Qs[k]? = some Q →
       Q' = Q.subst (TSubst.mk αs σs) → NTr P DR Q' (.proj k t)
 
+/-- The image of a conversion to `τ`: at an atom the target's cast, at any
+other type the term itself. -/
+def convTm : Ty S → Tm S → Tm S
+  | .atom b, t => .cast b t
+  | _, t => t
+
 mutual
 inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
     Ctx S → Expr S → Ty S → Tm S → Prop
@@ -367,8 +373,8 @@ inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
   | cond {Γ : Ctx S} {e₀ e₁ e₂ : Expr S} {τ : Ty S} {t₀ t₁ t₂ : Tm S} :
       Tr P DR Γ e₀ (.atom S.bool) t₀ → Tr P DR Γ e₁ τ t₁ → Tr P DR Γ e₂ τ t₂ →
       Tr P DR Γ (.cond e₀ e₁ e₂) τ (.ite t₀ t₁ t₂)
-  | cast {Γ : Ctx S} {e : Expr S} {b b' : S.A} {t : Tm S} :
-      Tr P DR Γ e (.atom b') t → S.castable b' b = true → Tr P DR Γ (.cast b e) (.atom b) (.cast b t)
+  | cast {Γ : Ctx S} {e : Expr S} {τ τ' : Ty S} {t : Tm S} :
+      Tr P DR Γ e τ' t → Casts τ' τ → Tr P DR Γ (.cast τ e) τ (convTm τ t)
   /-- `f(ē)` by T-Call: `f` applied. -/
   | call {Γ : Ctx S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {τ : Ty S}
       {ps : List (Param S)} {B : Body S} {i : Nat} {As : List (Tm S)} :
@@ -386,9 +392,16 @@ inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
   /-- A required expression by T-Req: the field of the record, applied. -/
   | req {Γ : Ctx S} {e : Expr S} {ps : List (Param S)} {rs : List (Req S)} {r : Expr S}
       {τ : Ty S} {es : List (Expr S)} {j : Nat} {tq : Tm S} {As : List (Tm S)} :
-      NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, τ⟩ →
+      NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, .sameAs, τ⟩ →
       TrArgs P DR Γ es (ps.map Param.ty) As →
       e = r.substVars ((ps.map Param.name).zip es) → Tr P DR Γ e τ (.app (.proj j tq) As)
+  /-- `static_cast<τ>(r[ē/ā])` by T-Conv: the field of the record, which
+  converts, applied. -/
+  | conv {Γ : Ctx S} {e : Expr S} {ps : List (Param S)} {rs : List (Req S)} {r : Expr S}
+      {τ : Ty S} {es : List (Expr S)} {j : Nat} {tq : Tm S} {As : List (Tm S)} :
+      NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, .convertibleTo, τ⟩ →
+      TrArgs P DR Γ es (ps.map Param.ty) As →
+      e = .cast τ (r.substVars ((ps.map Param.name).zip es)) → Tr P DR Γ e τ (.app (.proj j tq) As)
   /-- `e(ē)` at a struct: its call operator applied to `ē` and the fields of `e`. -/
   | ocall {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)} {fs : List (Ty S × Name)}
       {τ : Ty S} {ps : List (Param S)} {B : Body S} {i : Nat} {t : Tm S} {As : List (Tm S)} :
@@ -460,7 +473,12 @@ inductive TrReqs (P : List (Decl S)) (DR : List (Constr S × TVar)) :
     Ctx S → List (Req S) → List (Tm S) → Prop
   | nil {Γ : Ctx S} : TrReqs P DR Γ [] []
   | cons {Γ : Ctx S} {r : Expr S} {τ : Ty S} {rs : List (Req S)} {F : Tm S} {Fs : List (Tm S)} :
-      Tr P DR Γ r τ F → TrReqs P DR Γ rs Fs → TrReqs P DR Γ (⟨r, τ⟩ :: rs) (F :: Fs)
+      Tr P DR Γ r τ F → TrReqs P DR Γ rs Fs → TrReqs P DR Γ (⟨r, .sameAs, τ⟩ :: rs) (F :: Fs)
+  /-- For `convertible_to<τ>`, the field is the required function followed by
+  the conversion to `τ`. -/
+  | conv {Γ : Ctx S} {r : Expr S} {τ τ' : Ty S} {rs : List (Req S)} {F : Tm S} {Fs : List (Tm S)} :
+      Tr P DR Γ r τ' F → Converts τ' τ → TrReqs P DR Γ rs Fs →
+      TrReqs P DR Γ (⟨r, .convertibleTo, τ⟩ :: rs) (convTm τ F :: Fs)
 end
 
 /-- The image of a step: the value it assigns. -/
@@ -551,6 +569,7 @@ theorem Tr.typed (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {e : E
   | .use hi hl hQ hts ha hτ =>
     .T_Use (List.mem_of_getElem? hi) hl (TrEntAll.ent hDR hQ) hts (TrArgs.typed hDR ha) hτ
   | .req hN hj ha he => .T_Req (hN.names hDR) (List.mem_of_getElem? hj) (TrArgs.typed hDR ha) he
+  | .conv hN hj ha he => .T_Conv (hN.names hDR) (List.mem_of_getElem? hj) (TrArgs.typed hDR ha) he
   | .ocall he hi ha => .T_ObjCall (Tr.typed hDR he) (List.mem_of_getElem? hi) (TrArgs.typed hDR ha)
   | .ouse he hi hl hQ ha hτ =>
     .T_ObjUse (Tr.typed hDR he) (List.mem_of_getElem? hi) hl (TrEntAll.ent hDR hQ)
@@ -589,6 +608,7 @@ theorem TrReqs.ok (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {rs :
   match h with
   | .nil => .nil
   | .cons hr hs => .cons (Tr.typed hDR hr) (TrReqs.ok hDR hs)
+  | .conv hr hc hs => .conv (Tr.typed hDR hr) hc (TrReqs.ok hDR hs)
 termination_by structural h
 end
 
@@ -646,6 +666,9 @@ theorem Typed.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {e : E
   | .T_Req hN hr ha he =>
     let ⟨_, n⟩ := NTr.ex hcov hN; let ⟨_, hj⟩ := List.mem_iff_getElem?.1 hr
     let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .req n hj a he⟩
+  | .T_Conv hN hr ha he =>
+    let ⟨_, n⟩ := NTr.ex hcov hN; let ⟨_, hj⟩ := List.mem_iff_getElem?.1 hr
+    let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .conv n hj a he⟩
   | .T_ObjCall he hm ha =>
     let ⟨_, a⟩ := Typed.tr hcov he; let ⟨_, hi⟩ := List.mem_iff_getElem?.1 hm
     let ⟨_, b⟩ := TArgs.tr hcov ha; ⟨_, .ocall a hi b⟩
@@ -690,6 +713,8 @@ theorem ReqsOK.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {rs :
   match h with
   | .nil => ⟨_, .nil⟩
   | .cons hr hs => let ⟨_, a⟩ := Typed.tr hcov hr; let ⟨_, b⟩ := ReqsOK.tr hcov hs; ⟨_, .cons a b⟩
+  | .conv hr hc hs =>
+    let ⟨_, a⟩ := Typed.tr hcov hr; let ⟨_, b⟩ := ReqsOK.tr hcov hs; ⟨_, .conv a hc b⟩
 termination_by structural h
 end
 
@@ -723,7 +748,8 @@ mutual
 /-- A record implements a closed constraint: a concept's record holds a record
 for each of its constraints at its arguments; the field of a `requires` for
 a required expression gives, applied to the images of values of the types of
-its parameters, the image of the value of the expression there. -/
+its parameters, the image of the value of the expression there, as its result
+is used (`Req.out`). -/
 inductive RImpl (Pf : List (Decl S)) : Constr S → TVal S → Prop
   | concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)}
       {ds : List (TVal S)} :
@@ -733,7 +759,7 @@ inductive RImpl (Pf : List (Decl S)) : Constr S → TVal S → Prop
       fs.length = rs.length →
       (∀ (j : Nat) (r : Req S) (f : TVal S), rs[j]? = some r → fs[j]? = some f →
         ∀ vs, VTys Pf vs (ps.map Param.ty) →
-        ∀ v, Eval Pf (bindParams ps vs) r.expr v → Apply T.ev f (vs.map vimg) (vimg v)) →
+        ∀ v, Eval Pf (bindParams ps vs) r.expr v → Apply T.ev f (vs.map vimg) (vimg (r.out v))) →
       RImpl Pf (.requires ps rs) (.tuple fs)
 inductive RImplL (Pf : List (Decl S)) : List (Constr S) → List (TVal S) → Prop
   | nil : RImplL Pf [] []
@@ -968,6 +994,32 @@ theorem TrReqs.length {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : C
     ∀ {rs : List (Req S)} {Fs : List (Tm S)}, TrReqs P DR Γ rs Fs → Fs.length = rs.length
   | _, _, .nil => rfl
   | _, _, .cons _ h => by simp [h.length]
+  | _, _, .conv _ _ h => by simp [h.length]
+
+/-- A value converted to its own type is itself. -/
+theorem Value.conv_vty {Pf : List (Decl S)} {v : Value S} {τ : Ty S} (h : VTy Pf v τ) :
+    v.conv τ = v := by
+  cases τ with
+  | atom b =>
+    obtain ⟨c, rfl, rfl⟩ := vty_atom h
+    simp only [Value.conv, S.castFn_self]
+  | var α => exact Value.conv_not_atom (τ := .var α) (fun _ h => nomatch h) v
+  | str O => exact Value.conv_not_atom (τ := .str O) (fun _ h => nomatch h) v
+  | app O σs => exact Value.conv_not_atom (τ := .app O σs) (fun _ h => nomatch h) v
+
+/-- The image of a conversion evaluates to the image of the converted value:
+the target's cast at atoms; at a type parameter the value is of the type it
+is converted to. -/
+theorem convTm_ev {Pf : List (Decl S)} {θ : TSubst S} {ρ : TEnv S} {t : Tm S} {v : Value S}
+    {τ' τ : Ty S} (hc : Casts τ' τ) (hv : VTy Pf v (τ'.subst θ)) (ht : T.ev ρ t (vimg v)) :
+    T.ev ρ (convTm τ t) (vimg (v.conv (τ.subst θ))) := by
+  cases hc with
+  | atom _ =>
+    obtain ⟨c, rfl, _⟩ := vty_atom hv
+    exact T.cast ht
+  | var α => rw [Value.conv_vty hv]; exact ht
+  | str O => rw [Value.conv_vty hv]; exact ht
+  | app O σs => rw [Value.conv_vty hv]; exact ht
 
 theorem vimg_tuple (vs : List (Value S)) : vimg (.tuple vs) = .tuple (vs.map vimg) := by
   simp only [vimg, vimgL_eq]
@@ -1064,13 +1116,15 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
     | E_False e0 e2 =>
       exact T.if_false (agr_e H hΔ hΔs hDR hDk h₀ hR hGA hA hV hg.1 hG _ e0)
         (agr_e H hΔ hΔs hDR hDk h₂ hR hGA hA hV hg.2.2 (gok3_else e0 hG) _ e2)
-  | .cast he _ => fun hR hGA hA hV hg hG v hv => by
+  | .cast he hc => fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     simp only [Expr.subst] at hv
     cases hv with
     | E_Cast h1 hw =>
       subst hw
-      exact T.cast (agr_e H hΔ hΔs hDR hDk he hR hGA hA hV hg hG _ h1)
+      obtain ⟨v₀, hv₀, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs (he.typed hDR) hA hg hG
+      obtain rfl := hu₀ _ h1
+      exact convTm_ev (T := T) hc hvt₀ (agr_e H hΔ hΔs hDR hDk he hR hGA hA hV hg hG _ h1)
   | @Tr.call _ _ _ _ f ts es τ ps B i As hi hts ha => fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     have hm := List.mem_of_getElem? hi
@@ -1133,7 +1187,7 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
     cases hRd with
     | requires hfl hf =>
       rename_i fs
-      have hj' : (rs.map (Req.subst θ))[j]? = some ((⟨r, τ⟩ : Req S).subst θ) := by
+      have hj' : (rs.map (Req.subst θ))[j]? = some ((⟨r, .sameAs, τ⟩ : Req S).subst θ) := by
         simp [List.getElem?_map, hj]
       have hjl : j < fs.length := by
         rw [hfl, List.length_map]
@@ -1146,6 +1200,37 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
       have hv' := (req_eval hrs hnd hlen hE).2 hv
       obtain ⟨ρ', xs, b, rfl, hl, hb⟩ := hf j _ f hj' hfj vs hvs v hv'
       exact T.app (T.proj hd hfj) hargs hl hb
+  | @Tr.conv _ _ _ _ _ ps rs r τ es j tq As hN hj ha he => fun hR hGA hA hV hg hG v hv => by
+    subst he
+    simp only [Expr.Guarded] at hg
+    obtain ⟨hnd, hsh⟩ := names_shaped H.sub H.wf hΔs (hN.names hDR)
+    have hrs : ReqShape ps r := hsh _ (List.mem_of_getElem? hj)
+    have hlen : es.length = ps.length := by simpa using (ha.typed hDR).length
+    have hgl := req_guard hrs hnd hlen hg
+    obtain ⟨vs, hE, hvs⟩ := prog3_args H hΔ hΔs (ha.typed hDR) hA hgl hG
+    have hargs := agr_args H hΔ hΔs hDR hDk ha hR hGA hA hV hgl hG vs hE.args
+    obtain ⟨d, hd, hRd⟩ := agr_n T H hR hN
+    simp only [Constr.subst] at hRd
+    cases hRd with
+    | requires hfl hf =>
+      rename_i fs
+      have hj' : (rs.map (Req.subst θ))[j]? = some ((⟨r, .convertibleTo, τ⟩ : Req S).subst θ) := by
+        simp [List.getElem?_map, hj]
+      have hjl : j < fs.length := by
+        rw [hfl, List.length_map]
+        rcases Nat.lt_or_ge j rs.length with h' | h'
+        · exact h'
+        · rw [List.getElem?_eq_none h'] at hj; cases hj
+      obtain ⟨f, hfj⟩ : ∃ f, fs[j]? = some f := ⟨_, List.getElem?_eq_getElem hjl⟩
+      rw [Expr.substL_eq] at hE
+      rw [Ty.substL_eq, ← tys_subst] at hvs
+      simp only [Expr.subst] at hv
+      cases hv with
+      | E_Cast h1 hw =>
+        subst hw
+        have hv' := (req_eval hrs hnd hlen hE).2 h1
+        obtain ⟨ρ', xs, b, rfl, hl, hb⟩ := hf j _ f hj' hfj vs hvs _ hv'
+        exact T.app (T.proj hd hfj) hargs hl hb
   | @Tr.ocall _ _ _ _ O e es fs τ ps B i t As he hi ha => fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     have hm := List.mem_of_getElem? hi
@@ -1350,7 +1435,7 @@ theorem agr_reqs {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {�
       ∀ (j : Nat) (r : Req S) (F : Tm S), rs[j]? = some r → Fs[j]? = some F →
       ∀ vs, VTys Pf vs ((ps.map (Param.subst θ)).map Param.ty) →
       ∀ v, Eval Pf (bindParams (ps.map (Param.subst θ)) vs) (r.expr.subst θ) v →
-      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F (vimg v) :=
+      T.ev ((locs ps).zip (vs.map vimg) ++ ρ) F (vimg ((r.subst θ).out v)) :=
   match h with
   | .nil => fun _ _ _ _ _ _ _ _ _ hj => by simp at hj
   | .cons hr hs => fun ps ρ hΓ hg hR hGA j r F hj hF vs hvs v hv => by
@@ -1366,6 +1451,25 @@ theorem agr_reqs {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {�
         exact va_zip (ps.map Param.name) vs ρ Γ
       exact agr_e H hΔ hΔs hDR hDk hr (ra_zip hDk hR _ _) (ga_zip hGA _ (locs_glob _) _) hA hV
         (hg _ (List.mem_cons_self ..)) (gok3_nil _ _ _) v hv
+    | succ j =>
+      exact agr_reqs H hΔ hΔs hDR hDk hs ps ρ hΓ (fun r h => hg r (List.mem_cons_of_mem _ h)) hR hGA j r F
+        (by simpa using hj) (by simpa using hF) vs hvs v hv
+  | .conv hr hc hs => fun ps ρ hΓ hg hR hGA j r F hj hF vs hvs v hv => by
+    cases j with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hj hF
+      subst hj hF
+      have hA : Agree Pf (bindParams (ps.map (Param.subst θ)) vs) (Γ.substC θ) := by
+        rw [hΓ, ← ctx_subst]; exact agree_params hvs
+      have hV : VA ((locs ps).zip (vs.map vimg) ++ ρ) (bindParams (ps.map (Param.subst θ)) vs) Γ := by
+        unfold bindParams
+        rw [names_subst]
+        exact va_zip (ps.map Param.name) vs ρ Γ
+      have hg0 := hg _ (List.mem_cons_self ..)
+      obtain ⟨v₀, hv₀, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs (hr.typed hDR) hA hg0 (gok3_nil _ _ _)
+      obtain rfl := hu₀ _ hv
+      exact convTm_ev (T := T) hc.casts hvt₀ (agr_e H hΔ hΔs hDR hDk hr (ra_zip hDk hR _ _)
+        (ga_zip hGA _ (locs_glob _) _) hA hV hg0 (gok3_nil _ _ _) _ hv)
     | succ j =>
       exact agr_reqs H hΔ hΔs hDR hDk hs ps ρ hΓ (fun r h => hg r (List.mem_cons_of_mem _ h)) hR hGA j r F
         (by simpa using hj) (by simpa using hF) vs hvs v hv
@@ -2210,6 +2314,23 @@ theorem listing4_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.at
     MEv [] (letChain 0 tds tt) (.const S4.tt) ∧ ¬ MEv [] (letChain 0 tds tt) (.const S4.ff))
     [] [] listing4.items := by
   refine ItemsWith.mono ?_ _ _ _ (listing4_images (model S4))
+  intro pre tds t h tt htr
+  obtain ⟨_, hl⟩ := h tt htr
+  refine ⟨hl, fun hf => ?_⟩
+  have := (model S4).det hl hf
+  injection this with e
+  exact S4.tt_ne_ff e
+
+/-- The test of `holds`: under any target its image, in which the field for
+`p(a)` is the call followed by the conversion to `bool`, evaluates to
+`true`; in the model it does not evaluate to `false`. -/
+theorem pred_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] predProg.items :=
+  program_tests_true T predProg pred_admitted uniqueP coherentP pred_holds
+
+theorem pred_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S4.bool) tt →
+    MEv [] (letChain 0 tds tt) (.const S4.tt) ∧ ¬ MEv [] (letChain 0 tds tt) (.const S4.ff))
+    [] [] predProg.items := by
+  refine ItemsWith.mono ?_ _ _ _ (pred_images (model S4))
   intro pre tds t h tt htr
   obtain ⟨_, hl⟩ := h tt htr
   refine ⟨hl, fun hf => ?_⟩

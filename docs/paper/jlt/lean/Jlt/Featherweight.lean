@@ -81,9 +81,13 @@ structure Atoms where
   inc : V → V
   /-- The number a value of `size_t` denotes. -/
   count : V → Nat
-  /-- `castable b' b`: `static_cast<b>` is typed at an argument of atom `b'`. -/
+  /-- The integral atoms ([basic.fundamental]/11), among them `bool`. -/
+  integral : A → Bool
+  /-- `castable b' b`: `b'` casts to `b`, so `static_cast<b>` is typed at an
+  argument of atom `b'`. -/
   castable : A → A → Bool
-  /-- `static_cast<b>(v)`, total; in `Four`, `v mod 2^N`. -/
+  /-- `conv_b(v)`, total: `v` at its own atom, at `bool` whether `v` is not
+  zero, at another atom `v` modulo `2^N`. -/
   castFn : A → V → V
   tt_bool : atomOf tt = bool
   ff_bool : atomOf ff = bool
@@ -105,6 +109,13 @@ structure Atoms where
     binFn t y z = (if g then ff else tt) →
     pbinTy p (atomOf x) (atomOf y) = some b → (pbinFn p x y).isSome = true
   cast_ok : ∀ a v, castable (atomOf v) a = true → atomOf (castFn a v) = a
+  /-- An atom casts to itself ([expr.static.cast]/4). -/
+  castable_refl : ∀ a, castable a a = true
+  /-- An integral atom casts to every integral atom ([conv.prom],
+  [conv.integral], [conv.bool]). -/
+  castable_integral : ∀ a b, integral a = true → integral b = true → castable a b = true
+  /-- The conversion of a value to its own atom is the value. -/
+  castFn_self : ∀ v, castFn (atomOf v) v = v
 
 attribute [instance] Atoms.decA Atoms.decV
 
@@ -187,20 +198,28 @@ inductive Expr (S : Atoms) where
   | agg : Ty S → List (Expr S) → Expr S
   /-- `e.y`, annotated with the type of `e`. -/
   | mem : Ty S → Expr S → Name → Expr S
-  /-- `static_cast<b>(e)` -/
-  | cast : S.A → Expr S → Expr S
+  /-- `static_cast<τ>(e)` -/
+  | cast : Ty S → Expr S → Expr S
   /-- `C<τ̄>`, a concept as an expression of type `bool` ([temp.names], "a
   concept-id is a prvalue of type bool" (to verify)), annotated with its
   value: whether the constraint is satisfied where it is written.  The
   condition `Expr.Sat` asks that the annotation be that of `⊩` there. -/
   | cid : Name → List (Ty S) → Bool → Expr S
 
-/-- `{ e } -> same_as<τ>;`, a required expression and its type. -/
+/-- `R ::= same_as | convertible_to`, the required result. -/
+inductive RRes where
+  | sameAs
+  | convertibleTo
+deriving DecidableEq
+
+/-- `{ e } -> R<τ>;`, a required expression, its required result and its
+type. -/
 structure Req (S : Atoms) where
   expr : Expr S
+  res : RRes
   ty : Ty S
 
-/-- `Q ::= C<τ̄> | requires (p̄) { {e} -> same_as<τ>; … }`. -/
+/-- `Q ::= C<τ̄> | requires (p̄) { {e} -> R<τ>; … }`. -/
 inductive Constr (S : Atoms) where
   | concept : Name → List (Ty S) → Constr S
   | requires : List (Param S) → List (Req S) → Constr S
@@ -302,14 +321,14 @@ def Expr.subst (θ : TSubst S) : Expr S → Expr S
   | .ocall τ e es => .ocall (τ.subst θ) (e.subst θ) (Expr.substL θ es)
   | .agg τ es => .agg (τ.subst θ) (Expr.substL θ es)
   | .mem τ e y => .mem (τ.subst θ) (e.subst θ) y
-  | .cast b e => .cast b (e.subst θ)
+  | .cast τ e => .cast (τ.subst θ) (e.subst θ)
   | .cid C σs b => .cid C (Ty.substL θ σs) b
 def Expr.substL (θ : TSubst S) : List (Expr S) → List (Expr S)
   | [] => []
   | e :: es => e.subst θ :: Expr.substL θ es
 end
 
-def Req.subst (θ : TSubst S) (r : Req S) : Req S := ⟨r.expr.subst θ, r.ty.subst θ⟩
+def Req.subst (θ : TSubst S) (r : Req S) : Req S := ⟨r.expr.subst θ, r.res, r.ty.subst θ⟩
 
 def Constr.subst (θ : TSubst S) : Constr S → Constr S
   | .concept C τs => .concept C (Ty.substL θ τs)
@@ -364,7 +383,7 @@ def Expr.substVars (ρ : List (Name × Expr S)) : Expr S → Expr S
   | .ocall τ e es => .ocall τ (e.substVars ρ) (Expr.substVarsL ρ es)
   | .agg τ es => .agg τ (Expr.substVarsL ρ es)
   | .mem τ e y => .mem τ (e.substVars ρ) y
-  | .cast b e => .cast b (e.substVars ρ)
+  | .cast τ e => .cast τ (e.substVars ρ)
   | .cid C σs b => .cid C σs b
 def Expr.substVarsL (ρ : List (Name × Expr S)) : List (Expr S) → List (Expr S)
   | [] => []
@@ -393,6 +412,62 @@ def fieldTy : List (Ty S × Name) → Name → Option (Ty S)
 def fieldIdx : List (Ty S × Name) → Name → Option Nat
   | [], _ => none
   | f :: fs, y => if f.2 = y then some 0 else (fieldIdx fs y).map (· + 1)
+
+/-! ## Conversions
+
+A type converts to itself, and an integral atom to every integral atom
+([conv.prom], [conv.integral], [conv.bool]).  A type casts to a type it
+converts to, and an integral atom to `byte` ([expr.static.cast]); at atoms
+`S.castable` says which. -/
+
+/-- `τ'` converts to `τ`. -/
+inductive Converts : Ty S → Ty S → Prop
+  | refl (τ : Ty S) : Converts τ τ
+  | integral {a b : S.A} : S.integral a = true → S.integral b = true →
+      Converts (.atom a) (.atom b)
+
+/-- `τ'` casts to `τ`: at atoms as `S.castable` says, at any other type only
+to itself. -/
+inductive Casts : Ty S → Ty S → Prop
+  | atom {a b : S.A} : S.castable a b = true → Casts (.atom a) (.atom b)
+  | var (α : Name) : Casts (.var α) (.var α)
+  | str (O : Name) : Casts (.str O) (.str O)
+  | app (O : Name) (σs : List (Ty S)) : Casts (.app O σs) (.app O σs)
+
+theorem Casts.refl : ∀ τ : Ty S, Casts τ τ
+  | .atom a => .atom (S.castable_refl a)
+  | .var α => .var α
+  | .str O => .str O
+  | .app O σs => .app O σs
+
+/-- A type casts to a type it converts to. -/
+theorem Converts.casts {τ' τ : Ty S} : Converts τ' τ → Casts τ' τ
+  | .refl τ => Casts.refl τ
+  | .integral ha hb => .atom (S.castable_integral _ _ ha hb)
+
+/-- At an atom, the type cast from is an atom. -/
+theorem Casts.atom_inv {τ' : Ty S} {b : S.A} (h : Casts τ' (.atom b)) :
+    ∃ a, τ' = .atom a ∧ S.castable a b = true := by
+  cases h with
+  | atom h => exact ⟨_, rfl, h⟩
+
+/-- At a type that is no atom, the type cast from is that type. -/
+theorem Casts.eq_of_not_atom {τ' τ : Ty S} (h : Casts τ' τ) (hτ : ∀ b, τ ≠ .atom b) : τ' = τ := by
+  cases h with
+  | atom => exact absurd rfl (hτ _)
+  | _ => rfl
+
+/-- Converting is kept by putting types for type parameters. -/
+theorem Converts.subst (θ : TSubst S) {τ' τ : Ty S} : Converts τ' τ → Converts (τ'.subst θ) (τ.subst θ)
+  | .refl τ => .refl _
+  | .integral ha hb => .integral ha hb
+
+/-- Casting is kept by putting types for type parameters. -/
+theorem Casts.subst (θ : TSubst S) {τ' τ : Ty S} : Casts τ' τ → Casts (τ'.subst θ) (τ.subst θ)
+  | .atom h => .atom h
+  | .var α => Casts.refl _
+  | .str O => .str O
+  | .app O σs => .app O _
 
 /-! ## Static rules (Figure `fig:fjlt-static`)
 
@@ -434,10 +509,9 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
   | T_Choice {Γ : Ctx S} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
       Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
       Typed P Δ Γ (.cond e₀ e₁ e₂) τ
-  /-- **T-Cast**.  The paper's premise "`b, b'` unsigned" is `S.castable b' b`;
-  Table `tab:kernel-conditions` allows `byte` as the target. -/
-  | T_Cast {Γ : Ctx S} {e : Expr S} {b b' : S.A} :
-      Typed P Δ Γ e (.atom b') → S.castable b' b = true → Typed P Δ Γ (.cast b e) (.atom b)
+  /-- **T-Cast**: `τ'` casts to `τ`. -/
+  | T_Cast {Γ : Ctx S} {e : Expr S} {τ τ' : Ty S} :
+      Typed P Δ Γ e τ' → Casts τ' τ → Typed P Δ Γ (.cast τ e) τ
   /-- **T-Call**: `τ f(τ̄ x̄)`, with the annotation the parameter types. -/
   | T_Call {Γ : Ctx S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {τ : Ty S}
       {ps : List (Param S)} {B : Body S} :
@@ -457,8 +531,15 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
   `Δ;Γ ⊢ eᵢ : τᵢ`, and the expression is `r[ē/ā]`. -/
   | T_Req {Γ : Ctx S} {e : Expr S} {ps : List (Param S)} {rs : List (Req S)} {r : Expr S}
       {τ : Ty S} {es : List (Expr S)} :
-      Names P Δ (.requires ps rs) → (⟨r, τ⟩ : Req S) ∈ rs → TArgs P Δ Γ es (ps.map Param.ty) →
+      Names P Δ (.requires ps rs) → (⟨r, .sameAs, τ⟩ : Req S) ∈ rs → TArgs P Δ Γ es (ps.map Param.ty) →
       e = r.substVars ((ps.map Param.name).zip es) → Typed P Δ Γ e τ
+  /-- **T-Conv**: `{ r } -> convertible_to<τ>` over `τ̄ a` is named by `Δ`,
+  `Δ;Γ ⊢ eᵢ : τᵢ`, and the expression is `static_cast<τ>(r[ē/ā])`. -/
+  | T_Conv {Γ : Ctx S} {e : Expr S} {ps : List (Param S)} {rs : List (Req S)} {r : Expr S}
+      {τ : Ty S} {es : List (Expr S)} :
+      Names P Δ (.requires ps rs) → (⟨r, .convertibleTo, τ⟩ : Req S) ∈ rs →
+      TArgs P Δ Γ es (ps.map Param.ty) →
+      e = .cast τ (r.substVars ((ps.map Param.name).zip es)) → Typed P Δ Γ e τ
   /-- **Addition**, `e(ē)` at a struct `O`, like T-Call: the call of its call
   operator. -/
   | T_ObjCall {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)}
@@ -518,8 +599,9 @@ inductive Ent (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
   | Ent_Concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} :
       Decl.concept αs C Qs ∈ P → σs.length = αs.length →
       EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) → Ent P Δ (.concept C σs)
-  /-- A `requires` holds where each required expression is typed, over its
-  parameters, at the type it states. -/
+  /-- **Q-Req**, **Q-Conv**: a `requires` holds where each required
+  expression is typed over its parameters, at the type it states (`same_as`)
+  or at a type that converts to it (`convertible_to`). -/
   | Ent_Req {ps : List (Param S)} {rs : List (Req S)} :
       ReqsOK P Δ (ctx ps) rs → Ent P Δ (.requires ps rs)
 
@@ -528,11 +610,16 @@ inductive EntAll (P : List (Decl S)) (Δ : List (Constr S)) : List (Constr S) �
   | nil : EntAll P Δ []
   | cons {Q : Constr S} {Qs : List (Constr S)} : Ent P Δ Q → EntAll P Δ Qs → EntAll P Δ (Q :: Qs)
 
-/-- Each required expression typed at the type it states. -/
+/-- Each required expression typed as its required result asks. -/
 inductive ReqsOK (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Req S) → Prop
   | nil {Γ : Ctx S} : ReqsOK P Δ Γ []
+  /-- `{ r } -> same_as<τ>;`: `r` at `τ`. -/
   | cons {Γ : Ctx S} {r : Expr S} {τ : Ty S} {rs : List (Req S)} :
-      Typed P Δ Γ r τ → ReqsOK P Δ Γ rs → ReqsOK P Δ Γ (⟨r, τ⟩ :: rs)
+      Typed P Δ Γ r τ → ReqsOK P Δ Γ rs → ReqsOK P Δ Γ (⟨r, .sameAs, τ⟩ :: rs)
+  /-- `{ r } -> convertible_to<τ>;`: `r` at a `τ'` that converts to `τ`. -/
+  | conv {Γ : Ctx S} {r : Expr S} {τ τ' : Ty S} {rs : List (Req S)} :
+      Typed P Δ Γ r τ' → Converts τ' τ → ReqsOK P Δ Γ rs →
+      ReqsOK P Δ Γ (⟨r, .convertibleTo, τ⟩ :: rs)
 end
 
 /-- **Addition**, the step of a loop that assigns `x`, like T-Var and
@@ -659,7 +746,7 @@ operator is typed at `α`); a template it calls requires no more (`T_Use`
 asks `Δ ⊩ Q̄[σ̄/ᾱ]`); a required expression's shape (`ReqShape`, in `QOK`);
 constraints joined by `&&` (a list); a struct template always written applied
 (`TyOK`); a definition calls only definitions before it (`ItemsOK`); the cast
-(`S.castable`).
+(`Casts`), which allows also a cast of any type to itself.
 
 Written below: the guard of an operator with no value at zero; a body assigns
 only its own locals and its parameters by value; the variables of a loop; a
@@ -815,6 +902,22 @@ inductive Value (S : Atoms) where
   | atom : S.V → Value S
   | tuple : List (Value S) → Value S
 
+/-- `conv_τ(v)`: at an atom `S.castFn`, at any other type `v`. -/
+def Value.conv : Value S → Ty S → Value S
+  | .atom c, .atom b => .atom (S.castFn b c)
+  | v, _ => v
+
+/-- `conv_τ(v)` is `v` at the type of `v`. -/
+theorem Value.conv_self (c : S.V) : (Value.atom c).conv (.atom (S.atomOf c)) = .atom c := by
+  simp only [Value.conv, S.castFn_self]
+
+/-- The value of a required expression where its result is used: `v` for
+`same_as`, `conv_τ(v)` for `convertible_to<τ>`. -/
+def Req.out (r : Req S) (v : Value S) : Value S :=
+  match r.res with
+  | .sameAs => v
+  | .convertibleTo => v.conv r.ty
+
 /-- `η`, the values of the variables in scope. -/
 abbrev Env (S : Atoms) := List (Name × Value S)
 
@@ -899,9 +1002,9 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
       {v : Value S} :
       Eval P η e (.tuple vs) → τ.head = some O → Decl.struct h O fs c ∈ P →
       fieldIdx fs y = some k → vs[k]? = some v → Eval P η (.mem τ e y) v
-  /-- **E-Cast**: `v mod 2^N` is `S.castFn b v`. -/
-  | E_Cast {η : Env S} {b : S.A} {e : Expr S} {v w : S.V} :
-      Eval P η e (.atom v) → w = S.castFn b v → Eval P η (.cast b e) (.atom w)
+  /-- **E-Cast**: `conv_τ(v)`. -/
+  | E_Cast {η : Env S} {τ : Ty S} {e : Expr S} {v w : Value S} :
+      Eval P η e v → w = v.conv τ → Eval P η (.cast τ e) w
   /-- **Addition**, `C<σ̄>`: the value of its annotation. -/
   | E_Cid {η : Env S} {C : Name} {σs : List (Ty S)} {b : Bool} :
       Eval P η (.cid C σs b) (.atom (S.ofBool b))
@@ -1120,15 +1223,17 @@ def count : V → Nat
   | .size x => x.toNat
   | _ => 0
 
-/-- From `unsigned`, `size_t` or `unsigned long long` to `byte`, `unsigned`,
-`size_t` or `unsigned long long`. -/
-def castable : A → A → Bool
-  | .uint, .byte | .uint, .uint | .uint, .size | .uint, .ull => true
-  | .size, .byte | .size, .uint | .size, .size | .size, .ull => true
-  | .ull, .byte | .ull, .uint | .ull, .size | .ull, .ull => true
-  | _, _ => false
+/-- The integral atoms: all but `byte`, an enumeration ([cstddef.syn]). -/
+def integral : A → Bool
+  | .byte => false
+  | _ => true
 
-/-- `v mod 2^N` ([conv.integral]/3; for `byte`, [expr.static.cast]/10). -/
+/-- An atom to itself, an integral atom to an integral atom or to `byte`. -/
+def castable (a b : A) : Bool := a == b || (integral a && (integral b || b == .byte))
+
+/-- `v mod 2^N` ([conv.integral]/3; for `byte`, [expr.static.cast]/10), at
+`bool` whether `v` is not zero ([conv.bool]); `false` and `true` are `0` and
+`1` ([conv.prom]/6). -/
 def castFn : A → V → V
   | .byte, v => .byte (BitVec.ofNat 8 v.toNat)
   | .uint, v => .uint (BitVec.ofNat 32 v.toNat)
@@ -1159,6 +1264,17 @@ theorem pbin_guard (p : Pt) (t : B) (z : V) (g : Bool) (x y : V) (b : A)
 theorem cast_ok (a : A) (v : V) (h : castable v.atom a = true) : (castFn a v).atom = a := by
   cases a <;> cases v <;> simp [castable, castFn, V.atom] at h ⊢
 
+theorem castable_refl (a : A) : castable a a = true := by
+  cases a <;> rfl
+
+theorem castable_integral (a b : A) (ha : integral a = true) (hb : integral b = true) :
+    castable a b = true := by
+  cases a <;> cases b <;> simp_all [castable, integral]
+
+theorem castFn_self (v : V) : castFn v.atom v = v := by
+  cases v <;> simp [castFn, V.atom, V.toNat]
+  rename_i b; cases b <;> rfl
+
 end Four
 
 /-- The signature of `Four`, with five atoms; the name is that of its first
@@ -1184,6 +1300,7 @@ four. -/
   zero := .size 0
   inc := Four.inc
   count := Four.count
+  integral := Four.integral
   castable := Four.castable
   castFn := Four.castFn
   tt_bool := rfl
@@ -1199,6 +1316,9 @@ four. -/
     intro p t z g x y b hz ht hb
     exact Four.pbin_guard p t z g x y b hz (by cases g <;> exact ht) hb
   cast_ok := Four.cast_ok
+  castable_refl := Four.castable_refl
+  castable_integral := Four.castable_integral
+  castFn_self := Four.castFn_self
 
 
 /-! ## User-defined literals -/
@@ -1206,7 +1326,7 @@ four. -/
 /-- `constexpr b operator""_X(a n) { return static_cast<b>(n); }`, a literal
 operator, with `a` the atom of its parameter. -/
 abbrev litOp (X : Name) (a b : S.A) : Decl S :=
-  .func none (.atom b) X [⟨.val, .atom a, "n"⟩] (.ret (.cast b (.var "n")))
+  .func none (.atom b) X [⟨.val, .atom a, "n"⟩] (.ret (.cast (.atom b) (.var "n")))
 
 /-- `n_X`, read as `operator""_X(nULL)` ([lex.ext]/3 (to verify)): a call of
 the literal operator `X` at the constant `c` of the atom `a` of its parameter. -/
@@ -1244,7 +1364,7 @@ macro "mem" : tactic =>
   `(tactic| ((repeat (first | exact List.Mem.head _ | apply List.Mem.tail)) <;> done))
 
 /-- Search for a derivation by the static rules, one constructor per rule,
-with backtracking.  T-Use and T-Req are not tried: their `σ̄` and `ē` are not
+with backtracking.  T-Use, T-Req and T-Conv are not tried: their `σ̄` and `ē` are not
 determined by the goal; a derivation of either is given beforehand and found
 by `assumption`. -/
 syntax "ft" : tactic
@@ -1262,6 +1382,10 @@ macro_rules
       | (apply Typed.T_POp; rotate_left; all_goals ft)
       | (apply Typed.T_Choice <;> ft)
       | (apply Typed.T_Cast <;> ft)
+      | (apply Casts.atom; rfl)
+      | exact Casts.refl _
+      | exact Converts.refl _
+      | (apply Converts.integral <;> rfl)
       | (apply Typed.T_Call <;> ft)
       | (apply Typed.T_ObjCall <;> ft)
       | (apply Typed.T_ObjUse <;> ft)
@@ -1279,6 +1403,7 @@ macro_rules
       | (apply EntAll.cons <;> ft)
       | apply ReqsOK.nil
       | (apply ReqsOK.cons <;> ft)
+      | (apply ReqsOK.conv <;> ft)
       | (apply TStep.T_Assign <;> ft)
       | (apply TStep.T_StepIf <;> ft)
       | (apply TBody.T_Decl <;> ft)
@@ -1375,7 +1500,7 @@ theorem lb_eval (P : List (Decl S4)) (hL : litD ∈ P) (η : Env S4) (n : Nat) (
   apply Eval.E_Call hL rfl (.cons .E_Const .nil)
   apply EBody.E_Return
   apply Eval.E_Cast (Eval.E_Var rfl)
-  show Four.V.byte _ = Four.V.byte _
+  show Value.atom (S := S4) (Four.V.byte _) = Value.atom (Four.V.byte _)
   simp [Four.V.toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
 
 /-! ### Library concepts
@@ -1443,7 +1568,7 @@ def flipGuessD : Decl S4 :=
 
 def hasBitFlipD : Decl S4 := .concept ["T"] "HasBitFlip"
   [.concept "copy_constructible" [tv "T"],
-   .requires [val (tv "T") "a"] [⟨.un .compl (var "a"), tv "T"⟩]]
+   .requires [val (tv "T") "a"] [⟨.un .compl (var "a"), .sameAs, tv "T"⟩]]
 
 def flipTD : Decl S4 :=
   .func (some ⟨["T"], [.concept "HasBitFlip" [tv "T"]]⟩) (tv "T") "flip" [val (tv "T") "x"]
@@ -1472,6 +1597,7 @@ theorem guess_not_ok : ¬ DeclOK [] flipGuessD := by
     | T_Return he =>
       cases he with
       | T_Req hN _ _ _ => exact names_nil hN
+      | T_Conv hN _ _ _ => exact names_nil hN
 
 /-- `!HasBitFlip<bool>`: `~` is not typed at `bool`. -/
 theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.concept "HasBitFlip" [tBool]) := by
@@ -1497,7 +1623,9 @@ theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.conc
                 cases ha with
                 | T_Var hl => cases hl; simp [S4, Four.unTy] at hu
                 | T_Req hN _ _ _ => exact names_nil hN
+                | T_Conv hN _ _ _ => exact names_nil hN
               | T_Req hN _ _ _ => exact names_nil hN
+              | T_Conv hN _ _ _ => exact names_nil hN
 
 /-- `!HasBitFlip<bool>` among the declarations of Listing 2. -/
 theorem not_hasBitFlip_decls2 : ¬ Ent decls2 [] (.concept "HasBitFlip" [tBool]) := by
@@ -1524,7 +1652,9 @@ theorem not_hasBitFlip_decls2 : ¬ Ent decls2 [] (.concept "HasBitFlip" [tBool])
                 cases ha with
                 | T_Var hl => cases hl; simp [S4, Four.unTy] at hu
                 | T_Req hN _ _ _ => exact names_nil hN
+                | T_Conv hN _ _ _ => exact names_nil hN
               | T_Req hN _ _ _ => exact names_nil hN
+              | T_Conv hN _ _ _ => exact names_nil hN
     · simp [flipTD] at hd
 
 /-- `HasBitFlip<size_t>`, not printed: `~` is typed at `size_t`. -/
@@ -1536,7 +1666,7 @@ expression `~a` of `HasBitFlip` at `a := x`. -/
 theorem flip_body_req :
     Typed [litD, copyConstructibleD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
       (ctx [val (tv "T") "x"]) (.un .compl (var "x")) (tv "T") :=
-  Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), tv "T"⟩]) (es := [var "x"])
+  Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), .sameAs, tv "T"⟩]) (es := [var "x"])
     (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
     (by ft) rfl
 
@@ -1607,7 +1737,7 @@ struct template constrained by `HasBitFlip`: the library's
 
 def isEndoD : Decl S4 := .concept ["F", "T"] "IsEndomorphism"
   [.concept "copy_constructible" [tv "F"], .concept "copyable" [tv "T"],
-   .requires [cst (tv "F") "f", val (tv "T") "a"] [⟨.ocall (tv "F") (var "f") [var "a"], tv "T"⟩]]
+   .requires [cst (tv "F") "f", val (tv "T") "a"] [⟨.ocall (tv "F") (var "f") [var "a"], .sameAs, tv "T"⟩]]
 
 /-- The step `x = f(x)`: `f(x)` at the type `F` of `f`. -/
 abbrev timesStep : Step S4 := .assign "x" (.ocall (tv "F") (var "f") [var "x"])
@@ -1653,7 +1783,7 @@ abbrev listing3 : Program S4 :=
 theorem bitNot_body_req :
     Typed [litD, copyConstructibleD, copyableD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
       (ctx [cref (tv "T") "x"] ++ fieldCtx []) (.un .compl (var "x")) (tv "T") :=
-  Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), tv "T"⟩]) (es := [var "x"])
+  Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), .sameAs, tv "T"⟩]) (es := [var "x"])
     (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
     (by ft) rfl
 
@@ -1663,7 +1793,7 @@ theorem times_step_req (P : List (Decl S4)) (hP : isEndoD ∈ P) :
       (("i", tSize) :: ctx [cst (tv "F") "f", val (tv "T") "x", val tSize "n"])
       (.ocall (tv "F") (var "f") [var "x"]) (tv "T") :=
   Typed.T_Req (ps := [cst (tv "F") "f", val (tv "T") "a"])
-    (rs := [⟨.ocall (tv "F") (var "f") [var "a"], tv "T"⟩]) (es := [var "f", var "x"])
+    (rs := [⟨.ocall (tv "F") (var "f") [var "a"], .sameAs, tv "T"⟩]) (es := [var "f", var "x"])
     (Names.unfold (Names.here (by mem)) hP (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl)
     (by mem) (by ft) rfl
 
@@ -2021,6 +2151,153 @@ theorem selfInit_not_admitted : ¬ selfInitProg.admitted := by
   intro h
   have := h.2.2.2.1 selfInitD (List.Mem.head _)
   simp [selfInitD, Decl.Fresh, Body.Fresh] at this
+
+/-! ### Not printed: a predicate whose call converts to `bool`
+
+```
+template <typename F>
+concept IsPredicate = copy_constructible<F> &&
+  requires(const F p, unsigned a) { { p(a) } -> convertible_to<bool>; };
+struct IsOdd { constexpr unsigned operator()(unsigned x) const { return x & 1u; } };
+template <typename F> requires IsPredicate<F>
+constexpr bool holds(const F p, unsigned x) { return static_cast<bool>(p(x)); }
+static_assert(holds(IsOdd{}, 3u) && !holds(IsOdd{}, 4u));
+```
+The call of `IsOdd` returns `unsigned`, which converts to `bool`
+([conv.bool]).  In the body of `holds`, `p(x)` is typed only under the cast,
+by T-Conv (`holds_body_conv`); without the cast the body is not typed
+(`holds_without_cast_not_ok`).  The literal `1u` is the constant `u32 1`. -/
+
+def isPredD : Decl S4 := .concept ["F"] "IsPredicate"
+  [.concept "copy_constructible" [tv "F"],
+   .requires [cst (tv "F") "p", val tUint "a"]
+     [⟨.ocall (tv "F") (var "p") [var "a"], .convertibleTo, tBool⟩]]
+
+def isOddD : Decl S4 := .struct none "IsOdd" []
+  (some ⟨tUint, [val tUint "x"], .ret (.bin .band (var "x") (u32 1))⟩)
+abbrev tIsOdd : Ty S4 := .str "IsOdd"
+
+/-- `p(x)` at the type `F` of `p`. -/
+abbrev predCall : Expr S4 := .ocall (tv "F") (var "p") [var "x"]
+
+def holdsD : Decl S4 :=
+  .func (some ⟨["F"], [.concept "IsPredicate" [tv "F"]]⟩) tBool "holds"
+    [cst (tv "F") "p", val tUint "x"] (.ret (.cast tBool predCall))
+
+/-- `holds(IsOdd{}, n)`, annotated at `F := IsOdd`. -/
+abbrev holdsAt (e : Expr S4) : Expr S4 := .call "holds" [tIsOdd, tUint] [.agg tIsOdd [], e]
+
+def predTest : Test S4 := .bin .land (holdsAt (u32 3)) (.un .not (holdsAt (u32 4)))
+
+abbrev declsP : List (Decl S4) := [copyConstructibleD, isPredD, isOddD, holdsD]
+abbrev predProg : Program S4 :=
+  ⟨[.decl copyConstructibleD, .decl isPredD, .decl isOddD, .decl holdsD, .test predTest]⟩
+
+/-- The body of `holds` at its constraint: `static_cast<bool>(p(x))` by
+T-Conv, the required expression `p(a)` of `IsPredicate` at `p, a := p, x`. -/
+theorem holds_body_conv :
+    Typed [copyConstructibleD, isPredD, isOddD] [.concept "IsPredicate" [tv "F"]]
+      (ctx [cst (tv "F") "p", val tUint "x"]) (.cast tBool predCall) tBool :=
+  Typed.T_Conv (ps := [cst (tv "F") "p", val tUint "a"])
+    (rs := [⟨.ocall (tv "F") (var "p") [var "a"], .convertibleTo, tBool⟩]) (es := [var "p", var "x"])
+    (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
+    (by ft) rfl
+
+/-- `holds(IsOdd{}, e)`, a use at `IsOdd`: `IsPredicate<IsOdd>` holds by
+Q-Conv, the call of `IsOdd` typed at `unsigned`. -/
+theorem holds_use_typed (Γ : Ctx S4) (e : Expr S4) (he : Typed declsP [] Γ e tUint) :
+    Typed declsP [] Γ (holdsAt e) tBool := by
+  apply Typed.T_Use (σs := [tIsOdd]) <;> ft
+
+theorem pred_ok : predProg.ok := by
+  have := holds_body_conv
+  items
+  · ft
+  · ft
+  · ft
+  · ft
+  · unfold TestOK
+    have h3 := holds_use_typed [] (u32 3) (by ft)
+    have h4 := holds_use_typed [] (u32 4) (by ft)
+    ft
+
+/-- `holds(IsOdd{}, e)` at an `e` of value `n`: whether `n & 1` is not zero. -/
+theorem holds_eval (η : Env S4) (e : Expr S4) (x : BitVec 32)
+    (he : Eval declsP η e (.atom (.uint x))) :
+    Eval declsP η (holdsAt e) (.atom (.bool ((x &&& 1).toNat != 0))) := by
+  apply Eval.E_Use (σs := [tIsOdd]) <;> fe
+
+theorem pred_holds : predProg.holds := by
+  items; unfold TestHolds
+  have h3 := holds_eval [] (u32 3) _ .E_Const
+  have h4 := holds_eval [] (u32 4) _ .E_Const
+  apply Eval.E_Op h3 (Eval.E_Un h4 rfl)
+  decide
+
+theorem pred_admitted : predProg.admitted := by
+  refine ⟨pred_ok, ?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
+      holdsD, predTest]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, isPredD, isOddD, holdsD]
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, predTest]
+  simp only [Program.decls, Item.decls]
+  repeat' refine fa_cons ?_ ?_
+  all_goals first
+    | exact fa_nil
+    | simp [Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, copyConstructibleD,
+        isPredD, isOddD, holdsD, S4]
+
+/-- The body of `holds` without the cast. -/
+def holdsNoCastD : Decl S4 :=
+  .func (some ⟨["F"], [.concept "IsPredicate" [tv "F"]]⟩) tBool "holds"
+    [cst (tv "F") "p", val tUint "x"] (.ret predCall)
+
+/-- Under `IsPredicate<F>`, each required expression named is required with
+`convertible_to`. -/
+theorem names_pred {Q : Constr S4}
+    (h : Names [copyConstructibleD, isPredD, isOddD] [.concept "IsPredicate" [tv "F"]] Q) :
+    ∀ ps rs, Q = .requires ps rs → ∀ r ∈ rs, r.res = .convertibleTo := by
+  induction h with
+  | here hm => intro ps rs e; subst e; simp at hm
+  | unfold _ hc hq hQ _ =>
+    intro ps rs e r hr
+    subst hQ
+    simp only [List.mem_cons, List.mem_nil_iff, or_false, copyConstructibleD, isPredD, isOddD,
+      Decl.concept.injEq, reduceCtorEq] at hc
+    rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+    · exact absurd hq (List.not_mem_nil)
+    · simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+      rcases hq with rfl | rfl
+      · simp [Constr.subst] at e
+      · simp only [Constr.subst, Constr.requires.injEq] at e
+        obtain ⟨-, rfl⟩ := e
+        simp only [List.map_cons, List.map_nil, List.mem_cons, List.mem_nil_iff, or_false] at hr
+        subst hr
+        rfl
+
+/-- **The same body without the cast is not typed**: `p(x)` at `bool` would
+need T-Req, and `IsPredicate` requires `p(a)` only with `convertible_to`. -/
+theorem holds_without_cast_not_ok :
+    ¬ DeclOK [copyConstructibleD, isPredD, isOddD] holdsNoCastD := by
+  intro h
+  cases h with
+  | D_Template _ _ _ _ hB =>
+    cases hB with
+    | T_Return he =>
+      cases he with
+      | T_Req hN hr _ _ => exact nomatch (names_pred hN _ _ rfl _ hr)
+      | T_Conv _ _ _ he => cases he
 
 end Listings
 

@@ -49,7 +49,7 @@ theorem udl_typed {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} {X : N
 theorem udl_eval {P : List (Decl S)} {η : Env S} {X : Name} {a b : S.A} {c : S.V}
     (hd : litOp X a b ∈ P) : Eval P η (Expr.udl X a c) (.atom (S.castFn b c)) :=
   .E_Call hd rfl (.cons .E_Const .nil)
-    (.E_Return (.E_Cast (.E_Var (by simp [bindParams])) rfl))
+    (.E_Return (.E_Cast (v := .atom c) (.E_Var (by simp [bindParams])) rfl))
 
 /-- **The reading of a literal.**  Where the literal operator is the only
 function of its name at its parameter type and no template has its name, the
