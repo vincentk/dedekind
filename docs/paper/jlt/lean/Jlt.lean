@@ -4,15 +4,6 @@ import Jlt.Types
 import Jlt.Desugar
 import Jlt.Model
 import Jlt.Restriction
-import Jlt.Machine
-import Jlt.Local
-import Jlt.Count
-import Jlt.Generic
-import Jlt.Record
-import Jlt.Typed
-import Jlt.Shape
-import Jlt.Image
-import Jlt.Temp
 import Jlt.Featherweight
 import Jlt.Total
 import Jlt.Instances

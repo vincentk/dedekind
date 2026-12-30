@@ -1,7 +1,7 @@
 % !TEX root = ../jlt.tex
 % A featherweight presentation. The syntax and the rules are those of lean/Jlt/Featherweight.lean,
 % where struct templates have constructors of their own that the captions here cover.
-% Theorems 1 and 2 are lean/Jlt/Instances.lean. Agreement is not yet proved of this calculus.
+% Theorems 1 and 2 are lean/Jlt/Instances.lean, Theorem 3 is lean/Jlt/Agreement.lean and lean/Jlt/Typing.lean.
 \providecommand{\rl}[3]{\dfrac{#2}{#3}\;\textsc{\scriptsize #1}}
 \providecommand{\ev}{\Downarrow}
 \providecommand{\tc}[1]{\texttt{#1}}
@@ -248,7 +248,7 @@ By cases on the forms of Figure~\ref{fig:kernel-syntax}: for each, the rule says
 
 \begin{table}[htbp]
 \caption{Where the formalisation supplies a reading, fixes a choice or departs from the standard's text, and how each is treated.
-The names are theorems of the Lean development.}
+The names are theorems of the Lean development, those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} in its module \texttt{Objects}.}
 \label{tab:plugs}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -297,8 +297,10 @@ Let $e$ be an expression of an admitted program whose definitions are all ok.
 If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$: $\mathit{execute}_{\mathrm{FJlt}} = \mathit{eval} \circ \llbracket\cdot\rrbracket$ (Equation~\eqref{eq:agreement}).
 \end{theorem}
 \begin{proof}
-Lean checks this for an expression without local state (\texttt{Templates.adequacy}) and for \texttt{times} of Listing~\ref{lst:loop} (\texttt{Image.times\_join\_image})~\cite{Krautler_dedekind_2026}, given the cited laws of System~F (Theorems~\ref{thm:sn} and~\ref{thm:canonical}) and that the image of a typed expression is well typed (\texttt{Types.ImageOK}).
-NOT YET CHECKED: a body with declarations, a loop other than that of \texttt{times}, and the images of types, structs and definitions as Figure~\ref{fig:fjlt-image} writes them.
+Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, given the laws of evaluation of System~F as hypotheses (\texttt{Agreement.Target}).
+Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
+That the image of a typed expression is well typed is \texttt{Typing.expr\_typed}.
+NOT YET CHECKED: that Figure~\ref{fig:fjlt-image} writes the image as the Lean defines it.
 \end{proof}
 
 \noindent So what System~F proves of the image holds of the program.
