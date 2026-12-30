@@ -1,52 +1,8 @@
-% CLAIM (T): Figure 1 walked backwards.  System F is the anchor (Theorems A
-% to C, cited).  A translation is given by a finite list of clauses, recognised
-% decidably; FJlt is the union of the kernels of adequate translations, each
-% decidable on the resolved tree, inside the posture, and the theorems carry
-% over.  Desugar is a map to a fixed point.  FJlt and Jlt are
-% fixed by the standard, through adequate clauses and readings; the paper's
-% lists give FJlt_list and Jlt_list inside them, under Claim 2; the kernel is decidable.  A template commutes with every
-% homomorphism of its concept.  The claim is a chain of three links, proved for Jlt by composition; that given clauses are adequate is argued.
-% BUDGET: 7.5 pages.  QUARRY: main's 3-kernel.tex (grammar, Figure 2), the
-% statements of a6-theorems.tex.
-\section{The \texorpdfstring{$\mathit{meaning}$}{meaning} of Jlt in System~F}
+% Appendix B: what Section 3 (Jlt) leaves out, and the paper's own clauses and readings.
+\section{Jlt: Clauses and Readings}
 \label{sec:meaning}
 
-\paragraph{System~F and \texorpdfstring{$\mathit{eval}$}{eval}.}
-\phantomsection\label{sec:meaning:fiter}
-
-\noindent The target is System~F~\cite[Chapter~11]{girard1989proofs}.
-Appendix~\ref{app:fiter} has its notation (Figure~\ref{fig:fiter}) and the definitions this section uses (Definitions~\ref{def:fiter} and~\ref{def:datatype}).
-
-\begin{citedtheorem}[Normalisation]
-\label{thm:sn}
-Every well-typed term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}.
-\end{citedtheorem}
-
-\begin{citedtheorem}[Canonical forms]
-\label{thm:canonical}
-A closed normal term of a data type is a constructor term.
-The sources prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$~\cite[Theorem~6.3]{bohm1985automatic}\cite[Section~15.1.1]{girard1989proofs}, and Appendix~\ref{app:fiter} extends their argument to the products and sums of Figure~\ref{fig:fiter}.
-\end{citedtheorem}
-
-\begin{citedtheorem}[Parametricity]
-\label{thm:param}
-Every closed term of System~F is related to itself by the logical relation at its type (Appendix~\ref{app:fiter})~\cite[Section~8]{reynolds1983types}, for relations closed under $\beta\eta$-conversion~\cite[Theorem~3.7]{czajka2022parametricity}\cite[Lemma~2]{plotkin1993logic}\cite[Proposition~4]{wadler2007girard}\cite[Chapter~48]{harper2016practical}.
-\end{citedtheorem}
-\begin{definition}[Evaluation]
-\label{def:eval}
-$\mathit{eval}$ maps a closed well-typed term of System~F to its normal form under $\beta$, for terms and for types, without $\eta$.
-By Theorem~\ref{thm:sn} it is total, and its result does not depend on the order of reduction.
-At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
-Each value is read off exactly one constructor term.
-\end{definition}
-
-\begin{definition}[Named terms]
-\label{def:named}
-A \emph{named term} is a name defined to be a term of System~F, as Girard defines $\mathit{true}$ and $\mathit{false}$~\cite[Section~11.3.1]{girard1989proofs}, whose only free names are those of named terms before it, so that, with each name replaced by what it is defined to be, it is a closed term.
-A \emph{type abbreviation} is a name for a type, over type arguments where it has them, replaced likewise.
-\end{definition}
-
-\paragraph{FJlt and \texorpdfstring{$\llbracket\cdot\rrbracket$}{the translation}.}
+\paragraph{Clauses.}
 \phantomsection\label{sec:meaning:kernel}\label{sec:kernel:fjlt}\label{sec:meaning:image}\label{sec:translation}\label{sec:meaning:proved}
 \begin{definition}[Atom]
 \label{def:atom}
@@ -178,7 +134,7 @@ An effect has no adequate clause (Definition~\ref{def:adequate}), a form in a te
 Appendix~\ref{app:posture} takes the rules one by one.
 \end{proof}
 
-\paragraph{Jlt and \texorpdfstring{$\mathit{desugar}$}{desugar}.}
+\paragraph{Readings.}
 \phantomsection\label{sec:meaning:sugar}
 
 \begin{definition}[Desugar]
@@ -217,11 +173,6 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 \noindent A program is read through its fixed point, to which the standard holds it equivalent (Definition~\ref{def:sugar}): what is said of a program from here on is said of its fixed point.
 
 \phantomsection\label{sec:meaning:criteria}
-\begin{definition}[FJlt]
-\label{def:fjlt:grammar}
-A program is in \emph{FJlt}, Featherweight Jlt, when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
-\end{definition}
-
 % SUPERSEDED by Definition def:jlt:criteria (Jlt by admissible forms): the union over
 % adequate translations is taken there once, form by form. Kept until Section 3 is rebuilt.
 \begin{definition}[Jlt]

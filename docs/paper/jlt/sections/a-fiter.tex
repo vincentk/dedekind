@@ -104,3 +104,35 @@ An argument of a closed type is related to itself by Theorem~\ref{thm:param}.
 
 \paragraph{Free theorems at a data type.}
 At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
+
+\paragraph{The cited theorems and evaluation.}
+\phantomsection\label{sec:meaning:fiter}
+
+\begin{citedtheorem}[Normalisation]
+\label{thm:sn}
+Every well-typed term of System~F is strongly normalisable~\cite[Section~14.3]{girard1989proofs}, and its normal form is unique~\cite{girard1972interpretation}\cite[Lemma~10.4]{gallier1990girard}.
+\end{citedtheorem}
+
+\begin{citedtheorem}[Canonical forms]
+\label{thm:canonical}
+A closed normal term of a data type is a constructor term.
+The sources prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$~\cite[Theorem~6.3]{bohm1985automatic}\cite[Section~15.1.1]{girard1989proofs}, and Appendix~\ref{app:fiter} extends their argument to the products and sums of Figure~\ref{fig:fiter}.
+\end{citedtheorem}
+
+\begin{citedtheorem}[Parametricity]
+\label{thm:param}
+Every closed term of System~F is related to itself by the logical relation at its type (Appendix~\ref{app:fiter})~\cite[Section~8]{reynolds1983types}, for relations closed under $\beta\eta$-conversion~\cite[Theorem~3.7]{czajka2022parametricity}\cite[Lemma~2]{plotkin1993logic}\cite[Proposition~4]{wadler2007girard}\cite[Chapter~48]{harper2016practical}.
+\end{citedtheorem}
+\begin{definition}[Evaluation]
+\label{def:eval}
+$\mathit{eval}$ maps a closed well-typed term of System~F to its normal form under $\beta$, for terms and for types, without $\eta$.
+By Theorem~\ref{thm:sn} it is total, and its result does not depend on the order of reduction.
+At a data type that normal form is a constructor term (Theorem~\ref{thm:canonical}), read as a value of the type: a numeral as its number, and any other constructor term as the element it builds.
+Each value is read off exactly one constructor term.
+\end{definition}
+
+\begin{definition}[Named terms]
+\label{def:named}
+A \emph{named term} is a name defined to be a term of System~F, as Girard defines $\mathit{true}$ and $\mathit{false}$~\cite[Section~11.3.1]{girard1989proofs}, whose only free names are those of named terms before it, so that, with each name replaced by what it is defined to be, it is a closed term.
+A \emph{type abbreviation} is a name for a type, over type arguments where it has them, replaced likewise.
+\end{definition}
