@@ -57,5 +57,204 @@ The general \texttt{for} loop, the range-based \texttt{for}, a lambda, a constra
 \end{tabularx}
 \end{table}
 
-\paragraph{Where the formalisation meets the standard.}
-\phantomsection\label{app:plugs}Table~\ref{tab:plugs} lists each place where the formalised stages of FJlt (Figure~\ref{fig:arrows}) supply a reading that the standard does not state, fix a choice that it leaves open, or depart from its text.
+\subsection{The rules against the standard}
+\label{app:transcription}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+\caption{The rules of FJlt against the clauses of the standard that they transcribe, by stable name and paragraph of N4950.
+The third column is the constructor or definition of \texttt{Featherweight} that writes the rule.
+The fourth names the condition of Table~\ref{tab:kernel-conditions} or the reading of Table~\ref{tab:plugs} that the rule needs to say what the clause says.}
+\label{tab:transcription}\\
+\toprule
+Rule & Clauses & Lean & Needs \\
+\midrule
+\endfirsthead
+\toprule
+Rule & Clauses & Lean & Needs \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\emph{Expressions}} \\
+\textsc{T-Var} & \texttt{basic.scope.pdecl}/1, \texttt{class.mfct.non.static}/2 & \texttt{Typed.T\_Var}, \texttt{ctx}, \texttt{fieldCtx} & A local's name not in scope where it is declared (\texttt{Decl.Fresh}). \\
+\textsc{E-Var} & \texttt{conv.lval}/3.2, /3.4 & \texttt{Eval.E\_Var} & Clause 1b, and a body assigns only its own locals and its parameters by value. \\
+\textsc{T-Const} & \texttt{lex.icon}/3, \texttt{lex.bool}/1, \texttt{conv.integral}/3, \texttt{expr.arith.conv}/1.3 & \texttt{Typed.T\_Const} & The literal condition. A constant of \texttt{byte} is written \texttt{byte\{c\}}, a reading of Table~\ref{tab:plugs} by \texttt{dcl.init.list}/3.8. \\
+\textsc{E-Const} & \texttt{lex.icon}/3, \texttt{conv.integral}/3 & \texttt{Eval.E\_Const} & The widths of the atoms are the implementation's (\texttt{basic.fundamental}/4). \\
+\textsc{T-Un} & \texttt{expr.unary.op}/8, /9, /10 & \texttt{Typed.T\_Un} & $\ominus$ read as the built-in operators with a prvalue result, and the operators of \texttt{byte} (\texttt{support.types.byteops}/15). \\
+\textsc{E-Un} & \texttt{expr.unary.op}/8, /10, \texttt{basic.fundamental}/2 & \texttt{Eval.E\_Un} & As \textsc{T-Un}. \\
+\textsc{T-Op} & \texttt{expr.add}/1, \texttt{expr.eq}/2, /7, \texttt{expr.rel}/2, /3, \texttt{expr.bit.and}/1, \texttt{expr.log.and}/2, \texttt{expr.arith.conv}/1 & \texttt{Typed.T\_Op} & $\oplus$ read as in \textsc{T-Un}, which leaves out the comma (\texttt{expr.comma}/1). At \texttt{byte}, \texttt{support.types.byteops}/12 and \texttt{over.built}/15. \\
+\textsc{E-Op} & as \textsc{T-Op}, \texttt{basic.fundamental}/2, \texttt{expr.pre}/4, \texttt{expr.log.and}/1 & \texttt{Eval.E\_Op} & Both operands of \texttt{\&\&} are evaluated, unobservable because each has a value and no effect. \\
+$\oslash$ by \textsc{T-Op}, \textsc{E-Op} & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{T\_POp}, \texttt{E\_POp}, \texttt{Expr.Guarded} & The guard condition. $\oslash$ has no value only at a zero divisor, so \texttt{/} at a signed atom is not one. \\
+\textsc{T-Cast} & \texttt{expr.static.cast}/4, /10, \texttt{conv.integral}/2, /3, \texttt{conv.bool}/1, \texttt{conv.prom}/6 & \texttt{Typed.T\_Cast}, \texttt{Casts} & The cast condition. \\
+\textsc{E-Cast} & \texttt{expr.static.cast}/4, /10, \texttt{conv.integral}/2, /3, \texttt{conv.bool}/1 & \texttt{Eval.E\_Cast}, \texttt{Value.conv} & The widths of the atoms. \\
+\textsc{T-Choice} & \texttt{expr.cond}/1, /5, /7.1 & \texttt{Typed.T\_Choice} & Exact types. \\
+\textsc{E-True}, \textsc{E-False} & \texttt{expr.cond}/1 & \texttt{Eval.E\_True}, \texttt{Eval.E\_False} & \\
+\textsc{T-Call} & \texttt{expr.call}/6, /13, \texttt{over.match.best}/2.4, /3, \texttt{dcl.init.general}/16.6.1, /16.9, \texttt{dcl.init.ref}/5.1 & \texttt{Typed.T\_Call} & The annotation is the standard's resolution. Clause 2b where several definitions have the annotated parameter types. \\
+\textsc{E-Call} & \texttt{expr.call}/6, /7, \texttt{stmt.return}/2 & \texttt{Eval.E\_Call}, \texttt{EArgs} & Choices: the order of the arguments, the end of a parameter's lifetime (\texttt{Machine.args\_any\_order}, \texttt{Machine.run\_store}). \\
+\textsc{T-Use} & \texttt{temp.over}/2, \texttt{temp.deduct.general}/5, \texttt{temp.deduct.call}/1, /3, \texttt{over.match.best}/2.5, /3, \texttt{temp.inst}/17 & \texttt{Typed.T\_Use} & As \textsc{T-Call}, and the first reading of Table~\ref{tab:plugs}. \\
+\textsc{E-Use} & \texttt{temp.spec.general}/1, \texttt{temp.inst}/17, \texttt{expr.call}/6 & \texttt{Eval.E\_Use}, \texttt{Decl.inst} & The first reading of Table~\ref{tab:plugs}, and clause 2b. \\
+\textsc{T-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.call}/6 & \texttt{T\_ObjCall}, \texttt{T\_ObjUse} & \\
+\textsc{E-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.ref}/6.2 & \texttt{E\_ObjCall}, \texttt{E\_ObjUse} & The second boundary of Table~\ref{tab:plugs} (member access). \\
+\textsc{T-Req} & \texttt{expr.prim.req.compound}/1.1, /1.3.2, \texttt{concept.same}, \texttt{temp.res.general}/1 & \texttt{Typed.T\_Req}, \texttt{ReqShape} & The required-expression condition, and the second reading of Table~\ref{tab:plugs}. \\
+\textsc{T-Conv} & \texttt{expr.prim.req.compound}/1.3.2, \texttt{concept.convertible}/1, \texttt{expr.static.cast}/4 & \texttt{Typed.T\_Conv} & As \textsc{T-Req}. \\
+\textsc{T-Agg} & \texttt{dcl.init.list}/3.4, /4, /7.4.2, \texttt{dcl.init.aggr}/1, /4.2 & \texttt{T\_Agg}, \texttt{T\_AggUse} & The struct condition: always written applied. \\
+\textsc{E-Agg} & \texttt{dcl.init.list}/4, \texttt{dcl.init.aggr}/4.2 & \texttt{Eval.E\_Agg} & \\
+\textsc{T-Mem} & \texttt{expr.ref}/6.2 & \texttt{T\_Mem}, \texttt{T\_MemUse} & \\
+\textsc{E-Mem} & \texttt{expr.ref}/6.2, \texttt{class.temporary}/2, \texttt{conv.lval}/3 & \texttt{Eval.E\_Mem} & The boundary of Table~\ref{tab:plugs} on member access. \\
+\textsc{T-Cid}, \textsc{E-Cid} & \texttt{temp.names}/9, \texttt{temp.constr.atomic}/3 & \texttt{T\_Cid}, \texttt{E\_Cid}, \texttt{Expr.Sat} & The condition on a concept as an expression: the rules and the standard agree on it. \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Bodies and steps}} \\
+\textsc{T-Decl} & \texttt{dcl.init.general}/16.6.1, /16.6.2, /16.9, \texttt{basic.scope.pdecl}/1 & \texttt{TBody.T\_Decl} & Exact types, and a local's fresh name. \\
+\textsc{E-Decl} & \texttt{dcl.init.general}/16.9, \texttt{basic.scope.pdecl}/1 & \texttt{EBody.E\_Decl} & As \textsc{T-Decl}. \\
+\textsc{T-Return} & \texttt{stmt.return}/2 & \texttt{TBody.T\_Return} & Exact types. \\
+\textsc{E-Return} & \texttt{stmt.return}/2, \texttt{dcl.init.general}/16.9 & \texttt{EBody.E\_Return} & \\
+\textsc{T-Branch} & \texttt{stmt.if}/1, \texttt{stmt.pre}/5 & \texttt{TBody.T\_Branch} & \\
+\textsc{T-Loop} & \texttt{stmt.for}/1, \texttt{stmt.while}/1, \texttt{stmt.iter.general}/2, \texttt{expr.rel}/3, \texttt{expr.pre.incr}/1 & \texttt{TBody.T\_Loop} & The loop condition. \\
+\textsc{E-Loop} & \texttt{stmt.for}/1, \texttt{stmt.while}/1, \texttt{expr.pre.incr}/1, \texttt{basic.fundamental}/2, \texttt{implimits}/2 & \texttt{EBody.E\_Loop} & The loop condition, clause 1b, and $L \geq \mathit{bound}(p)$. \\
+\textsc{T-Assign} & \texttt{expr.ass}/1, /2 & \texttt{TStep.T\_Assign} & Exact types, clause 1b. \\
+\textsc{E-Assign} & \texttt{expr.ass}/2, \texttt{class.copy.assign}/12 & \texttt{EStep.E\_Assign} & The boundary of Table~\ref{tab:plugs} on assignment at a class type. \\
+\textsc{T-Step} & \texttt{stmt.if}/1, \texttt{expr.ass}/2 & \texttt{TStep.T\_StepIf} & \\
+branch and step, by \textsc{E-True}, \textsc{E-False} & \texttt{stmt.if}/1 & \texttt{E\_BranchTrue}, \texttt{E\_BranchFalse}, \texttt{E\_StepTrue}, \texttt{E\_StepFalse} & \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Constraints and declarations}} \\
+\textsc{Q-Named} & \texttt{temp.inst}/17, \texttt{temp.res.general}/6.1 & \texttt{Ent.Ent\_Named}, \texttt{Names} & The second reading of Table~\ref{tab:plugs}. \\
+\textsc{Q-Concept} & \texttt{temp.names}/9, \texttt{temp.constr.normal}/1.3, /1.4, \texttt{temp.constr.op}/2, \texttt{temp.constr.decl}/3 & \texttt{Ent.Ent\_Concept} & The conjunction condition. \\
+\textsc{Q-Req} & \texttt{expr.prim.req.general}/5, \texttt{expr.prim.req.compound}/1.1, /1.3.2, \texttt{temp.constr.atomic}/3, \texttt{concept.same}, \texttt{dcl.type.decltype}/1.6, \texttt{expr.type}/2, \texttt{temp.deduct.type}/4 & \texttt{Ent.Ent\_Req}, \texttt{ReqsOK.cons} & Every type parameter can be deduced. Without that condition a required call of a template could hold by the rule and not in \Cpp{}. \\
+\textsc{Q-Conv} & as \textsc{Q-Req}, \texttt{concept.convertible}/1, \texttt{conv.integral}/3 & \texttt{ReqsOK.conv}, \texttt{Converts} & Holds only where \Cpp{} holds, not conversely. Needs clause 2b read over every definition with the call's parameter types. \\
+\textsc{D-Fun} & \texttt{dcl.constexpr}/3, \texttt{dcl.fct}/5, \texttt{basic.def.odr}/2 & \texttt{DeclOK.D\_Fun} & Calls only definitions before it. \\
+\textsc{D-Struct} & \texttt{dcl.init.aggr}/1, \texttt{class.mfct.non.static}/2 & \texttt{D\_Struct}, \texttt{D\_StructTemplate}, \texttt{CallOK} & \\
+\textsc{D-Template} & \texttt{temp.inst}/17, \texttt{temp.res.general}/6.1, \texttt{temp.deduct.general}/8 & \texttt{DeclOK.D\_Template} & The second reading of Table~\ref{tab:plugs}. \\
+a test & \texttt{dcl.pre}/10, \texttt{expr.const}/5.3, /5.7, /5.8, /5.9 & \texttt{TestOK}, \texttt{TestHolds}, \texttt{ItemsOK} & $L \geq \mathit{bound}(p)$. \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Conditions of Table~\ref{tab:kernel-conditions}}} \\
+exact types & \texttt{dcl.init.general}/16.9, \texttt{over.match.best}/3 & in every rule & Restricts. \\
+integer literal & \texttt{lex.icon}/3, \texttt{conv.integral}/3, \texttt{expr.arith.conv}/1.3, \texttt{dcl.init.list}/7.4.2, \texttt{temp.deduct.call}/1 & in the resolved program & A reading of the source, not of the rules. \\
+fresh local & \texttt{basic.scope.pdecl}/1, \texttt{basic.scope.block}/2 & \texttt{Decl.Fresh} & \\
+assigns own locals (1b) & \texttt{expr.ass}/1, \texttt{class.mfct.non.static}/2 & \texttt{Decl.Cond}, \texttt{readOnly} & \\
+body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst}/17 & \texttt{D\_Template}, \texttt{T\_Use} & \\
+required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
+struct parameter, written applied & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4 & \texttt{TyOK.app} & Not written in Lean. \\
+coherence (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & \\
+conjunction (2b) & \texttt{temp.constr.decl}/3, \texttt{temp.constr.op}/2 & a list in \texttt{Header} & \\
+loop variables (3) & \texttt{stmt.for}/1, \texttt{stmt.while}/1 & \texttt{Body.Cond} & \\
+definitions before (3) & \texttt{basic.scope.pdecl}/1, \texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1 & \texttt{ItemsOK} & Asked of the definitions that a required expression names too. \\
+guard & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{Expr.Guarded} & \\
+cast & \texttt{expr.static.cast}/4, /10, \texttt{concept.convertible}/1 & \texttt{Casts} & \\
+\end{longtable}
+}
+
+\begin{proof}[Proof of Proposition~\ref{prop:transcription}]
+Let the program be admitted, so that its definitions are typed by the rules.
+The proposition says two things of it.
+Where the rules derive $\Delta;\Gamma \vdash e : \tau$, the standard's translation gives $e$ the type $\tau$, at every instance of the enclosing template that satisfies $\Delta$.
+Where the rules derive $\eta \vdash e \ev v$, the standard's execution gives $e$ the value $v$, at every choice of Table~\ref{tab:plugs} and at limits no smaller than $\mathit{bound}(p)$.
+Both are shown by induction on the derivation, one rule at a time, by inspection of the clauses that Table~\ref{tab:transcription} lists for it.
+For each rule the inspection either finds that the clauses say what the rule says, or names the gap and what closes it.
+
+The rules are stated on the resolved program.
+Its annotations, the types that a call, a call of an object and a member access carry, are those of the standard's translation, so a rule that reads an annotation reads the standard's resolution.
+The program is well-formed \Cpp{}, so every overload set has a best viable function~\cite[{\texttt{over.match.best}/3}]{cpp23standard}, every literal has the type of its table~\cite[{\texttt{lex.icon}/3}]{cpp23standard}, and every name has one declaration in its scope.
+Many conditions only repeat this.
+
+\paragraph{Types of expressions.}
+\textsc{T-Var} reads the innermost binding of $x$.
+That is the declaration the standard finds, because a local's name is not in scope where it is declared, so its initialiser cannot read it~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}.
+In a call operator a field is read as \texttt{(*this).y}~\cite[{\texttt{class.mfct.non.static}/2}]{cpp23standard}, and a parameter of the same name is found first, as in $\Gamma$.
+\textsc{T-Const} gives a literal the type of its table~\cite[{\texttt{lex.icon}/3}]{cpp23standard}.
+Where the standard converts a literal of type \texttt{int} to the type asked for, the resolved program writes the constant of that type, which is the converted value~\cite[{\texttt{conv.integral}/3, \texttt{expr.arith.conv}/1.3}]{cpp23standard}.
+At a deduced parameter the standard does not convert, so there the literal stays \texttt{int}~\cite[{\texttt{temp.deduct.call}/1}]{cpp23standard}.
+A constant of \texttt{byte} is written \texttt{byte\{c\}}, which is list-initialisation of an enumeration and not a literal~\cite[{\texttt{dcl.init.list}/3.8}]{cpp23standard}, and Table~\ref{tab:plugs} reads it as a constant.
+
+\textsc{T-Un} and \textsc{T-Op} type an operator by its signature.
+The signature is read off the clauses of the operators, with their promotions and their usual arithmetic conversions~\cite[{\texttt{expr.unary.op}/8--10, \texttt{expr.add}/1, \texttt{expr.eq}/7, \texttt{expr.rel}/3, \texttt{expr.bit.and}/1, \texttt{expr.arith.conv}/1}]{cpp23standard}, so the rule is the clause by construction.
+At \texttt{byte} the operators are functions of the library~\cite[{\texttt{support.types.byteops}/12, /15}]{cpp23standard}, and \texttt{==} is built in~\cite[{\texttt{over.built}/15}]{cpp23standard}.
+Each returns a \texttt{byte} by value, so it is typed as an operator of the atom.
+The comma is not among them: its result has the value category of its right operand~\cite[{\texttt{expr.comma}/1}]{cpp23standard}, which a required result would see.
+\textsc{T-Cast} types a cast where the standard has an implicit conversion sequence or a conversion to an enumeration~\cite[{\texttt{expr.static.cast}/4, /10}]{cpp23standard}, and the cast condition admits no other.
+\textsc{T-Choice} asks a condition of type \texttt{bool}, which the contextual conversion leaves as it is~\cite[{\texttt{expr.cond}/1}]{cpp23standard}.
+Two branches of one type give a result of that type, whether both are glvalues of one category or the result is a prvalue~\cite[{\texttt{expr.cond}/5, /7.1}]{cpp23standard}.
+
+\textsc{T-Call} and \textsc{T-Use} read the definition from the annotation.
+Under exact types, the definition the standard selects has the annotated parameter types~\cite[{\texttt{over.match.best}/3}]{cpp23standard}.
+A definition that the rule takes in its place has them too, and clause~2b, as Lean states it (\texttt{Instances.Coherent}), gives it the same value at every argument.
+A value of an atom carries its atom, so the two also have one type there.
+At a struct the annotation of the enclosing member access or call fixes the type.
+In \textsc{T-Use} the types $\overline{\sigma}$ are those of deduction: every $\alpha$ can be deduced (Table~\ref{tab:kernel-conditions}), so it occurs in a parameter type, and comparing $P$ with $A$ fixes it~\cite[{\texttt{temp.deduct.call}/1, /3}]{cpp23standard}.
+\textsc{T-Cid} types a concept at closed types as a \texttt{bool}~\cite[{\texttt{temp.names}/9}]{cpp23standard}.
+The constraints of the callee are checked at the caller's arguments, as the standard checks them at deduction~\cite[{\texttt{temp.deduct.general}/5, \texttt{temp.inst}/17}]{cpp23standard}.
+\textsc{T-Obj} takes the call operator, a candidate of the call~\cite[{\texttt{over.call.object}/1}]{cpp23standard}, and the only one of the grammar's struct.
+\textsc{T-Agg} is aggregate initialisation, since a struct of the grammar has no constructor, no private member and no virtual function~\cite[{\texttt{dcl.init.aggr}/1, \texttt{dcl.init.list}/3.4}]{cpp23standard}.
+Each field is copy-initialised from its element~\cite[{\texttt{dcl.init.aggr}/4.2}]{cpp23standard}, which under exact types is no conversion, and a literal that fits is not narrowed~\cite[{\texttt{dcl.init.list}/7.4.2}]{cpp23standard}.
+\textsc{T-Mem} is member access at a field~\cite[{\texttt{expr.ref}/6.2}]{cpp23standard}.
+
+\textsc{T-Req} and \textsc{T-Conv} type in a template's body what its constraints name.
+The standard types that expression only at an instance~\cite[{\texttt{temp.res.general}/1}]{cpp23standard}, and Table~\ref{tab:plugs} reads the check once, at the archetype.
+At an instance whose arguments satisfy the constraints, the required expression has the type that \texttt{same\_as} demands of \texttt{decltype((E))}~\cite[{\texttt{expr.prim.req.compound}/1.3.2, \texttt{concept.same}}]{cpp23standard}.
+The required-expression condition makes $E$ an operator of the atoms or a call that returns by value, so it is a prvalue, and \texttt{decltype((E))} is its type without a reference~\cite[{\texttt{dcl.type.decltype}/1.6, \texttt{expr.type}/2}]{cpp23standard}.
+The expression of the body has the same shape at arguments of the same types, so it has that type too, and Theorem~\ref{thm:fjlt:templates} is that the instance is typed.
+\textsc{T-Conv} writes the cast that \texttt{convertible\_to} makes valid~\cite[{\texttt{concept.convertible}/1}]{cpp23standard}.
+A body that uses such a result without the cast is well-formed \Cpp{} and not ok, which restricts and does not contradict.
+
+\paragraph{Types of bodies and steps.}
+\textsc{T-Decl} and \textsc{T-Return} are copy-initialisation at exactly the declared type~\cite[{\texttt{dcl.init.general}/16.6.1, /16.9, \texttt{stmt.return}/2}]{cpp23standard}.
+The local's name is fresh, so the initialiser is typed without it, as the standard reads it before the locus~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}.
+\textsc{T-Branch} and \textsc{T-Step} are the \texttt{if} statement with a condition of type \texttt{bool}~\cite[{\texttt{stmt.if}/1, \texttt{stmt.pre}/5}]{cpp23standard}.
+\textsc{T-Loop} is the loop that the standard rewrites as a \texttt{while}~\cite[{\texttt{stmt.for}/1}]{cpp23standard}, with $i$ in a scope of its own~\cite[{\texttt{stmt.iter.general}/2}]{cpp23standard}.
+$i$ may hide a parameter there, since the scope of the \texttt{for} is not the outermost block of the body~\cite[{\texttt{basic.scope.block}/2}]{cpp23standard}.
+\textsc{T-Assign} asks the left operand to be a variable that the body may assign~\cite[{\texttt{expr.ass}/1}]{cpp23standard}, and clause~1b excludes the others, which \Cpp{} rejects anyway.
+
+\paragraph{Constraints and declarations.}
+\textsc{Q-Concept} is the normal form of a concept-id, the conjunction of its constraints at its arguments~\cite[{\texttt{temp.names}/9, \texttt{temp.constr.normal}/1.3, /1.4, \texttt{temp.constr.op}/2}]{cpp23standard}.
+\Cpp{} checks the first conjunct first and may stop there, which changes no truth value, and the rules have no hard error that stopping could avoid.
+\textsc{Q-Req} holds where each required expression is typed at the stated type, and the standard's requirement holds where substitution forms the expression~\cite[{\texttt{expr.prim.req.general}/5, \texttt{temp.constr.atomic}/3}]{cpp23standard} and \texttt{decltype((E))} is that type.
+For an operator and a call of a function the two agree, by the paragraphs on types of expressions.
+For a call of a template they agree because every $\alpha$ can be deduced.
+Where one could not, deduction would fail~\cite[{\texttt{temp.deduct.type}/4}]{cpp23standard}, inside a \texttt{requires} that failure is no error and makes the requirement false~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}, and \textsc{T-Use} would still take any $\overline{\sigma}$.
+\textsc{Q-Conv} holds only where \Cpp{} holds, since an integral atom is convertible to every integral atom and can be cast to it.
+\Cpp{} holds in more places, at a floating type for one, so \textsc{Q-Conv} is a restriction, and a definition that \Cpp{} would select may not apply by the rules.
+Clause~2b, read over every definition with the call's parameter types, makes that unobservable.
+\textsc{Q-Named} has no clause: the standard does not check a body against its constraints~\cite[{\texttt{temp.inst}/17}]{cpp23standard}, and this is the second reading of Table~\ref{tab:plugs}.
+\textsc{D-Fun} and \textsc{D-Struct} check a definition among those before it, which is all an unqualified name can find there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}.
+In a required expression the standard looks a name up at the definition and, for a struct, also at the instance~\cite[{\texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1}]{cpp23standard}.
+The rules look it up at the use, so the condition that a definition calls only definitions before it is also asked of the definitions that a required expression names.
+\textsc{D-Template} is the second reading of Table~\ref{tab:plugs}.
+A body that passes it has a valid specialisation at every argument that satisfies its constraints, so it is not one that \texttt{temp.res.general}/6.1 makes ill-formed.
+A test is typed at \texttt{bool}, which the contextual conversion leaves as it is, and it holds where its value is \texttt{true}~\cite[{\texttt{dcl.pre}/10}]{cpp23standard}.
+
+\paragraph{Evaluation.}
+\textsc{E-Var} gives the value of the object, which is what an lvalue-to-rvalue conversion reads~\cite[{\texttt{conv.lval}/3.2, /3.4}]{cpp23standard}.
+\textsc{E-Cid} gives a concept the truth value of the rules, which by its condition is the standard's.
+By clause~1b nothing writes it while a callee runs, so a parameter by reference to \texttt{const} reads the value of its argument.
+\textsc{E-Un} and \textsc{E-Op} apply the operator's function, which is the standard's value, modulo $2^N$ at an unsigned atom~\cite[{\texttt{basic.fundamental}/2}]{cpp23standard}.
+$\ominus$ and $\oplus$ have a value at every argument, so no operation has undefined behaviour~\cite[{\texttt{expr.pre}/4}]{cpp23standard}.
+\textsc{E-Op} evaluates the second operand of \texttt{\&\&}, where \Cpp{} may not~\cite[{\texttt{expr.log.and}/1}]{cpp23standard}.
+That operand has a value and no effect, so the result is the same.
+$\oslash$ is evaluated only in the branch of a choice that tests its divisor against zero, the only branch the standard evaluates~\cite[{\texttt{expr.cond}/1}]{cpp23standard}, so its divisor is not zero~\cite[{\texttt{expr.mul}/4}]{cpp23standard}.
+\textsc{E-True} and \textsc{E-False} evaluate the selected branch only~\cite[{\texttt{expr.cond}/1}]{cpp23standard}.
+\textsc{E-Cast} gives $\mathit{conv}_\tau(v)$, which is the congruent value at an integral atom, $0$ and $1$ from \texttt{bool}, and whether $v$ is not zero at \texttt{bool}~\cite[{\texttt{conv.integral}/2, /3, \texttt{conv.bool}/1}]{cpp23standard}.
+At \texttt{byte} the value is first converted to \texttt{unsigned char}~\cite[{\texttt{expr.static.cast}/10}]{cpp23standard}.
+The widths are the implementation's~\cite[{\texttt{basic.fundamental}/4}]{cpp23standard}, and the signature of the atoms is read at them.
+
+\textsc{E-Call}, \textsc{E-Use} and \textsc{E-Obj} initialise each parameter with its argument~\cite[{\texttt{expr.call}/6}]{cpp23standard}.
+At an atom this is the value of the argument~\cite[{\texttt{dcl.init.general}/16.9}]{cpp23standard}, at a struct a copy of it~\cite[{\texttt{dcl.init.general}/16.6.1, /16.6.2}]{cpp23standard}, and a reference to \texttt{const} binds to the argument or to a temporary that lives through the call~\cite[{\texttt{dcl.init.ref}/5.1, \texttt{class.temporary}/6.9}]{cpp23standard}.
+The callee sees only its parameters and, in a call operator, the fields of its object~\cite[{\texttt{class.mfct.non.static}/2}]{cpp23standard}.
+The order of the arguments and the end of a parameter's lifetime are choices~\cite[{\texttt{expr.call}/6, /7}]{cpp23standard}, and both are proved not to change the value (\texttt{Machine.args\_any\_order}, \texttt{Machine.run\_store}).
+\textsc{E-Use} evaluates the instance, which is the first reading of Table~\ref{tab:plugs}.
+When another definition with the annotated parameter types is taken, clause~2b gives the same value.
+\textsc{E-Agg} evaluates the elements in the order in which they appear~\cite[{\texttt{dcl.init.list}/4}]{cpp23standard}.
+\textsc{E-Mem} takes a component where the standard reads a member subobject, a boundary of Table~\ref{tab:plugs}~\cite[{\texttt{expr.ref}/6.2}]{cpp23standard}.
+
+\textsc{E-Decl} and \textsc{E-Return} copy-initialise from the value of the operand~\cite[{\texttt{dcl.init.general}/16.9, \texttt{stmt.return}/2}]{cpp23standard}.
+\textsc{E-Assign} replaces the value of $x$~\cite[{\texttt{expr.ass}/2}]{cpp23standard}, and at a struct the standard assigns member by member~\cite[{\texttt{class.copy.assign}/12}]{cpp23standard}, which comes to the same value because no field is \texttt{const} or a reference.
+\textsc{E-Loop} runs the step $|c|$ times, with $i$ at $0, \ldots, |c|-1$.
+The standard tests $i < n$ before each step~\cite[{\texttt{stmt.while}/1}]{cpp23standard} and adds one to $i$ after it~\cite[{\texttt{expr.pre.incr}/1}]{cpp23standard}.
+The rule reads $n$ once, which is the same because the step assigns only $x$, and $n$ is neither $x$ nor $i$.
+$i$ never wraps, since $i < n$.
+The number of steps is within the limits $L$~\cite[{\texttt{implimits}/2, \texttt{expr.const}/5.7}]{cpp23standard}.
+
+A test holds when its value is \texttt{true}~\cite[{\texttt{dcl.pre}/10}]{cpp23standard}, and its evaluation is a constant expression.
+Every function is \texttt{constexpr}~\cite[{\texttt{expr.const}/5.3}]{cpp23standard}, no operation has undefined behaviour~\cite[{\texttt{expr.const}/5.8}]{cpp23standard}, and every object read was created in the evaluation~\cite[{\texttt{expr.const}/5.9}]{cpp23standard}.
+
+So each rule says what its clauses say, under the conditions and readings named, except \textsc{Q-Req} at a required call of a template, which stays open.
+\end{proof}

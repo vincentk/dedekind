@@ -14,7 +14,7 @@ On it a function is total, a template is total, and both have a $\mathit{meaning
 \subsection{Syntax}
 \label{sec:fjlt:syntax}
 
-A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it and it meets the conditions of Table~\ref{tab:kernel-conditions}.
+A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions}, and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
 Apart from the row on two definitions of a name, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax.
 
 \begin{figure}[htbp]
@@ -44,7 +44,7 @@ $}
 \caption{The grammar of FJlt, a subset of \Cpp{23}, with namespace qualifiers elided.
 Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
 The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
-$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms that assign nothing and have a value at every argument.
+$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms, other than the comma, that assign nothing and have a value at every argument.
 $\oslash$ are those that assign nothing and have no value only at a zero divisor.
 In a step, the three $x$ are one variable, that of the \texttt{return}.}
 \label{fig:kernel-syntax}
@@ -62,12 +62,13 @@ An integer literal of type \texttt{int} may stand where the standard converts it
 A local has a name that is not in scope where it is declared. & \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
+Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
-Two definitions of a name give the same result where both apply. & 2b \\
+Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
 The constraints of a declaration are stated as if by conjunction. & 2b \\
-In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$. & 3 \\
-A definition calls only definitions before it. & 3 \\
+In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$, and $i$ is other than $x$. & 3 \\
+A definition calls only definitions before it, and a required expression names only definitions before it. & 3 \\
 An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
 A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. & \\
 A concept that stands as an expression has closed types as its arguments, and it holds by the rules of this section exactly when the standard says it is satisfied. & \\
@@ -259,10 +260,13 @@ The call of a struct template is \texttt{Instances.struct\_templates\_total}.
 
 \begin{proposition}[Transcription]
 \label{prop:transcription}
-On FJlt, and with the two readings supplied in Table~\ref{tab:plugs}, the rules of Figure~\ref{fig:fjlt-static} are the standard's translation and those of Figure~\ref{fig:fjlt-dynamic} its execution: $\mathit{std}|_{\mathrm{FJlt}} = \mathit{std}_{\mathrm{FJlt}}$ (Equation~\eqref{eq:transcription}).
+Let $p$ be an admitted program, and read the standard with Table~\ref{tab:plugs}.
+Where the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl} derive a type for an expression of $p$, the standard's translation gives it that type.
+Where the rules of Figure~\ref{fig:fjlt-dynamic} derive a value for it, the standard's execution gives it that value, at limits no smaller than $\mathit{bound}(p)$.
+The rules derive a value for every test of $p$ (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), so there the two agree (Equation~\eqref{eq:transcription}).
 \end{proposition}
 \begin{proof}
-By cases on the forms of Figure~\ref{fig:kernel-syntax}: for each, the rule says what the standard's clauses on that form say, and no further clause applies. TO WRITE: the table of forms against clauses.
+By induction on the derivation, rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
 \end{proof}
 
 \begin{table}[htbp]
@@ -280,6 +284,9 @@ Choice left open & When the lifetime of a parameter ends. & Proved not to matter
 Departure & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the formalisation releases it at the return. & Proved unobservable for a call without statements (\texttt{Temp.full\_iff}). \\
 Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{cpp23standard}, and the formalisation reads the object and takes a component. & The values agree. The readings differ only for a program that takes an address, and the grammar has no form that takes one (\texttt{Record.field\_read}). \\
 Boundary & Assignment at a class type is member by member~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and the formalisation replaces the whole value. & The same for a struct of the grammar, under clause~1b. \\
+Reading supplied & \texttt{byte\{c\}} is the list-initialisation of an enumeration, and \texttt{0\_b} a call of a literal operator~\cite[{\texttt{dcl.init.list}, \texttt{lex.ext}}]{cpp23standard}. & Each is read as a constant of \texttt{byte} (\texttt{Readings.udl\_iff}). \\
+Reading supplied & The standard asks agreement of no two definitions, and selects among the viable ones, whose constraints hold~\cite[{\texttt{over.match.viable}}]{cpp23standard}. & Clause~2b is asked of every two definitions that accept the arguments by number and by type (\texttt{Instances.Coherent}). \\
+Choice left open & The widths of the atoms and the signedness of \texttt{char} are the implementation's~\cite[{\texttt{basic.fundamental}}]{cpp23standard}. & The atoms are a parameter of the formalisation, and each result holds at every signature that meets its laws. \\
 \bottomrule
 \end{tabularx}
 \end{table}
