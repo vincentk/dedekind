@@ -10,12 +10,14 @@
 
 \noindent FJlt is a subset of \Cpp{23} given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
 On it a function is total, a template is total, and both have a $\mathit{meaning}$ in System~F that the execution agrees with.
+It lies in the posture of Section~\ref{sec:posture}, whose five clauses its rules keep (\texttt{Posture}, Appendix~\ref{app:lean}), clause~(2b) as the hypothesis that the definitions of a name agree.
+Tables~\ref{tab:kernel-absent} and~\ref{tab:kernel-notyet} list what it leaves out, and why.
 
 \subsection{Syntax}
 \label{sec:fjlt:syntax}
 
 A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions}, and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
-Apart from the row on two definitions of a name, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax.
+Apart from the row on two definitions of a name, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax, so a linter can decide it (Appendix~\ref{sec:check}).
 The programs of Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch} that have a meaning are admitted, which is mechanised (\texttt{listing1\_admitted} to \texttt{listing4\_admitted})~\cite{Krautler_dedekind_2026}.
 They are admitted as their resolved trees and through the readings of Table~\ref{tab:sugar}, and the concepts \cppinline{copy_constructible} and \cppinline{copyable} and the function object \cppinline{bit_not} are declarations of the library, which the Lean program declares.
 The two concepts ask of a type that it can be copied, as every type of FJlt can, and are declared there without a required expression.
@@ -364,12 +366,3 @@ All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:
 
 \noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
 The program with both is admitted and coherent, and at a count of two the overload and the template derive the same value, which is mechanised (\texttt{Featherweight.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.
-
-\subsection{Beyond FJlt}
-\label{sec:fjlt:beyond}
-
-FJlt is the part of a larger language for which all of the above is proved.
-It lies in the posture of Section~\ref{sec:posture}, whose five clauses its rules keep (\texttt{Posture}, Appendix~\ref{app:lean}), clause~(2b) as the hypothesis that the definitions of a name agree.
-\emph{Jlt} is the part of the posture in which every form has an image that the standard's execution agrees with (Section~\ref{sec:jlt}).
-Tables~\ref{tab:kernel-absent} and~\ref{tab:kernel-notyet} list what FJlt leaves out, and why.
-A linter can decide whether a definition is admitted (Appendix~\ref{sec:check}).

@@ -9,26 +9,16 @@
 \label{sec:limits}
 
 \paragraph{The compiler does not check a template's definition against its constraints.}
-One part of the definition check of the \Cpp{0x} design~\cite{gregor2006concepts} comes back with the archetypes of Appendix~\ref{sec:check}, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
-Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
-Their design kept that dispatch.
-Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change.
+FJlt does.
+\textsc{D-Template} types a body with its type parameters abstract and under its constraints alone, which is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}, and a body so typed is typed at every instance (Theorem~\ref{thm:fjlt:templates}).
+A stock compiler can be made to run that check, by instantiating the template at an archetype of its constraints~\cite{siek2000concept} (Appendix~\ref{sec:check}).
+Järvi et al.\ name the hazard that remains where dispatch is kept: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
+Clause~(2b) excludes it: the definition chosen at an instance agrees with the one the body was checked against.
 
 \paragraph{Declaration order.}
 The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice, and the body of a template sees the overloads declared before it where its names are not looked up in the namespaces of their arguments (Appendix~\ref{app:settles}).
 That one overload is a restriction of another has to be shown for each pair, as Section~\ref{sec:fjlt} does for \cppinline{times}.
 A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
-
-\paragraph{A trait is taken at its word.}
-The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
-What modelling asks beyond satisfying, the posture puts in a trait: a declared fact, a truth value or a type, found by name and not checked.
-Here a declared fact does what a concept does and no more: facts are joined by conjunction, and a specialisation may be chosen by one.
-Where a trait chooses a case of a function, that the case agrees with the general one rests on the trait being true, as no free theorem says so.
-
-\paragraph{The lists are open.}
-To add a form to the kernel is to give it a clause, argue that the clause is adequate, and check the list of readings against the larger kernel (Definition~\ref{def:adequatereading}).
-To add it as sugar is to give it a reading and argue the same of it.
-Neither touches the proof of Theorem~\ref{thm:jlt:sufficient}.
 
 \paragraph{Undefined behaviour.}
 A program of Jlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}).
@@ -71,11 +61,6 @@ Dos~Reis and Stroustrup give a formalism for its types, templates and overloadin
 There are semantics of multiple inheritance~\cite{wasserrab2006operational}, and of the layout, construction and destruction of objects~\cite{ramananandro2011layout,ramananandro2012construction}.
 BRiCk is a program logic for a large part of the language, which reasons about a template only after its instantiation~\cite{brick2026}.
 The author found none that covers concepts, specialisation and constant evaluation together.
-
-\paragraph{The nearest tool.}
-Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
-It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
-The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings is left to later work.
 
 \subsection{Conclusion}
 \label{sec:conclusion}

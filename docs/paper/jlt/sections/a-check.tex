@@ -68,3 +68,8 @@ Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its hea
 The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
 The archetype check judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
 For two fifths of the library's undecided templates that gap is the only reason.
+
+\paragraph{The nearest tool.}
+Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
+It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
+The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings is left to later work.
