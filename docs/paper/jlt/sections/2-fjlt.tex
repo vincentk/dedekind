@@ -278,26 +278,60 @@ By induction on the derivation, rule by rule, each against the clauses that Tabl
 \subsection{Meaning}
 \label{sec:fjlt:meaning}
 
-The $\mathit{meaning}$ of a program is its image in System~F (Figure~\ref{fig:fjlt-image}): a template is an abstraction over its types and over a record for each of its constraints, and a required expression is a field of that record.
+The $\mathit{meaning}$ of a program is its image in System~F (Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}): a template is an abstraction over its types and over a record for each of its constraints, and a required expression is a field of that record.
 
 \begin{figure}[htbp]
-\centering
-$\begin{array}{@{}r@{\;=\;}l@{\qquad}r@{\;=\;}l@{}}
-\llbracket b \rrbracket & \mathit{Bits}^{w} & \llbracket x \rrbracket & x \\
-\llbracket \alpha \rrbracket & \alpha & \llbracket c \rrbracket & \text{the bits of } c \\
-\llbracket O \rrbracket & \{\overline{y : \llbracket\tau\rrbracket}\} & \llbracket e_1 \oplus e_2 \rrbracket & \mathit{op}_{\oplus}\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
-\llbracket C\tc{<}\overline{\tau}\tc{>} \rrbracket & \{\overline{r : \llbracket\overline{\tau_a}\rrbracket \to \llbracket\tau_r\rrbracket}\} & \llbracket e_0 \tc{ ? } e_1 \tc{ : } e_2 \rrbracket & \mathit{if}\;\llbracket e_0\rrbracket\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
+\centering\fitwidth{$\displaystyle
+\begin{array}{@{}r@{\;=\;}l@{\qquad}r@{\;=\;}l@{}}
+\llbracket b \rrbracket & \mathit{Bits}^{w} & \llbracket O \rrbracket & \{\overline{y : \llbracket\tau\rrbracket}\} \\
+\llbracket \alpha \rrbracket & \alpha & \llbracket O\tc{<}\overline{\sigma}\tc{>} \rrbracket & \llbracket O\rrbracket[\llbracket\overline{\sigma}\rrbracket/\overline{\alpha}]
+\end{array}
+$}\\[4pt]
+\fitwidth{$\displaystyle\begin{array}{@{}r@{\;=\;}l@{}}
+\llbracket C\tc{<}\overline{\sigma}\tc{>} \rrbracket & (\llbracket Q_1\rrbracket \times \cdots \times \llbracket Q_m\rrbracket)[\llbracket\overline{\sigma}\rrbracket/\overline{\alpha}] \\
+\llbracket \tc{requires (}\overline{\tau\; a}\tc{) \{}\ldots\tc{\}} \rrbracket & \{\overline{r : \llbracket\overline{\tau}\rrbracket \to \llbracket\tau_r\rrbracket}\} \\[4pt]
+\mathit{rec}(Q) & q \text{ or its component, where the template names } Q \\
+\mathit{rec}(C\tc{<}\overline{\sigma}\tc{>}) & (\mathit{rec}(Q_1[\overline{\sigma}/\overline{\alpha}]),\ldots,\mathit{rec}(Q_m[\overline{\sigma}/\overline{\alpha}])) \\
+\mathit{rec}(\tc{requires (}\overline{\tau\; a}\tc{) \{}\ldots\tc{\}}) & \{\overline{r = \lambda \overline{a^{\llbracket\tau\rrbracket}}.\;\llbracket r\rrbracket}\}
+\end{array}$}
+\caption{The image of the types and constraints of FJlt in System~F, in the notation of Figure~\ref{fig:fiter}, and the record $\mathit{rec}$ that a use passes for a constraint.
+Where the enclosing template names $Q$ among its constraints, the record is its parameter $q$, or the component of $q$ that holds $Q$.
+$C$ is $\tc{concept } C \tc{ = } Q_1 \tc{ \&\& } \ldots \tc{ \&\& } Q_m$ over $\overline{\alpha}$.
+A field whose result is required by \tc{convertible\_to} converts it.}
+\label{fig:fjlt-image-types}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering\fitwidth{$\displaystyle
+\begin{array}{@{}r@{\;=\;}l@{\qquad}r@{\;=\;}l@{}}
+\llbracket x \rrbracket & x & \llbracket c \rrbracket & \text{the bits of } c \\
+\llbracket \ominus e \rrbracket & \mathit{op}_{\ominus}\;\llbracket e\rrbracket & \llbracket e_1 \oplus e_2 \rrbracket & \mathit{op}_{\oplus}\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
+\llbracket \tc{static\_cast<}\tau\tc{>(}e\tc{)} \rrbracket & \mathit{cast}_{\tau}\;\llbracket e\rrbracket & \llbracket e_0 \tc{ ? } e_1 \tc{ : } e_2 \rrbracket & \mathit{if}\;\llbracket e_0\rrbracket\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
 \llbracket O\tc{\{}\overline{e}\tc{\}} \rrbracket & \{\overline{y = \llbracket e\rrbracket}\} & \llbracket e\tc{.}y \rrbracket & \llbracket e\rrbracket.y \\
 \llbracket f\tc{(}\overline{e}\tc{)} \rrbracket & f\;\overline{\llbracket e\rrbracket} & \llbracket f\tc{(}\overline{e}\tc{)} \rrbracket_{\text{use at }\overline{\sigma}} & f\;\overline{\llbracket\sigma\rrbracket}\;\overline{q}\;\overline{\llbracket e\rrbracket} \\
-\llbracket r[\overline{e}/\overline{a}] \rrbracket & q.r\;\overline{\llbracket e\rrbracket} \\
-\multicolumn{4}{@{}l@{}}{\llbracket \text{loop} \rrbracket \;=\; \pi_1\,(\mathit{iter}\;(\mathit{nat}\;n)\;(\lambda p.\,(\llbracket e\rrbracket[\pi_1 p / x, \pi_2 p / i],\, \mathit{inc}\,(\pi_2 p)))\;(x, 0))}
-\end{array}$\\[8pt]
-$\begin{array}{@{}r@{\;=\;}l@{}}
+\llbracket r[\overline{e}/\overline{a}] \rrbracket & q.r\;\overline{\llbracket e\rrbracket} & \llbracket e^{O}\tc{(}\overline{e}\tc{)} \rrbracket & \mathit{call}_O\;\overline{\llbracket e\rrbracket}\;\overline{\llbracket e\rrbracket.y}
+\end{array}
+$}\\[6pt]
+\fitwidth{$\displaystyle\begin{array}{@{}r@{\;=\;}l@{}}
+\llbracket \tau\; x \tc{ = } e\tc{; } B \rrbracket & (\lambda x^{\llbracket\tau\rrbracket}.\;\llbracket B\rrbracket)\;\llbracket e\rrbracket \\
+\llbracket \tc{return } e\tc{;} \rrbracket \;=\; \llbracket x \tc{ = } e\tc{;} \rrbracket & \llbracket e\rrbracket \\
+\llbracket \tc{if (}e_0\tc{) return } e_1\tc{; else return } e_2\tc{;} \rrbracket & \mathit{if}\;\llbracket e_0\rrbracket\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
+\llbracket \text{loop with step } s \rrbracket & \pi_1\,(\mathit{iter}\;(\mathit{nat}\;n)\;\mathit{step}\;(x, 0)) \\
+\mathit{step} & \lambda p.\,(\llbracket s\rrbracket[\pi_1 p / x, \pi_2 p / i],\, \mathit{inc}\,(\pi_2 p)) \\[4pt]
 \llbracket \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \rrbracket & \lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\llbracket B\rrbracket \\
-\llbracket \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \rrbracket & \Lambda \overline{\alpha}.\;\lambda \overline{q^{\llbracket Q\rrbracket}}.\;\lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\llbracket B\rrbracket
-\end{array}$
-\caption{The image of FJlt in System~F, in the notation of Figure~\ref{fig:fiter}.
-The image of a value is its bits at an atom and the record of the images of its fields at a struct.}
+\llbracket \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \rrbracket & \Lambda \overline{\alpha}.\;\lambda \overline{q^{\llbracket Q\rrbracket}}.\;\lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\llbracket B\rrbracket \\
+\mathit{call}_O & \lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\lambda \overline{y^{\llbracket\tau'\rrbracket}}.\;\llbracket B\rrbracket \\
+\llbracket D_0 \ldots D_k\;\; t \rrbracket & (\lambda f_0.\;\ldots\,(\lambda f_k.\;\llbracket t\rrbracket)\;\llbracket D_k\rrbracket\,\ldots)\;\llbracket D_0\rrbracket
+\end{array}$}
+\caption{The image of the expressions, bodies and definitions of FJlt, over the types of Figure~\ref{fig:fjlt-image-types}.
+The image of a value is its bits at an atom and the record of the images of its fields at a struct.
+As an expression $C\tc{<}\overline{\sigma}\tc{>}$ has the image $\mathit{true}$ or $\mathit{false}$, as it holds, and a cast at a type that is no atom is the image of its operand.
+A step with a branch has the image of the branch of a body.
+At a use, $\overline{q}$ are the records $\mathit{rec}(Q[\overline{\sigma}/\overline{\alpha}])$ of the constraints of $f$.
+The struct $O$ has fields $\overline{\tau'\; y}$ and the call $\tau \tc{ operator()(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}}$.
+A struct template has its $\mathit{call}_O$ under $\Lambda\overline{\alpha}.\,\lambda\overline{q}$, as a template has, and a concept and a struct without a call have the image $()$.
+At a zero divisor $\mathit{op}_{\oslash}$ is any value, which a guarded program does not reach.
+The Lean writes the same image with three differences of form: a field is its position in the order of declaration, an abstraction takes its arguments together, and the atoms, their operators and the count are primitives, which Lemma~\ref{lem:fjlt:primitive} takes to the terms written here.}
 \label{fig:fjlt-image}
 \end{figure}
 
@@ -311,7 +345,6 @@ A test is such an expression, and so is a call of a function, or of a template a
 Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, in System~F with primitive types, for any evaluator with environments that meets the laws of \texttt{Agreement.Target}.
 Lemma~\ref{lem:fjlt:primitive} takes it to reduction in System~F.
 Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
-NOT YET CHECKED: that Figure~\ref{fig:fjlt-image} writes the image as the Lean defines it.
 \end{proof}
 
 \begin{lemma}[Primitive types]
