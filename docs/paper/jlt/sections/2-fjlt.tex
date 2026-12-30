@@ -349,6 +349,33 @@ At closed $x$ and $n$ the equation also follows without parametricity, from Theo
 What parametricity adds is that it holds for every body of that signature.
 All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
 
+\noindent Listing~\ref{lst:branch} adds an overload of \cppinline{times} for the bitwise negation of a byte.
+The overload and the template of Listing~\ref{lst:loop} are two definitions of one name that apply at the same arguments, and clause~(2b) of \RuleTwo{} asks that they agree there.
+The program with both is admitted and coherent, and at a count of two the overload and the template derive the same value, which is mechanised (\texttt{Featherweight.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.
+The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr byte times(bit_not<byte>, byte x,
+                     size_t n) {
+  if ((n & 1) == 1) return ~x;
+  else return x; }
+static_assert(times(bit_not<byte>{},
+  0_b, 1'000'000uz) == 0_b);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
+  if (eq (and n 1) 1) (compl₈ x) x
+\end{sysf}
+\end{minipage}
+\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
+Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}.}
+\label{lst:branch}
+\end{listing}
+
 \subsection{Beyond FJlt}
 \label{sec:fjlt:beyond}
 
