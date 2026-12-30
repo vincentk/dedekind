@@ -39,14 +39,12 @@ The measures:
   operator of an instance) active at once: the greatest number of call rules on
   one path from the root of the derivation.  It stands for the depth of nested
   constexpr function invocations, and, at the uses of templates, of nested
-  template instantiations, quantities of [implimits]/2 (to verify: the exact
-  list items).
+  template instantiations, quantities of [implimits]/2.38 and /2.41.
 * The number of steps counts the rule applications of the derivation, each
   once, and each step of a loop by its own derivation.  It is at least the
   number of calls plus the number of executions of the bodies of loops; it
   stands for the number of full-expressions evaluated within a constant
-  expression, [implimits]/2 (to verify: the list item) and [expr.const]/5.7
-  (to verify), which it bounds from above, since each full-expression
+  expression, [implimits]/2.39 and [expr.const]/5.7, which it bounds from above, since each full-expression
   evaluated is the root of a subderivation.
 
 The derivation of a value is not unique: E-Call and E-Use may reach any
@@ -489,8 +487,8 @@ def NoTemplates (ds : List (Decl S)) : Prop :=
 
 /-- Two functions of one name with the same parameter types are one
 declaration.  C++ makes two definitions of one function ill-formed
-([basic.def.odr]/1, to verify) and a call between two functions of one
-parameter-type-list ambiguous ([over.match.best], to verify); `Unique3`
+([basic.def.odr]/2) and a call between two functions of one
+parameter-type-list ambiguous ([over.match.best.general]/3); `Unique3`
 does not ask it of functions. -/
 def FunUnique (ds : List (Decl S)) : Prop :=
   ∀ {τ τ' : Ty S} {f : Name} {ps ps' : List (Param S)} {B B' : Body S},
@@ -928,7 +926,7 @@ template <typename T> requires requires (T a) { { h(a) } -> std::same_as<T>; }
 constexpr T f(T x) { return h(x); }
 static_assert(f(1u) == 1u);
 ```
-C++ calls the function `f` ([over.match.best]/2.4, to verify: a function
+C++ calls the function `f` ([over.match.best.general]/2.4: a function
 that is no template is preferred).  E-Call and E-Use may each be taken: the
 rules derive the value of the test once with call depth `1` and once with
 call depth `2`.  The program is admitted and meets clause 2b. -/

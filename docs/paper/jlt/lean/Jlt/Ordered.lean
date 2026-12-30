@@ -9,11 +9,11 @@ C++ does not: a call in the body of a definition is bound among the
 declarations before that definition, except that a call in a template body
 whose arguments depend on a type parameter is also looked up where the
 template is instantiated, in the namespaces associated with the argument types
-([temp.dep.candidate], [basic.lookup.argdep], to verify).  The paper adds the
+([basic.lookup.argdep]/4).  The paper adds the
 condition "a function called at arguments whose types depend on a type
 parameter is named by a qualified name", under which the standard binds every
-call by name in a definition among the declarations before it ([temp.res],
-[temp.dep.res], to verify).  This module defines that ordered choice and
+call by name in a definition among the declarations before it ([temp.res.general]/1,
+[basic.lookup.argdep]/1).  This module defines that ordered choice and
 shows that it always has a value, the value `Eval` gives.
 
 ## Stage A: the circle (`Listings.circleProg`)
@@ -45,7 +45,7 @@ constructor passes `m` unchanged to its premises, except four:
   `i < m` (one of `P.take m`); its body is evaluated with `m := i`, the
   declarations before it, where C++ binds the names of that body.
 * `E_Use`: likewise for the template at position `i < m`; the body of its
-  instance is evaluated with `m := i` ([temp.point], to verify: the names of
+  instance is evaluated with `m := i` ([temp.res.general]/1: the names of
   the instance are those bound at the template's definition, under the
   paper's condition).
 * `E_ObjCall`, `E_ObjUse`: a call of an object is no lookup of a name; the
@@ -53,7 +53,7 @@ constructor passes `m` unchanged to its premises, except four:
   and its body is evaluated with `m := i`, the position of the struct.
 
 `E_Mem` is unchanged: a member of the class of the object is found in that
-class ([class.member.lookup], to verify), not by a lookup of a name where the
+class ([basic.lookup.qual.general]/2), not by a lookup of a name where the
 expression stands; under `Unique3` there is one struct of a name.  `E_Agg`
 looks nothing up.  A test whose items before it hold `j` declarations is
 evaluated with `m := j` (`TestsO`).  Requirements and entailment are typing

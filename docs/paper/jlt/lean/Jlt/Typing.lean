@@ -8,8 +8,7 @@ a typing judgement (`HasTy`), and the theorem that every image is well typed
 at the image of its type: expressions, entailments, bodies, declarations, the
 let chain of a program, and values.
 
-The judgement is that of System F in the style of Curry (Pierce, TAPL,
-Section 23.6 (to verify)): the λ of a term carries no type and the
+The judgement is that of System F in the style of Curry: the λ of a term carries no type and the
 derivation chooses it; `Λ` and the application to types are kept in the
 term as markers, the derivation choosing the bound variables and the types
 put in.  A Church-style term (Girard, Lafont and Taylor, Section 11.1) is the derivation with these choices written in.  Added to the
