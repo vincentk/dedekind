@@ -76,8 +76,7 @@ Equation~\eqref{eq:transcription} is proved on paper against the clauses that Ap
 Where the standard leaves a choice open it is mechanised in Lean~4 that the choice does not change the value.
 Equation~\eqref{eq:agreement} is mechanised in Lean~4 (Appendix~\ref{app:lean}).
 Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
-The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}), and the steps of a loop are counted before its first (\RuleThree, \texttt{Bound.loop\_steps}).
-The depth can exceed the number of definitions, since a template is one definition and is called once for each time a type nests it (\texttt{Bound.nest\_depth}).
+The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
 A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
 The four are finite and listed by clauses, $\iota$ in the rules of Section~\ref{sec:posture} and in Table~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Lemma~\ref{thm:jlt:sufficient}).
@@ -107,5 +106,3 @@ These are mechanised in Lean~4, as is that FJlt meets the criteria.
 That each formalised rule says what the clauses it cites say is proved on paper, that no other clause bears on it is argued and tested, and what the standard leaves open is listed, each item settled by a theorem or stated as a hypothesis.
 The listings of this paper are programs of FJlt.
 \end{itemize}
-
-\noindent How much existing code is written in such forms is estimated by a prototype linter, as a feasibility study (Appendix~\ref{sec:check}): it admits about two fifths of the library that motivated this work and about a third of the standard's ranges library.
