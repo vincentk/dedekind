@@ -57,10 +57,7 @@ The author found none that covers concepts, specialisation and constant evaluati
 \subsection{Conclusion}
 \label{sec:conclusion}
 
-Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
-That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:jlt:sufficient}), it is mechanised on FJlt, and that a form outside FJlt is admissible is argued and tested.
-What is assumed is that the compiler conforms, and that it keeps the bits of a NaN that it copies (Appendix~\ref{app:kernel}).
-The compiler holds no rule in full.
-The rest is held by the author, a linter and a reviewer.
-The linter refuses what shows an obstacle, and what it cannot settle it names.
+Three rules on standard \Cpp{23} delimit the posture.
+Criteria delimit Jlt inside it, the programs with a meaning in System~F.
+A grammar delimits FJlt inside Jlt, and there it is mechanised that the rules compute this meaning.
 Nothing was added to the language, the compiler or the library: what was added is a boundary.
