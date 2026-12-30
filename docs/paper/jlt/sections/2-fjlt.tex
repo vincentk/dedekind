@@ -75,6 +75,7 @@ Every type parameter of a function template can be deduced from the types of its
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
+Of two templates of a name that accept the same arguments by number and by type, one is more specialised than the other~\cite[{\texttt{temp.func.order}}]{cpp23standard}. & 2b \\
 The constraints of a declaration are stated as if by conjunction. & 2b \\
 In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$, and $i$ is other than $x$. & 3 \\
 A definition calls only definitions before it. A required expression calls only functions declared before it, and no function of such a name is declared after it. & 3 \\

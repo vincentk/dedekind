@@ -208,6 +208,8 @@ A definition that the rule takes in its place has them too.
 Its constraints hold by the rules, and so by the standard, which is the paragraph on \textsc{Q-Req} below.
 The constraints of the one the standard selects hold by the standard, and so by the rules, which is the condition on constraints (Table~\ref{tab:kernel-conditions}).
 So both are typed by the rules and both are viable for the standard~\cite[{\texttt{over.match.viable}}]{cpp23standard}.
+Of the viable definitions the standard selects one: a function before a template, and of two templates the more specialised, which is the more constrained where their parameters are alike~\cite[{\texttt{over.match.best.general}/2.4, /2.5, \texttt{temp.func.order}/6.4}]{cpp23standard}.
+The condition on two templates of a name (Table~\ref{tab:kernel-conditions}) asks that there is one, so no use of a template at types that satisfy its constraints is ambiguous.
 Clause~2b (\texttt{Instances.Coherent}) gives the two the same value by the rules at every argument, and by induction that value is the standard's for each.
 The condition can be tested with a compiler: where the rules refuse a constraint $C$ at types $\overline{\sigma}$, the declaration \texttt{static\_assert(!C<$\overline{\sigma}$>)} is well-formed.
 A value of an atom carries its atom, so the two also have one type there.

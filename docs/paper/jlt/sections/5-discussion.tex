@@ -13,7 +13,7 @@ FJlt does.
 \textsc{D-Template} types a body with its type parameters abstract and under its constraints alone, which is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}, and a body so typed is typed at every instance (Theorem~\ref{thm:fjlt:templates}).
 A stock compiler can be made to run that check, by instantiating the template at an archetype of its constraints~\cite{siek2000concept} (Appendix~\ref{sec:check}).
 Järvi et al.\ name the hazard that remains where dispatch is kept: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
-Clause~(2b) excludes it: the definition chosen at an instance agrees with the one the body was checked against.
+Clause~(2b) and the conditions on the templates of one name (Table~\ref{tab:kernel-conditions}) exclude it: one definition is chosen at an instance, and it agrees with the one the body was checked against.
 
 \paragraph{Undefined behaviour.}
 A program of Jlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}).
