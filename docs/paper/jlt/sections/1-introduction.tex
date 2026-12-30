@@ -35,8 +35,8 @@ The standard idealises its evaluation as two stages.
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
 $\mathit{parse}$ reads a resolved program as a term over a list of forms, and $\mathit{clauses}$ gives such a term its image in System~F (Definitions~\ref{def:parse} and~\ref{def:clauses}), so the $\mathit{meaning}$ of a program of Jlt is the row through the term.
 A tree is a term over the forms of the grammar of FJlt, formalised, and on FJlt both stages of the standard are formalised.
-That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar, under \emph{readings} that say what the formalisation takes where the standard's text is silent or leaves a choice (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).
-That a program of Jlt has the value of its $\mathit{meaning}$ follows from the definition of Jlt, by induction on the term (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
+That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar, under \emph{readings} that say what the formalisation takes where the standard's text is silent or leaves a choice (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is mechanised in Lean~4 (Equation~\eqref{eq:agreement}).
+That a program of Jlt has the value of its $\mathit{meaning}$ follows from the definition of Jlt, by induction on the term, which is mechanised in Lean~4 for any forms with adequate clauses (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
 That a stock compiler gives the standard's value is assumed (Equation~\eqref{eq:conforms}).
 The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total: at limits $L$ the faces hold for the programs whose bound is within $L$.}
 \label{fig:arrows}
@@ -46,7 +46,7 @@ This paper joins the two for generic programming with \Cpp{23} templates as ship
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 For a program of the fragment the standard computes this meaning, given that each clause is adequate and that the program is coherent, its overloads giving the values of one template.
-For one grammar, Featherweight Jlt, this is proved in Lean~4, together with totality, and that each formalised rule is the standard's is proved on paper.
+For one grammar, Featherweight Jlt, this is mechanised in Lean~4, together with totality, and that each formalised rule is the standard's is proved on paper.
 So what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in today's language~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name, except where a library opts a type in by a trait, as \cppinline{enable_view} does~\cite[\texttt{range.view}]{cpp23standard}.
@@ -79,7 +79,8 @@ Write $\mathit{std}^{R}_{c,L}$ for the standard completed by the readings $R$ an
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
 Equation~\eqref{eq:restrictions} is the top row of Figure~\ref{fig:arrows}, each inclusion written by its label: the three rules, the criteria for having a $\mathit{meaning}$, and a grammar.
-Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of the grammar, and Equation~\eqref{eq:agreement} in Lean~4 (Appendix~\ref{app:lean}).
+Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of the grammar, and where the standard leaves a choice open it is mechanised in Lean~4 that the choice does not change the value.
+Equation~\eqref{eq:agreement} is mechanised in Lean~4 (Appendix~\ref{app:lean}).
 Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
 The maps on its right are total, and $\mathit{bound}(p)$ is finite: no instantiation and no chain of calls is deeper than the number of its definitions, and the steps of a loop are counted before its first (\RuleThree).
 NOT YET CHECKED: $\mathit{bound}$ is not yet defined in Lean.
