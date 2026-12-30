@@ -36,9 +36,6 @@ The standard idealises its evaluation as two stages.
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
 $\mathit{parse}$ reads a resolved program as a term over a list of forms, and $\mathit{clauses}$ gives such a term its image in System~F (Definitions~\ref{def:parse} and~\ref{def:clauses}), so the $\mathit{meaning}$ of a program of Jlt is the row through the term.
 A tree is a term over the forms of the grammar of FJlt, formalised, and on FJlt both stages of the standard are formalised.
-That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar, under \emph{readings} that say what the formalisation takes where the standard's text is silent or leaves a choice (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is mechanised in Lean~4 (Equation~\eqref{eq:agreement}).
-That a program of Jlt has the value of its $\mathit{meaning}$ follows from the definition of Jlt, by induction on the term, which is mechanised in Lean~4 for any forms with adequate clauses (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
-That a stock compiler gives the standard's value is assumed (Equation~\eqref{eq:conforms}).
 The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total: at limits $L$ the faces hold for the programs whose bound is within $L$.}
 \label{fig:arrows}
 \end{figure}
@@ -60,7 +57,7 @@ The translation $\llbracket\cdot\rrbracket$ is given by \emph{clauses}, one term
 A form may also be given a \emph{reading}, which replaces it by other forms that the standard states to be equivalent, and $\mathit{desugar}$~\cite{landin1964mechanical} applies the readings.
 A program is in Jlt when its forms have adequate clauses, directly or through readings.
 Featherweight Jlt (\emph{FJlt}) is one grammar that meets these criteria, with mechanised proofs.
-Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}:
+Three maps lead to a value: this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total, from Jlt, then the standard's, in its own idealisation as two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard}, and a stock compiler's, both from \Cpp{23}:
 \begin{align}
 \mathit{meaning} &\mathrel{:=} \llbracket\cdot\rrbracket \circ \mathit{translate} \circ \mathit{desugar} \label{eq:meaning} \\
 \mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
@@ -84,13 +81,8 @@ Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of t
 Equation~\eqref{eq:agreement} is mechanised in Lean~4 (Appendix~\ref{app:lean}).
 Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
 The maps on its right are total, and $\mathit{bound}(p)$ is finite: no instantiation and no chain of calls is deeper than the number of its definitions, and the steps of a loop are counted before its first (\RuleThree).
-NOT YET CHECKED: $\mathit{bound}$ is not yet defined in Lean.
 A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
 The four are finite and listed by clauses, $\iota$ in Tables~\ref{tab:rule-clauses} and~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
-The three evaluation paths used are:
-this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total, $\mathit{eval}$ after the $\mathit{meaning}$ (Equation~\eqref{eq:meaning});
-the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
-a stock compiler's (Equation~\eqref{eq:compiled}).
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Theorem~\ref{thm:jlt:sufficient}).
 Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Corollary~\ref{cor:stddefined}).
 On FJlt this is mechanised (Section~\ref{sec:fjlt}), and that a form outside FJlt is admissible is argued and tested.

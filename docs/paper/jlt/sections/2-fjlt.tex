@@ -168,7 +168,7 @@ At an abstract type no operator is typed, so a value of a type parameter is used
 \end{gather*}
 \caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
 $\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
-A struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}.
+The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}, and a struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}.
 A declaration is ok, and a test is typed at \tc{bool} and evaluated, among the declarations before it.
 Each required expression of a \tc{requires} is judged by \textsc{Q-Req} or by \textsc{Q-Conv}, as its result is required.}
 \label{fig:fjlt-static-decl}
@@ -238,7 +238,7 @@ No rule writes a variable of the caller.}
 
 \begin{theorem}[Total functions]
 \label{thm:fjlt:functions}
-Let $f$ be a function of an admitted program whose definitions are all ok.
+Let $f$ be a function of an admitted program.
 At any values $\overline{v}$ of the types of its parameters there is exactly one $v$ with $[\overline{x \mapsto v}] \vdash B \ev v$, and $v$ has the type that $f$ returns.
 \end{theorem}
 \begin{proof}
@@ -248,14 +248,12 @@ Of the conditions of Table~\ref{tab:kernel-conditions}, clause~2b enters as the 
 
 \begin{theorem}[Total templates]
 \label{thm:fjlt:templates}
-Let $f$ be a template that is ok, and $\overline{\sigma}$ types with $\emptyset \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
+Let $f$ be a template of an admitted program, and $\overline{\sigma}$ closed types, one for each of its type parameters, with $\emptyset \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
 Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\sigma}/\overline{\alpha}]$.
 So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
 \end{theorem}
 \begin{proof}
-Checked in Lean~\cite{Krautler_dedekind_2026}, by substitution in the derivation that types the body (\texttt{Instances.instance\_typed}).
-Totality is then as in Theorem~\ref{thm:fjlt:functions} (\texttt{Instances.templates\_total}).
-The call of a struct template is \texttt{Instances.struct\_templates\_total}.
+Checked in Lean (\texttt{Instances.instance\_typed}, \texttt{Instances.templates\_total}, and \texttt{Instances.struct\_templates\_total} for the call of a struct template)~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \subsection{These rules are the standard's}
@@ -263,7 +261,7 @@ The call of a struct template is \texttt{Instances.struct\_templates\_total}.
 
 \begin{proposition}[Transcription]
 \label{prop:transcription}
-Let $p$ be an admitted program, and read the standard with Table~\ref{tab:plugs}.
+Let $p$ be an admitted program, and read the standard with Table~\ref{tab:plugs} (Appendix~\ref{app:transcription}).
 Where the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl} derive a type for an expression of $p$, the standard's translation gives it that type.
 Where the rules of Figure~\ref{fig:fjlt-dynamic} derive a value for it, the standard's execution gives it that value, at limits no smaller than $\mathit{bound}(p)$.
 The rules derive a value for every test of $p$ (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), so there the two agree (Equation~\eqref{eq:transcription}).
@@ -271,28 +269,6 @@ The rules derive a value for every test of $p$ (Theorems~\ref{thm:fjlt:functions
 \begin{proof}
 By induction on the derivation, rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
 \end{proof}
-
-\begin{table}[htbp]
-\caption{Where the formalisation supplies a reading, fixes a choice or departs from the standard's text, and how each is treated.
-The names are theorems of the Lean development, those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} in its module \texttt{Objects}.}
-\label{tab:plugs}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-Kind & Place & Treatment \\
-\midrule
-Reading supplied & The standard has no closed statement of the instantiation of a template~\cite[{\texttt{temp.inst}, \texttt{temp.spec.general}}]{cpp23standard}. & Instantiation is the substitution of the arguments, and under clause~2a it cannot fail (\texttt{Instances.instance\_typed}). \\
-Reading supplied & The standard does not check a template's body against its constraints. & The body is checked at the archetype of its constraints~\cite{siek2000concept}, and a body that passes is defined at every use (\texttt{Instances.templates\_total}). \\
-Choice left open & The order in which the arguments of a call are evaluated~\cite[{\texttt{expr.call}}]{cpp23standard}. & Proved not to matter (\texttt{Machine.args\_any\_order}). \\
-Choice left open & When the lifetime of a parameter ends. & Proved not to matter (\texttt{Machine.run\_store}). \\
-Departure & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the formalisation releases it at the return. & Proved unobservable for a call without statements (\texttt{Temp.full\_iff}). \\
-Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{cpp23standard}, and the formalisation reads the object and takes a component. & The values agree. The readings differ only for a program that takes an address, and the grammar has no form that takes one (\texttt{Record.field\_read}). \\
-Boundary & Assignment at a class type is member by member~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and the formalisation replaces the whole value. & The same for a struct of the grammar, under clause~1b. \\
-Reading supplied & \texttt{byte\{c\}} is the list-initialisation of an enumeration, and \texttt{0\_b} a call of a literal operator~\cite[{\texttt{dcl.init.list}, \texttt{lex.ext}}]{cpp23standard}. & Each is read as a constant of \texttt{byte} (\texttt{Readings.udl\_iff}). \\
-Reading supplied & The standard asks agreement of no two definitions, and selects among the viable ones, whose constraints hold~\cite[{\texttt{over.match.viable}}]{cpp23standard}. & Clause~2b is asked of every two definitions that accept the arguments by number and by type (\texttt{Instances.Coherent}). \\
-Choice left open & The widths of the atoms and the signedness of \texttt{char} are the implementation's~\cite[{\texttt{basic.fundamental}}]{cpp23standard}. & The atoms are a parameter of the formalisation, and each result holds at every signature that meets its laws. \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \subsection{Meaning}
 \label{sec:fjlt:meaning}
@@ -322,8 +298,9 @@ The image of a value is its bits at an atom and the record of the images of its 
 
 \begin{theorem}[Agreement]
 \label{thm:fjlt:agreement}
-Let $e$ be an expression of an admitted program whose definitions are all ok.
+Let $e$ be an expression over the definitions of an admitted program, typed under no constraint in a context $\Gamma$ and meeting the condition on divisors of Table~\ref{tab:kernel-conditions}, and let $\eta$ give each variable of $\Gamma$ a value of its type.
 If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$: $\mathit{execute}_{\mathrm{FJlt}} = \mathit{eval} \circ \llbracket\cdot\rrbracket$ (Equation~\eqref{eq:agreement}).
+A test is such an expression, and so is a call of a function, or of a template at closed types, at values of the types of its parameters.
 \end{theorem}
 \begin{proof}
 Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, in System~F with primitive types, for any evaluator with environments that meets the laws of \texttt{Agreement.Target}.

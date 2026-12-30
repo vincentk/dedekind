@@ -60,6 +60,28 @@ The general \texttt{for} loop, the range-based \texttt{for}, a lambda, a constra
 \subsection{The rules against the standard}
 \label{app:transcription}
 
+\begin{table}[htbp]
+\caption{Where the formalisation supplies a reading, fixes a choice or departs from the standard's text, and how each is treated.
+The names are theorems of the Lean development, those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} in its module \texttt{Objects}.}
+\label{tab:plugs}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Kind & Place & Treatment \\
+\midrule
+Reading supplied & The standard has no closed statement of the instantiation of a template~\cite[{\texttt{temp.inst}, \texttt{temp.spec.general}}]{cpp23standard}. & Instantiation is the substitution of the arguments, and under clause~2a it cannot fail (\texttt{Instances.instance\_typed}). \\
+Reading supplied & The standard does not check a template's body against its constraints. & The body is checked at the archetype of its constraints~\cite{siek2000concept}, and a body that passes is defined at every use (\texttt{Instances.templates\_total}). \\
+Choice left open & The order in which the arguments of a call are evaluated~\cite[{\texttt{expr.call}}]{cpp23standard}. & Proved not to matter (\texttt{Machine.args\_any\_order}). \\
+Choice left open & When the lifetime of a parameter ends. & Proved not to matter (\texttt{Machine.run\_store}). \\
+Departure & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the formalisation releases it at the return. & Proved unobservable for a call without statements (\texttt{Temp.full\_iff}). \\
+Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{cpp23standard}, and the formalisation reads the object and takes a component. & The values agree. The readings differ only for a program that takes an address, and the grammar has no form that takes one (\texttt{Record.field\_read}). \\
+Boundary & Assignment at a class type is member by member~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and the formalisation replaces the whole value. & The same for a struct of the grammar, under clause~1b. \\
+Reading supplied & \texttt{byte\{c\}} is the list-initialisation of an enumeration, and \texttt{0\_b} a call of a literal operator~\cite[{\texttt{dcl.init.list}, \texttt{lex.ext}}]{cpp23standard}. & Each is read as a constant of \texttt{byte} (\texttt{Readings.udl\_iff}). \\
+Reading supplied & The standard asks agreement of no two definitions, and selects among the viable ones, whose constraints hold~\cite[{\texttt{over.match.viable}}]{cpp23standard}. & Clause~2b is asked of every two definitions that accept the arguments by number and by type (\texttt{Instances.Coherent}). \\
+Choice left open & The widths of the atoms and the signedness of \texttt{char} are the implementation's~\cite[{\texttt{basic.fundamental}}]{cpp23standard}. & The atoms are a parameter of the formalisation, and each result holds at every signature that meets its laws. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 {\small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
 \caption{The rules of FJlt against the clauses of the standard that they transcribe, by stable name and paragraph of N4950.
