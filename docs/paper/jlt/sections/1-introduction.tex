@@ -15,30 +15,29 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 
 \begin{figure}[!b]
 \centering
-\begin{tikzcd}[column sep=2.4em, row sep=3em]
-\text{FJlt} \arrow[r, hook, "\text{admitted}"]
-  & \text{Jlt} \arrow[r, hook] \arrow[d, "\text{meaning}"'] \arrow[drr, phantom, "\text{\footnotesize\itshape by induction}" description]
-  & \text{Posture} \arrow[r, hook, "\models\,\text{rules}"]
-  & \text{\Cpp{23}} \arrow[d, harpoon, "\text{std}"] \\
-  & \text{System~F} \arrow[rr, "\text{eval}"'] & & \text{value}
-\end{tikzcd}\\[1.2em]
-\begin{tikzcd}[column sep=5.5em, row sep=2.6em]
-\text{\Cpp{23}} \arrow[r, harpoon, "\text{translate}"]
-  & \text{resolved program} \arrow[dr, harpoon, "\text{execute}"]
-  & {} \\
-\text{FJlt} \arrow[u, hook] \arrow[r, "\text{translate}_{\text{FJlt}}"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" description]
-  & \text{tree} \arrow[u, hook] \arrow[r, "\text{execute}_{\text{FJlt}}"'] \arrow[d, "\llbracket\cdot\rrbracket"'] \arrow[ur, phantom, "\text{\footnotesize\itshape on paper}" {description, pos=0.3}] \arrow[dr, phantom, "\text{\footnotesize\itshape Lean}" {description, pos=0.3}]
-  & \text{value} \\
-  & \text{System~F} \arrow[ur, "\text{eval}"'] & {}
+\begin{tikzcd}[column sep=3.2em, row sep=2.4em]
+{} & \text{executable} \arrow[drrr, harpoon, "\text{run}", bend left=12] & {} & {} & {} \\
+\text{\Cpp{23}} \arrow[ur, harpoon, "\texttt{clang++}"] \arrow[r, harpoon, "\text{translate}"]
+  & \text{resolved program} \arrow[rrr, harpoon, "\text{execute}"] \arrow[dd, harpoon, "\text{parse}"] & {} & {} & \text{value} \\
+\text{Posture} \arrow[u, hook, "\models\,\text{rules}"] & {} & {} & {} & {} \\
+\text{Jlt} \arrow[u, hook, "\text{criteria}"] \arrow[r] & \text{term} \arrow[rr, "\text{clauses}"] & {} & \text{System~F} \arrow[uur, "\text{eval}"'] & {} \\
+\text{FJlt} \arrow[u, hook, "\text{admitted}"] \arrow[r, "\text{translate}_{\text{FJlt}}"']
+  & \text{tree} \arrow[u, hook] \arrow[uuurrr, "\text{execute}_{\text{FJlt}}"', bend right=40, looseness=1.3] & {} & {} & {}
+\arrow[from=2-2, to=4-4, phantom, "\text{\footnotesize\itshape readings}"{description, pos=0.45}]
+\arrow[from=5-2, to=4-5, phantom, "\text{\footnotesize\itshape Lean}"{description, pos=0.6}]
+\arrow[from=1-2, to=2-5, phantom, "\text{\footnotesize\itshape assumed}"{description, pos=0.45}]
 \end{tikzcd}
-\caption{Top: three subsets of \Cpp{23}, each included in the next, and the maps of this paper.
+\caption{The languages of this paper and their maps.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
-The posture is the set of programs that keep the three rules, Jlt is the part of it on which $\mathit{meaning}$ is defined, and a program is \emph{admitted}, into FJlt, when a grammar derives it.
-That the rectangle commutes follows from the definition of Jlt, by induction on the resolved program (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
-Bottom: the standard idealises its evaluation as two stages, and on FJlt both are formalised.
+The left column is three subsets of \Cpp{23}, each included in the next: the posture is the set of programs that keep the three rules, Jlt is the part of it that meets the criteria for having a $\mathit{meaning}$, and a program is \emph{admitted}, into FJlt, when a grammar derives it.
+The three inclusions, composed, are the \emph{restrictions}.
+The standard idealises its evaluation as two stages.
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
-A tree is a resolved program of FJlt, formalised.
-That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).}
+$\mathit{parse}$ reads a resolved program as a term over a list of forms, and $\mathit{clauses}$ gives such a term its image in System~F (Definitions~\ref{def:parse} and~\ref{def:clauses}), so the $\mathit{meaning}$ of a program of Jlt is the row through the term.
+A tree is a term over the forms of the grammar of FJlt, formalised, and on FJlt both stages of the standard are formalised.
+That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar, under \emph{readings} that say what the formalisation takes where the standard's text is silent or leaves a choice (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).
+That a program of Jlt has the value of its $\mathit{meaning}$ follows from the definition of Jlt, by induction on the term (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
+That a stock compiler gives the standard's value is assumed (Equation~\eqref{eq:conforms}).}
 \label{fig:arrows}
 \end{figure}
 
@@ -57,18 +56,27 @@ The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Gu
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
 They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
 The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, a clause is \emph{adequate} when the standard gives its form the value that the term gives, and a list of readings when the replacements keep every value that the standard fixes at translation.
-Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}, and on FJlt the standard's two stages are formalised:
+Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}:
 \begin{align}
 \mathit{meaning} &\mathrel{:=} \llbracket\cdot\rrbracket \circ \mathit{translate} \circ \mathit{desugar} \label{eq:meaning} \\
 \mathit{std} &\mathrel{:=} \mathit{execute} \circ \mathit{translate} \label{eq:std} \\
-\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled} \\[4pt]
-\mathit{std}_{\mathrm{FJlt}} &\mathrel{:=} \mathit{execute}_{\mathrm{FJlt}} \circ \mathit{translate}_{\mathrm{FJlt}} \label{eq:stdlist} \\[4pt]
-\mathit{std}|_{\text{FJlt}} &= \mathit{std}_{\mathrm{FJlt}} \label{eq:transcription} \\
+\mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled}
+\end{align}
+The standard is not one map.
+Where its text is silent the formalisation supplies a \emph{reading}, and where it leaves a choice, as in the order in which the arguments of a call are evaluated, it permits several executions.
+Write $\mathit{std}^{R}_{c}$ for the standard completed by the readings $R$ and executed with the choices $c \in C$, and $\iota$ for the inclusion of FJlt in \Cpp{23}.
+\begin{align}
+\iota &= \mathit{rules} \circ \mathit{criteria} \circ \mathit{admitted} \label{eq:restrictions} \\
+\forall c \in C\colon\quad \mathit{std}^{R}_{c} \circ \iota &= \mathit{execute}_{\mathrm{FJlt}} \circ \mathit{translate}_{\mathrm{FJlt}} \label{eq:transcription} \\
 \mathit{execute}_{\mathrm{FJlt}} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \label{eq:agreement} \\
+\forall c \in C\colon\quad \mathit{std}^{R}_{c} \circ \iota &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{translate}_{\mathrm{FJlt}} \label{eq:composite} \\[4pt]
 \mathit{std}|_{\text{Jlt}} &= \mathit{eval} \circ \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
+Equation~\eqref{eq:restrictions} is the top row of Figure~\ref{fig:arrows}, each inclusion written by its label: the three rules, the criteria for having a $\mathit{meaning}$, and a grammar.
 Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of the grammar, and Equation~\eqref{eq:agreement} in Lean~4 (Appendix~\ref{app:lean}).
+Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$ and at any choice $c$, is evaluation in System~F.
+The three are finite and listed by clauses, $\iota$ in Tables~\ref{tab:rule-clauses} and~\ref{tab:kernel-conditions}, and $R$ and $C$ in Table~\ref{tab:plugs}.
 The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total, $\mathit{eval}$ after the $\mathit{meaning}$ (Equation~\eqref{eq:meaning});
 the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});

@@ -191,12 +191,12 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 \rl{E-Mem}{\eta \vdash e \ev \tc{(}\overline{v}\tc{)} \quad y \text{ the } k\text{th field of } O}{\eta \vdash e^{O}\tc{.}y \ev v_k}
 \\[8pt]
 \rl{E-Cast}{\eta \vdash e \ev v \quad b \text{ of width } N}{\eta \vdash \tc{static\_cast<}b\tc{>(}e\tc{)} \ev v \bmod 2^{N}}
+\qquad
+\rl{E-Assign}{\eta \vdash e \ev v}{\eta \vdash x \tc{ = } e\tc{;} \ev v}
 \\[8pt]
 \rl{E-Decl}{\eta \vdash e \ev v \quad \eta[x \mapsto v] \vdash B \ev w}{\eta \vdash \sigma\; x \tc{ = } e\tc{; } B \ev w}
 \qquad
 \rl{E-Return}{\eta \vdash e \ev v}{\eta \vdash \tc{return } e\tc{;} \ev v}
-\qquad
-\rl{E-Assign}{\eta \vdash e \ev v}{\eta \vdash x \tc{ = } e\tc{;} \ev v}
 \\[8pt]
 \rl{E-Loop}{\eta(n) = c \quad w_0 = \eta(x) \quad \eta[x \mapsto w_k, i \mapsto \underline{k}] \vdash s \ev w_{k+1} \;\; (k < |c|)}{\eta \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } s \tc{ return } x\tc{;} \ev w_{|c|}}
 \end{gather*}
@@ -229,7 +229,9 @@ Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\si
 So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
 \end{theorem}
 \begin{proof}
-Checked in Lean, by substitution in the derivation that types the body (\texttt{Instances.instance\_typed}), and then as Theorem~\ref{thm:fjlt:functions} (\texttt{Instances.templates\_total}, and \texttt{Instances.struct\_templates\_total} for the call of a struct template)~\cite{Krautler_dedekind_2026}.
+Checked in Lean~\cite{Krautler_dedekind_2026}, by substitution in the derivation that types the body (\texttt{Instances.instance\_typed}).
+Totality is then as in Theorem~\ref{thm:fjlt:functions} (\texttt{Instances.templates\_total}).
+The call of a struct template is \texttt{Instances.struct\_templates\_total}.
 \end{proof}
 
 \subsection{These rules are the standard's}
