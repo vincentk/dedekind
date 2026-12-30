@@ -37,7 +37,8 @@ $\mathit{parse}$ reads a resolved program as a term over a list of forms, and $\
 A tree is a term over the forms of the grammar of FJlt, formalised, and on FJlt both stages of the standard are formalised.
 That each formalised stage is the standard's on FJlt is proved on paper, by cases on the forms of the grammar, under \emph{readings} that say what the formalisation takes where the standard's text is silent or leaves a choice (Equation~\eqref{eq:transcription}), and that the formalised execution of a tree gives the value of its image in System~F is proved in Lean~4 (Equation~\eqref{eq:agreement}).
 That a program of Jlt has the value of its $\mathit{meaning}$ follows from the definition of Jlt, by induction on the term (Definition~\ref{def:jlt:criteria}, Equation~\eqref{eq:paths}).
-That a stock compiler gives the standard's value is assumed (Equation~\eqref{eq:conforms}).}
+That a stock compiler gives the standard's value is assumed (Equation~\eqref{eq:conforms}).
+The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total: at limits $L$ the faces hold for the programs whose bound is within $L$.}
 \label{fig:arrows}
 \end{figure}
 
@@ -63,20 +64,25 @@ Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}:
 \mathit{compiled} &\mathrel{:=} \mathit{run} \circ \texttt{clang++} \label{eq:compiled}
 \end{align}
 The standard is not one map.
-Where its text is silent the formalisation supplies a \emph{reading}, and where it leaves a choice, as in the order in which the arguments of a call are evaluated, it permits several executions.
-Write $\mathit{std}^{R}_{c}$ for the standard completed by the readings $R$ and executed with the choices $c \in C$, and $\iota$ for the inclusion of FJlt in \Cpp{23}.
+Where its text is silent the formalisation supplies a \emph{reading}.
+Where it leaves a choice, as in the order in which the arguments of a call are evaluated, it permits several executions.
+And it lets an implementation limit the programs it processes, by quantities that it names, such as the depth of nested instantiations and the number of full-expressions evaluated within a constant expression~\cite[{\texttt{implimits}, \texttt{expr.const}}]{cpp23standard}.
+Write $\mathit{std}^{R}_{c,L}$ for the standard completed by the readings $R$ and executed with the choices $c \in C$ at the limits $L$, $\iota$ for the inclusion of FJlt in \Cpp{23}, and $\mathit{bound}(p)$ for what a program $p$ of FJlt asks of each of these quantities.
 \begin{align}
 \iota &= \mathit{rules} \circ \mathit{criteria} \circ \mathit{admitted} \label{eq:restrictions} \\
-\forall c \in C\colon\quad \mathit{std}^{R}_{c} \circ \iota &= \mathit{execute}_{\mathrm{FJlt}} \circ \mathit{translate}_{\mathrm{FJlt}} \label{eq:transcription} \\
+\mathit{std}^{R}_{c,L}(\iota\,p) &= \mathit{execute}_{\mathrm{FJlt}}(\mathit{translate}_{\mathrm{FJlt}}\;p) && \text{for all } c \in C \text{ and } L \geq \mathit{bound}(p) \label{eq:transcription} \\
 \mathit{execute}_{\mathrm{FJlt}} &= \mathit{eval} \circ \llbracket\cdot\rrbracket \label{eq:agreement} \\
-\forall c \in C\colon\quad \mathit{std}^{R}_{c} \circ \iota &= \mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{translate}_{\mathrm{FJlt}} \label{eq:composite} \\[4pt]
+\mathit{std}^{R}_{c,L}(\iota\,p) &= \mathit{eval}\;\llbracket \mathit{translate}_{\mathrm{FJlt}}\;p \rrbracket && \text{for all } c \in C \text{ and } L \geq \mathit{bound}(p) \label{eq:composite} \\[4pt]
 \mathit{std}|_{\text{Jlt}} &= \mathit{eval} \circ \mathit{meaning} \label{eq:paths} \\
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
 Equation~\eqref{eq:restrictions} is the top row of Figure~\ref{fig:arrows}, each inclusion written by its label: the three rules, the criteria for having a $\mathit{meaning}$, and a grammar.
 Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of the grammar, and Equation~\eqref{eq:agreement} in Lean~4 (Appendix~\ref{app:lean}).
-Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$ and at any choice $c$, is evaluation in System~F.
-The three are finite and listed by clauses, $\iota$ in Tables~\ref{tab:rule-clauses} and~\ref{tab:kernel-conditions}, and $R$ and $C$ in Table~\ref{tab:plugs}.
+Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
+The maps on its right are total, and $\mathit{bound}(p)$ is finite: no instantiation and no chain of calls is deeper than the number of its definitions, and the steps of a loop are counted before its first (\RuleThree).
+NOT YET CHECKED: $\mathit{bound}$ is not yet defined in Lean.
+A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
+The four are finite and listed by clauses, $\iota$ in Tables~\ref{tab:rule-clauses} and~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
 The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total, $\mathit{eval}$ after the $\mathit{meaning}$ (Equation~\eqref{eq:meaning});
 the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
