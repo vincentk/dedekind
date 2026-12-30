@@ -62,7 +62,7 @@ and are untouched.
 * (B1) `EvalO.forget` (and `EArgsO`, `EStepO`, `EBodyO`): every ordered
   evaluation is an evaluation.
 * (B2) `program_totalO`: each declaration of an admitted program that meets
-  `Unique3`, `Coherent` and `NoSelfReq` is total in order at its position
+  `Unique3` and `Coherent` is total in order at its position
   (`TotalO`).  `functionsO_total`, `templatesO_total`,
   `call_operatorsO_total`, `struct_templatesO_total`: at values of its
   parameter types the body has an ordered evaluation among the declarations
@@ -93,12 +93,10 @@ program's conditions enter:
 * the second conjunct of `ItemsReq` (no function of the name declared after
   the declaration that calls it in a required expression), which no earlier
   proof used, gives all those definitions before the concept or template;
-* `NoSelfReq`, the one hypothesis added: a function template does not call
-  itself in the required expressions of its own header.  `ItemsReq` does not
-  exclude the declaration itself.  In C++ the template is not visible in the
-  requires-clause of its template-head, which precedes its declarator
-  ([basic.scope.pdecl]/1, to verify).  Listings 1 to 4 and the other example
-  programs meet it (`listing1_noSelf`, ...).
+* `NoSelfReq`, a condition of admission: a function template does not call
+  itself in the required expressions of its own header, which `ItemsReq` does
+  not exclude.  In C++ the template is not visible in the requires-clause of
+  its template-head, which precedes its declarator ([basic.scope.pdecl]/1).
 
 No axiom beyond those of core Lean (`propext`, `Classical.choice`,
 `Quot.sound`; `seq_exists` uses choice).
@@ -987,16 +985,6 @@ theorem declO_total {Pf : List (Decl S)} {k : Nat} (H : Hyp Pf (Pf.take k))
 
 /-! ## The program: every declaration total in order -/
 
-/-- **The one hypothesis added.**  No function template names itself in the
-required expressions of its own header.  In C++ the name of a function
-template is declared after its declarator ([basic.scope.pdecl]/1, to verify),
-so the requires-clause in the template-head, which precedes the declarator,
-does not find the template itself; `ItemsReq` asks that every function so
-called be declared before, and none of its name after, but does not exclude
-the declaration itself. -/
-def NoSelfReq (ds : List (Decl S)) : Prop :=
-  ∀ d ∈ ds, ∀ g, d.fname = some g → g ∉ d.reqCalls
-
 /-- The second conjunct of `ItemsReq`, by position: a definition named `g`
 at position `j` follows no declaration that calls `g` in a required
 expression. -/
@@ -1019,16 +1007,16 @@ theorem itemsReq_pos : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsReq 
 
 /-- Each function called in a required expression of the declaration at
 position `k` has all its definitions before `k`. -/
-theorem reqs_before (p : Program S) (had : p.admitted) (hNS : NoSelfReq p.decls) :
+theorem reqs_before (p : Program S) (had : p.admitted) :
     ∀ k e g, p.decls[k]? = some e → g ∈ e.reqCalls → DefsBefore p.decls g k := by
   intro k e g hk hg j d hj hd
   rcases Nat.lt_trichotomy j k with h | rfl | h
   · exact h
-  · rw [hk] at hj; cases hj; exact absurd hg (hNS e (List.mem_of_getElem? hk) g hd)
+  · rw [hk] at hj; cases hj; exact absurd hg (had.2.2.2.2.2.2.2 e (List.mem_of_getElem? hk) g hd)
   · have he : e ∈ p.decls.take j := by
       apply List.mem_of_getElem? (i := k)
       rw [List.getElem?_take_of_lt h]; exact hk
-    exact absurd hg (itemsReq_pos p.items [] had.2.2.2.2.2.2 j d hj g hd e (by simpa [Program.decls] using he))
+    exact absurd hg (itemsReq_pos p.items [] had.2.2.2.2.2.2.1 j d hj g hd e (by simpa [Program.decls] using he))
 
 theorem hdr_qok {P : List (Decl S)} {d : Decl S} (h : DeclOK P d) :
     ∀ Q ∈ d.hdr, ∃ αs, QOK P αs Q := by
@@ -1086,14 +1074,13 @@ theorem hyp_take (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
   ⟨fun _ h => List.mem_of_mem_take h, H.uniq, H.coh, H.wf, fun d h => H.total d (List.mem_of_mem_take h)⟩
 
 /-- **Ordered totality of the declarations**: each declaration of an admitted
-program that meets clause 2b, declares no struct and no concept twice, and
-whose templates do not call themselves in their own headers, is total in
-order at its position. -/
+program that meets clause 2b and declares no struct and no concept twice is
+total in order at its position. -/
 theorem program_totalO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) :
+    (hC : Coherent p.decls) :
     ∀ k d, p.decls[k]? = some d → TotalO p.decls k d := by
   have hok : DeclsOK [] p.decls := items_decls p.items [] had.1
-  have hB := below_all hok hU (reqs_before p had hNS)
+  have hB := below_all hok hU (reqs_before p had)
   have key : ∀ n k, k < n → ∀ d, p.decls[k]? = some d → TotalO p.decls k d := by
     intro n
     induction n with
@@ -1109,22 +1096,22 @@ theorem program_totalO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
   exact fun k => key (k + 1) k (Nat.lt_succ_self k)
 
 theorem program_hypO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) (k : Nat) :
+    (hC : Coherent p.decls) (k : Nat) :
     HypO p.decls (p.decls.take k) k :=
-  ⟨rfl, fun j d _ hd => program_totalO p had hU hC hNS j d hd,
-    fun j d hd => below_all (items_decls p.items [] had.1) hU (reqs_before p had hNS)
+  ⟨rfl, fun j d _ hd => program_totalO p had hU hC j d hd,
+    fun j d hd => below_all (items_decls p.items [] had.1) hU (reqs_before p had)
       (j + 1) j (Nat.lt_succ_self j) d hd⟩
 
 /-- A closed constraint entailed among all the declarations holds by its
 meaning in order at the position of a declaration that states it. -/
 theorem semO_of_ent (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {d : Decl S}
+    (hC : Coherent p.decls) {i : Nat} {d : Decl S}
     (hd : p.decls[i]? = some d) {θ : TSubst S}
     (hQ : EntAll p.decls [] (d.hdr.map (Constr.subst θ)))
     (hs : ∀ Q ∈ d.hdr.map (Constr.subst θ), Q.Shaped) : ∀ Q ∈ d.hdr, SemO p.decls i (Q.subst θ) := by
   intro Q hQm
   have H := hyp_take p had hU hC p.decls.length
-  have HO := program_hypO p had hU hC hNS p.decls.length
+  have HO := program_hypO p had hU hC p.decls.length
   rw [List.take_length] at H HO
   have := semO_entall H HO (Δ := []) (θ := []) (fun _ h => nomatch h) (fun _ h => nomatch h)
     (fun _ h => nomatch h) hQ hs _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)
@@ -1137,12 +1124,12 @@ theorem semO_of_ent (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
 values of the types of its parameters, has an ordered evaluation among the
 `i` declarations before it; its value is the one value of `functions_total`. -/
 theorem functionsO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {τ : Ty S} {f : Name}
+    (hC : Coherent p.decls) {i : Nat} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S} (hd : p.decls[i]? = some (Decl.func none τ f ps B))
     (vs : List (Value S)) (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBodyO p.decls i (bindParams ps vs) B v ∧ VTy p.decls v τ ∧
       ∀ v', EBody p.decls (bindParams ps vs) B v' → v' = v := by
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC hNS i _ hd vs hvs
+  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd vs hvs
   obtain ⟨v₀, _, hvt, hu⟩ := functions_total p had hU hC (List.mem_of_getElem? hd) vs hvs
   obtain rfl := hu _ hv.forget
   exact ⟨v, hv, hvt, hu⟩
@@ -1150,7 +1137,7 @@ theorem functionsO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decl
 /-- **Templates, in order.**  The instance of the template at position `i`, at
 types whose constraints are entailed among the declarations, likewise. -/
 theorem templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {h : Header S} {τ : Ty S}
+    (hC : Coherent p.decls) {i : Nat} {h : Header S} {τ : Ty S}
     {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.func (some h) τ f ps B)) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1163,8 +1150,8 @@ theorem templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decl
         (B.subst (TSubst.mk h.params σs)) v' → v' = v := by
   obtain ⟨_, hQw, _, _⟩ := wf_template (program_hyp p had hU hC).wf (List.mem_of_getElem? hd)
   have hsem := sem_of_ent p had hU hC hQ (shaped_map _ hQw)
-  have hsemO := semO_of_ent p had hU hC hNS hd hQ (shaped_map _ hQw)
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC hNS i _ hd σs hlen
+  have hsemO := semO_of_ent p had hU hC hd hQ (shaped_map _ hQw)
+  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd σs hlen
     (fun Q hQm => hsem _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) hsemO vs hvs
   obtain ⟨v₀, _, hvt, hu⟩ := templates_total p had hU hC (List.mem_of_getElem? hd) hlen hQ vs hvs
   obtain rfl := hu _ hv.forget
@@ -1174,21 +1161,21 @@ theorem templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decl
 position `i`, at any values of its fields and parameters, has an ordered
 evaluation among the `i` declarations before the struct. -/
 theorem call_operatorsO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {O : Name}
+    (hC : Coherent p.decls) {i : Nat} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.struct none O fs (some ⟨τ, ps, B⟩)))
     (ws vs : List (Value S)) (hws : VTys p.decls ws (fs.map Prod.fst))
     (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBodyO p.decls i (bindParams ps vs ++ bindFields fs ws) B v ∧ VTy p.decls v τ ∧
       ∀ v', EBody p.decls (bindParams ps vs ++ bindFields fs ws) B v' → v' = v := by
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC hNS i _ hd ws vs hws hvs
+  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd ws vs hws hvs
   obtain ⟨v₀, _, hvt, hu⟩ := call_operators_total p had hU hC (List.mem_of_getElem? hd) ws vs hws hvs
   obtain rfl := hu _ hv.forget
   exact ⟨v, hv, hvt, hu⟩
 
 /-- **Struct templates, in order.** -/
 theorem struct_templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {h : Header S} {O : Name}
+    (hC : Coherent p.decls) {i : Nat} {h : Header S} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.struct (some h) O fs (some ⟨τ, ps, B⟩))) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1204,8 +1191,8 @@ theorem struct_templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3
         (B.subst (TSubst.mk h.params σs)) v' → v' = v := by
   obtain ⟨_, hQw, _, _⟩ := wf_struct_t (program_hyp p had hU hC).wf (List.mem_of_getElem? hd)
   have hsem := sem_of_ent p had hU hC hQ (shaped_map _ hQw)
-  have hsemO := semO_of_ent p had hU hC hNS hd hQ (shaped_map _ hQw)
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC hNS i _ hd σs hlen
+  have hsemO := semO_of_ent p had hU hC hd hQ (shaped_map _ hQw)
+  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd σs hlen
     (fun Q hQm => hsem _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) hsemO ws vs hws hvs
   obtain ⟨v₀, _, hvt, hu⟩ :=
     struct_templates_total p had hU hC (List.mem_of_getElem? hd) hlen hQ ws vs hws hvs
@@ -1225,17 +1212,17 @@ theorem EBodyO.iff_of {Pf : List (Decl S)} {i : Nat} {η : Env S} {B : Body S}
 position `i` are exactly its ordered values among the `i` declarations before
 it. -/
 theorem functionsO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {τ : Ty S} {f : Name}
+    (hC : Coherent p.decls) {i : Nat} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S} (hd : p.decls[i]? = some (Decl.func none τ f ps B))
     (vs : List (Value S)) (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∀ v, EBody p.decls (bindParams ps vs) B v ↔ EBodyO p.decls i (bindParams ps vs) B v :=
   EBodyO.iff_of (by
-    obtain ⟨v, hv, _, hu⟩ := functionsO_total p had hU hC hNS hd vs hvs
+    obtain ⟨v, hv, _, hu⟩ := functionsO_total p had hU hC hd vs hvs
     exact ⟨v, hv, hu⟩)
 
 /-- **(B3) for templates.** -/
 theorem templatesO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {h : Header S} {τ : Ty S}
+    (hC : Coherent p.decls) {i : Nat} {h : Header S} {τ : Ty S}
     {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.func (some h) τ f ps B)) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1247,12 +1234,12 @@ theorem templatesO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
       EBodyO p.decls i (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs)
         (B.subst (TSubst.mk h.params σs)) v :=
   EBodyO.iff_of (by
-    obtain ⟨v, hv, _, hu⟩ := templatesO_total p had hU hC hNS hd hlen hQ vs hvs
+    obtain ⟨v, hv, _, hu⟩ := templatesO_total p had hU hC hd hlen hQ vs hvs
     exact ⟨v, hv, hu⟩)
 
 /-- **(B3) for call operators.** -/
 theorem call_operatorsO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) {i : Nat} {O : Name}
+    (hC : Coherent p.decls) {i : Nat} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.struct none O fs (some ⟨τ, ps, B⟩)))
     (ws vs : List (Value S)) (hws : VTys p.decls ws (fs.map Prod.fst))
@@ -1260,7 +1247,7 @@ theorem call_operatorsO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.d
     ∀ v, EBody p.decls (bindParams ps vs ++ bindFields fs ws) B v ↔
       EBodyO p.decls i (bindParams ps vs ++ bindFields fs ws) B v :=
   EBodyO.iff_of (by
-    obtain ⟨v, hv, _, hu⟩ := call_operatorsO_total p had hU hC hNS hd ws vs hws hvs
+    obtain ⟨v, hv, _, hu⟩ := call_operatorsO_total p had hU hC hd ws vs hws hvs
     exact ⟨v, hv, hu⟩)
 
 /-! ## (B3) Tests: the ordered value is the value -/
@@ -1276,19 +1263,19 @@ def TestsO (Pf : List (Decl S)) : List (Decl S) → List (Item S) → Prop
       TestsO Pf pre is
 
 theorem items_testsO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) :
+    (hC : Coherent p.decls) :
     ∀ (is : List (Item S)) (pre : List (Decl S)), pre ++ Item.decls is = p.decls →
       ItemsOK pre is → ItemsBool pre is → (∀ t ∈ Item.tests is, t.Guarded []) →
       TestsO p.decls pre is
   | [], _, _, _, _, _ => trivial
   | .decl d :: is, pre, he, hok, hb, hg =>
-    items_testsO p had hU hC hNS is (pre ++ [d]) (by simpa [Item.decls] using he) hok.2 hb
+    items_testsO p had hU hC is (pre ++ [d]) (by simpa [Item.decls] using he) hok.2 hb
       (by simpa [Item.tests] using hg)
   | .test t :: is, pre, he, hok, hb, hg => by
     simp only [Item.decls, Item.tests] at he hg
     have hpre : p.decls.take pre.length = pre := by rw [← he]; exact List.take_left
     have H := hyp_take p had hU hC pre.length
-    have HO := program_hypO p had hU hC hNS pre.length
+    have HO := program_hypO p had hU hC pre.length
     rw [hpre] at H HO
     have ht : t.Guarded [] := hg t (List.mem_cons_self ..)
     obtain ⟨w, hw⟩ := progO_e H HO (Δ := []) (θ := []) (fun _ h => nomatch h)
@@ -1300,19 +1287,18 @@ theorem items_testsO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
     have hsub : ∀ d, d ∈ pre → d ∈ p.decls := fun d h => he ▸ List.mem_append_left _ h
     have ec := hu _ (Eval.mono hsub hc)
     refine ⟨⟨w, hw⟩, fun v => ⟨fun h => ?_, fun h => ?_⟩,
-      items_testsO p had hU hC hNS is pre (by simpa using he) hok.2 hb'
+      items_testsO p had hU hC is pre (by simpa using he) hok.2 hb'
         (fun t' h => hg t' (List.mem_cons_of_mem _ h))⟩
     · rw [hu _ (Eval.mono hsub h), ← hu _ hw.forget]; exact hw
     · rw [hu _ h.forget, ← ec]; exact hc
 
 /-- **(B2), (B3) for the tests.**  Every test of an admitted program that meets
-clause 2b, declares no struct and no concept twice, and whose templates do
-not call themselves in their own headers, has an ordered evaluation among the
-declarations before it, and a value is its ordered value exactly where it is
+clause 2b and declares no struct and no concept twice has an ordered
+evaluation among the declarations before it, and a value is its ordered value exactly where it is
 its value by `Eval`. -/
 theorem tests_ordered (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hNS : NoSelfReq p.decls) : TestsO p.decls [] p.items :=
-  items_testsO p had hU hC hNS p.items [] (by simp [Program.decls]) had.1
+    (hC : Coherent p.decls) : TestsO p.decls [] p.items :=
+  items_testsO p had hU hC p.items [] (by simp [Program.decls]) had.1
     (tests_boolean p had hU hC) had.2.2.1
 
 /-! ## Stage A: the circle -/
@@ -1366,7 +1352,7 @@ theorem circle_ok : circleProg.ok := by
   · unfold TestOK; have := circle_call_g []; ft
 
 theorem circle_admitted : circleProg.admitted := by
-  refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL,
       copyConstructibleD, cXD, cFTD, cGTD, cFFD]
   · simp [Item.tests, circleTest, Expr.Guarded, Expr.GuardedL]
@@ -1378,6 +1364,10 @@ theorem circle_admitted : circleProg.admitted := by
       Ty.Occurs]
   · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, cXD, cFTD,
       cGTD, cFFD]
+  · intro d hd g _
+    simp only [Program.decls, Item.decls, List.mem_cons, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl <;>
+      simp [Decl.reqCalls, Constr.reqCalls, copyConstructibleD, cXD, cFTD, cGTD, cFFD]
 
 theorem circle_unique : Unique3 circleDecls :=
   ⟨fun h1 h2 => by
@@ -1543,38 +1533,7 @@ theorem circle_stageA :
     obtain ⟨d', s', h', hd⟩ := circle_test_of h
     exact ⟨d', s', h', by omega⟩
 
-/-! ### The listings meet `NoSelfReq` -/
-
-/-- `NoSelfReq`, checked by computation. -/
-def noSelfCheck (ds : List (Decl S)) : Bool :=
-  ds.all fun d => match d.fname with
-    | some g => !(d.reqCalls.contains g)
-    | none => true
-
-theorem noSelf_of_check {ds : List (Decl S)} (h : noSelfCheck ds = true) : NoSelfReq ds := by
-  intro d hd g hg hm
-  have := List.all_eq_true.1 h d hd
-  rw [hg] at this
-  simp only [Bool.not_eq_true'] at this
-  have hc : d.reqCalls.contains g = true := List.elem_eq_true_of_mem hm
-  rw [hc] at this
-  exact Bool.noConfusion this
-
-theorem listing1_noSelf : NoSelfReq listing1.decls := noSelf_of_check rfl
-theorem listing2_noSelf : NoSelfReq listing2.decls := noSelf_of_check rfl
-theorem listing3_noSelf : NoSelfReq listing3.decls := noSelf_of_check rfl
-theorem listing4_noSelf : NoSelfReq listing4.decls := noSelf_of_check rfl
-theorem sum_noSelf : NoSelfReq sumProg.decls := noSelf_of_check rfl
-theorem pred_noSelf : NoSelfReq predProg.decls := noSelf_of_check rfl
-theorem int_noSelf : NoSelfReq intProg.decls := noSelf_of_check rfl
-
 /-! ### (B4) The circle in order -/
-
-theorem circle_noSelf : NoSelfReq circleProg.decls := by
-  intro d hd g _
-  simp only [Program.decls, Item.decls, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl <;>
-    simp [Decl.reqCalls, Constr.reqCalls, copyConstructibleD, cXD, cFTD, cGTD, cFFD]
 
 /-- The `3` declarations before `g`. -/
 theorem circle_before_g {i : Nat} {d : Decl S4} (hi : i < 3) (h : circleDecls[i]? = some d) :
@@ -1616,7 +1575,7 @@ other; it is its value by `Eval`. -/
 theorem circle_ordered :
     EvalO circleDecls 5 [] circleTest (.atom S4.tt) ∧
       ∀ v, EvalO circleDecls 5 [] circleTest v ↔ v = .atom S4.tt := by
-  have hT := tests_ordered circleProg circle_admitted circle_unique circle_coherent circle_noSelf
+  have hT := tests_ordered circleProg circle_admitted circle_unique circle_coherent
   have hB := tests_boolean circleProg circle_admitted circle_unique circle_coherent
   simp only [TestsO, ItemsBool, circleProg, List.nil_append, List.cons_append, and_true] at hT hB
   obtain ⟨_, hiff⟩ := hT

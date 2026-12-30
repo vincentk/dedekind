@@ -2312,7 +2312,7 @@ theorem listing2_admitted : listing2.admitted := by
     simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, hasBitFlipD, flipTD]
   have hR : ItemsReq [] listing2.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, hasBitFlipD, flipTD]
-  refine ⟨listing2_ok, ?_, ?_, ?_, ?_, hD, hR⟩
+  refine ⟨listing2_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, hasBitFlipD,
       flipTD, flipTTest]

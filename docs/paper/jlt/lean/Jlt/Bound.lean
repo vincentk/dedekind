@@ -842,7 +842,7 @@ theorem nest_val_sat : ∀ k : Nat, (wVal k).Sat nestDecls
   | k + 1 => by simpa [wVal, Expr.Sat, Expr.SatL] using nest_val_sat k
 
 theorem nest_admitted (k : Nat) : (nestProg k).admitted := by
-  refine ⟨nest_ok k, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨nest_ok k, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, nestED,
       nestWD]
   · simp only [Item.tests]
@@ -956,7 +956,7 @@ theorem ovl_ok : ovlProg.ok := by
   · unfold TestOK; ft
 
 theorem ovl_admitted : ovlProg.admitted := by
-  refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, ovlHD,
       ovlFD, ovlGD]
   · simp [Item.tests, ovlTest, Expr.Guarded, Expr.GuardedL]

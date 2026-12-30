@@ -949,6 +949,30 @@ def ItemsSat : List (Decl S) → List (Item S) → Prop
   | pre, .decl d :: is => d.Sat pre ∧ ItemsSat (pre ++ [d]) is
   | pre, .test t :: is => t.Sat pre ∧ ItemsSat pre is
 
+/-- No function template names itself in the required expressions of its
+own header.  In C++ the name of a function template is declared after its
+declarator ([basic.scope.pdecl]/1), so the requires-clause in the
+template-head, which precedes the declarator, does not find the template
+itself; `ItemsReq` asks that every function so called be declared before, and
+none of its name after, but does not exclude the declaration itself. -/
+def NoSelfReq (ds : List (Decl S)) : Prop :=
+  ∀ d ∈ ds, ∀ g, d.fname = some g → g ∉ d.reqCalls
+
+/-- `NoSelfReq`, checked by computation. -/
+def noSelfCheck (ds : List (Decl S)) : Bool :=
+  ds.all fun d => match d.fname with
+    | some g => !(d.reqCalls.contains g)
+    | none => true
+
+theorem noSelf_of_check {ds : List (Decl S)} (h : noSelfCheck ds = true) : NoSelfReq ds := by
+  intro d hd g hg hm
+  have := List.all_eq_true.1 h d hd
+  rw [hg] at this
+  simp only [Bool.not_eq_true'] at this
+  have hc : d.reqCalls.contains g = true := List.elem_eq_true_of_mem hm
+  rw [hc] at this
+  exact Bool.noConfusion this
+
 /-- The tests of a sequence of items, in order. -/
 def Item.tests : List (Item S) → List (Test S)
   | [] => []
@@ -961,7 +985,7 @@ any expression, since a typed test with an unguarded `%` has no value). -/
 def Program.admitted (p : Program S) : Prop :=
   p.ok ∧ (∀ d ∈ p.decls, d.Cond) ∧ (∀ t ∈ Item.tests p.items, t.Guarded []) ∧
     (∀ d ∈ p.decls, d.Fresh) ∧ ItemsSat [] p.items ∧ (∀ d ∈ p.decls, d.Deducible) ∧
-    ItemsReq [] p.items
+    ItemsReq [] p.items ∧ NoSelfReq p.decls
 
 /-! ### What deducibility buys -/
 
@@ -2159,7 +2183,7 @@ theorem listing3_admitted : listing3.admitted := by
     simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
   have hR : ItemsReq [] listing3.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
-  refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR⟩
+  refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest]
@@ -2235,7 +2259,7 @@ theorem listing4_admitted : listing4.admitted := by
     simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
   have hR : ItemsReq [] listing4.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
-  refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR⟩
+  refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest, timesOverD, timesTest, listing4Test]
@@ -2324,7 +2348,7 @@ theorem sum_admitted : sumProg.admitted := by
     simp [Program.decls, Item.decls, Decl.Deducible, sumBelowD]
   have hR : ItemsReq [] sumProg.items := by
     simp [ItemsReq, Decl.reqCalls, Decl.fname, sumBelowD]
-  refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR⟩
+  refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
   rotate_left 2
@@ -2451,7 +2475,7 @@ theorem pred_admitted : predProg.admitted := by
     simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, copyConstructibleD, isPredD, isOddD, holdsD]
   have hR : ItemsReq [] predProg.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, isPredD, isOddD, holdsD]
-  refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR⟩
+  refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
       holdsD, predTest]
@@ -2558,7 +2582,7 @@ theorem int_admitted : intProg.admitted := by
     simp [Program.decls, Item.decls, Decl.Deducible]
   have hR : ItemsReq [] intProg.items := by
     simp [ItemsReq]
-  refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR⟩
+  refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
   · simp [Program.decls, Item.decls]
   · simp [Item.tests, Expr.Guarded]
   · simp [Program.decls, Item.decls]
@@ -2594,8 +2618,9 @@ theorem undeducible_ent : Ent [gUndD, pUndD] [] (.concept "P" [tUint]) := by
 /-- Every condition but deducibility holds. -/
 theorem undeducible_rules :
     undProg.ok ∧ (∀ d ∈ undProg.decls, d.Cond) ∧ (∀ t ∈ Item.tests undProg.items, t.Guarded []) ∧
-      (∀ d ∈ undProg.decls, d.Fresh) ∧ ItemsSat [] undProg.items ∧ ItemsReq [] undProg.items := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+      (∀ d ∈ undProg.decls, d.Fresh) ∧ ItemsSat [] undProg.items ∧ ItemsReq [] undProg.items ∧
+      NoSelfReq undProg.decls := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl⟩
   · items
     · ft
     · ft
