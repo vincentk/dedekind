@@ -34,22 +34,30 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 \maketitle
 
 \begin{abstract}
-\Cpp{} is a standardised mainstream language with zero-overhead abstraction but few guarantees about generic code.
-System~F offers such guarantees, and type classes are the established way to add overloading to it.
-In 2006 Dos Reis and Stroustrup remarked that \Cpp{}'s template specialisation corresponds closely to type classes.
-This remark can be made precise for a fragment of \Cpp{23} as shipped.
-Here such a fragment is delimited by three rules,
-i) functions are pure;
-ii) template polymorphism is parametric;
-iii) recursion is structural,
-and by the two kinds of form it is written in: a kernel, which translates into System~F by dictionary passing, and syntactic sugar.
-Its programs compile and run with just a stock compiler.
-A program of the fragment has a meaning in System~F.
-The kernel is the domain of a translation, given by a finite list of clauses, one for each form, and the theorems of System~F carry over to it.
-The sugar is read into the kernel by a map to a fixed point.
-On the fragment the standard computes this meaning, given that each clause of the translation and each reading of the sugar is adequate, and that an overload gives the value of the template it stands for: this is proved by composition.
-That its own clauses and readings are adequate the paper argues, for the forms its listings use, against the standard's text, and tests by the compiler's constant evaluation.
-How much of a code base is in the fragment can be estimated mechanically, by a linter that classifies its definitions one at a time, each given what it uses, and admits about two fifths of the experimental library that motivated this work, about a third of the standard's ranges library, and a smaller part of Catch2, more of its headers than of its sources.
+% Context
+\Cpp{} is a mainstream systems programming language, chosen where the run-time cost of abstraction must be minimal.
+It is a complex language whose type system is unsound.
+% Inquiry
+On which programs of standard \Cpp{23} is a function a function in the mathematical sense, total and with a meaning that can be stated and checked, so that the guarantees of a sound typed calculus apply to them?
+% Approach
+Three rules delimit a subset of \Cpp{23}, the posture: functions are pure, a template uses its type parameters only through its constraints, and every loop has a bound stated before its first step.
+Within the posture, Jlt is defined by criteria and not by a grammar: a program belongs to it when each of its forms has a translation into System~F that agrees with the standard.
+Featherweight Jlt is one grammar that meets the criteria, small enough for its proofs to be mechanised.
+% Knowledge
+On Featherweight Jlt a function is total, and a template is total at every type that satisfies its constraints and is checked once, at its definition.
+The execution of a program is the evaluation of its image in System~F, where a template is a polymorphic function and a concept the type of a record of functions.
+The image is well typed, so a template has the theorems of System~F, among them the free theorems that follow from its type alone.
+A grammar that meets the criteria of Jlt has them likewise.
+% Grounding
+For Featherweight Jlt, totality, the agreement with System~F and the typing of the image are proved in Lean~4, for the programs the paper prints among others.
+That the formalised rules are the standard's is argued rule by rule, each against the clause it transcribes, and what the standard leaves open is settled by a theorem or stated as a hypothesis.
+For Jlt, that a grammar meeting the criteria keeps these theorems is proved, and that a given form meets them is argued.
+The metatheory of System~F is cited.
+% Importance
+A mainstream systems language, as standardised and with a stock compiler, has a total functional core with a mechanised meaning.
+Code in that core keeps the run-time cost for which the language is chosen and gains the guarantees of a typed calculus.
+The criteria say how the core may be widened without losing them.
+Membership in the core is a syntactic check, which a linter on a stock compiler front end can make.
 \end{abstract}
 
 \input{sections/1-introduction}
