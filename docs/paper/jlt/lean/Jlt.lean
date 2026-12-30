@@ -12,6 +12,7 @@ import Jlt.Readings
 import Jlt.Posture
 import Jlt.Fold
 import Jlt.Lambda
+import Jlt.Bound
 
 /-!
 # The Jlt paper in Lean

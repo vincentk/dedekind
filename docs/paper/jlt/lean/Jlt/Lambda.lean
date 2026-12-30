@@ -22,10 +22,9 @@ struct L { T₁ c₁; …; Tₖ cₖ;
 The standard describes the closure type as a unique, unnamed non-union class
 ([expr.prim.lambda.closure]/1), with an unnamed non-static data member for
 each entity captured by copy ([expr.prim.lambda.capture]/10), initialised
-from it where the lambda is evaluated ([expr.prim.lambda.capture]/15 (to
-verify)), and a function call operator that is `const` unless the lambda is
+from it where the lambda is evaluated ([expr.prim.lambda.capture]/15), and a function call operator that is `const` unless the lambda is
 `mutable` ([expr.prim.lambda.closure]/5).  In the body a captured variable
-names the member ([expr.prim.lambda.capture]/11 (to verify)), as a field of
+names the member ([expr.prim.lambda.capture]/11), as a field of
 the implied object does in FJlt (`fieldCtx`, `bindFields`).
 
 What is and is not the same.  The closure type is not an aggregate

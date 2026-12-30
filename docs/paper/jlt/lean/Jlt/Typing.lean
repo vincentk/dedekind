@@ -12,8 +12,7 @@ The judgement is that of System F in the style of Curry (Pierce, TAPL,
 Section 23.6 (to verify)): the λ of a term carries no type and the
 derivation chooses it; `Λ` and the application to types are kept in the
 term as markers, the derivation choosing the bound variables and the types
-put in.  A Church-style term (Girard, Lafont and Taylor, Chapter 11 (to
-verify)) is the derivation with these choices written in.  Added to the
+put in.  A Church-style term (Girard, Lafont and Taylor, Section 11.1) is the derivation with these choices written in.  Added to the
 textbook calculus: a base type for each atom and the constants of the atoms
 at it; tuples and projections (products, which Figure `fig:fiter` encodes);
 `if` at the base type `bool`; the operators and the cast as typed

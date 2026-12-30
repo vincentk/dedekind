@@ -77,19 +77,19 @@ field is a law the proof uses; none is used but these. -/
 structure Target (S : Atoms) where
   ev : TEnv S → Tm S → TVal S → Prop
   /-- A variable has the value the environment gives it: substitution of the
-  argument for the bound variable in β ([Girard 1989, Sections 3.4 and 11.1]) (to verify),
-  done lazily by an environment ([Kahn 1987], natural semantics) (to verify). -/
+  argument for the bound variable in β ([Girard 1989, Sections 3.4 and 11.1]),
+  deferred by an environment ([Kahn 1987, Section 4.2, Figure 2, axiom 5]). -/
   var : ∀ {ρ : TEnv S} {a : TVar} {w : TVal S}, ρ.lookup a = some w → ev ρ (.var a) w
   /-- A constant is its own value: the bits of `c`, a constructor term
   (Definition `def:datatype`), normal. -/
   const : ∀ {ρ : TEnv S} {c : S.V}, ev ρ (.const c) (.const c)
-  /-- `λ` is a value: an abstraction is normal at the head ([Girard 1989,
-  Section 3.4]) (to verify); no reduction under λ is needed for closed results of data
+  /-- `λ` is a value: an abstraction is not a redex ([Girard 1989,
+  Section 3.4]) and is a value of the evaluator ([Kahn 1987, Section 4.2, axiom 4]); no reduction under λ is needed for closed results of data
   type (Theorem `thm:canonical`). -/
   lam : ∀ {ρ : TEnv S} {xs : List TVar} {b : Tm S}, ev ρ (.lam xs b) (.clo ρ xs b)
   /-- β for λ, the arguments evaluated first: `(λ x̄. b) ū ⇝ b[ū/x̄]`
-  ([Girard 1989, Sections 3.4 and 11.1]) (to verify).  The order is immaterial for a
-  strongly normalising, confluent calculus ([Girard 1989, Chapter 4]) (to verify);
+  ([Girard 1989, Sections 3.4 and 11.1]).  The order is immaterial for a
+  strongly normalising, confluent calculus ([Girard 1989, Chapter 14]);
   `xs.zip ws ++ ρ'` binds the first
   of two equal names, as `bindParams` does. -/
   app : ∀ {ρ ρ' : TEnv S} {f b : Tm S} {as : List (Tm S)} {xs : List TVar} {ws : List (TVal S)}
@@ -97,7 +97,7 @@ structure Target (S : Atoms) where
       ev (xs.zip ws ++ ρ') b w → ev ρ (.app f as) w
   /-- `Λ` is a value: a type abstraction is normal at the head. -/
   tlam : ∀ {ρ : TEnv S} {b : Tm S}, ev ρ (.tlam b) (.tclo ρ b)
-  /-- β for Λ: `(Λ X. b) σ ⇝ b[σ/X]` ([Girard 1989, Section 11.1]) (to verify).  Types
+  /-- β for Λ: `(Λ X. b) σ ⇝ b[σ/X]` ([Girard 1989, Section 11.1]).  Types
   are erased, and erasure commutes with reduction in System F, so the body
   runs as it is. -/
   tapp : ∀ {ρ ρ' : TEnv S} {t b : Tm S} {w : TVal S}, ev ρ t (.tclo ρ' b) → ev ρ' b w →
@@ -106,11 +106,11 @@ structure Target (S : Atoms) where
   tuple : ∀ {ρ : TEnv S} {ts : List (Tm S)} {ws : List (TVal S)}, EvL ev ρ ts ws →
       ev ρ (.tuple ts) (.tuple ws)
   /-- Projection: `π_k (t₀, …) ⇝ t_k`, by β from the encoding of pairs in
-  Figure `fig:fiter` ([Girard 1989, Section 11.3]) (to verify). -/
+  Figure `fig:fiter` ([Girard 1989, Section 11.3.2]). -/
   proj : ∀ {ρ : TEnv S} {t : Tm S} {ws : List (TVal S)} {k : Nat} {w : TVal S},
       ev ρ t (.tuple ws) → ws[k]? = some w → ev ρ (.proj k t) w
   /-- `if true t u ⇝ t`, by β from the encoding of `Bool` in Figure
-  `fig:fiter` ([Girard 1989, Section 11.3]) (to verify). -/
+  `fig:fiter` ([Girard 1989, Section 11.3.1]). -/
   if_true : ∀ {ρ : TEnv S} {c a b : Tm S} {w : TVal S}, ev ρ c (.const S.tt) → ev ρ a w →
       ev ρ (.ite c a b) w
   /-- `if false t u ⇝ u`, likewise. -/
@@ -136,7 +136,7 @@ structure Target (S : Atoms) where
   /-- Iteration: `iter n a f` is `a` after `count n` applications of `f` to
   the counter and the value before.  It is `π₁ (iter (nat n) (λp. (f (π₂ p)
   (π₁ p), inc (π₂ p))) (a, 0))` of Figure `fig:fjlt-image` unfolded by β on
-  the Church numeral `nat n` ([Girard 1989, Section 11.5.1]) (to verify), with `nat` and
+  the Church numeral `nat n` ([Girard 1989, Section 11.5.1]), with `nat` and
   `inc` asked to count as `size_t` does, an unsigned integer type
   ([support.types.layout]/3) whose arithmetic is modulo `2^N`
   ([basic.fundamental]/2). -/
@@ -146,8 +146,8 @@ structure Target (S : Atoms) where
       (∀ k, k < S.count c → ev (xs.zip [.const (S.index k), ws k] ++ ρ') b (ws (k + 1))) →
       w = ws (S.count c) → ev ρ (.iter tn ta tf) w
   /-- A term has at most one value: confluence (Church–Rosser) gives a normal
-  form at most one ([Girard 1989, Section 4.4]; [Barendregt 1984, Theorem
-  3.2.8]) (to verify). -/
+  form at most one ([Girard 1989, Chapter 14]; [Barendregt 1984, Theorem
+  3.2.8 and Corollary 3.2.9]). -/
   det : ∀ {ρ : TEnv S} {t : Tm S} {w w' : TVal S}, ev ρ t w → ev ρ t w' → w = w'
 
 /-! ## A model
