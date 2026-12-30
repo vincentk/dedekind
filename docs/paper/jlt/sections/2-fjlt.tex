@@ -326,9 +326,25 @@ Let $e$ be an expression of an admitted program whose definitions are all ok.
 If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$: $\mathit{execute}_{\mathrm{FJlt}} = \mathit{eval} \circ \llbracket\cdot\rrbracket$ (Equation~\eqref{eq:agreement}).
 \end{theorem}
 \begin{proof}
-Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, given the laws of evaluation of System~F as hypotheses (\texttt{Agreement.Target}).
+Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, in System~F with primitive types, for any evaluator with environments that meets the laws of \texttt{Agreement.Target}.
+Lemma~\ref{lem:fjlt:primitive} takes it to reduction in System~F.
 Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
 NOT YET CHECKED: that Figure~\ref{fig:fjlt-image} writes the image as the Lean defines it.
+\end{proof}
+
+\begin{lemma}[Primitive types]
+\label{lem:fjlt:primitive}
+Let $e$ be an expression as in Theorem~\ref{thm:fjlt:agreement}, with value $v$.
+In System~F with primitive types, the atoms are types, their values are constants, and their operators and the count are constants that reduce by their functions~\cite[Section~3]{plotkin1975callbyname}.
+There the image of $e$, with the images of the values of its variables and of the definitions of the program substituted in, is a closed term that reduces to $\llbracket v\rrbracket$ and has no other value.
+Each step of that reduction is a sequence of $\beta$-steps of System~F as Figure~\ref{fig:fiter} writes it, where $\llbracket v\rrbracket$ is therefore the normal form of the image.
+\end{lemma}
+\begin{proof}
+The statement with primitive types is checked in Lean (\texttt{Subst.agreement\_subst} and \texttt{Subst.EvS.reds}, and \texttt{Subst.program\_tests\_reduce} for the tests of a program)~\cite{Krautler_dedekind_2026}.
+It rests on Theorem~\ref{thm:fjlt:agreement} and on evaluation with environments and evaluation by substitution giving the same value, which is Plotkin's Theorem~1~\cite[p.~131]{plotkin1975callbyname} for a calculus with abstractions of several arguments, abstraction over types, tuples, a conditional, operators and the count.
+The last statement is on paper.
+A tuple, a projection, the conditional and $\mathit{iter}$ are the terms of Figure~\ref{fig:fiter}, an operator at constants reduces to the constructor term of its value (Lemma~\ref{lem:bits}), and the count unfolds as Appendix~\ref{app:clause:fold} gives.
+The term $\llbracket v\rrbracket$ is a constructor term and so normal, and a normal form is unique (Theorem~\ref{thm:sn}).
 \end{proof}
 
 \noindent So what System~F proves of the image holds of the program.
