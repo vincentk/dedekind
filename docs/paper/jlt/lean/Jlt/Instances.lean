@@ -2497,6 +2497,20 @@ theorem holds_isOdd_total (vs : List (Value S4)) (hvs : VTys predProg.decls vs [
 theorem pred_tests : ItemsBool [] predProg.items :=
   tests_boolean predProg pred_admitted uniqueP coherentP
 
+/-! ### Conversions to and from `int`: no declarations -/
+
+theorem uniqueI : Unique3 intProg.decls :=
+  ⟨fun h1 _ => by simp [Program.decls, Item.decls] at h1,
+   fun h1 _ => by simp [Program.decls, Item.decls] at h1⟩
+
+theorem coherentI : Coherent intProg.decls := by
+  intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 _ _ _ _ _
+  rcases h1 with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, _, _⟩ <;>
+    simp [Program.decls, Item.decls] at hm
+
+theorem int_tests : ItemsBool [] intProg.items :=
+  tests_boolean intProg int_admitted uniqueI coherentI
+
 end Listings
 
 end Jlt.Featherweight

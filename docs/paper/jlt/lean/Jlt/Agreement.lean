@@ -2338,6 +2338,22 @@ theorem pred_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S
   injection this with e
   exact S4.tt_ne_ff e
 
+/-- The tests of the conversions to and from `int`: under any target each
+image evaluates to `true`; in the model it does not evaluate to `false`. -/
+theorem int_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] intProg.items :=
+  program_tests_true T intProg int_admitted uniqueI coherentI int_holds
+
+theorem int_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S4.bool) tt →
+    MEv [] (letChain 0 tds tt) (.const S4.tt) ∧ ¬ MEv [] (letChain 0 tds tt) (.const S4.ff))
+    [] [] intProg.items := by
+  refine ItemsWith.mono ?_ _ _ _ (int_images (model S4))
+  intro pre tds t h tt htr
+  obtain ⟨_, hl⟩ := h tt htr
+  refine ⟨hl, fun hf => ?_⟩
+  have := (model S4).det hl hf
+  injection this with e
+  exact S4.tt_ne_ff e
+
 end Listings
 
 end Jlt.Featherweight

@@ -1062,22 +1062,26 @@ def ItemsHold : List (Decl S) → List (Item S) → Prop
 def Program.holds (p : Program S) : Prop := ItemsHold [] p.items
 
 
-/-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`, `unsigned long long`
+/-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`, `unsigned long long`, `int`
 
 As in `Jlt.Cast` and `Jlt.Fixture`: `byte` is `BitVec 8`, `unsigned` is
 `BitVec 32`, `size_t` and `unsigned long long` are `BitVec 64`, arithmetic
 modulo `2^N`
-([basic.fundamental]/2).  Written afresh: the existing `Record.Val` and
-`Fixture.Form` belong to another signature (`Templates.Sig`), and a map
-between them would cost more than these definitions. -/
+([basic.fundamental]/2).  `int` is `BitVec 32` too, the bits of its value
+in two's complement ([basic.fundamental]/1, [conv.integral]/3), with the
+width of `unsigned` ([basic.fundamental]/3 (to verify)); it has `==`, `!=`
+and `<`, and no arithmetic, whose overflow is undefined ([expr.pre]/4).
+Written afresh: the existing `Record.Val` and `Fixture.Form` belong to
+another signature (`Templates.Sig`), and a map between them would cost more than these definitions. -/
 
 namespace Four
 
 /-- `byte`, `unsigned`, `size_t`, `bool`, and `unsigned long long` (`ull`),
 the parameter type of a numeric literal operator ([over.literal]/3 (to
-verify)); `ull` is a type of its own, though here of 64 bits as `size_t`. -/
+verify)); `ull` is a type of its own, though here of 64 bits as `size_t`;
+and `int`, the one signed atom. -/
 inductive A where
-  | byte | uint | size | bool | ull
+  | byte | uint | size | bool | ull | int
 deriving DecidableEq, Repr
 
 inductive V where
@@ -1086,6 +1090,7 @@ inductive V where
   | size (x : BitVec 64)
   | bool (b : Bool)
   | ull (x : BitVec 64)
+  | int (x : BitVec 32)
 deriving DecidableEq, Repr
 
 def V.atom : V → A
@@ -1094,14 +1099,17 @@ def V.atom : V → A
   | .size _ => .size
   | .bool _ => .bool
   | .ull _ => .ull
+  | .int _ => .int
 
 /-- `~` (at `byte`, `unsigned`, `size_t`), unary `-` (at the unsigned
-integers), `!` (at `bool`).  `~` at `bool` promotes to `int`, which is no atom
-here, so it is not typed (Listing 2's `!HasBitFlip<bool>`). -/
+integers), `!` (at `bool`).  `~` at `bool` promotes to `int`
+([expr.unary.op]/10 (to verify)); it is not typed here, though `int` is an
+atom (Listing 2's `!HasBitFlip<bool>`, whose `same_as<bool>` an `int` would
+not meet either). -/
 inductive U where
   | compl | neg | not
 
-/-- `==`, `!=` (at each atom), `<` (unsigned integers), `&` (`byte` and the
+/-- `==`, `!=` (at each atom), `<` (the integers but `bool`), `&` (`byte` and the
 unsigned integers), `+`, `-` (unsigned integers), `&&` (`bool`, both operands
 evaluated: under the guard condition no operand lacks a value). -/
 inductive B where
@@ -1139,6 +1147,7 @@ def binTy : B → A → A → Option A
   | .lt, .uint, .uint => some .bool
   | .lt, .size, .size => some .bool
   | .lt, .ull, .ull => some .bool
+  | .lt, .int, .int => some .bool
   | .band, .byte, .byte => some .byte
   | .band, .uint, .uint => some .uint
   | .band, .size, .size => some .size
@@ -1152,13 +1161,21 @@ def binTy : B → A → A → Option A
   | .land, .bool, .bool => some .bool
   | _, _, _ => none
 
-/-- The number a value denotes. -/
+/-- The number a value denotes, at `int` the number its bits denote
+unsigned. -/
 def V.toNat : V → Nat
   | .byte x => x.toNat
   | .uint x => x.toNat
   | .size x => x.toNat
   | .bool b => b.toNat
   | .ull x => x.toNat
+  | .int x => x.toNat
+
+/-- The integer a value denotes: at `int` its bits read in two's complement
+([basic.fundamental]/1), at any other atom `V.toNat`. -/
+def V.toInt : V → Int
+  | .int x => x.toInt
+  | v => v.toNat
 
 /-- Total; off the declared atoms the value is of no account, except that `==`
 and `!=` of two atoms compare the numbers they denote, so that a divisor the
@@ -1169,16 +1186,19 @@ def binFn : B → V → V → V
   | .eq, .size x, .size y => .bool (decide (x = y))
   | .eq, .bool x, .bool y => .bool (decide (x = y))
   | .eq, .ull x, .ull y => .bool (decide (x = y))
+  | .eq, .int x, .int y => .bool (decide (x = y))
   | .eq, a, b => .bool (decide (a.toNat = b.toNat))
   | .ne, .byte x, .byte y => .bool (!decide (x = y))
   | .ne, .uint x, .uint y => .bool (!decide (x = y))
   | .ne, .size x, .size y => .bool (!decide (x = y))
   | .ne, .bool x, .bool y => .bool (!decide (x = y))
   | .ne, .ull x, .ull y => .bool (!decide (x = y))
+  | .ne, .int x, .int y => .bool (!decide (x = y))
   | .ne, a, b => .bool (!decide (a.toNat = b.toNat))
   | .lt, .uint x, .uint y => .bool (BitVec.ult x y)
   | .lt, .size x, .size y => .bool (BitVec.ult x y)
   | .lt, .ull x, .ull y => .bool (BitVec.ult x y)
+  | .lt, .int x, .int y => .bool (BitVec.slt x y)
   | .lt, _, _ => .bool false
   | .band, .byte x, .byte y => .byte (x &&& y)
   | .band, .uint x, .uint y => .uint (x &&& y)
@@ -1231,15 +1251,18 @@ def integral : A → Bool
 /-- An atom to itself, an integral atom to an integral atom or to `byte`. -/
 def castable (a b : A) : Bool := a == b || (integral a && (integral b || b == .byte))
 
-/-- `v mod 2^N` ([conv.integral]/3; for `byte`, [expr.static.cast]/10), at
-`bool` whether `v` is not zero ([conv.bool]); `false` and `true` are `0` and
-`1` ([conv.prom]/6). -/
+/-- `v mod 2^N`, of the integer `v` denotes ([conv.integral]/3, for a signed
+and an unsigned target alike; for `byte`, [expr.static.cast]/10), at `bool`
+whether `v` is not zero ([conv.bool]); `false` and `true` are `0` and `1`
+([conv.prom]/6).  At `int` the result is the `N`-bit representation of that
+value; `v` is not zero when its bits are not, so `bool` reads `V.toNat`. -/
 def castFn : A → V → V
-  | .byte, v => .byte (BitVec.ofNat 8 v.toNat)
-  | .uint, v => .uint (BitVec.ofNat 32 v.toNat)
-  | .size, v => .size (BitVec.ofNat 64 v.toNat)
+  | .byte, v => .byte (BitVec.ofInt 8 v.toInt)
+  | .uint, v => .uint (BitVec.ofInt 32 v.toInt)
+  | .size, v => .size (BitVec.ofInt 64 v.toInt)
   | .bool, v => .bool (v.toNat != 0)
-  | .ull, v => .ull (BitVec.ofNat 64 v.toNat)
+  | .ull, v => .ull (BitVec.ofInt 64 v.toInt)
+  | .int, v => .int (BitVec.ofInt 32 v.toInt)
 
 theorem unTy_ok (u : U) (v : V) (b : A) (h : unTy u v.atom = some b) : (unFn u v).atom = b := by
   cases u <;> cases v <;> simp [unTy, unFn, V.atom] at h ⊢ <;> exact h
@@ -1272,12 +1295,22 @@ theorem castable_integral (a b : A) (ha : integral a = true) (hb : integral b = 
   cases a <;> cases b <;> simp_all [castable, integral]
 
 theorem castFn_self (v : V) : castFn v.atom v = v := by
-  cases v <;> simp [castFn, V.atom, V.toNat]
+  cases v <;> simp [castFn, V.atom, V.toNat, V.toInt]
   rename_i b; cases b <;> rfl
+
+/-- At `byte`, the bits suffice: `2^8` divides `2^32`, so the value of an
+`int` and its bits read unsigned are congruent modulo `2^8`. -/
+theorem castFn_byte (v : V) : castFn .byte v = .byte (BitVec.ofNat 8 v.toNat) := by
+  cases v <;> simp [castFn, V.toInt, V.toNat]
+  rename_i x
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ofInt, BitVec.toNat_setWidth, BitVec.toInt_eq_toNat_cond]
+  have := x.isLt
+  split <;> omega
 
 end Four
 
-/-- The signature of `Four`, with five atoms; the name is that of its first
+/-- The signature of `Four`, with six atoms; the name is that of its first
 four. -/
 @[reducible] def S4 : Atoms where
   A := Four.A
@@ -1500,7 +1533,8 @@ theorem lb_eval (P : List (Decl S4)) (hL : litD ∈ P) (η : Env S4) (n : Nat) (
   apply Eval.E_Call hL rfl (.cons .E_Const .nil)
   apply EBody.E_Return
   apply Eval.E_Cast (Eval.E_Var rfl)
-  show Value.atom (S := S4) (Four.V.byte _) = Value.atom (Four.V.byte _)
+  show Value.atom (S := S4) (Four.V.byte _) = Value.atom (Four.castFn .byte _)
+  rw [Four.castFn_byte]
   simp [Four.V.toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
 
 /-! ### Library concepts
@@ -2298,6 +2332,51 @@ theorem holds_without_cast_not_ok :
       cases he with
       | T_Req hN hr _ _ => exact nomatch (names_pred hN _ _ rfl _ hr)
       | T_Conv _ _ _ he => cases he
+
+/-! ### Not printed: conversions to and from `int`
+
+```
+static_assert(static_cast<int>(3u) < static_cast<int>(4u));
+static_assert(static_cast<int>(4294967295u) < static_cast<int>(0u));
+static_assert(static_cast<int>(3u) == 3);
+static_assert(static_cast<unsigned>(static_cast<int>(4294967295u)) == 4294967295u);
+static_assert(static_cast<unsigned long long>(static_cast<int>(4294967295u)) ==
+              18446744073709551615ull);
+static_assert(static_cast<bool>(static_cast<int>(2u)));
+```
+`4294967295u` converts to the `int` congruent to it modulo `2^32`, `-1`
+([conv.integral]/3), which is less than `0` in the order of `int`, not in
+that of its bits; back at `unsigned` it is `4294967295u`, at `unsigned long
+long` it is `2^64 - 1`, the value congruent to `-1` modulo `2^64`.  The
+literal `3` is the constant `i32 3` of `int`. -/
+
+/-- `n`, an `int` (here `n < 2^31`). -/
+abbrev i32 (n : Nat) : Expr S4 := .const (.int (BitVec.ofNat 32 n))
+abbrev tInt : Ty S4 := .atom .int
+/-- `static_cast<int>(e)` -/
+abbrev toInt (e : Expr S4) : Expr S4 := .cast tInt e
+
+abbrev intProg : Program S4 :=
+  ⟨[.test (.bin .lt (toInt (u32 3)) (toInt (u32 4))),
+    .test (.bin .lt (toInt (u32 4294967295)) (toInt (u32 0))),
+    .test (eq (toInt (u32 3)) (i32 3)),
+    .test (eq (.cast tUint (toInt (u32 4294967295))) (u32 4294967295)),
+    .test (eq (.cast (.atom .ull) (toInt (u32 4294967295)))
+      (.const (.ull (BitVec.ofNat 64 (2 ^ 64 - 1))))),
+    .test (.cast tBool (toInt (u32 2)))]⟩
+
+theorem int_ok : intProg.ok := by
+  items <;> unfold TestOK <;> ft
+
+theorem int_holds : intProg.holds := by
+  items <;> unfold TestHolds <;> fe
+
+theorem int_admitted : intProg.admitted := by
+  refine ⟨int_ok, ?_, ?_, ?_, ?_⟩
+  · simp [Program.decls, Item.decls]
+  · simp [Item.tests, Expr.Guarded]
+  · simp [Program.decls, Item.decls]
+  · simp [ItemsSat, Expr.Sat]
 
 end Listings
 

@@ -215,7 +215,7 @@ open Four
 denoting `n`. -/
 theorem b8_udl (n : Nat) (v : S4.V) (hv : Four.V.toNat v = n) :
     (b8 n : Expr S4) = .const (S4.castFn .byte v) := by
-  subst hv; rfl
+  subst hv; exact congrArg Expr.const (Four.castFn_byte v).symm
 
 /-- **`n_b` is the byte `n`**, in any declarations whose only function named
 `operator""_b` is `litD` and that have no template of that name, as those of

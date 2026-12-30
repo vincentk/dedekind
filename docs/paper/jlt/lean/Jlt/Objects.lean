@@ -2088,6 +2088,11 @@ theorem counter : Counter S4 ltSize := by
     subst this
     rw [index_size]
     simp [ltSize, Four.binFn, Four.count]
+  | int x =>
+    have : k = 0 := by simpa [S4, Four.count] using hk
+    subst this
+    rw [index_size]
+    simp [ltSize, Four.binFn, Four.count]
 
 end Count
 

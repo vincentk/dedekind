@@ -88,7 +88,6 @@ $\Delta$ \emph{names} a constraint that is one of its own, or one of those of a 
 A type \emph{converts} to itself, and an integral atom converts to every integral atom, by the standard's promotions, integral conversions and conversions to \texttt{bool}~\cite[{\texttt{conv.prom}, \texttt{conv.integral}, \texttt{conv.bool}}]{cpp23standard}.
 A type \emph{casts} to a type that it converts to, and an integral atom casts to \texttt{byte}~\cite[{\texttt{expr.static.cast}}]{cpp23standard}.
 The converted value $\mathit{conv}_{\tau}(v)$ is $v$ at the type of $v$, at \texttt{bool} it is whether $v$ is not zero, and at any other atom it is the value congruent to $v$ modulo $2^{N}$, with $N$ the width of the atom, \texttt{false} as $0$ and \texttt{true} as $1$.
-NOT YET CHECKED: the instance of the atoms in Lean has no signed atom.
 
 \begin{figure}[htbp]
 \centering

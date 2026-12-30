@@ -1370,6 +1370,9 @@ theorem listing4_typed : ItemsWith TestTyped [] [] listing4.items :=
 theorem pred_typed : ItemsWith TestTyped [] [] predProg.items :=
   tests_typed predProg pred_admitted uniqueP
 
+theorem int_typed : ItemsWith TestTyped [] [] intProg.items :=
+  tests_typed intProg int_admitted uniqueI
+
 end Listings
 
 end Jlt.Featherweight
