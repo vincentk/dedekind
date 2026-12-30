@@ -164,7 +164,9 @@ Its $\mathit{meaning}$ is the image of its resolved program.
 
 \begin{lemma}[Sufficiency]
 \label{thm:jlt:sufficient}
-Equation~\eqref{eq:paths} holds at every node of a program of Jlt to which the standard gives a value.
+Let $a$ be a node of a program of Jlt, and $\eta$ values of its variables at which the standard gives $a$ a value $v$.
+Then $\mathit{eval}\;\llbracket a\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$.
+At a test, which has no variables, this is Equation~\eqref{eq:paths}.
 \end{lemma}
 \begin{proof}
 By induction on the program as a term over its forms (Lemma~\ref{thm:compositional}): (C1) builds the image of a node from those of its parts, and (C3) is the step.
@@ -177,10 +179,10 @@ For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria
 
 \begin{corollary}[Defined on Jlt]
 \label{cor:stddefined}\label{prop:defined}
-Without the limits of an implementation, both sides of Equation~\eqref{eq:paths} are defined at every node $a$ of a program of Jlt that the standard evaluates, at translation and at run time:
+Without the limits of an implementation, both sides are defined at every node $a$ of a program of Jlt and all values $\eta$ of its variables at which the standard evaluates it, at translation and at run time:
 \begin{equation}
 \label{eq:defined}
-\llbracket \mathit{std}\;a \rrbracket \;=\; \mathit{eval}\,\llbracket a \rrbracket .
+\llbracket \mathit{std}_{\eta}\;a \rrbracket \;=\; \mathit{eval}\;\llbracket a \rrbracket[\llbracket\eta\rrbracket] .
 \end{equation}
 So no undefined behaviour of the core language arises in it.
 \end{corollary}
