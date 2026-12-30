@@ -3,7 +3,7 @@ import Jlt.Typed
 /-!
 # The shape of a record's field, guards through the conditional, and `if` as sugar
 
-Three decisions of `NOTES.md`, each set here without changing a definition
+Three design decisions, each set here without changing a definition
 elsewhere.
 
 * A, the shape of a field.  At an instance of a template, each call the
