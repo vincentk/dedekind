@@ -205,7 +205,9 @@ Two branches of one type give a result of that type, whether both are glvalues o
 \textsc{T-Call} and \textsc{T-Use} read the definition from the annotation.
 Under exact types, the definition the standard selects has the annotated parameter types~\cite[{\texttt{over.match.best}/3}]{cpp23standard}.
 A definition that the rule takes in its place has them too.
-Its constraints hold by the rules, and the constraints of the one the standard selects hold by the standard, so by the condition on constraints (Table~\ref{tab:kernel-conditions}) both are typed by the rules and both are viable for the standard~\cite[{\texttt{over.match.viable}}]{cpp23standard}.
+Its constraints hold by the rules, and so by the standard, which is the paragraph on \textsc{Q-Req} below.
+The constraints of the one the standard selects hold by the standard, and so by the rules, which is the condition on constraints (Table~\ref{tab:kernel-conditions}).
+So both are typed by the rules and both are viable for the standard~\cite[{\texttt{over.match.viable}}]{cpp23standard}.
 Clause~2b (\texttt{Instances.Coherent}) gives the two the same value by the rules at every argument, and by induction that value is the standard's for each.
 The condition can be tested with a compiler: where the rules refuse a constraint $C$ at types $\overline{\sigma}$, the declaration \texttt{static\_assert(!C<$\overline{\sigma}$>)} is well-formed.
 A value of an atom carries its atom, so the two also have one type there.
