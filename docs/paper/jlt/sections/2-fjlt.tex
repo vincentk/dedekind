@@ -325,7 +325,6 @@ If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket
 \begin{proof}
 Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, given the laws of evaluation of System~F as hypotheses (\texttt{Agreement.Target}).
 Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
-That the image of a typed expression is well typed is \texttt{Typing.expr\_typed}.
 NOT YET CHECKED: that Figure~\ref{fig:fjlt-image} writes the image as the Lean defines it.
 \end{proof}
 
@@ -337,6 +336,17 @@ By parametricity (\RuleTwo{}), a template of the kernel commutes with every homo
 
 \noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation (Lemma~\ref{cor:signature}).
 At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
+
+\begin{lemma}[Typing of the image]
+\label{lem:fjlt:typing}
+Let $d$ be a definition of an admitted program.
+Its image is well typed, at the type that Definition~\ref{def:dictionary} gives it, in the context of the types of the definitions before it, and that type is closed.
+Bound to the images of those definitions, the image is a closed term.
+\end{lemma}
+\begin{proof}
+Checked in Lean (\texttt{Typing.ty\_decl}, \texttt{Typing.dImg\_closed} and \texttt{Typing.decls\_typed}, and \texttt{Typing.expr\_typed} for an expression)~\cite{Krautler_dedekind_2026}.
+That a struct and a concept are each defined once is the standard's~\cite[\texttt{basic.def.odr}/2]{cpp23standard}.
+\end{proof}
 
 \begin{theorem}[Homomorphism]
 \label{thm:homomorphism}
@@ -350,7 +360,7 @@ with $\sim$ the logical relation at the type in question (Appendix~\ref{app:fite
 Where the relations are graphs of functions $h_i$, the template commutes with them (Lemma~\ref{cor:signature}).
 \end{theorem}
 \begin{proof}
-The image is closed and well typed (Theorem~\ref{thm:fjlt:agreement}), at the type that Definition~\ref{def:dictionary} gives a template, and Lemma~\ref{cor:signature} is Theorem~\ref{thm:param} at that type.
+The image is closed and well typed (Lemma~\ref{lem:fjlt:typing}), at the type that Definition~\ref{def:dictionary} gives a template, and Lemma~\ref{cor:signature} is Theorem~\ref{thm:param} at that type.
 \end{proof}
 
 \noindent For \cppinline{times} of Listing~\ref{lst:loop}, write $\mathit{times}_f$ for its image at a function $f$, its type and the record of its concept, and take a function $f$ on a type $A$, a function $g$ on a type $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
