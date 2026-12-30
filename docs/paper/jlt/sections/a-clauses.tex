@@ -122,7 +122,7 @@ A call that the constraint names is some $e_r$ with arguments of the types of $\
 \phantomsection\label{app:clause:template}\label{app:clause:other}The rows of a template are Definition~\ref{def:dictionary}, and Listing~\ref{lst:guess} shows them at \cppinline{HasBitFlip}.
 Each required expression is to yield a value of its type, not a reference, as \cppinline{same_as} checks \cppinline{decltype((e))}~\cite[{\texttt{expr.prim.req.compound}}]{cpp23standard}.
 At \cppinline{byte}, the required \cppinline{~a} has the image $\mathit{compl}_8\;a$, so the record is $\{\mathit{compl} = \lambda a.\,\mathit{compl}_8\;a\}$, which is $\beta\eta$-equal to $\{\mathit{compl} = \mathit{compl}_8\}$, and the image of \cppinline{flip<byte>} is $\mathit{flip}\;\mathit{Bits}^8\;\{\mathit{compl} = \mathit{compl}_8\}$.
-A use whose required expression has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in \FJltlist{}.
+A use whose required expression has no clause has no image: a concept that requires \cppinline{a + b}, used at \cppinline{int}, gives no use in the paper's kernel.
 For the variable, the call and the definition, the standard initialises each parameter with its argument~\cite[{\texttt{expr.call}}]{cpp23standard}, and the call's value is that of the operand of the \cppinline{return}~\cite[{\texttt{stmt.return}}]{cpp23standard}, which is how their clauses are argued.
 \cppinline{byte{n}}, with \cppinline{n} a literal, has the value \cppinline{n}, as a narrowing conversion would make it ill-formed~\cite[{\texttt{dcl.init.list}}]{cpp23standard}.
 The library's \cppinline{bit_not<byte>} has no fields and a call operator that returns \cppinline{~x}~\cite[{\texttt{bitwise.operations.not}}]{cpp23standard}, so its clause is that of Section~\ref{app:clause:object} with $\mathit{Unit}$ as the record and $\mathit{compl}_8$ as the operator.
@@ -332,5 +332,5 @@ The loop runs exactly that number of times, so the part is its bound and not mer
 Euclid's loop, written as one \cppinline{for} statement, ends within \cppinline{b} steps, but not in exactly \cppinline{b}, so it has no clause with the bound \cppinline{b}.
 \end{proof}
 
-\noindent For a program of Jlt the same follows by condition (d) of Appendix~\ref{app:readings}: a form of sugar keeps the rules, and a loop is read as a form whose bound is a part of the loop and is met exactly (Appendix~\ref{app:reading:loop}).
+\noindent For a program with sugar the same follows by condition (d) of Appendix~\ref{app:readings}: a form of sugar keeps the rules, and a loop is read as a form whose bound is a part of the loop and is met exactly (Appendix~\ref{app:reading:loop}).
 That $\mathit{desugar}$ ends (Proposition~\ref{prop:fixedpoint}) is a fact about the readings, and not about the loops of the program.

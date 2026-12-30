@@ -90,7 +90,7 @@ The three evaluation paths used are:
 this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total, $\mathit{eval}$ after the $\mathit{meaning}$ (Equation~\eqref{eq:meaning});
 the standard's, in its own idealisation as two stages, $\mathit{translate}$ and $\mathit{execute}$~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard} (Equation~\eqref{eq:std});
 a stock compiler's (Equation~\eqref{eq:compiled}).
-Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$, whichever adequate lists carry the program into a kernel (Theorem~\ref{thm:composition}).
+Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Theorem~\ref{thm:jlt:sufficient}).
 Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Corollary~\ref{cor:stddefined}).
 The paper's claim is that its own clauses and readings are adequate, so that the coherent programs built from them are in Jlt (Claim~\ref{hyp:adequacy}).
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.

@@ -47,9 +47,9 @@ Where overlapping definitions are restrictions of one template (Definition~\ref{
 Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, recovers it outside the compiler.
 
 \paragraph{The calculus next door.}
-The nearest neighbour of \FJltlist{} is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
-\FJltlist{} differs in that its syntax is \Cpp{23} as resolved, a constraint is satisfied structurally, the most specific case is selected, and recursion is one iterator over a count.
-\FJltlist{} is the smaller fragment.
+The nearest neighbour of FJlt is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
+FJlt differs in that its syntax is \Cpp{23} as resolved, a constraint is satisfied structurally, the most specific case is selected, and recursion is one iterator over a count.
+FJlt is the smaller fragment.
 Featherweight Java~\cite{igarashi2001featherweight} set the pattern of a core calculus whose syntax is a subset of the host language's, and \emph{Generic Go to Go}~\cite{ellis2022generic} proves a dictionary-passing translation correct by bisimulation.
 
 \paragraph{A sublanguage held by a tool.}
@@ -81,7 +81,7 @@ The build can run the Core Guidelines checks of clang-tidy beside the linter, an
 \label{sec:conclusion}
 
 Three rules on standard \Cpp{23} delimit a part of the language, the posture, and inside it a kernel with a meaning in System~F.
-That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:composition}), and that the paper's own clauses and readings are adequate is argued and tested, not proved (Claim~\ref{hyp:adequacy}).
+That the standard computes this meaning is proved on Jlt (Theorem~\ref{thm:jlt:sufficient}), and that the paper's own clauses and readings are adequate is argued and tested, not proved (Claim~\ref{hyp:adequacy}).
 What is assumed is that the compiler conforms, and that it keeps the bits of a NaN that it copies (Appendix~\ref{app:kernel}).
 The compiler holds no rule in full.
 The rest is held by the author, a linter and a reviewer.

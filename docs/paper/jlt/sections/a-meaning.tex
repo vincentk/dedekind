@@ -74,17 +74,11 @@ Appendix~\ref{app:settles} has a condition for it that can be checked at the tem
 
 \noindent What is in a kernel is an operator with the types of its operands, its signature, and not a type: \cppinline{int <= int} has an adequate clause (Lemma~\ref{lem:bits}), and \cppinline{int + int} has none, as the standard gives a signed sum that overflows no value.
 
-% The equation for FJlt below is SUPERSEDED by Definition def:fjlt:grammar (FJlt is the grammar).
 \begin{definition}[Kernel]
 \label{def:kernel}
 The \emph{kernel} of a translation is the domain of definition of its $\llbracket\cdot\rrbracket$, $\mathrm{dom}\,\llbracket\cdot\rrbracket$~\cite[Section~2.1]{pierce2002tapl}.
 Where none is named, the kernel is that of the translation at hand.
-FJlt (Figure~\ref{fig:arrows}) is, with $\mathit{coherent}$ of Definition~\ref{def:coherent},
-\begin{equation}
-\label{eq:fjlt}
-\text{FJlt} \;\mathrel{:=}\; \bigcup_{\llbracket\cdot\rrbracket\ \text{adequate}} \mathrm{dom}\,\bigl(\llbracket\cdot\rrbracket \circ \mathit{coherent}\bigr) ,
-\end{equation}
-and \FJltlist{} is this domain at the paper's translation (Appendix~\ref{app:kernel}).
+The \emph{paper's kernel} is that of the paper's translation (Appendix~\ref{app:kernel}).
 \end{definition}
 
 \begin{lemma}[Values]
@@ -113,20 +107,9 @@ $\mathit{clauses}$ goes by recursion on the tree, on which the cycles among defi
 $\mathit{check}$ goes by rules directed by the syntax of the term, which is decidable~\cite[Corollary~5.2.18]{barendregt1992lambda}.
 \end{proof}
 
-\begin{corollary}[Inherited]
-\label{cor:inherited}
-Let $d$ be a definition of a program of FJlt.
-(a) The evaluation of $\llbracket d\rrbracket$ ends, in exactly one normal form.
-(b) If $d$ is a test, that normal form is $\mathit{true}$ or $\mathit{false}$.
-\end{corollary}
-\begin{proof}
-The image is well typed (Definition~\ref{def:kernel}).
-Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Definition~\ref{def:check} and Theorems~\ref{thm:sn} and~\ref{thm:canonical}.
-\end{proof}
-
 \begin{claim}[Posture]
 \label{lem:posture}
-A kernel keeps the rules: no program of FJlt breaks one of the three.
+A kernel keeps the rules: no coherent program in the kernel of an adequate translation breaks one of the three.
 \end{claim}
 \begin{proof}[Argument]
 A program is in the domain of $\llbracket\cdot\rrbracket$ only if each of its nodes has a form with a clause (Definition~\ref{def:parse}).
@@ -172,99 +155,94 @@ Lean checks this for readings that are fixed trees over their parts (\texttt{Jlt
 
 \noindent A program is read through its fixed point, to which the standard holds it equivalent (Definition~\ref{def:sugar}): what is said of a program from here on is said of its fixed point.
 
-\phantomsection\label{sec:meaning:criteria}
-% SUPERSEDED by Definition def:jlt:criteria (Jlt by admissible forms): the union over
-% adequate translations is taken there once, form by form. Kept until Section 3 is rebuilt.
-\begin{definition}[Jlt]
-\label{def:jlt}
-\emph{Jlt} (Figure~\ref{fig:arrows}) is the set of programs that have a $\mathit{meaning}$,
-\begin{equation}
-\label{eq:jlt}
-\text{Jlt} \;\mathrel{:=}\; \bigcup_{(\llbracket\cdot\rrbracket,\,\mathit{desugar})} \mathrm{dom}\,\bigl(\mathit{eval} \circ \llbracket\cdot\rrbracket \circ \mathit{coherent} \circ \mathit{desugar}\bigr) ,
-\end{equation}
-the union over the pairs of an adequate translation and a list of readings that is adequate with it.
-\Jltlist{} is this domain at the paper's lists.
-\end{definition}
-
-\begin{claim}[The paper's lists]
-\label{hyp:adequacy}
-The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets its conditions.
-\end{claim}
-
-\begin{proposition}[Chain]
-\label{prop:chain}
-(a) $\mathit{desugar}$ is the identity on a kernel.
-(b) FJlt $\subseteq$ Jlt $\subseteq$ \Cpp{23}.
-(c) Under Claim~\ref{hyp:adequacy}, \FJltlist{} $\subseteq$ FJlt and \FJltlist{} $\subseteq$ \Jltlist{} $\subseteq$ Jlt.
-So Jlt is not empty: \cppinline{static_assert(true)} is in \FJltlist{}.
-\end{proposition}
-\begin{proof}
-(a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
-(b) By (a), a program of a kernel is its own fixed point, under any list of readings or under none, and a program of Jlt is one of \Cpp{23} (Definition~\ref{def:program}).
-(c) Under the claim the paper's lists are a pair of Definition~\ref{def:jlt}, and (a) holds of them.
-The witness has no template, and its one form, the literal, has a clause.
-\end{proof}
-
-\begin{claim}[Admitted]
-\label{claim:admitted}
-Jlt $\subseteq$ Posture, the arrow $\mathit{admitted}$ of Figure~\ref{fig:arrows}: no program of Jlt breaks one of the three rules.
-\end{claim}
-\begin{proof}[Argument]
-By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix~\ref{app:readings} for sugar, by induction on the definitions and their trees (Appendix~\ref{app:posture}).
-\end{proof}
-
-\paragraph{The admitted programs.}
-\phantomsection\label{sec:meaning:admitted}
-
-\begin{corollary}[Meaning]
-\label{cor:meaning}
-$\mathit{meaning}$ (Equation~\eqref{eq:meaning}) is total on Jlt, and its value at a test is $\mathit{true}$ or $\mathit{false}$.
-\end{corollary}
-\begin{proof}
-By a pair of lists that carries the program, $\mathit{meaning}$ is defined at it (Definition~\ref{def:jlt}), and $\mathit{eval}$ gives a closed term of type $\mathit{Bool}$ one of the two (Theorems~\ref{thm:sn} and~\ref{thm:canonical}).
-\end{proof}
-
-\begin{corollary}[Defined on Jlt]
-\label{cor:stddefined}\label{prop:defined}
-A form of a program of Jlt has a value at every value of its value parts: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
-\end{corollary}
-\begin{proof}
-A kernel form has a value by Lemma~\ref{lem:parameters}, and a form of sugar by condition~(f) of Appendix~\ref{app:readings}.
-\end{proof}
-
-\paragraph{The claim.}
-\phantomsection\label{sec:meaning:claim}
+\paragraph{The lists and the criteria.}
+\phantomsection\label{sec:meaning:criteria}\label{sec:meaning:claim}
 
 For a definition $d$ that is a test or a variable usable in constant expressions, let $\mathit{std}\,d$ be the value that the standard gives its operand or its initialiser, and $d'$ that definition in the program's fixed point under $\mathit{desugar}$.
 A program is well-formed, so at a test that value is $\mathit{true}$~\cite[{\texttt{dcl.pre}}]{cpp23standard}.
 
-\begin{theorem}[Adequacy]
+\begin{proposition}[Adequate lists]
 \label{thm:composition}
-The standard gives every such definition $d$ of a program of Jlt its $\mathit{meaning}$, by any pair of lists of Definition~\ref{def:jlt}:
+Let a coherent program have its fixed point in the kernel of an adequate translation, by a list of readings that is adequate with it.
+The standard gives every such definition $d$ of the program the value of its image:
 \begin{equation}
 \label{eq:adequacy}
 \llbracket\mathit{std}\,d\rrbracket \;=\; \llbracket\mathit{std}\,d'\rrbracket \;=\; \mathit{eval}\,\llbracket d' \rrbracket ,
 \end{equation}
 so the image of every test evaluates to $\mathit{true}$.
-\end{theorem}
+\end{proposition}
 \begin{proof}
 The first step is Definition~\ref{def:adequatereading}, and at a test both sides are $\mathit{true}$, as the fixed point is a program.
 The second is Lemma~\ref{lem:parameters}, as the fixed point is in the kernel.
 Lean checks this (\texttt{Jlt.\allowbreak Desugar.\allowbreak adequacy\_sugar})~\cite{Krautler_dedekind_2026} for closed expressions that have a value and for readings of forms whose parts are all evaluated, under the hypotheses of Table~\ref{tab:lean}.
 \end{proof}
 
-\begin{corollary}[Functions]
-\label{cor:functions}
-Let $f$ be a constexpr-suitable function~\cite[{\texttt{dcl.constexpr}}]{cpp23standard} of a program $P$ of Jlt and $\bar v$ arguments, such that $P$, with $f$ declared \cppinline{constexpr} and with the variable \cppinline{constexpr auto c = f(}$\bar v$\cppinline{);}, is in Jlt by the same lists.
-Then $\llbracket\mathit{std}\,f(\bar v)\rrbracket = \mathit{eval}\,\llbracket c'\rrbracket$, at translation and at run time: the image of $f$ gives, at the images of the arguments, the image of the value that the standard gives.
+\begin{claim}[The paper's lists]
+\label{hyp:adequacy}
+The structural clauses and the clauses of Appendix~\ref{app:kernel} are adequate, and the list of readings of Appendix~\ref{app:jlt} is adequate with them and meets its conditions.
+In a coherent program, each of their forms is then admissible (Definition~\ref{def:admissible}).
+\end{claim}
+\begin{proof}[Argument]
+That a clause or a reading is adequate is argued form by form (Appendices~\ref{app:kernel} and~\ref{app:jlt}).
+(C1) is Equation~\eqref{eq:clause} at a kernel form and the derived clause at sugar (Definition~\ref{def:sugar}).
+(C2) is what $\mathit{check}$ asks of each definition (Definition~\ref{def:check}), and of a form below one what the types written out in its clause ask.
+(C3) is the step of the induction in the proof of Lemma~\ref{lem:parameters} at a kernel form, and Definition~\ref{def:adequatereading} at sugar.
+\end{proof}
+
+\begin{claim}[Admitted]
+\label{claim:admitted}
+A coherent program whose fixed point is in the kernel of an adequate translation, by a list of readings that is adequate with it and meets its conditions, breaks none of the three rules.
+So it is a program of the posture, as Definition~\ref{def:jlt:criteria} asks.
+\end{claim}
+\begin{proof}[Argument]
+By Claim~\ref{lem:posture} for the kernel forms and by condition~(d) of Appendix~\ref{app:readings} for sugar, by induction on the definitions and their trees (Appendix~\ref{app:posture}).
+\end{proof}
+
+\begin{proposition}[Chain]
+\label{prop:chain}
+(a) $\mathit{desugar}$ is the identity on a kernel.
+(b) Under Claims~\ref{hyp:adequacy} and~\ref{claim:admitted}, a coherent program whose fixed point under the paper's readings is in the paper's kernel is in Jlt.
+\end{proposition}
+\begin{proof}
+(a) No node of a program of a kernel matches a form with a reading (Appendix~\ref{app:readings}, condition~(a)).
+(b) Its forms are admissible by the first claim, and it is a program of the posture by the second (Definition~\ref{def:jlt:criteria}).
+\end{proof}
+
+\paragraph{The programs of Jlt.}
+\phantomsection\label{sec:meaning:admitted}
+
+\begin{corollary}[Meaning]
+\label{cor:meaning}\label{cor:inherited}
+Let $d$ be a definition of a program of Jlt.
+(a) The evaluation of its image ends, in exactly one normal form.
+(b) If $d$ is a test, that normal form is $\mathit{true}$ or $\mathit{false}$.
 \end{corollary}
 \begin{proof}
-By Theorem~\ref{thm:composition} at $c$, whose value is that of its initialiser.
+The image is well typed, by (C2) of Definition~\ref{def:admissible}.
+Then (a) holds by Theorem~\ref{thm:sn}, and (b) by Theorems~\ref{thm:sn} and~\ref{thm:canonical}, as the image of a test is closed and of type $\mathit{Bool}$.
+\end{proof}
+
+\begin{corollary}[Defined on Jlt]
+\label{cor:stddefined}\label{prop:defined}
+The standard gives a form of a program of Jlt a value wherever it evaluates the form: no undefined behaviour of the core language arises in it, at compile time or at run time, and the standard's abstract machine, without the limits of an implementation, gives the operand of every test a value.
+\end{corollary}
+\begin{proof}
+By the induction of Theorem~\ref{thm:jlt:sufficient}: (C3) gives a form the value of its image, which has one (Theorem~\ref{thm:sn}), where each of its parts has the value of its own.
+For the paper's lists this is Lemma~\ref{lem:parameters} at a kernel form and condition~(f) of Appendix~\ref{app:readings} at sugar.
+\end{proof}
+
+\begin{corollary}[Functions]
+\label{cor:functions}
+Let $f$ be a constexpr-suitable function~\cite[{\texttt{dcl.constexpr}}]{cpp23standard} of a program $P$ of Jlt and $\bar v$ arguments, such that $P$, with $f$ declared \cppinline{constexpr} and with the variable \cppinline{constexpr auto c = f(}$\bar v$\cppinline{);}, is in Jlt.
+Then $\llbracket\mathit{std}\,f(\bar v)\rrbracket = \mathit{eval}\,\llbracket c\rrbracket$, at translation and at run time: the image of $f$ gives, at the images of the arguments, the image of the value that the standard gives.
+\end{corollary}
+\begin{proof}
+By Theorem~\ref{thm:jlt:sufficient} at $c$, whose value is that of its initialiser.
 Constant evaluation follows the rules of the abstract machine, and an invocation of a constexpr function produces the same result as one of the function not so declared~\cite[{\texttt{expr.const}, \texttt{dcl.constexpr}}]{cpp23standard}.
 \end{proof}
 
-\noindent Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so the theorem compares the execution of a program with the evaluation of its image, and not their resolutions.
-For the paper's lists the hypothesis of the theorem is Claim~\ref{hyp:adequacy}, and with a conforming compiler the chain has one link more:
+\noindent Both paths of Figure~\ref{fig:arrows} start from the same resolved program, so Theorem~\ref{thm:jlt:sufficient} compares the execution of a program with the evaluation of its image, and not their resolutions.
+For the paper's lists the hypothesis of Proposition~\ref{thm:composition} is Claim~\ref{hyp:adequacy}, and with a conforming compiler the chain has one link more:
 \begin{equation}
 \label{eq:chain}
 \llbracket\mathit{compiled}\,d\rrbracket
