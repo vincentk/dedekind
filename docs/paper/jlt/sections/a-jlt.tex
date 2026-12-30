@@ -15,7 +15,7 @@
 \subsection{Examples of sugar}
 \label{app:jlt:forms}
 
-Table~\ref{tab:sugar} gives four forms outside the grammar of FJlt, each with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
+Table~\ref{tab:sugar} gives seven forms outside the grammar of FJlt, each with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
 A form is added as sugar by conditions (a) to (f) above, with a fixture that sets it beside its reading.
 
 \begin{table}[!htb]
@@ -27,8 +27,11 @@ sugar & read as & condition \\
 \midrule
 an alias, \texttt{using S = T;} & \texttt{T} & none: the standard defines it as a synonym for that type~\cite[{\texttt{dcl.typedef}}]{cpp23standard} \\
 a user-defined literal, \texttt{0\_b} & \texttt{byte\{0\}} & its literal operator is defined as \texttt{static\_cast<byte>(n)}, and the number fits the width; a user-defined literal is a call of its operator~\cite[{\texttt{lex.ext}}]{cpp23standard} \\
-an implicit conversion of an arithmetic value to an atom, \texttt{n \& 1} & the conversion written out & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
+an implicit conversion of an integral value other than a literal, \texttt{size\_t m = k;} & the conversion written out, \texttt{static\_cast<size\_t>(k)} & it does not narrow~\cite[{\texttt{dcl.init.list}}]{cpp23standard}, and no overload is chosen by it \\
 a lambda that captures by copy, \texttt{[=](U a) \{ return e; \}} & an object of a class with a field for each capture and a \texttt{const} call operator & not \texttt{mutable}, not generic, no implicit \texttt{this}, every variable the body names captured; no constraint asks of it anything but to be copied and called, as a closure with captures has no default value and no assignment and is no aggregate~\cite[{\texttt{expr.prim.lambda.closure}}]{cpp23standard}; beyond that the standard defines it as such an object~\cite[{\texttt{expr.prim.lambda.closure}}, {\texttt{expr.prim.lambda.capture}}]{cpp23standard} \\
+a type-constraint, \texttt{template <C T>} & \texttt{template <typename T> requires C<T>} & none: it introduces that constraint~\cite[{\texttt{temp.param}/4 and~/5}, {\texttt{temp.constr.decl}/3}]{cpp23standard} \\
+template arguments written at a call, \texttt{flip<byte>(x)} & \texttt{flip(x)} & they are the ones that deduction gives~\cite[{\texttt{temp.arg.explicit}/4}]{cpp23standard} \\
+a parameter without a name & the parameter with a name of its own & none: the name is optional~\cite[{\texttt{dcl.fct}/19}]{cpp23standard} \\
 \bottomrule
 \end{tabularx}
 \caption{Examples of sugar, each form with the program it is read as and the condition for that reading to keep every value.}
@@ -46,6 +49,9 @@ an alias, \texttt{using S = T;} & $\llbracket\texttt{T}\rrbracket$ & none \\
 a user-defined literal, \texttt{0\_b} & the image of \texttt{byte\{0\}}, its bits & none \\
 an implicit conversion of \texttt{e} & the clause of the conversion at $\llbracket\texttt{e}\rrbracket$ & none \\
 a lambda, \texttt{[=](U a) \{ return e; \}} & the record of the images of its captures, with $\lambda a.\,\llbracket\texttt{e}\rrbracket$ as its operator & the closure type, to a class with the same image \\
+a type-constraint, \texttt{template <C T>} & an abstraction over a record of $\llbracket\texttt{C<T>}\rrbracket$ & none \\
+template arguments written at a call & the clause of the call, at the same types & none \\
+a parameter without a name & an abstraction over a variable that the body does not name & none \\
 \bottomrule
 \end{tabularx}
 \caption{The derived clauses of the sugar of Table~\ref{tab:sugar}, up to $\beta$-equality and the unfolding of the definitions a reading adds, and the types of \Cpp{} that a reading changes.
