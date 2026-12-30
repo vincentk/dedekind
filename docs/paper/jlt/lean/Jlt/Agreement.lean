@@ -77,19 +77,19 @@ field is a law the proof uses; none is used but these. -/
 structure Target (S : Atoms) where
   ev : TEnv S → Tm S → TVal S → Prop
   /-- A variable has the value the environment gives it: substitution of the
-  argument for the bound variable in β ([Girard 1989, Sections 3.4 and 11.1]),
-  done lazily by an environment ([Kahn 1987], natural semantics). -/
+  argument for the bound variable in β ([Girard 1989, Sections 3.4 and 11.1]) (to verify),
+  done lazily by an environment ([Kahn 1987], natural semantics) (to verify). -/
   var : ∀ {ρ : TEnv S} {a : TVar} {w : TVal S}, ρ.lookup a = some w → ev ρ (.var a) w
   /-- A constant is its own value: the bits of `c`, a constructor term
   (Definition `def:datatype`), normal. -/
   const : ∀ {ρ : TEnv S} {c : S.V}, ev ρ (.const c) (.const c)
   /-- `λ` is a value: an abstraction is normal at the head ([Girard 1989,
-  Section 3.4]); no reduction under λ is needed for closed results of data
+  Section 3.4]) (to verify); no reduction under λ is needed for closed results of data
   type (Theorem `thm:canonical`). -/
   lam : ∀ {ρ : TEnv S} {xs : List TVar} {b : Tm S}, ev ρ (.lam xs b) (.clo ρ xs b)
   /-- β for λ, the arguments evaluated first: `(λ x̄. b) ū ⇝ b[ū/x̄]`
-  ([Girard 1989, Sections 3.4 and 11.1]).  The order is immaterial for a
-  strongly normalising, confluent calculus ([Girard 1989, Chapter 4]);
+  ([Girard 1989, Sections 3.4 and 11.1]) (to verify).  The order is immaterial for a
+  strongly normalising, confluent calculus ([Girard 1989, Chapter 4]) (to verify);
   `xs.zip ws ++ ρ'` binds the first
   of two equal names, as `bindParams` does. -/
   app : ∀ {ρ ρ' : TEnv S} {f b : Tm S} {as : List (Tm S)} {xs : List TVar} {ws : List (TVal S)}
@@ -97,7 +97,7 @@ structure Target (S : Atoms) where
       ev (xs.zip ws ++ ρ') b w → ev ρ (.app f as) w
   /-- `Λ` is a value: a type abstraction is normal at the head. -/
   tlam : ∀ {ρ : TEnv S} {b : Tm S}, ev ρ (.tlam b) (.tclo ρ b)
-  /-- β for Λ: `(Λ X. b) σ ⇝ b[σ/X]` ([Girard 1989, Section 11.1]).  Types
+  /-- β for Λ: `(Λ X. b) σ ⇝ b[σ/X]` ([Girard 1989, Section 11.1]) (to verify).  Types
   are erased, and erasure commutes with reduction in System F, so the body
   runs as it is. -/
   tapp : ∀ {ρ ρ' : TEnv S} {t b : Tm S} {w : TVal S}, ev ρ t (.tclo ρ' b) → ev ρ' b w →
@@ -106,11 +106,11 @@ structure Target (S : Atoms) where
   tuple : ∀ {ρ : TEnv S} {ts : List (Tm S)} {ws : List (TVal S)}, EvL ev ρ ts ws →
       ev ρ (.tuple ts) (.tuple ws)
   /-- Projection: `π_k (t₀, …) ⇝ t_k`, by β from the encoding of pairs in
-  Figure `fig:fiter` ([Girard 1989, Section 11.3]). -/
+  Figure `fig:fiter` ([Girard 1989, Section 11.3]) (to verify). -/
   proj : ∀ {ρ : TEnv S} {t : Tm S} {ws : List (TVal S)} {k : Nat} {w : TVal S},
       ev ρ t (.tuple ws) → ws[k]? = some w → ev ρ (.proj k t) w
   /-- `if true t u ⇝ t`, by β from the encoding of `Bool` in Figure
-  `fig:fiter` ([Girard 1989, Section 11.3]). -/
+  `fig:fiter` ([Girard 1989, Section 11.3]) (to verify). -/
   if_true : ∀ {ρ : TEnv S} {c a b : Tm S} {w : TVal S}, ev ρ c (.const S.tt) → ev ρ a w →
       ev ρ (.ite c a b) w
   /-- `if false t u ⇝ u`, likewise. -/
@@ -118,26 +118,26 @@ structure Target (S : Atoms) where
       ev ρ (.ite c a b) w
   /-- δ for a unary operator: the named term `op_⊖` of the figure computes,
   on the bits of `c`, the bits of `S.unFn u c`, the value the standard gives
-  ([expr.unary.op]).  This is what the image's named operator terms are
+  ([expr.unary.op]) (to verify).  This is what the image's named operator terms are
   asked to do; they are not written out. -/
   un : ∀ {ρ : TEnv S} {u : S.USym} {t : Tm S} {c : S.V}, ev ρ t (.const c) →
       ev ρ (.un u t) (.const (S.unFn u c))
   /-- δ for a binary operator: `op_⊕` computes `S.binFn` ([expr.add],
-  [expr.bit.and], [expr.eq], [expr.rel], ...), as for `un`. -/
+  [expr.bit.and], [expr.eq], [expr.rel], ...) (to verify), as for `un`. -/
   bin : ∀ {ρ : TEnv S} {o : S.BSym} {a b : Tm S} {c₁ c₂ : S.V}, ev ρ a (.const c₁) →
       ev ρ b (.const c₂) → ev ρ (.bin o a b) (.const (S.binFn o c₁ c₂))
-  /-- δ for an operator with no value at a zero divisor ([expr.mul]/4),
+  /-- δ for an operator with no value at a zero divisor ([expr.mul]/4) (to verify),
   where it has one. -/
   pbin : ∀ {ρ : TEnv S} {o : S.PSym} {a b : Tm S} {c₁ c₂ c : S.V}, ev ρ a (.const c₁) →
       ev ρ b (.const c₂) → S.pbinFn o c₁ c₂ = some c → ev ρ (.pbin o a b) (.const c)
-  /-- δ for a cast: `S.castFn`, the conversion of [conv.integral]. -/
+  /-- δ for a cast: `S.castFn`, the conversion of [conv.integral] (to verify). -/
   cast : ∀ {ρ : TEnv S} {b : S.A} {t : Tm S} {c : S.V}, ev ρ t (.const c) →
       ev ρ (.cast b t) (.const (S.castFn b c))
   /-- Iteration: `iter n a f` is `a` after `count n` applications of `f` to
   the counter and the value before.  It is `π₁ (iter (nat n) (λp. (f (π₂ p)
   (π₁ p), inc (π₂ p))) (a, 0))` of Figure `fig:fjlt-image` unfolded by β on
-  the Church numeral `nat n` ([Girard 1989, Section 11.5.1]), with `nat` and
-  `inc` asked to count as `size_t` does ([basic.fundamental]/2). -/
+  the Church numeral `nat n` ([Girard 1989, Section 11.5.1]) (to verify), with `nat` and
+  `inc` asked to count as `size_t` does ([basic.fundamental]/2) (to verify). -/
   iter : ∀ {ρ ρ' : TEnv S} {tn ta tf b : Tm S} {c : S.V} {xs : List TVar}
       {ws : Nat → TVal S} {w : TVal S}, ev ρ tn (.const c) → ev ρ ta (ws 0) →
       ev ρ tf (.clo ρ' xs b) → xs.length = 2 →
@@ -145,7 +145,7 @@ structure Target (S : Atoms) where
       w = ws (S.count c) → ev ρ (.iter tn ta tf) w
   /-- A term has at most one value: confluence (Church–Rosser) gives a normal
   form at most one ([Girard 1989, Section 4.4]; [Barendregt 1984, Theorem
-  3.2.8]). -/
+  3.2.8]) (to verify) (to verify). -/
   det : ∀ {ρ : TEnv S} {t : Tm S} {w w' : TVal S}, ev ρ t w → ev ρ t w' → w = w'
 
 /-! ## A model

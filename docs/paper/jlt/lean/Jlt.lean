@@ -17,6 +17,10 @@ import Jlt.Featherweight
 import Jlt.Total
 import Jlt.Instances
 import Jlt.Agreement
+import Jlt.Typing
+import Jlt.Euclid
+import Jlt.Sugar
+import Jlt.Objects
 
 /-!
 # The Jlt paper in Lean
