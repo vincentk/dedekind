@@ -1,23 +1,14 @@
-% CLAIM: what the fragment leaves out and what is assumed (limits); how this
-% differs from the two strands (related work); what follows (conclusion).
-% BUDGET: 2 pages.  QUARRY: main's 7-limitations.tex, 8-related-work.tex,
-% 9-conclusion.tex.
+% !TEX root = ../jlt.tex
 \section{Discussion}
 \label{sec:discussion}
 
 \subsection{Limits}
 \label{sec:limits}
 
-\paragraph{The compiler does not check a template's definition against its constraints.}
-FJlt does.
-\textsc{D-Template} types a body with its type parameters abstract and under its constraints alone, which is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}, and a body so typed is typed at every instance (Theorem~\ref{thm:fjlt:templates}).
-A stock compiler can be made to run that check, by instantiating the template at an archetype of its constraints~\cite{siek2000concept} (Appendix~\ref{sec:check}).
-Järvi et al.\ name the hazard that remains where dispatch is kept: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
-Clause~(2b) and the conditions on the templates of one name (Table~\ref{tab:kernel-conditions}) exclude it: one definition is chosen at an instance, and it agrees with the one the body was checked against.
-
-\paragraph{Undefined behaviour.}
-A program of Jlt meets no undefined behaviour of the core language in its forms (Corollary~\ref{cor:stddefined}).
-What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.
+FJlt is small: Tables~\ref{tab:kernel-absent} and~\ref{tab:kernel-notyet} list what its grammar leaves out, the first for a reason of principle and the second for none.
+That its rules are the standard's is proved only against the clauses cited, and no further (Proposition~\ref{prop:transcription}).
+That a form outside FJlt is admissible is argued and tested, and not mechanised.
+The linter of Appendix~\ref{sec:check} predates the grammar and does not decide it.
 
 \subsection{Related work}
 \label{sec:related}

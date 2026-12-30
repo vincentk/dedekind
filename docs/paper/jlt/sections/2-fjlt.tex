@@ -187,6 +187,11 @@ Each required expression of a \tc{requires} is judged by \textsc{Q-Req} or by \t
 The \emph{instance} of a template at types $\overline{\sigma}$ is its declaration with $\overline{\sigma}$ put for $\overline{\alpha}$, in the types that its calls carry as elsewhere, which resolves each required expression at $\overline{\sigma}$.
 Where several definitions of a name apply, any of them is taken (clause~2b).
 
+\textsc{D-Template} is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}.
+A stock compiler can be made to run it, by instantiating the template at an archetype of its constraints~\cite{siek2000concept} (Appendix~\ref{sec:check}).
+Järvi et al.\ name the hazard that remains where dispatch is kept: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
+Clause~(2b) and the conditions on the templates of one name (Table~\ref{tab:kernel-conditions}) exclude it: one definition is chosen at an instance, and it agrees with the one the body was checked against.
+
 \subsection{Execution: values}
 \label{sec:fjlt:dynamic}
 
