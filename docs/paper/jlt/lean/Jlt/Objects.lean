@@ -12,32 +12,33 @@ describes a call through objects, and `Run` follows its sentences.
   it (a member subobject, [intro.object]/2).  A frame names the location of
   each variable in scope.
 * "When a function is called, each parameter is initialized with its
-  corresponding argument" ([expr.call]/6, (to verify)).  A parameter `τ x` or
+  corresponding argument" ([expr.call]/6).  A parameter `τ x` or
   `const τ x` is an object of its own, initialised with the value of the
   argument.  A parameter `const τ& x` binds to the object of an lvalue argument
-  ([dcl.init.ref]/5.1, (to verify)), and to a temporary materialised from the
-  value of any other argument ([dcl.init.ref]/5.3, [conv.rval], (to verify)).
+  ([dcl.init.ref]/5.1), and to a temporary materialised from the value of
+  any other argument: one of the parameter's type by [dcl.init.ref]/5.3 and
+  [conv.rval], one that needs a conversion by [dcl.init.ref]/5.4.2.
   The implied object of a call operator is a reference to const in the same
-  way ([over.match.funcs.general]/4, (to verify)).
-* Reading a variable reads the object it names: "the value contained in the
-  object indicated by the glvalue is the prvalue result" ([conv.lval]/3.4,
-  (to verify)); a field of the implied object is a component of that object,
+  way ([over.match.funcs.general]/4).
+* Reading a variable reads the object it names: "the object indicated by the
+  glvalue is read (...), and the value contained in the object is the
+  prvalue result" ([conv.lval]/3.4); a field of the implied object is a component of that object,
   read through its path.
 * The postfix expression of a call is sequenced before its arguments; the
   initialisations of the parameters are indeterminately sequenced with
-  respect to each other ([expr.call]/7, (to verify)): the order is a choice
+  respect to each other ([expr.call]/7): the order is a choice
   (`Choice.order`).
 * "It is implementation-defined whether the lifetime of a parameter ends when
   the function in which it is defined returns or at the end of the enclosing
-  full-expression" ([expr.call]/6, (to verify)): a choice (`Choice.parLate`).
+  full-expression" ([expr.call]/6): a choice (`Choice.parLate`).
   A temporary bound to a reference parameter persists until the completion of
-  the full-expression containing the call ([class.temporary]/6.9, (to
-  verify)); the machine leaves this open as well (`Choice.tmpLate`), so the
+  the full-expression containing the call ([class.temporary]/6.9); the
+  machine leaves this open as well (`Choice.tmpLate`), so the
   theorems hold for the standard's choice and for the other.
 * A local `τ x = e;` and the counter of a loop are objects with automatic
-  storage duration, released when the block is left ([basic.stc.auto]/1, (to
-  verify)); the temporaries of a full-expression are released at its end
-  ([class.temporary]/4, (to verify)).  An assignment `x = e` writes the object
+  storage duration, released when the block is left ([basic.stc.auto]/1);
+  the temporaries of a full-expression are released at its end
+  ([class.temporary]/4).  An assignment `x = e` writes the object
   of `x`; a counted loop reads `i` and `n` at every test `i < n`, with the
   standard's `<` at `size_t` (`lt`, a parameter), and writes `i` at `++i`.
 

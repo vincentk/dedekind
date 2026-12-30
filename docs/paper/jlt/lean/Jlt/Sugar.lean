@@ -3,7 +3,7 @@ import Jlt.Agreement
 /-!
 # Sugar: a rewriting that ends at one fixed point, and one reading
 
-The generic part, from the older `Jlt.Desugar` (language-free): a rewriting
+The generic part (language-free): a rewriting
 whose steps lower a count at one place and change it only at earlier places
 ends, at one fixed point (`Steps.fixed_point`); a program to which no step
 applies is its own fixed point (`Steps.fix_kernel`), the fixed point is

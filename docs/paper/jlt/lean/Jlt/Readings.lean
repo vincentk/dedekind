@@ -9,23 +9,26 @@ equivalence the standard states, and the listings' terms shown to be the
 readings of what is printed.
 
 * A user-defined literal `n_X` is a call of its literal operator,
-  `operator""_X(nULL)` ([lex.ext]/3 (to verify)): `Expr.udl`.  Where the
+  `operator""_X(nULL)` ([lex.ext]/3): `Expr.udl`.  Where the
   literal operator is a declaration `litOp` of the program, the call has
   exactly the value of the constant that the cast gives (`udl_iff`).
-* A type-constraint `template <C T>` is `template <typename T> requires C<T>`
-  ([temp.param]/4, [temp.constr.decl]/3 (to verify)): `SHeader.read`.
+* A type-constraint `template <C T>` is read as `template <typename T>
+  requires C<T>`: the type-constraint introduces its immediately-declared
+  constraint `C<T>` ([temp.param]/4, /5), which is a conjunct of the
+  template's associated constraints ([temp.constr.decl]/3).  The standard
+  does not state the equivalence in words; it follows from these clauses:
+  `SHeader.read`.
 * Explicit template arguments `f<σ̄>(ā)`: the call annotated with the
   parameter types of the template at `σ̄`, an argument `{}` read as the
-  aggregate `τ{}` of its parameter's type `τ` ([dcl.init.list]/3.4 (to
-  verify)): `Decl.explicitCall`.  It is typed by T-Use and evaluated by E-Use
+  aggregate `τ{}` of its parameter's type `τ` ([dcl.init.list]/3.4):
+  `Decl.explicitCall`.  It is typed by T-Use and evaluated by E-Use
   at the given `σ̄` (`explicit_typed`, `explicit_eval`).
 
 A fourth notation, a concept as an expression, is a form of the grammar
 (`Expr.cid`), not a reading; `cid_true_iff` says what its value is.
 
 The listings declare `operator""_b` at `unsigned long long`, the parameter
-type the standard asks of a numeric literal operator ([over.literal]/3 (to
-verify)), and write `n_b` as its call (`Listings.lb`); in each listing's
+type the standard asks of a numeric literal operator ([over.literal]/3), and write `n_b` as its call (`Listings.lb`); in each listing's
 declarations it has exactly the value of the constant byte `n`
 (`Listings.lb_iff`).
 -/

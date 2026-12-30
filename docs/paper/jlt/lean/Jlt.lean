@@ -1,9 +1,3 @@
-import Jlt.Gcd
-import Jlt.Templates
-import Jlt.Types
-import Jlt.Desugar
-import Jlt.Model
-import Jlt.Restriction
 import Jlt.Featherweight
 import Jlt.Total
 import Jlt.Instances
@@ -14,6 +8,9 @@ import Jlt.Sugar
 import Jlt.Objects
 import Jlt.Criteria
 import Jlt.Readings
+import Jlt.Posture
+import Jlt.Fold
+import Jlt.Lambda
 
 /-!
 # The Jlt paper in Lean

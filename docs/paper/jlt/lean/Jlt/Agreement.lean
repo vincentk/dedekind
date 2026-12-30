@@ -118,26 +118,28 @@ structure Target (S : Atoms) where
       ev ρ (.ite c a b) w
   /-- δ for a unary operator: the named term `op_⊖` of the figure computes,
   on the bits of `c`, the bits of `S.unFn u c`, the value the standard gives
-  ([expr.unary.op]) (to verify).  This is what the image's named operator terms are
+  ([expr.unary.op]).  This is what the image's named operator terms are
   asked to do; they are not written out. -/
   un : ∀ {ρ : TEnv S} {u : S.USym} {t : Tm S} {c : S.V}, ev ρ t (.const c) →
       ev ρ (.un u t) (.const (S.unFn u c))
   /-- δ for a binary operator: `op_⊕` computes `S.binFn` ([expr.add],
-  [expr.bit.and], [expr.eq], [expr.rel], ...) (to verify), as for `un`. -/
+  [expr.bit.and], [expr.eq], [expr.rel], ...), as for `un`. -/
   bin : ∀ {ρ : TEnv S} {o : S.BSym} {a b : Tm S} {c₁ c₂ : S.V}, ev ρ a (.const c₁) →
       ev ρ b (.const c₂) → ev ρ (.bin o a b) (.const (S.binFn o c₁ c₂))
-  /-- δ for an operator with no value at a zero divisor ([expr.mul]/4) (to verify),
+  /-- δ for an operator with no value at a zero divisor ([expr.mul]/4),
   where it has one. -/
   pbin : ∀ {ρ : TEnv S} {o : S.PSym} {a b : Tm S} {c₁ c₂ c : S.V}, ev ρ a (.const c₁) →
       ev ρ b (.const c₂) → S.pbinFn o c₁ c₂ = some c → ev ρ (.pbin o a b) (.const c)
-  /-- δ for a cast: `S.castFn`, the conversion of [conv.integral] (to verify). -/
+  /-- δ for a cast: `S.castFn`, the conversion of [conv.integral]. -/
   cast : ∀ {ρ : TEnv S} {b : S.A} {t : Tm S} {c : S.V}, ev ρ t (.const c) →
       ev ρ (.cast b t) (.const (S.castFn b c))
   /-- Iteration: `iter n a f` is `a` after `count n` applications of `f` to
   the counter and the value before.  It is `π₁ (iter (nat n) (λp. (f (π₂ p)
   (π₁ p), inc (π₂ p))) (a, 0))` of Figure `fig:fjlt-image` unfolded by β on
   the Church numeral `nat n` ([Girard 1989, Section 11.5.1]) (to verify), with `nat` and
-  `inc` asked to count as `size_t` does ([basic.fundamental]/2) (to verify). -/
+  `inc` asked to count as `size_t` does, an unsigned integer type
+  ([support.types.layout]/3) whose arithmetic is modulo `2^N`
+  ([basic.fundamental]/2). -/
   iter : ∀ {ρ ρ' : TEnv S} {tn ta tf b : Tm S} {c : S.V} {xs : List TVar}
       {ws : Nat → TVal S} {w : TVal S}, ev ρ tn (.const c) → ev ρ ta (ws 0) →
       ev ρ tf (.clo ρ' xs b) → xs.length = 2 →
@@ -145,7 +147,7 @@ structure Target (S : Atoms) where
       w = ws (S.count c) → ev ρ (.iter tn ta tf) w
   /-- A term has at most one value: confluence (Church–Rosser) gives a normal
   form at most one ([Girard 1989, Section 4.4]; [Barendregt 1984, Theorem
-  3.2.8]) (to verify) (to verify). -/
+  3.2.8]) (to verify). -/
   det : ∀ {ρ : TEnv S} {t : Tm S} {w w' : TVal S}, ev ρ t w → ev ρ t w' → w = w'
 
 /-! ## A model

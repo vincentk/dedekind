@@ -7,9 +7,8 @@ import Jlt.Agreement
 `decls3`), at every pair of `unsigned` arguments of 32 bits: its value is the
 greatest common divisor, and the image of the call, under any target, is the
 constant of that value.  `Listings.gcd_eval` gives the value as 64 steps of
-`euclid` from `(a, b)`; the arithmetic below, ported from the older
-`Jlt.Gcd` to `BitVec 32`, shows that two steps at least halve the second
-component, so that 64 steps bring it to zero, and that each step keeps the
+`euclid` from `(a, b)`; the arithmetic below, at `BitVec 32`, shows that two
+steps at least halve the second component, so that 64 steps bring it to zero, and that each step keeps the
 greatest common divisor.
 -/
 

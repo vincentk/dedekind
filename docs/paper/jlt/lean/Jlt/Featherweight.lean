@@ -200,8 +200,8 @@ inductive Expr (S : Atoms) where
   | mem : Ty S → Expr S → Name → Expr S
   /-- `static_cast<τ>(e)` -/
   | cast : Ty S → Expr S → Expr S
-  /-- `C<τ̄>`, a concept as an expression of type `bool` ([temp.names], "a
-  concept-id is a prvalue of type bool" (to verify)), annotated with its
+  /-- `C<τ̄>`, a concept as an expression of type `bool` ([temp.names]/9, "A
+  concept-id is a prvalue of type bool"), annotated with its
   value: whether the constraint is satisfied where it is written.  The
   condition `Expr.Sat` asks that the annotation be that of `⊩` there. -/
   | cid : Name → List (Ty S) → Bool → Expr S
@@ -838,8 +838,7 @@ mutual
 `C<σ̄>` of the expression is at closed types, and its annotation is `true`
 exactly where `⊩ C<σ̄>` holds in the declarations `P` before it.  Satisfaction
 is decided at the point of the concept-id; a program where it would differ at
-another point is ill-formed, no diagnostic required ([temp.constr.atomic]/3
-(to verify)). -/
+another point is ill-formed, no diagnostic required ([temp.constr.atomic]/3). -/
 def Expr.Sat (P : List (Decl S)) : Expr S → Prop
   | .var _ => True
   | .const _ => True
@@ -1064,21 +1063,18 @@ def Program.holds (p : Program S) : Prop := ItemsHold [] p.items
 
 /-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`, `unsigned long long`, `int`
 
-As in `Jlt.Cast` and `Jlt.Fixture`: `byte` is `BitVec 8`, `unsigned` is
+`byte` is `BitVec 8`, `unsigned` is
 `BitVec 32`, `size_t` and `unsigned long long` are `BitVec 64`, arithmetic
 modulo `2^N`
 ([basic.fundamental]/2).  `int` is `BitVec 32` too, the bits of its value
 in two's complement ([basic.fundamental]/1, [conv.integral]/3), with the
-width of `unsigned` ([basic.fundamental]/3 (to verify)); it has `==`, `!=`
-and `<`, and no arithmetic, whose overflow is undefined ([expr.pre]/4).
-Written afresh: the existing `Record.Val` and `Fixture.Form` belong to
-another signature (`Templates.Sig`), and a map between them would cost more than these definitions. -/
+width of `unsigned` ([basic.fundamental]/2); it has `==`, `!=`
+and `<`, and no arithmetic, whose overflow is undefined ([expr.pre]/4). -/
 
 namespace Four
 
 /-- `byte`, `unsigned`, `size_t`, `bool`, and `unsigned long long` (`ull`),
-the parameter type of a numeric literal operator ([over.literal]/3 (to
-verify)); `ull` is a type of its own, though here of 64 bits as `size_t`;
+the parameter type of a numeric literal operator ([over.literal]/3); `ull` is a type of its own, though here of 64 bits as `size_t`;
 and `int`, the one signed atom. -/
 inductive A where
   | byte | uint | size | bool | ull | int
@@ -1103,7 +1099,7 @@ def V.atom : V → A
 
 /-- `~` (at `byte`, `unsigned`, `size_t`), unary `-` (at the unsigned
 integers), `!` (at `bool`).  `~` at `bool` promotes to `int`
-([expr.unary.op]/10 (to verify)); it is not typed here, though `int` is an
+([expr.unary.op]/10, [conv.prom]/6); it is not typed here, though `int` is an
 atom (Listing 2's `!HasBitFlip<bool>`, whose `same_as<bool>` an `int` would
 not meet either). -/
 inductive U where
@@ -1361,7 +1357,7 @@ operator, with `a` the atom of its parameter. -/
 abbrev litOp (X : Name) (a b : S.A) : Decl S :=
   .func none (.atom b) X [⟨.val, .atom a, "n"⟩] (.ret (.cast (.atom b) (.var "n")))
 
-/-- `n_X`, read as `operator""_X(nULL)` ([lex.ext]/3 (to verify)): a call of
+/-- `n_X`, read as `operator""_X(nULL)` ([lex.ext]/3): a call of
 the literal operator `X` at the constant `c` of the atom `a` of its parameter. -/
 abbrev Expr.udl (X : Name) (a : S.A) (c : S.V) : Expr S := .call X [.atom a] [.const c]
 
