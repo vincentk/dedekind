@@ -5,7 +5,8 @@
 
 The Lean development~\cite{Krautler_dedekind_2026} states FJlt as Section~\ref{sec:fjlt} does: its grammar as data types, its static and dynamic rules as relations, and its image as a relation to the terms of a target, System~F with the atoms as primitive types and their operators and the count as constants.
 Table~\ref{tab:lean} lists its modules with the results of the paper that cite them.
-The names are in the namespace \texttt{Jlt}, and no theorem uses \texttt{sorry} or an axiom other than the three of Lean's library, \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+A name is cited as \texttt{M.x} for the declaration \texttt{x} of the file \texttt{Jlt/M.lean}, and those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} are in \texttt{Objects}.
+No theorem uses \texttt{sorry} or an axiom other than the three of Lean's library, \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
 The atoms and the target are parameters, each a structure with its laws, and both have an instance, so the laws can be met together.
 
 \begin{table}[htbp]

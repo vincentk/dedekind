@@ -61,7 +61,7 @@ The general \texttt{for} loop, the range-based \texttt{for}, a lambda, a constra
 \label{app:transcription}
 
 \begin{table}[htbp]
-\caption{Where the formalisation supplies a reading, fixes a choice or departs from the standard's text, and how each is treated.
+\caption{Where the formalisation supplies a reading, has a choice, or states a rule otherwise than the standard's text does, and how each is treated.
 The names are theorems of the Lean development, those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} in its module \texttt{Objects}.}
 \label{tab:plugs}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
@@ -71,11 +71,11 @@ Kind & Place & Treatment \\
 Reading supplied & The standard has no closed statement of the instantiation of a template~\cite[{\texttt{temp.inst}, \texttt{temp.spec.general}}]{cpp23standard}. & Instantiation is the substitution of the arguments, and under clause~2a it cannot fail (\texttt{Instances.instance\_typed}). \\
 Reading supplied & The standard does not check a template's body against its constraints. & The body is checked at the archetype of its constraints~\cite{siek2000concept}, and a body that passes is defined at every use (\texttt{Instances.templates\_total}). \\
 Choice left open & The order in which the arguments of a call are evaluated~\cite[{\texttt{expr.call}}]{cpp23standard}. & Proved not to matter (\texttt{Machine.args\_any\_order}). \\
-Choice left open & When the lifetime of a parameter ends. & Proved not to matter (\texttt{Machine.run\_store}). \\
-Departure & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the formalisation releases it at the return. & Proved unobservable for a call without statements (\texttt{Temp.full\_iff}). \\
-Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{cpp23standard}, and the formalisation reads the object and takes a component. & The values agree. The readings differ only for a program that takes an address, and the grammar has no form that takes one (\texttt{Record.field\_read}). \\
+Choice left open & When the lifetime of a parameter ends. & Proved not to matter (\texttt{Machine.args\_any\_order}, which ranges over the order and both lifetimes). \\
+Choice added & A temporary bound to a reference parameter lives to the end of the full expression~\cite[{\texttt{class.temporary}}]{cpp23standard}, and the machine releases it there or at the return, as a choice. & Proved not to matter: at every choice an expression has the same values, under clause~1b (\texttt{Temp.full\_iff}). \\
+Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{cpp23standard}, and the formalisation reads the object and takes a component. & The values agree. The readings differ only for a program that takes an address, and the grammar has no form that takes one (\texttt{Record.field\_read}, for a member of a variable). \\
 Boundary & Assignment at a class type is member by member~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and the formalisation replaces the whole value. & The same for a struct of the grammar, under clause~1b. \\
-Reading supplied & \texttt{byte\{c\}} is the list-initialisation of an enumeration, and \texttt{0\_b} a call of a literal operator~\cite[{\texttt{dcl.init.list}, \texttt{lex.ext}}]{cpp23standard}. & Each is read as a constant of \texttt{byte} (\texttt{Readings.udl\_iff}). \\
+Reading supplied & \texttt{byte\{c\}} is the list-initialisation of an enumeration, and \texttt{0\_b} a call of a literal operator~\cite[{\texttt{dcl.init.list}, \texttt{lex.ext}}]{cpp23standard}. & Each is read as a constant of \texttt{byte}, which is mechanised for the literal operator (\texttt{Readings.udl\_iff}). \\
 Reading supplied & The standard asks agreement of no two definitions, and selects among the viable ones, whose constraints hold~\cite[{\texttt{over.match.viable}}]{cpp23standard}. & Clause~2b is asked of every two definitions that accept the arguments by number and by type (\texttt{Instances.Coherent}). \\
 Choice left open & The widths of the atoms and the signedness of \texttt{char} are the implementation's~\cite[{\texttt{basic.fundamental}}]{cpp23standard}. & The atoms are a parameter of the formalisation, and each result holds at every signature that meets its laws. \\
 \bottomrule
@@ -85,7 +85,7 @@ Choice left open & The widths of the atoms and the signedness of \texttt{char} a
 {\small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
 \caption{The rules of FJlt against the clauses of the standard that they transcribe, by stable name and paragraph of N4950.
-The third column is the constructor or definition of \texttt{Featherweight} that writes the rule.
+The third column is the constructor or definition of the Lean development that writes the rule.
 The fourth names the condition of Table~\ref{tab:kernel-conditions} or the reading of Table~\ref{tab:plugs} that the rule needs to say what the clause says.}
 \label{tab:transcription}\\
 \toprule
@@ -113,7 +113,7 @@ $\oslash$ by \textsc{T-Op}, \textsc{E-Op} & \texttt{expr.mul}/4, \texttt{expr.co
 \textsc{T-Choice} & \texttt{expr.cond}/1, /5, /7.1 & \texttt{Typed.T\_Choice} & Exact types. \\
 \textsc{E-True}, \textsc{E-False} & \texttt{expr.cond}/1 & \texttt{Eval.E\_True}, \texttt{Eval.E\_False} & \\
 \textsc{T-Call} & \texttt{expr.call}/6, /13, \texttt{over.match.best}/2.4, /3, \texttt{dcl.init.general}/16.6.1, /16.9, \texttt{dcl.init.ref}/5.1 & \texttt{Typed.T\_Call} & The annotation is the standard's resolution. Clause 2b where several definitions have the annotated parameter types. \\
-\textsc{E-Call} & \texttt{expr.call}/6, /7, \texttt{stmt.return}/2 & \texttt{Eval.E\_Call}, \texttt{EArgs} & Choices: the order of the arguments, the end of a parameter's lifetime (\texttt{Machine.args\_any\_order}, \texttt{Machine.run\_store}). \\
+\textsc{E-Call} & \texttt{expr.call}/6, /7, \texttt{stmt.return}/2 & \texttt{Eval.E\_Call}, \texttt{EArgs} & Choices: the order of the arguments, the end of a parameter's lifetime (\texttt{Machine.args\_any\_order}). \\
 \textsc{T-Use} & \texttt{temp.over}/2, \texttt{temp.deduct.general}/5, \texttt{temp.deduct.call}/1, /3, \texttt{over.match.best}/2.5, /3, \texttt{temp.inst}/17 & \texttt{Typed.T\_Use} & As \textsc{T-Call}, and the first reading of Table~\ref{tab:plugs}. \\
 \textsc{E-Use} & \texttt{temp.spec.general}/1, \texttt{temp.inst}/17, \texttt{expr.call}/6 & \texttt{Eval.E\_Use}, \texttt{Decl.inst} & The first reading of Table~\ref{tab:plugs}, and clause 2b. \\
 \textsc{T-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.call}/6 & \texttt{T\_ObjCall}, \texttt{T\_ObjUse} & \\
@@ -157,7 +157,7 @@ assigns own locals (1b) & \texttt{expr.ass}/1, \texttt{class.mfct.non.static}/2 
 body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst}/17 & \texttt{D\_Template}, \texttt{T\_Use} & \\
 deducible type parameters & \texttt{temp.deduct.type}/4, /5, /8, \texttt{expr.prim.req.general}/5 & \texttt{Decl.Deducible}, \texttt{use\_unique}, \texttt{undeducible\_not\_admitted} & In the types of the grammar no context is non-deduced, so a parameter can be deduced where it occurs. \\
 required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
-struct parameter, written applied & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4 & \texttt{TyOK.app} & Not written in Lean. \\
+struct parameter, written applied & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4 & \texttt{TyOK.app} & It is applied to as many types as it has parameters. \\
 coherence (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & \\
 conjunction (2b) & \texttt{temp.constr.decl}/3, \texttt{temp.constr.op}/2 & a list in \texttt{Header} & \\
 loop variables (3) & \texttt{stmt.for}/1, \texttt{stmt.while}/1 & \texttt{Body.Cond} & \\
@@ -262,7 +262,7 @@ The widths are the implementation's~\cite[{\texttt{basic.fundamental}/4}]{cpp23s
 \textsc{E-Call}, \textsc{E-Use} and \textsc{E-Obj} initialise each parameter with its argument~\cite[{\texttt{expr.call}/6}]{cpp23standard}.
 At an atom this is the value of the argument~\cite[{\texttt{dcl.init.general}/16.9}]{cpp23standard}, at a struct a copy of it~\cite[{\texttt{dcl.init.general}/16.6.1, /16.6.2}]{cpp23standard}, and a reference to \texttt{const} binds to the argument or to a temporary that lives through the call~\cite[{\texttt{dcl.init.ref}/5.1, \texttt{class.temporary}/6.9}]{cpp23standard}.
 The callee sees only its parameters and, in a call operator, the fields of its object~\cite[{\texttt{class.mfct.non.static}/2}]{cpp23standard}.
-The order of the arguments and the end of a parameter's lifetime are choices~\cite[{\texttt{expr.call}/6, /7}]{cpp23standard}, and both are proved not to change the value (\texttt{Machine.args\_any\_order}, \texttt{Machine.run\_store}).
+The order of the arguments and the end of a parameter's lifetime are choices~\cite[{\texttt{expr.call}/6, /7}]{cpp23standard}, and both are proved not to change the value (\texttt{Machine.args\_any\_order}).
 \textsc{E-Use} evaluates the instance, which is the first reading of Table~\ref{tab:plugs}.
 When another definition with the annotated parameter types is taken, clause~2b gives the same value.
 \textsc{E-Agg} evaluates the elements in the order in which they appear~\cite[{\texttt{dcl.init.list}/4}]{cpp23standard}.
