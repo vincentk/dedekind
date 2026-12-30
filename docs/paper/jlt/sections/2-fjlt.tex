@@ -369,7 +369,7 @@ That the terms have the types of Figure~\ref{fig:fiter} is on paper (Lemma~\ref{
 A typed term has one normal form, whatever the order of reduction (Theorem~\ref{thm:sn}), so the value is that normal form.
 \end{proof}
 
-\noindent So what System~F proves of the image holds of the program.
+\noindent So what System~F proves of the value of the image holds of the value of the program.
 
 A concept is a signature, in the sense of universal algebra~\cite{goguen1985completeness}.
 A record of it at a type is an algebra, and a function that carries one record to another is a homomorphism.
@@ -401,7 +401,9 @@ with $\sim$ the logical relation at the type in question (Appendix~\ref{app:fite
 Where the relations are graphs of functions $h_i$, the template commutes with them (Lemma~\ref{cor:signature}).
 \end{theorem}
 \begin{proof}
-The image is closed and well typed (Lemma~\ref{lem:fjlt:typing}), at the type that Definition~\ref{def:dictionary} gives a template, and Lemma~\ref{cor:signature} is Theorem~\ref{thm:param} at that type.
+The image is closed and well typed, with the atoms as primitive types (Lemma~\ref{lem:fjlt:typing}, mechanised).
+Each primitive is a term of System~F at its type (Lemma~\ref{lem:bits}, on paper), so the image is a term of System~F, at the type of Definition~\ref{def:dictionary}.
+Theorem~\ref{thm:param}, which is cited, applies to it, and Lemma~\ref{cor:signature} reads that theorem at the graphs of functions.
 \end{proof}
 
 \noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the theorem gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).
