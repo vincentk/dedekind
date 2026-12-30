@@ -24,7 +24,7 @@ A name of an entity of the standard library is part of a form, and the entity is
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}
 A function definition, its parameters by value or by reference to \cppinline{const} and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 \phantomsection\label{app:clause:reference}The type \cppinline{const T&} of a parameter has the image of \cppinline{T}.
-The reference binds to the argument~\cite[{\texttt{dcl.init.ref}}]{cpp23standard}, no definition changes its argument, and the kernel returns by value, keeps no reference in a field and compares no addresses, so nothing observes the reference (\RuleOne{}).
+The reference binds to the argument~\cite[{\texttt{dcl.init.ref}}]{cpp23standard}, no definition changes its argument, and a program of Jlt returns by value, keeps no reference in a field and compares no addresses, so nothing observes the reference (\RuleOne{}).
 The two differ as types of \Cpp{} and not in their images, and nothing is rewritten, so a later definition that names the function finds it as declared.
 A call of a defined function has that function's name, applied to the images of the arguments.
 A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
@@ -47,7 +47,7 @@ The forms that bind are the function definition and the template (Definition~\re
 
 \phantomsection\label{app:clause:record}The record is read off the constraint, whose required expressions $e_r$ each stand in a requires-expression with parameters $\overline{a}$.
 An expression $e_r$ over $\overline{a}$, its type stated by \cppinline{same_as}, gives the record a field, a function of $\overline{a}$.
-\cppinline{std::copy_constructible} and \cppinline{std::copyable} give it nothing, as a variable may be used repeatedly, and neither does a trait (Section~\ref{sec:limits}) or a negation.
+\cppinline{std::copy_constructible} and \cppinline{std::copyable} give it nothing, as a variable may be used repeatedly, and neither does a trait (Appendix~\ref{app:trait}) or a negation.
 A template whose constraint has a disjunction has no record and no clause.
 With a value of a type parameter, or of a type built from one, the body of the template may pass it on, copy it, assign it and return it, as every value of a type with an image can, which the next paragraph argues, make a call that the constraint \emph{names}, whose clause is the field applied to the images of the arguments, and use another template or a structural form.
 A form with any other operation on such a value has no clause, nor has one that asks about the type, as \cppinline{sizeof(T)} does, unless a constraint names it.
@@ -178,7 +178,7 @@ The compiler then chooses the same candidate at every use, so a program in which
 
 Listing~\ref{lst:branch} adds an overload of \cppinline{times} for the bitwise negation of a byte.
 The overload and the template of Listing~\ref{lst:loop} are two definitions of one name that apply at the same arguments, and clause~(2b) of \RuleTwo{} asks that they agree there.
-That they do at a count of two is mechanised (Section~\ref{sec:fjlt:meaning}).
+That they do, at every argument, is mechanised (Section~\ref{sec:fjlt:meaning}).
 The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
 
 \begin{listing}[htb]

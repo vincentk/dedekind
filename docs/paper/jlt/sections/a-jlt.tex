@@ -4,7 +4,7 @@
 \paragraph{The conditions on a list of readings (Definition~\ref{def:desugar}).}
 \phantomsection\label{app:readings}A list of readings is such that:
 \begin{enumerate}
-\item[(a)] A form has at most one reading, and no node of a program of the kernel matches a form that has one.
+\item[(a)] A form has at most one reading, and no node of a program whose forms all have clauses matches a form that has one.
 \item[(b)] Applied, a reading leaves no node that matches its form, and makes none match a form later on the list: it builds only kernel forms and forms with a reading earlier on the list.
 \item[(c)] A reading changes the image of the type of no declaration.
 \item[(d)] The form of a reading keeps each rule of Section~\ref{sec:posture} whenever its parts, and the definitions before its own that its names refer to, do, as a form with a clause does.
@@ -69,6 +69,7 @@ The condition of that row excludes that a constraint tells the closure type from
 That a reading has its form's value is mechanised for the user-defined literal, where its operator is a cast (\texttt{Readings.udl\_iff})~\cite{Krautler_dedekind_2026}, and is stated with its condition and tested for the others.
 
 \paragraph{A trait is taken at its word.}
+\phantomsection\label{app:trait}
 The standard's own words are that a type \emph{satisfies} a concept, which the compiler decides, and \emph{models} it, which it does not~\cite[{\texttt{res.on.requirements}}]{cpp23standard}.
 What modelling asks beyond satisfying, the posture puts in a trait: a declared fact, a truth value or a type, found by name and not checked.
 Here a declared fact does what a concept does and no more: facts are joined by conjunction, and a specialisation may be chosen by one.
