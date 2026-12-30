@@ -316,8 +316,30 @@ NOT YET CHECKED: that Figure~\ref{fig:fjlt-image} writes the image as the Lean d
 \end{proof}
 
 \noindent So what System~F proves of the image holds of the program.
-In particular a template commutes with every homomorphism of its concept (Theorem~\ref{thm:homomorphism}).
-For \cppinline{times} of Listing~\ref{lst:loop}, write $\mathit{times}_f$ for its image at a function $f$, its type and the record of its concept, and take a function $f$ on a type $A$, a function $g$ on a type $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
+
+A concept is a signature, in the sense of universal algebra~\cite{goguen1985completeness}.
+A record of it at a type is an algebra, and a function that carries one record to another is a homomorphism.
+By parametricity (\RuleTwo{}), a template of the kernel commutes with every homomorphism of its concept, whatever its body.
+
+\noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation (Lemma~\ref{cor:signature}).
+At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
+
+\begin{theorem}[Homomorphism]
+\label{thm:homomorphism}
+Let $d$ be a template of a program of FJlt (Definition~\ref{def:dictionary}), with image $t$, and let $r_j$ and $r'_j$ be closed records of its concepts at closed types $\bar A$ and $\bar B$.
+Under relations between the $A_i$ and the $B_i$ that are closed under $\beta\eta$-conversion,
+\begin{equation}
+\label{eq:related}
+r_j \sim r'_j \ \text{for each $j$} \quad\Longrightarrow\quad t\,\bar A\,\bar r \;\sim\; t\,\bar B\,\bar r' ,
+\end{equation}
+with $\sim$ the logical relation at the type in question (Appendix~\ref{app:fiter}).
+Where the relations are graphs of functions $h_i$, the template commutes with them (Lemma~\ref{cor:signature}).
+\end{theorem}
+\begin{proof}
+The image is closed and well typed (Theorem~\ref{thm:fjlt:agreement}), at the type that Definition~\ref{def:dictionary} gives a template, and Lemma~\ref{cor:signature} is Theorem~\ref{thm:param} at that type.
+\end{proof}
+
+\noindent For \cppinline{times} of Listing~\ref{lst:loop}, write $\mathit{times}_f$ for its image at a function $f$, its type and the record of its concept, and take a function $f$ on a type $A$, a function $g$ on a type $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
 Relate the types of the functions by the terms $\beta\eta$-equal to $f$ and to $g$, and $A$ and $B$ by the graph of $h$: the records are then related, by the premise, and the theorem gives, for closed $x$ and $n$,
 \begin{equation}
 \label{eq:free}
@@ -333,6 +355,6 @@ All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:
 
 FJlt is the part of a larger language for which all of the above is proved.
 It lies in the posture of Section~\ref{sec:posture}, whose five clauses its rules keep.
-\emph{Jlt} is the part of the posture in which every form has an image that the standard's execution agrees with (Appendix~\ref{sec:meaning}).
+\emph{Jlt} is the part of the posture in which every form has an image that the standard's execution agrees with (Section~\ref{sec:jlt}).
 Tables~\ref{tab:kernel-absent} and~\ref{tab:kernel-notyet} list what FJlt leaves out, and why.
 A linter decides whether a definition is admitted (Appendix~\ref{sec:check}).
