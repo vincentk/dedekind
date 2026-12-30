@@ -16,6 +16,7 @@ import Jlt.Temp
 import Jlt.Featherweight
 import Jlt.Total
 import Jlt.Instances
+import Jlt.Agreement
 
 /-!
 # The Jlt paper in Lean
