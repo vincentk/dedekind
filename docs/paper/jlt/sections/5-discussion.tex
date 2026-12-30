@@ -9,14 +9,14 @@
 \label{sec:limits}
 
 \paragraph{The compiler does not check a template's definition against its constraints.}
-One part of the definition check of the \Cpp{0x} design~\cite{gregor2006concepts} comes back with the archetypes of Section~\ref{sec:check}, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
+One part of the definition check of the \Cpp{0x} design~\cite{gregor2006concepts} comes back with the archetypes of Appendix~\ref{sec:check}, and one part only: an archetype tests the operations a body uses, not the overload a body selects, which is left to the deny-rules.
 Järvi et al.\ name the hazard that remains: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
 Their design kept that dispatch.
 Jlt takes the other side, the linter refusing or leaving undecided a call whose case could change.
 
 \paragraph{Declaration order.}
 The translation takes a program as the compiler has resolved it, so where the order of declarations chooses an overload, the meaning follows the compiler's choice, and the body of a template sees the overloads declared before it where its names are not looked up in the namespaces of their arguments (Appendix~\ref{app:settles}).
-That one overload is a restriction of another has to be shown for each pair, as Section~\ref{sec:meaning} does for \cppinline{times}.
+That one overload is a restriction of another has to be shown for each pair, as Section~\ref{sec:fjlt} does for \cppinline{times}.
 A specialisation of a template is never chosen so: it must be reachable from every use that would instantiate it, or the program is ill-formed, with no diagnostic required~\cite[{\texttt{temp.expl.spec}}, {\texttt{temp.spec.partial.general}}]{cpp23standard}, so only overloads can depend on the order.
 
 \paragraph{A trait is taken at its word.}
@@ -44,7 +44,7 @@ Dictionary passing is Wadler and Blott's~\cite{wadler1989adhoc}, and a concept, 
 Coherence, that a program has one meaning however its constraints are resolved, is where the designs diverge: Racordon et al.~\cite{racordon2025coherence} survey how Haskell, Swift, Rust and Scala keep or trade it.
 FJlt takes the strict side, by taking a program as resolved, so that it has one image.
 Where overlapping definitions are restrictions of one template (Definition~\ref{def:restriction}), the choice among them does not change the value, and coherence does not need the overlap to be forbidden.
-Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Section~\ref{sec:check}, recovers it outside the compiler.
+Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Appendix~\ref{sec:check}, recovers it outside the compiler.
 
 \paragraph{The calculus next door.}
 The nearest neighbour of FJlt is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.

@@ -53,7 +53,7 @@ No reading changes the image of a type (condition~(c) above).}
 \label{tab:derived}
 \end{table}
 
-\noindent A parameter by reference to \cppinline{const} is not on the list: its type has the image of the type referred to (Section~\ref{app:clause:reference}), so there is nothing to read.
+\noindent A parameter by reference to \cppinline{const} is not on the list: its type has the image of the type referred to (Appendix~\ref{app:clause:reference}), so there is nothing to read.
 Of the types that a reading changes, only the closure type of a lambda can reach a later definition, through a deduced return type.
 The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e) above.
 
