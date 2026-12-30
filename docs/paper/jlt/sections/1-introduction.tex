@@ -54,9 +54,11 @@ Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{
 
 Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
-\emph{Jlt} is the language of the programs that have a $\mathit{meaning}$.
-They reach it along three arrows: $\mathit{desugar}$~\cite{landin1964mechanical} takes them into a kernel, Featherweight Jlt (\emph{FJlt}), to which the theorems of System~F carry over; the translation $\llbracket\cdot\rrbracket$ takes kernel programs into System~F; and $\mathit{eval}$ evaluates them there.
-The translation is given by a list of \emph{clauses}, one term of System~F for each syntactic form, $\mathit{desugar}$ by a list of \emph{readings}, each of which replaces one form by others, a clause is \emph{adequate} when the standard gives its form the value that the term gives, and a list of readings when the replacements keep every value that the standard fixes at translation.
+\emph{Jlt} is the language of the programs that have a $\mathit{meaning}$, and it is defined by criteria, not by a grammar.
+The translation $\llbracket\cdot\rrbracket$ is given by \emph{clauses}, one term of System~F for each syntactic form, and a clause is \emph{adequate} when the standard gives its form the value that the term gives.
+A form may also be given a \emph{reading}, which replaces it by other forms that the standard states to be equivalent, and $\mathit{desugar}$~\cite{landin1964mechanical} applies the readings.
+A program is in Jlt when its forms have adequate clauses, directly or through readings.
+Featherweight Jlt (\emph{FJlt}) is one grammar that meets these criteria, with mechanised proofs.
 Three maps lead to a value, the first from Jlt and the other two from \Cpp{23}:
 \begin{align}
 \mathit{meaning} &\mathrel{:=} \llbracket\cdot\rrbracket \circ \mathit{translate} \circ \mathit{desugar} \label{eq:meaning} \\
