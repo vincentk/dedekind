@@ -204,7 +204,10 @@ Two branches of one type give a result of that type, whether both are glvalues o
 
 \textsc{T-Call} and \textsc{T-Use} read the definition from the annotation.
 Under exact types, the definition the standard selects has the annotated parameter types~\cite[{\texttt{over.match.best}/3}]{cpp23standard}.
-A definition that the rule takes in its place has them too, and clause~2b, as Lean states it (\texttt{Instances.Coherent}), gives it the same value at every argument.
+A definition that the rule takes in its place has them too.
+Its constraints hold by the rules, and the constraints of the one the standard selects hold by the standard, so by the condition on constraints (Table~\ref{tab:kernel-conditions}) both are typed by the rules and both are viable for the standard~\cite[{\texttt{over.match.viable}}]{cpp23standard}.
+Clause~2b (\texttt{Instances.Coherent}) gives the two the same value by the rules at every argument, and by induction that value is the standard's for each.
+The condition can be tested with a compiler: where the rules refuse a constraint $C$ at types $\overline{\sigma}$, the declaration \texttt{static\_assert(!C<$\overline{\sigma}$>)} is well-formed.
 A value of an atom carries its atom, so the two also have one type there.
 At a struct the annotation of the enclosing member access or call fixes the type.
 In \textsc{T-Use} the types $\overline{\sigma}$ are those of deduction: every $\alpha$ can be deduced (Table~\ref{tab:kernel-conditions}), so it occurs in a parameter type, and comparing $P$ with $A$ fixes it~\cite[{\texttt{temp.deduct.call}/1, /3}]{cpp23standard}.
@@ -239,8 +242,8 @@ For an operator and a call of a function the two agree, by the paragraphs on typ
 For a call of a template they agree because every $\alpha$ can be deduced.
 Where one could not, deduction would fail~\cite[{\texttt{temp.deduct.type}/4}]{cpp23standard}, inside a \texttt{requires} that failure is no error and makes the requirement false~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}, and \textsc{T-Use} would still take any $\overline{\sigma}$.
 \textsc{Q-Conv} holds only where \Cpp{} holds, since an integral atom is convertible to every integral atom and can be cast to it.
-\Cpp{} holds in more places, at a floating type for one, so \textsc{Q-Conv} is a restriction, and a definition that \Cpp{} would select may not apply by the rules.
-Clause~2b, read over every definition with the call's parameter types, makes that unobservable.
+\Cpp{} holds in more places, at a floating type for one, so \textsc{Q-Conv} is a restriction.
+A program in which that difference decides a constraint at a use is refused by the condition on constraints.
 \textsc{Q-Named} has no clause: the standard does not check a body against its constraints~\cite[{\texttt{temp.inst}/17}]{cpp23standard}, and this is the second reading of Table~\ref{tab:plugs}.
 \textsc{D-Fun} and \textsc{D-Struct} check a definition among those before it, which is all an unqualified name can find there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}.
 In a required expression the standard looks a name up at the definition and, for a struct, also at the instance~\cite[{\texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1}]{cpp23standard}.
