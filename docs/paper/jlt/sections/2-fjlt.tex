@@ -359,43 +359,11 @@ Where the relations are graphs of functions $h_i$, the template commutes with th
 The image is closed and well typed (Lemma~\ref{lem:fjlt:typing}), at the type that Definition~\ref{def:dictionary} gives a template, and Lemma~\ref{cor:signature} is Theorem~\ref{thm:param} at that type.
 \end{proof}
 
-\noindent For \cppinline{times} of Listing~\ref{lst:loop}, write $\mathit{times}_f$ for its image at a function $f$, its type and the record of its concept, and take a function $f$ on a type $A$, a function $g$ on a type $B$, and a function $h$ from $A$ to $B$ with $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$ for every closed $x$.
-Relate the types of the functions by the terms $\beta\eta$-equal to $f$ and to $g$, and $A$ and $B$ by the graph of $h$: the records are then related, by the premise, and the theorem gives, for closed $x$ and $n$,
-\begin{equation}
-\label{eq:free}
-h\,(\mathit{times}_f\;x\;n) \;=_{\beta\eta}\; \mathit{times}_g\;(h\,x)\;n ,
-\end{equation}
-a free theorem in Wadler's sense~\cite{wadler1989theorems}.
-At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise.
-What parametricity adds is that it holds for every body of that signature.
+\noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the theorem gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).
 All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
 
-\noindent Listing~\ref{lst:branch} adds an overload of \cppinline{times} for the bitwise negation of a byte.
-The overload and the template of Listing~\ref{lst:loop} are two definitions of one name that apply at the same arguments, and clause~(2b) of \RuleTwo{} asks that they agree there.
+\noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
 The program with both is admitted and coherent, and at a count of two the overload and the template derive the same value, which is mechanised (\texttt{Featherweight.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.
-The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
-
-\begin{listing}[htb]
-\begin{minipage}[t]{0.48\linewidth}
-\begin{cpp}
-constexpr byte times(bit_not<byte>, byte x,
-                     size_t n) {
-  if ((n & 1) == 1) return ~x;
-  else return x; }
-static_assert(times(bit_not<byte>{},
-  0_b, 1'000'000uz) == 0_b);
-\end{cpp}
-\end{minipage}\hspace{0.04\linewidth}%
-\begin{minipage}[t]{0.48\linewidth}
-\begin{sysf}
-times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
-  if (eq (and n 1) 1) (compl₈ x) x
-\end{sysf}
-\end{minipage}
-\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
-Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}.}
-\label{lst:branch}
-\end{listing}
 
 \subsection{Beyond FJlt}
 \label{sec:fjlt:beyond}

@@ -175,3 +175,30 @@ A template that returns a \cppinline{float} from a call whose constraint states 
 It can be tested at a template alone where the name is not looked up in the namespaces of its arguments, as a qualified name is not~\cite[{\texttt{basic.lookup.argdep}}]{cpp23standard}, so that its candidates at every use are the functions declared before the template~\cite[{\texttt{temp.res.general}}]{cpp23standard}.
 The template's constraint then \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
 The compiler then chooses the same candidate at every use, so a program in which every choice is settled, each name with the clause of the candidate chosen, is coherent.
+
+Listing~\ref{lst:branch} adds an overload of \cppinline{times} for the bitwise negation of a byte.
+The overload and the template of Listing~\ref{lst:loop} are two definitions of one name that apply at the same arguments, and clause~(2b) of \RuleTwo{} asks that they agree there.
+That they do at a count of two is mechanised (Section~\ref{sec:fjlt:meaning}).
+The branch answers the last line of Listing~\ref{lst:branch} at once, where the loop would take more steps than the compiler allows while compiling.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr byte times(bit_not<byte>, byte x,
+                     size_t n) {
+  if ((n & 1) == 1) return ~x;
+  else return x; }
+static_assert(times(bit_not<byte>{},
+  0_b, 1'000'000uz) == 0_b);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+times = λ_ : Unit. λx : Bits⁸. λn : Bitsʷ.
+  if (eq (and n 1) 1) (compl₈ x) x
+\end{sysf}
+\end{minipage}
+\caption{\texttt{times} for the bitwise negation of a byte: an overload, which the compiler prefers to the template of Listing~\ref{lst:loop}.
+Right: its image, the \texttt{if} statement read as a conditional, with $\mathit{eq}$, $\mathit{and}$ and $1$ at the width $w$ of \texttt{size\_t}.}
+\label{lst:branch}
+\end{listing}
