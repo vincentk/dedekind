@@ -14,6 +14,7 @@ import Jlt.Fold
 import Jlt.Lambda
 import Jlt.Bound
 import Jlt.Pure
+import Jlt.Ordered
 
 /-!
 # The Jlt paper in Lean
