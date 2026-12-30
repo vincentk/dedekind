@@ -42,7 +42,7 @@ This paper joins the two for generic programming with \Cpp{23} templates as ship
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 For a program of the fragment the standard computes this meaning, given that each clause is adequate and that the program is coherent, its overloads giving the values of one template.
-For one grammar, Featherweight Jlt, this is mechanised in Lean~4, together with totality, and that each formalised rule is the standard's is proved on paper.
+For one grammar, Featherweight Jlt, this is mechanised in Lean~4, together with totality, and each formalised rule is set against the clauses of the standard.
 So what holds of the translated program holds of the program: it ends, it has that value, and it can be reasoned about by equations, in today's language~\cite[F.8]{cppcoreguidelines}~\cite{dosreis2009axioms}.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name, except where a library opts a type in by a trait, as \cppinline{enable_view} does~\cite[\texttt{range.view}]{cpp23standard}.
@@ -72,7 +72,8 @@ Write $\mathit{std}^{R}_{c,L}$ for the standard completed by the readings $R$ an
 \mathit{std} &= \mathit{compiled} \label{eq:conforms}
 \end{align}
 Equation~\eqref{eq:restrictions} is the top row of Figure~\ref{fig:arrows}, each inclusion written by its label: the three rules, the criteria for having a $\mathit{meaning}$, and a grammar.
-Equation~\eqref{eq:transcription} is proved on paper, by cases on the forms of the grammar, and where the standard leaves a choice open it is mechanised in Lean~4 that the choice does not change the value.
+Equation~\eqref{eq:transcription} is proved on paper against the clauses that Appendix~\ref{app:transcription} cites, by cases on the forms of the grammar, and that no other clause bears on it is argued and tested.
+Where the standard leaves a choice open it is mechanised in Lean~4 that the choice does not change the value.
 Equation~\eqref{eq:agreement} is mechanised in Lean~4 (Appendix~\ref{app:lean}).
 Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
 The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}), and the steps of a loop are counted before its first (\RuleThree, \texttt{Bound.loop\_steps}).
@@ -103,7 +104,7 @@ A list is extended one entry at a time, by arguing that the extended lists are a
 \item FJlt (Section~\ref{sec:fjlt}), one grammar that meets the criteria of Jlt, with the rules of its translation and its execution formalised from the standard.
 On it a function is total, a template is total at every type that satisfies its constraints, the execution of a program is the evaluation of its image in System~F, and the image is well typed.
 These are mechanised in Lean~4, as is that FJlt meets the criteria.
-That the formalised rules are the standard's is proved on paper, and what the standard leaves open is listed, each item settled by a theorem or stated as a hypothesis.
+That each formalised rule says what the clauses it cites say is proved on paper, that no other clause bears on it is argued and tested, and what the standard leaves open is listed, each item settled by a theorem or stated as a hypothesis.
 The listings of this paper are programs of FJlt.
 \end{itemize}
 
