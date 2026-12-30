@@ -21,6 +21,7 @@ import Jlt.Typing
 import Jlt.Euclid
 import Jlt.Sugar
 import Jlt.Objects
+import Jlt.Criteria
 
 /-!
 # The Jlt paper in Lean
