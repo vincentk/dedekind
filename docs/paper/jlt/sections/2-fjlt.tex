@@ -41,8 +41,8 @@ $}
 \caption{The grammar of FJlt, a subset of \Cpp{23}, with namespace qualifiers elided.
 Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
 The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
-$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms that have a value at every argument.
-$\oslash$ are those that have no value at a zero divisor.
+$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms that assign nothing and have a value at every argument.
+$\oslash$ are those that assign nothing and have no value only at a zero divisor.
 In a step, the three $x$ are one variable, that of the \texttt{return}.}
 \label{fig:kernel-syntax}
 \end{figure}
@@ -55,7 +55,8 @@ In a step, the three $x$ are one variable, that of the \texttt{return}.}
 Condition & Clause \\
 \midrule
 An initialiser, an assignment, an argument and a returned value have exactly the type asked for. & \\
-An integer literal of type \texttt{int} takes the type asked for, or the type of the other operand of its operator where that operand is not promoted, if its value fits there. & \\
+An integer literal of type \texttt{int} may stand where the standard converts it to another arithmetic type, if its value fits there. & \\
+A local has a name that is not in scope where it is declared. & \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
