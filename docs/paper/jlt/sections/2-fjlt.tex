@@ -67,7 +67,7 @@ The constraints of a declaration are stated as if by conjunction. & 2b \\
 In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$. & 3 \\
 A definition calls only definitions before it. & 3 \\
 An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
-A cast is from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. & \\
+A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. & \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -88,7 +88,7 @@ $\Delta$ \emph{names} a constraint that is one of its own, or one of those of a 
 A type \emph{converts} to itself, and an integral atom converts to every integral atom, by the standard's promotions, integral conversions and conversions to \texttt{bool}~\cite[{\texttt{conv.prom}, \texttt{conv.integral}, \texttt{conv.bool}}]{cpp23standard}.
 A type \emph{casts} to a type that it converts to, and an integral atom casts to \texttt{byte}~\cite[{\texttt{expr.static.cast}}]{cpp23standard}.
 The converted value $\mathit{conv}_{\tau}(v)$ is $v$ at the type of $v$, at \texttt{bool} it is whether $v$ is not zero, and at any other atom it is the value congruent to $v$ modulo $2^{N}$, with $N$ the width of the atom, \texttt{false} as $0$ and \texttt{true} as $1$.
-NOT YET CHECKED: \texttt{convertible\_to} and the cast between all integral atoms are not yet in Lean, which has the cast between unsigned atoms and to \texttt{byte}.
+NOT YET CHECKED: the instance of the atoms in Lean has no signed atom.
 
 \begin{figure}[htbp]
 \centering
