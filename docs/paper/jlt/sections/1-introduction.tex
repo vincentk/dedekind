@@ -31,11 +31,9 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \caption{The languages of this paper and their maps.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
 The left column is three subsets of \Cpp{23}, each included in the next: the posture is the set of programs that keep the three rules, Jlt is the part of it that meets the criteria for having a $\mathit{meaning}$, and a program is \emph{admitted}, into FJlt, when a grammar derives it.
-The three inclusions, composed, are the \emph{restrictions}.
-The standard idealises its evaluation as two stages.
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
 $\mathit{parse}$ reads a resolved program as a term over a list of forms, and $\mathit{clauses}$ gives such a term its image in System~F (Definitions~\ref{def:parse} and~\ref{def:clauses}), so the $\mathit{meaning}$ of a program of Jlt is the row through the term.
-A tree is a term over the forms of the grammar of FJlt, formalised, and on FJlt both stages of the standard are formalised.
+On FJlt both stages of the standard are formalised.
 The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total: at limits $L$ the faces hold for the programs whose bound is within $L$.}
 \label{fig:arrows}
 \end{figure}
@@ -53,9 +51,6 @@ Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{
 Figure~\ref{fig:arrows} draws this paper's languages and their maps and distinguishes three subsets of \Cpp{23}.
 The \emph{Posture} is the practice: three rules, two of which the \Cpp{} Core Guidelines recommend~\cite[F.8, T.10]{cppcoreguidelines}.
 \emph{Jlt} is the language of the programs that have a $\mathit{meaning}$, and it is defined by criteria, not by a grammar.
-The translation $\llbracket\cdot\rrbracket$ is given by \emph{clauses}, one term of System~F for each syntactic form, and a clause is \emph{adequate} when the standard gives its form the value that the term gives.
-A form may also be given a \emph{reading}, which replaces it by other forms that the standard states to be equivalent, and $\mathit{desugar}$~\cite{landin1964mechanical} applies the readings.
-A program is in Jlt when its forms have adequate clauses, directly or through readings.
 Featherweight Jlt (\emph{FJlt}) is one grammar that meets these criteria, with mechanised proofs.
 Three maps lead to a value: this paper's, a dynamic semantics~\cite[Chapter~6]{milner1997definition} that is total, from Jlt, then the standard's, in its own idealisation as two stages~\cite[{\texttt{intro.abstract}, \texttt{lex.phases}, \texttt{basic.exec}}]{cpp23standard}, and a stock compiler's, both from \Cpp{23}:
 \begin{align}
