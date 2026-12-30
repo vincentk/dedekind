@@ -87,6 +87,12 @@ structure Atoms where
   castFn : A → V → V
   tt_bool : atomOf tt = bool
   ff_bool : atomOf ff = bool
+  /-- `true` and `false` differ (added in stage 2: determinism of E-True
+  against E-False). -/
+  tt_ne_ff : tt ≠ ff
+  /-- `true` and `false` are the only values of `bool` (added in stage 2:
+  progress of a choice). -/
+  bool_cases : ∀ v, atomOf v = bool → v = tt ∨ v = ff
   zero_size : atomOf zero = size
   inc_size : ∀ v, atomOf v = size → atomOf (inc v) = size
   unTy_ok : ∀ u v b, unTy u (atomOf v) = some b → atomOf (unFn u v) = b
@@ -96,7 +102,7 @@ structure Atoms where
   /-- Where the test of a divisor against zero says it is not zero, the
   partial operator has a value. -/
   pbin_guard : ∀ p t z (g : Bool) x y b, zeroTest t z = some g →
-    binFn t y z = (if g then ff else tt) → atomOf y = atomOf z →
+    binFn t y z = (if g then ff else tt) → binTy t (atomOf y) (atomOf z) = some bool →
     pbinTy p (atomOf x) (atomOf y) = some b → (pbinFn p x y).isSome = true
   cast_ok : ∀ a v, castable (atomOf v) a = true → atomOf (castFn a v) = a
 
@@ -695,8 +701,18 @@ def Decl.Cond : Decl S → Prop
   | .struct _ _ fs (some c) => c.body.Cond (readOnly c.params ++ fs.map Prod.snd)
   | _ => True
 
-/-- Admitted: the rules, and the conditions written here. -/
-def Program.admitted (p : Program S) : Prop := p.ok ∧ ∀ d ∈ p.decls, d.Cond
+/-- The tests of a sequence of items, in order. -/
+def Item.tests : List (Item S) → List (Test S)
+  | [] => []
+  | .decl _ :: is => Item.tests is
+  | .test t :: is => t :: Item.tests is
+
+/-- Admitted: the rules, and the conditions written here, on the
+declarations and on the tests (the guard condition applies to a test as to
+any expression; added in stage 2, where a typed test with an unguarded `%`
+has no value). -/
+def Program.admitted (p : Program S) : Prop :=
+  p.ok ∧ (∀ d ∈ p.decls, d.Cond) ∧ ∀ t ∈ Item.tests p.items, t.Guarded []
 
 /-! ## Dynamic rules (Figure `fig:fjlt-dynamic`) -/
 
@@ -1008,9 +1024,10 @@ theorem pbinTy_ok (o : Pt) (v w : V) (b : A) (r : V) (h : pbinTy o v.atom w.atom
 
 theorem pbin_guard (p : Pt) (t : B) (z : V) (g : Bool) (x y : V) (b : A)
     (hz : zeroTest t z = some g) (ht : binFn t y z = (if g then .bool false else .bool true))
-    (ha : y.atom = z.atom) (hb : pbinTy p x.atom y.atom = some b) : (pbinFn p x y).isSome = true := by
+    (ha : binTy t y.atom z.atom = some .bool) (hb : pbinTy p x.atom y.atom = some b) :
+    (pbinFn p x y).isSome = true := by
   cases p <;> cases t <;> cases z <;> cases y <;> cases x <;>
-    simp_all [zeroTest, binFn, pbinTy, pbinFn, V.atom]
+    simp_all [zeroTest, binFn, binTy, pbinTy, pbinFn, V.atom]
 
 theorem cast_ok (a : A) (v : V) (h : castable v.atom a = true) : (castFn a v).atom = a := by
   cases a <;> cases v <;> simp [castable, castFn, V.atom] at h ⊢
@@ -1043,6 +1060,8 @@ end Four
   castFn := Four.castFn
   tt_bool := rfl
   ff_bool := rfl
+  tt_ne_ff := by decide
+  bool_cases := by intro v h; cases v <;> simp_all [Four.V.atom]
   zero_size := rfl
   inc_size := by intro v h; cases v <;> simp_all [Four.V.atom, Four.inc]
   unTy_ok := Four.unTy_ok
@@ -1602,7 +1621,13 @@ theorem times_before_overload :
 /-- The conditions of Table `tab:kernel-conditions` written here hold for
 Listing 3, the guard of `%` in `Euclid` included. -/
 theorem listing3_admitted : listing3.admitted := by
-  refine ⟨listing3_ok, ?_⟩
+  refine ⟨listing3_ok, ?_, ?_⟩
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, gcdTest]
   simp only [Program.decls, Item.decls]
   repeat' refine fa_cons ?_ ?_
   all_goals first
@@ -1658,7 +1683,13 @@ theorem listing4_holds : listing4.holds := by
 
 /-- The conditions hold for Listing 4. -/
 theorem listing4_admitted : listing4.admitted := by
-  refine ⟨listing4_ok, ?_⟩
+  refine ⟨listing4_ok, ?_, ?_⟩
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, gcdTest, timesTest, listing4Test]
   simp only [Program.decls, Item.decls]
   repeat' refine fa_cons ?_ ?_
   all_goals first
@@ -1726,7 +1757,13 @@ theorem sum_holds : sumProg.holds := by
   fe
 
 theorem sum_admitted : sumProg.admitted := by
-  refine ⟨sum_ok, ?_⟩
+  refine ⟨sum_ok, ?_, ?_⟩
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, sumTest]
   simp only [Program.decls, Item.decls]
   refine fa_cons ?_ fa_nil
   simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, readOnly, sumBelowD]
