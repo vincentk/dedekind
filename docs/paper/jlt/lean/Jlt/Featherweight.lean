@@ -959,18 +959,22 @@ def ItemsHold : List (Decl S) → List (Item S) → Prop
 def Program.holds (p : Program S) : Prop := ItemsHold [] p.items
 
 
-/-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`
+/-! ## One instance: `byte`, `unsigned`, `size_t`, `bool`, `unsigned long long`
 
 As in `Jlt.Cast` and `Jlt.Fixture`: `byte` is `BitVec 8`, `unsigned` is
-`BitVec 32`, `size_t` is `BitVec 64`, arithmetic modulo `2^N`
+`BitVec 32`, `size_t` and `unsigned long long` are `BitVec 64`, arithmetic
+modulo `2^N`
 ([basic.fundamental]/2).  Written afresh: the existing `Record.Val` and
 `Fixture.Form` belong to another signature (`Templates.Sig`), and a map
 between them would cost more than these definitions. -/
 
 namespace Four
 
+/-- `byte`, `unsigned`, `size_t`, `bool`, and `unsigned long long` (`ull`),
+the parameter type of a numeric literal operator ([over.literal]/3 (to
+verify)); `ull` is a type of its own, though here of 64 bits as `size_t`. -/
 inductive A where
-  | byte | uint | size | bool
+  | byte | uint | size | bool | ull
 deriving DecidableEq, Repr
 
 inductive V where
@@ -978,6 +982,7 @@ inductive V where
   | uint (x : BitVec 32)
   | size (x : BitVec 64)
   | bool (b : Bool)
+  | ull (x : BitVec 64)
 deriving DecidableEq, Repr
 
 def V.atom : V → A
@@ -985,6 +990,7 @@ def V.atom : V → A
   | .uint _ => .uint
   | .size _ => .size
   | .bool _ => .bool
+  | .ull _ => .ull
 
 /-- `~` (at `byte`, `unsigned`, `size_t`), unary `-` (at the unsigned
 integers), `!` (at `bool`).  `~` at `bool` promotes to `int`, which is no atom
@@ -1006,8 +1012,10 @@ def unTy : U → A → Option A
   | .compl, .byte => some .byte
   | .compl, .uint => some .uint
   | .compl, .size => some .size
+  | .compl, .ull => some .ull
   | .neg, .uint => some .uint
   | .neg, .size => some .size
+  | .neg, .ull => some .ull
   | .not, .bool => some .bool
   | _, _ => none
 
@@ -1015,8 +1023,10 @@ def unFn : U → V → V
   | .compl, .byte x => .byte (~~~x)
   | .compl, .uint x => .uint (~~~x)
   | .compl, .size x => .size (~~~x)
+  | .compl, .ull x => .ull (~~~x)
   | .neg, .uint x => .uint (-x)
   | .neg, .size x => .size (-x)
+  | .neg, .ull x => .ull (-x)
   | .not, .bool b => .bool (!b)
   | _, v => v
 
@@ -1025,13 +1035,17 @@ def binTy : B → A → A → Option A
   | .ne, a, b => if a = b then some .bool else none
   | .lt, .uint, .uint => some .bool
   | .lt, .size, .size => some .bool
+  | .lt, .ull, .ull => some .bool
   | .band, .byte, .byte => some .byte
   | .band, .uint, .uint => some .uint
   | .band, .size, .size => some .size
+  | .band, .ull, .ull => some .ull
   | .add, .uint, .uint => some .uint
   | .add, .size, .size => some .size
+  | .add, .ull, .ull => some .ull
   | .sub, .uint, .uint => some .uint
   | .sub, .size, .size => some .size
+  | .sub, .ull, .ull => some .ull
   | .land, .bool, .bool => some .bool
   | _, _, _ => none
 
@@ -1041,6 +1055,7 @@ def V.toNat : V → Nat
   | .uint x => x.toNat
   | .size x => x.toNat
   | .bool b => b.toNat
+  | .ull x => x.toNat
 
 /-- Total; off the declared atoms the value is of no account, except that `==`
 and `!=` of two atoms compare the numbers they denote, so that a divisor the
@@ -1050,22 +1065,28 @@ def binFn : B → V → V → V
   | .eq, .uint x, .uint y => .bool (decide (x = y))
   | .eq, .size x, .size y => .bool (decide (x = y))
   | .eq, .bool x, .bool y => .bool (decide (x = y))
+  | .eq, .ull x, .ull y => .bool (decide (x = y))
   | .eq, a, b => .bool (decide (a.toNat = b.toNat))
   | .ne, .byte x, .byte y => .bool (!decide (x = y))
   | .ne, .uint x, .uint y => .bool (!decide (x = y))
   | .ne, .size x, .size y => .bool (!decide (x = y))
   | .ne, .bool x, .bool y => .bool (!decide (x = y))
+  | .ne, .ull x, .ull y => .bool (!decide (x = y))
   | .ne, a, b => .bool (!decide (a.toNat = b.toNat))
   | .lt, .uint x, .uint y => .bool (BitVec.ult x y)
   | .lt, .size x, .size y => .bool (BitVec.ult x y)
+  | .lt, .ull x, .ull y => .bool (BitVec.ult x y)
   | .lt, _, _ => .bool false
   | .band, .byte x, .byte y => .byte (x &&& y)
   | .band, .uint x, .uint y => .uint (x &&& y)
   | .band, .size x, .size y => .size (x &&& y)
+  | .band, .ull x, .ull y => .ull (x &&& y)
   | .add, .uint x, .uint y => .uint (x + y)
   | .add, .size x, .size y => .size (x + y)
+  | .add, .ull x, .ull y => .ull (x + y)
   | .sub, .uint x, .uint y => .uint (x - y)
   | .sub, .size x, .size y => .size (x - y)
+  | .sub, .ull x, .ull y => .ull (x - y)
   | .land, .bool x, .bool y => .bool (x && y)
   | .land, _, _ => .bool false
   | _, v, _ => v
@@ -1073,11 +1094,13 @@ def binFn : B → V → V → V
 def pbinTy : Pt → A → A → Option A
   | .mod, .uint, .uint => some .uint
   | .mod, .size, .size => some .size
+  | .mod, .ull, .ull => some .ull
   | _, _, _ => none
 
 def pbinFn : Pt → V → V → Option V
   | .mod, .uint x, .uint y => if y = 0 then none else some (.uint (x % y))
   | .mod, .size x, .size y => if y = 0 then none else some (.size (x % y))
+  | .mod, .ull x, .ull y => if y = 0 then none else some (.ull (x % y))
   | _, _, _ => none
 
 def zeroTest : B → V → Option Bool
@@ -1085,6 +1108,8 @@ def zeroTest : B → V → Option Bool
   | .eq, .size z => if z = 0 then some true else none
   | .ne, .uint z => if z = 0 then some false else none
   | .ne, .size z => if z = 0 then some false else none
+  | .eq, .ull z => if z = 0 then some true else none
+  | .ne, .ull z => if z = 0 then some false else none
   | _, _ => none
 
 def inc : V → V
@@ -1095,10 +1120,12 @@ def count : V → Nat
   | .size x => x.toNat
   | _ => 0
 
-/-- From `unsigned` or `size_t` to `byte`, `unsigned` or `size_t`. -/
+/-- From `unsigned`, `size_t` or `unsigned long long` to `byte`, `unsigned`,
+`size_t` or `unsigned long long`. -/
 def castable : A → A → Bool
-  | .uint, .byte | .uint, .uint | .uint, .size => true
-  | .size, .byte | .size, .uint | .size, .size => true
+  | .uint, .byte | .uint, .uint | .uint, .size | .uint, .ull => true
+  | .size, .byte | .size, .uint | .size, .size | .size, .ull => true
+  | .ull, .byte | .ull, .uint | .ull, .size | .ull, .ull => true
   | _, _ => false
 
 /-- `v mod 2^N` ([conv.integral]/3; for `byte`, [expr.static.cast]/10). -/
@@ -1107,6 +1134,7 @@ def castFn : A → V → V
   | .uint, v => .uint (BitVec.ofNat 32 v.toNat)
   | .size, v => .size (BitVec.ofNat 64 v.toNat)
   | .bool, v => .bool (v.toNat != 0)
+  | .ull, v => .ull (BitVec.ofNat 64 v.toNat)
 
 theorem unTy_ok (u : U) (v : V) (b : A) (h : unTy u v.atom = some b) : (unFn u v).atom = b := by
   cases u <;> cases v <;> simp [unTy, unFn, V.atom] at h ⊢ <;> exact h
@@ -1133,7 +1161,8 @@ theorem cast_ok (a : A) (v : V) (h : castable v.atom a = true) : (castFn a v).at
 
 end Four
 
-/-- The signature with four atoms. -/
+/-- The signature of `Four`, with five atoms; the name is that of its first
+four. -/
 @[reducible] def S4 : Atoms where
   A := Four.A
   V := Four.V
@@ -1172,6 +1201,17 @@ end Four
   cast_ok := Four.cast_ok
 
 
+/-! ## User-defined literals -/
+
+/-- `constexpr b operator""_X(a n) { return static_cast<b>(n); }`, a literal
+operator, with `a` the atom of its parameter. -/
+abbrev litOp (X : Name) (a b : S.A) : Decl S :=
+  .func none (.atom b) X [⟨.val, .atom a, "n"⟩] (.ret (.cast b (.var "n")))
+
+/-- `n_X`, read as `operator""_X(nULL)` ([lex.ext]/3 (to verify)): a call of
+the literal operator `X` at the constant `c` of the atom `a` of its parameter. -/
+abbrev Expr.udl (X : Name) (a : S.A) (c : S.V) : Expr S := .call X [.atom a] [.const c]
+
 /-! ## The listings
 
 Each listing that the grammar derives, as a program in the order the fixture
@@ -1182,8 +1222,8 @@ declarations before it.
 The terms are the resolved program.  A literal is a constant of the type the
 context asks for: `2uz` and `64uz` are constants of `size_t`, `0u` one of
 `unsigned`, and the `1` of `(n & 1) == 1`, at `size_t`, is the constant
-`uz 1`.  `0_b` is the constant `byte 0` (the caption of Listing 1: "`0_b` is
-`byte{0}`"). -/
+`uz 1`.  `0_b` is `operator""_b(0ULL)` (`lb 0`), its literal operator
+declared first (`litD`), as in the fixture. -/
 
 namespace Listings
 open Four
@@ -1324,6 +1364,20 @@ abbrev u32 (n : Nat) : Expr S4 := .const (.uint (BitVec.ofNat 32 n))
 abbrev uz (n : Nat) : Expr S4 := .const (.size (BitVec.ofNat 64 n))
 abbrev eq (a b : Expr S4) : Expr S4 := .bin .eq a b
 
+/-- `constexpr byte operator""_b(unsigned long long n) { return static_cast<byte>(n); }` -/
+def litD : Decl S4 := litOp "operator\"\"_b" .ull .byte
+/-- `n_b`, as written: `operator""_b(nULL)`. -/
+abbrev lb (n : Nat) : Expr S4 := Expr.udl "operator\"\"_b" .ull (.ull (BitVec.ofNat 64 n))
+
+/-- `n_b` evaluates to the byte `n`, where `litD` is declared. -/
+theorem lb_eval (P : List (Decl S4)) (hL : litD ∈ P) (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) :
+    Eval P η (lb n) (.atom (.byte (BitVec.ofNat 8 n))) := by
+  apply Eval.E_Call hL rfl (.cons .E_Const .nil)
+  apply EBody.E_Return
+  apply Eval.E_Cast (Eval.E_Var rfl)
+  show Four.V.byte _ = Four.V.byte _
+  simp [Four.V.toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
+
 /-! ### Library concepts
 
 `std::copy_constructible` and `std::copyable` are concepts of the library,
@@ -1344,11 +1398,12 @@ derived by the grammar: `void`, a parameter `byte&`, and a body that is an
 assignment are none of its forms. -/
 
 def flipD : Decl S4 := .func none tByte "flip" [cref tByte "x"] (.ret (.un .compl (var "x")))
-def flipTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0)
-abbrev listing1 : Program S4 := ⟨[.decl flipD, .test flipTest]⟩
+def flipTest : Test S4 := eq (.call "flip" [tByte] [.call "flip" [tByte] [lb 0]]) (lb 0)
+abbrev listing1 : Program S4 := ⟨[.decl litD, .decl flipD, .test flipTest]⟩
 
 theorem listing1_ok : listing1.ok := by
   items
+  · ft
   · ft
   · unfold TestOK; ft
 
@@ -1376,8 +1431,9 @@ static_assert(flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>);
 `template <HasBitFlip T>` is written `template <typename T> requires
 HasBitFlip<T>`, its reading (`Listings.flipTD_read` in `Jlt.Readings`).
 `flip<byte>(e)` is the call annotated with the parameter type at `byte`, the
-reading of explicit template arguments (`Listings.flip_explicit`); `0_b` is
-the constant `byte 0` (`Listings.b8_udl`); `!HasBitFlip<bool>` is `!` of the
+reading of explicit template arguments (`Listings.flip_explicit`; for the
+whole test, `Listings.flipTTest_read`); `0_b` is the call `lb 0` of the
+literal operator (`Listings.lb_iff2`); `!HasBitFlip<bool>` is `!` of the
 concept-id annotated `false`, which `⊩` refutes (`not_hasBitFlip_decls2`).
 The fixture has Listing 1 before this; the program here is Listing 2 alone,
 in the fixture's order. -/
@@ -1394,12 +1450,12 @@ def flipTD : Decl S4 :=
     (.ret (.un .compl (var "x")))
 
 def flipTTest : Test S4 :=
-  .bin .land (eq (.call "flip" [tByte] [.call "flip" [tByte] [b8 0]]) (b8 0))
+  .bin .land (eq (.call "flip" [tByte] [.call "flip" [tByte] [lb 0]]) (lb 0))
     (.un .not (.cid "HasBitFlip" [tBool] false))
 
-abbrev decls2 : List (Decl S4) := [copyConstructibleD, hasBitFlipD, flipTD]
+abbrev decls2 : List (Decl S4) := [litD, copyConstructibleD, hasBitFlipD, flipTD]
 abbrev listing2 : Program S4 :=
-  ⟨[.decl copyConstructibleD, .decl hasBitFlipD, .decl flipTD, .test flipTTest]⟩
+  ⟨[.decl litD, .decl copyConstructibleD, .decl hasBitFlipD, .decl flipTD, .test flipTTest]⟩
 
 /-- Under no constraint nothing is named. -/
 theorem names_nil {P : List (Decl S4)} {Q : Constr S4} (h : Names P [] Q) : False := by
@@ -1450,7 +1506,8 @@ theorem not_hasBitFlip_decls2 : ¬ Ent decls2 [] (.concept "HasBitFlip" [tBool])
   | Ent_Named hN => exact names_nil hN
   | Ent_Concept hd _ hQ =>
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hd
-    rcases hd with hd | hd | hd
+    rcases hd with hd | hd | hd | hd
+    · simp [litD] at hd
     · simp [copyConstructibleD] at hd
     · cases hd
       cases hQ with
@@ -1477,7 +1534,7 @@ theorem hasBitFlip_size : Ent decls2 [] (.concept "HasBitFlip" [tSize]) := by
 /-- The body of `flip` at its constraint: `~x` by T-Req, the required
 expression `~a` of `HasBitFlip` at `a := x`. -/
 theorem flip_body_req :
-    Typed [copyConstructibleD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
+    Typed [litD, copyConstructibleD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
       (ctx [val (tv "T") "x"]) (.un .compl (var "x")) (tv "T") :=
   Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), tv "T"⟩]) (es := [var "x"])
     (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
@@ -1494,8 +1551,9 @@ theorem listing2_ok : listing2.ok := by
   · ft
   · ft
   · ft
+  · ft
   · unfold TestOK
-    have h0 := flip_use_typed [] (b8 0) (by ft)
+    have h0 := flip_use_typed [] (lb 0) (by ft)
     have h1 := flip_use_typed [] _ h0
     ft
 
@@ -1507,7 +1565,7 @@ theorem flip_use_eval (η : Env S4) (e : Expr S4) (x : BitVec 8)
 
 theorem listing2_holds : listing2.holds := by
   items; unfold TestHolds
-  have h0 := flip_use_eval [] (b8 0) _ Eval.E_Const
+  have h0 := flip_use_eval [] (lb 0) _ (lb_eval decls2 (by mem) [] 0 (by decide))
   have h1 := flip_use_eval [] _ _ h0
   fe
 
@@ -1535,7 +1593,7 @@ static_assert(gcd(12u, 18u) == 6u);
 `gcd_loop` is not derived: `while` and a body of several assignments are no
 forms of the grammar.
 
-The program is the fixture's: the library (`copy_constructible`, `copyable`,
+The program is the fixture's: the literal operator, the library (`copy_constructible`, `copyable`,
 `HasBitFlip`, `bit_not`), then `IsEndomorphism`, `times`, `Pair`, `Euclid`,
 `gcd` and the test of `gcd`.  The fixture has the test of `times` after the
 overload of Listing 4 (`listing4`); the paper prints it after `times`, where
@@ -1582,18 +1640,18 @@ def gcdD : Decl S4 := .func none tUint "gcd" [val tUint "a", val tUint "b"]
     (.call "times" [tEuclid, tPair, tSize] [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a"))
 
 def timesTest : Test S4 :=
-  eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2]) (b8 0)
+  eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 0, uz 2]) (lb 0)
 def gcdTest : Test S4 := eq (.call "gcd" [tUint, tUint] [u32 12, u32 18]) (u32 6)
 
 abbrev decls3 : List (Decl S4) :=
-  [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+  [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
 abbrev listing3 : Program S4 :=
-  ⟨[.decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl isEndoD,
+  ⟨[.decl litD, .decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl isEndoD,
     .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest]⟩
 
 /-- `~x` in the call operator of `bit_not`, by T-Req under `HasBitFlip<T>`. -/
 theorem bitNot_body_req :
-    Typed [copyConstructibleD, copyableD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
+    Typed [litD, copyConstructibleD, copyableD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
       (ctx [cref (tv "T") "x"] ++ fieldCtx []) (.un .compl (var "x")) (tv "T") :=
   Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), tv "T"⟩]) (es := [var "x"])
     (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
@@ -1627,14 +1685,16 @@ theorem listing3_ok : listing3.ok := by
   · ft
   · ft
   · ft
+  · ft
   · have := bitNot_body_req; ft
   · ft
-  · have := times_step_req [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD] (by mem)
+  · have := times_step_req [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD]
+      (by mem)
     ft
   · ft
   · ft
-  · have := times_use_typed [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD,
-      pairD, euclidD] (by mem) (ctx [val tUint "a", val tUint "b"]) tEuclid tPair
+  · have := times_use_typed [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+      timesD, pairD, euclidD] (by mem) (ctx [val tUint "a", val tUint "b"]) tEuclid tPair
       [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64] (by ft) (by ft)
     ft
   · unfold TestOK; ft
@@ -1657,10 +1717,11 @@ theorem bitNot_step (P : List (Decl S4)) (hP : bitNotD ∈ P) (η : Env S4) (i :
   · fe
   · fe
 
-/-- The use in `times(bit_not<byte>{}, 0_b, n)`: `~` applied `n` times. -/
-theorem times_bitNot (P : List (Decl S4)) (hT : timesD ∈ P) (hB : bitNotD ∈ P) (η : Env S4)
-    (n : Nat) (hn : n < 2 ^ 64) :
-    Eval P η (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz n])
+/-- The use in `times(bit_not<byte>{}, e, n)`, `e` a byte `0`: `~` applied
+`n` times. -/
+theorem times_bitNot_at (P : List (Decl S4)) (hT : timesD ∈ P) (hB : bitNotD ∈ P) (η : Env S4)
+    (e : Expr S4) (he : Eval P η e (.atom (.byte 0))) (n : Nat) (hn : n < 2 ^ 64) :
+    Eval P η (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], e, uz n])
       (.atom (.byte (complN n 0))) := by
   apply Eval.E_Use (σs := [tBitNot, tByte]) hT rfl rfl
   · fe
@@ -1672,6 +1733,13 @@ theorem times_bitNot (P : List (Decl S4)) (hT : timesD ∈ P) (hB : bitNotD ∈ 
       exact bitNot_step P hB _ _ _ (by rfl)
     · show _ = Value.atom (S := S4) (Four.V.byte (complN (BitVec.ofNat 64 n).toNat 0))
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
+
+/-- The use in `times(bit_not<byte>{}, 0_b, n)`. -/
+theorem times_bitNot (P : List (Decl S4)) (hT : timesD ∈ P) (hB : bitNotD ∈ P) (hL : litD ∈ P)
+    (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) :
+    Eval P η (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 0, uz n])
+      (.atom (.byte (complN n 0))) :=
+  times_bitNot_at P hT hB η _ (lb_eval P hL η 0 (by decide)) n hn
 
 /-- One step of Euclid's algorithm, as `Euclid::operator()` computes it. -/
 def euclid (p : BitVec 32 × BitVec 32) : BitVec 32 × BitVec 32 :=
@@ -1742,15 +1810,16 @@ theorem times_before_overload :
       ∀ τ ps B, Decl.func none τ "times" ps B ∉ decls3 := by
   refine ⟨?_, ?_, ?_⟩
   · unfold TestOK
-    have := times_use_typed decls3 (by mem) [] tBitNot tByte [.agg tBitNot [], b8 0, uz 2]
+    have := times_use_typed decls3 (by mem) [] tBitNot tByte [.agg tBitNot [], lb 0, uz 2]
       (by ft) (by ft)
     ft
   · unfold TestHolds
-    have := times_bitNot decls3 (by mem) (by mem) [] 2 (by decide)
+    have := times_bitNot decls3 (by mem) (by mem) (by mem) [] 2 (by decide)
+    have h0 := lb_eval decls3 (by mem) [] 0 (by decide)
     fe
   · intro τ ps B h
-    simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
-      gcdD] at h
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
+      euclidD, gcdD] at h
 
 
 /-- The conditions of Table `tab:kernel-conditions` written here hold for
@@ -1758,14 +1827,14 @@ Listing 3, the guard of `%` in `Euclid` included. -/
 theorem listing3_admitted : listing3.admitted := by
   refine ⟨listing3_ok, ?_, ?_, ?_, ?_⟩
   rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest]
   rotate_left 2
   · simp only [Program.decls, Item.decls]
     repeat' refine fa_cons ?_ ?_
     all_goals first
       | exact fa_nil
-      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
           timesD, pairD, euclidD, gcdD]
   rotate_left
   · simp only [Item.tests]
@@ -1778,7 +1847,7 @@ theorem listing3_admitted : listing3.admitted := by
   all_goals first
     | exact fa_nil
     | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
-        copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
         S4, Four.zeroTest]
 
 /-! ### Listing 4: the case of `times` for `~` at a byte
@@ -1802,12 +1871,12 @@ def timesOverD : Decl S4 := .func none tByte "times" [val tBitNot "unused", val 
   (.ite (eq (.bin .band (var "n") (uz 1)) (uz 1)) (.un .compl (var "x")) (var "x"))
 
 def listing4Test : Test S4 :=
-  eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 1000000]) (b8 0)
+  eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 0, uz 1000000]) (lb 0)
 
 abbrev decls4 : List (Decl S4) := decls3 ++ [timesOverD]
 abbrev listing4 : Program S4 :=
-  ⟨[.decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl isEndoD,
-    .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest,
+  ⟨[.decl litD, .decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD,
+    .decl isEndoD, .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest,
     .decl timesOverD, .test timesTest, .test listing4Test]⟩
 
 theorem listing4_ok : listing4.ok := by
@@ -1816,7 +1885,7 @@ theorem listing4_ok : listing4.ok := by
   all_goals first
     | exact h3.1 | exact h3.2.1 | exact h3.2.2.1 | exact h3.2.2.2.1 | exact h3.2.2.2.2.1
     | exact h3.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.2.1
-    | exact h3.2.2.2.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.2.2.2
+    | exact h3.2.2.2.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.2.2.2.1 | exact h3.2.2.2.2.2.2.2.2.2.2
     | ft
     | (unfold TestOK; ft)
 
@@ -1830,14 +1899,14 @@ theorem listing4_holds : listing4.holds := by
 theorem listing4_admitted : listing4.admitted := by
   refine ⟨listing4_ok, ?_, ?_, ?_, ?_⟩
   rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest, timesOverD, timesTest, listing4Test]
   rotate_left 2
   · simp only [Program.decls, Item.decls]
     repeat' refine fa_cons ?_ ?_
     all_goals first
       | exact fa_nil
-      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
           timesD, pairD, euclidD, gcdD, timesOverD]
   rotate_left
   · simp only [Item.tests]
@@ -1850,19 +1919,20 @@ theorem listing4_admitted : listing4.admitted := by
   all_goals first
     | exact fa_nil
     | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
-        copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
         timesOverD, S4, Four.zeroTest]
 
 /-- Clause 2b at one point: below the overload, the use in Listing 3's test
 of `times` has two derivations, by the overload (E-Call) and by the template
 (E-Use), and they give the same value. -/
 theorem listing4_both :
-    Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2])
+    Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 0, uz 2])
       (.atom (.byte 0)) ∧
-    Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 0, uz 2])
+    Eval decls4 [] (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 0, uz 2])
       (.atom (.byte (complN 2 0))) ∧
     complN 2 0 = 0 := by
-  refine ⟨?_, times_bitNot decls4 (by mem) (by mem) [] 2 (by decide), by decide⟩
+  refine ⟨?_, times_bitNot decls4 (by mem) (by mem) (by mem) [] 2 (by decide), by decide⟩
+  have h0 := lb_eval decls4 (by mem) [] 0 (by decide)
   apply Eval.E_Call (ps := [val tBitNot "unused", val tByte "x", val tSize "n"]) (by mem) rfl <;> fe
 
 /-! ### Not printed: `sum_below`, a loop whose step reads its counter

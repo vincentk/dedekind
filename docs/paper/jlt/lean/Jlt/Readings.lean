@@ -23,10 +23,11 @@ readings of what is printed.
 A fourth notation, a concept as an expression, is a form of the grammar
 (`Expr.cid`), not a reading; `cid_true_iff` says what its value is.
 
-In `S4` there is no atom `unsigned long long`, the parameter type the
-standard asks of a numeric literal operator ([over.literal]/3 (to verify)), so
-no program over `S4` declares `operator""_b`; the listings write the constant,
-which is the literal operator's value at its argument (`Listings.b8_udl`).
+The listings declare `operator""_b` at `unsigned long long`, the parameter
+type the standard asks of a numeric literal operator ([over.literal]/3 (to
+verify)), and write `n_b` as its call (`Listings.lb`); in each listing's
+declarations it has exactly the value of the constant byte `n`
+(`Listings.lb_iff`).
 -/
 
 set_option autoImplicit false
@@ -35,16 +36,10 @@ namespace Jlt.Featherweight
 
 variable {S : Atoms}
 
-/-! ## User-defined literals -/
+/-! ## User-defined literals
 
-/-- `constexpr b operator""_X(a n) { return static_cast<b>(n); }`, the literal
-operator of a byte, with `a` the atom of its parameter. -/
-def litOp (X : Name) (a b : S.A) : Decl S :=
-  .func none (.atom b) X [⟨.val, .atom a, "n"⟩] (.ret (.cast b (.var "n")))
-
-/-- `n_X`, read as `operator""_X(nULL)`: a call of the literal operator `X` at
-the constant `c` of the atom `a` of its parameter. -/
-def Expr.udl (X : Name) (a : S.A) (c : S.V) : Expr S := .call X [.atom a] [.const c]
+`litOp` and `Expr.udl` are defined in `Jlt.Featherweight`, where the listings
+use them. -/
 
 theorem udl_typed {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} {X : Name} {a b : S.A}
     {c : S.V} (hd : litOp X a b ∈ P) (hc : S.atomOf c = a) :
@@ -216,11 +211,70 @@ theorem cid_true_iff {P Pf : List (Decl S)} {η : Env S} {C : Name} {σs : List 
 namespace Listings
 open Four
 
-/-- `0_b`, `5_b`, `6_b`: the constant `b8 n` is the value the literal operator
-of the fixture, `static_cast<byte>(n)`, gives at an argument denoting `n`. -/
+/-- The constant byte `n` is the value of `static_cast<byte>` at an argument
+denoting `n`. -/
 theorem b8_udl (n : Nat) (v : S4.V) (hv : Four.V.toNat v = n) :
     (b8 n : Expr S4) = .const (S4.castFn .byte v) := by
   subst hv; rfl
+
+/-- **`n_b` is the byte `n`**, in any declarations whose only function named
+`operator""_b` is `litD` and that have no template of that name, as those of
+each listing: `udl_iff` at `litD`. -/
+theorem lb_iff {P : List (Decl S4)} (hL : litD ∈ P)
+    (hf : ∀ τ ps B, Decl.func none τ "operator\"\"_b" ps B ∈ P →
+      Decl.func none τ "operator\"\"_b" ps B = litD)
+    (ht : ∀ h τ ps B, Decl.func (some h) τ "operator\"\"_b" ps B ∉ P)
+    (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) (v : Value S4) :
+    Eval P η (lb n) v ↔ Eval P η (b8 n) v := by
+  rw [udl_iff hL (fun τ ps B h _ => hf τ ps B h) ht v,
+    b8_udl n (.ull (BitVec.ofNat 64 n)) (by simp [Four.V.toNat, Nat.mod_eq_of_lt hn])]
+
+/-- The hypotheses of `lb_iff` for the declarations of Listing 4, which
+contain those of Listing 3. -/
+theorem lb_iff4 (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) (v : Value S4) :
+    Eval decls4 η (lb n) v ↔ Eval decls4 η (b8 n) v :=
+  lb_iff (by mem)
+    (fun τ ps B h => by
+      simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
+        euclidD, gcdD, timesOverD] at h
+      rcases h with ⟨rfl, rfl, rfl⟩
+      rfl)
+    (fun h τ ps B hm => by
+      simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
+        euclidD, gcdD, timesOverD] at hm)
+    η n hn v
+
+/-- The same for Listing 2. -/
+theorem lb_iff2 (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) (v : Value S4) :
+    Eval decls2 η (lb n) v ↔ Eval decls2 η (b8 n) v :=
+  lb_iff (by mem)
+    (fun τ ps B h => by
+      simp [litD, copyConstructibleD, hasBitFlipD, flipTD] at h
+      rcases h with ⟨rfl, rfl, rfl⟩
+      rfl)
+    (fun h τ ps B hm => by simp [litD, copyConstructibleD, hasBitFlipD, flipTD] at hm)
+    η n hn v
+
+/-- The same for Listing 1. -/
+theorem lb_iff1 (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) (v : Value S4) :
+    Eval listing1.decls η (lb n) v ↔ Eval listing1.decls η (b8 n) v :=
+  lb_iff (by mem)
+    (fun τ ps B h => by
+      simp [Program.decls, Item.decls, litD, flipD] at h
+      rcases h with ⟨rfl, rfl, rfl⟩
+      rfl)
+    (fun h τ ps B hm => by simp [Program.decls, Item.decls, litD, flipD] at hm)
+    η n hn v
+
+/-- Not printed, Listing 1 at another byte: `flip(flip(5_b)) == 5_b` is typed
+and holds. -/
+theorem flip5 :
+    TestOK listing1.decls (eq (.call "flip" [tByte] [.call "flip" [tByte] [lb 5]]) (lb 5)) ∧
+    TestHolds listing1.decls (eq (.call "flip" [tByte] [.call "flip" [tByte] [lb 5]]) (lb 5)) := by
+  refine ⟨by unfold TestOK; ft, ?_⟩
+  unfold TestHolds
+  have h5 := lb_eval listing1.decls (by mem) [] 5 (by decide)
+  fe
 
 /-- `template <HasBitFlip T> constexpr T flip(T x) { return ~x; }`, read. -/
 theorem flipTD_read : flipTD =
@@ -231,11 +285,20 @@ theorem flipTD_read : flipTD =
 theorem flip_explicit (e : Expr S4) :
     flipTD.explicitCall [tByte] [.expr e] = some (.call "flip" [tByte] [e]) := rfl
 
+/-- **Listing 2's test as printed**,
+`flip<byte>(flip<byte>(0_b)) == 0_b && !HasBitFlip<bool>`: its reading is
+`flipTTest`. -/
+theorem flipTTest_read :
+    ((flipTD.explicitCall [tByte] [.expr (lb 0)]).bind fun e₁ =>
+      (flipTD.explicitCall [tByte] [.expr e₁]).map fun e₂ =>
+        .bin .land (eq e₂ (lb 0)) (.un .not (.cid "HasBitFlip" [tBool] false))) =
+      some flipTTest := rfl
+
 /-- `times<std::bit_not<byte>, byte>({}, 6_b, 3uz)`, read: `{}` is
 `bit_not<byte>{}`, at the type of the parameter `f`. -/
 theorem times_explicit :
-    timesD.explicitCall [tBitNot, tByte] [.braces, .expr (b8 6), .expr (uz 3)] =
-      some (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], b8 6, uz 3]) := rfl
+    timesD.explicitCall [tBitNot, tByte] [.braces, .expr (lb 6), .expr (uz 3)] =
+      some (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 6, uz 3]) := rfl
 
 end Listings
 

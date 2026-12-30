@@ -2192,7 +2192,7 @@ namespace Listings
 /-- **Listing 1**: under any target, the image of its test evaluates to
 `true` and nothing else. -/
 theorem listing1_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] listing1.items :=
-  program_tests_true T listing1 listing1_admitted unique3_func coherent_func listing1_holds
+  program_tests_true T listing1 listing1_admitted unique1 coherent1 listing1_holds
 
 theorem listing2_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] listing2.items :=
   program_tests_true T listing2 listing2_admitted unique2 coherent2 listing2_holds

@@ -212,15 +212,17 @@ namespace Listings
 theorem listing1_admitted : listing1.admitted := by
   refine ⟨listing1_ok, ?_, ?_, ?_, ?_⟩
   · simp only [Program.decls, Item.decls]
-    refine fa_cons ?_ fa_nil
-    simp [Decl.Cond, Body.Cond, Expr.Guarded, flipD]
+    refine fa_cons ?_ (fa_cons ?_ fa_nil)
+    · simp [Decl.Cond, Body.Cond, Expr.Guarded, litD]
+    · simp [Decl.Cond, Body.Cond, Expr.Guarded, flipD]
   · simp only [Item.tests]
     refine fa_cons ?_ fa_nil
     simp [Expr.Guarded, Expr.GuardedL, flipTest]
   · simp only [Program.decls, Item.decls]
-    refine fa_cons ?_ fa_nil
-    simp [Decl.Fresh, Body.Fresh, flipD]
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, flipD, flipTest]
+    refine fa_cons ?_ (fa_cons ?_ fa_nil)
+    · simp [Decl.Fresh, Body.Fresh, litD]
+    · simp [Decl.Fresh, Body.Fresh, flipD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, flipD, flipTest]
 
 end Listings
 

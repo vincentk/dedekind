@@ -146,12 +146,12 @@ divisor**, under any target: `gcd`'s place applied to the constants of `a`
 and `b` evaluates to it and to nothing else. -/
 theorem gcd_image (T : Target S4) {tds : List (Tm S4)} (hD : DTrs listing3.decls tds) (a b : BitVec 32) :
     ∃ g : BitVec 32, g.toNat = Nat.gcd a.toNat b.toNat ∧
-      ∀ w, T.ev (genv tds) (.app (.var (.glob 8)) [.const (.uint a), .const (.uint b)]) w ↔
+      ∀ w, T.ev (genv tds) (.app (.var (.glob 9)) [.const (.uint a), .const (.uint b)]) w ↔
         w = .const (.uint g) := by
   have hvs : VTys listing3.decls [.atom (.uint a), .atom (.uint b)] ([val tUint "a", val tUint "b"].map Param.ty) :=
     .cons (.atom rfl) (.cons (.atom rfl) .nil)
   obtain ⟨v, _, hu, hev, _⟩ := call_agreement T listing3 listing3_admitted unique3 coherent3 hD
-    (i := 8) rfl hvs
+    (i := 9) rfl hvs
   have e := hu _ (gcd_body a b)
   subst e
   exact ⟨_, euclid64 a b, hev⟩

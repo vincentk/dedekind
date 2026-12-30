@@ -1334,6 +1334,15 @@ end Main
 
 namespace Listings
 
+theorem listing1_typed : ItemsWith TestTyped [] [] listing1.items :=
+  tests_typed listing1 listing1_admitted unique1
+
+theorem listing2_typed : ItemsWith TestTyped [] [] listing2.items :=
+  tests_typed listing2 listing2_admitted unique2
+
+theorem listing3_typed : ItemsWith TestTyped [] [] listing3.items :=
+  tests_typed listing3 listing3_admitted unique3
+
 theorem listing4_typed : ItemsWith TestTyped [] [] listing4.items :=
   tests_typed listing4 listing4_admitted unique4
 

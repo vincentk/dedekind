@@ -1973,13 +1973,13 @@ open Four
 theorem unique4 : Unique3 decls4 := by
   constructor
   · intro h h' O fs fs' c c' h1 h2
-    simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
       gcdD, timesOverD] at h1 h2
     rcases h1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
       rcases h2 with ⟨rfl, h2, rfl, rfl⟩ | ⟨rfl, h2, rfl, rfl⟩ | ⟨rfl, h2, rfl, rfl⟩ <;>
       first | exact ⟨rfl, rfl, rfl⟩ | simp_all
   · intro αs αs' C Qs Qs' h1 h2
-    simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
       gcdD, timesOverD] at h1 h2
     rcases h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
       rcases h2 with ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ <;>
@@ -1998,7 +1998,7 @@ theorem tmpl4 {f : Name} {ts : List (Ty S4)} {ps : List (Param S4)} {B : Body S4
     ∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧
       ps = timesPs.map (Param.subst (TSubst.mk ["F", "T"] [F, T])) ∧
       B = (Body.loop "i" "n" timesStep "x").subst (TSubst.mk ["F", "T"] [F, T]) := by
-  simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
       gcdD, timesOverD] at hm
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
   simp only [Decl.inst] at hi
@@ -2087,7 +2087,7 @@ theorem bitNot_step_inv {η : Env S4} {i : Value S4} {u v : Value S4}
   | E_Assign he =>
     cases he with
     | E_ObjUse hf hm hi ha hb =>
-      simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+      simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
         gcdD, timesOverD] at hm
       obtain ⟨rfl, rfl, rfl⟩ := hm
       simp [Decl.inst, Decl.subst, CallOp.subst, Option.map] at hi
@@ -2137,21 +2137,26 @@ theorem inst_value (a : Value S4) (x : BitVec 8) (n : BitVec 64) {v : Value S4}
 abbrev gcdB : Body S4 := .ret (.mem tPair
     (.call "times" [tEuclid, tPair, tSize] [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a")
 
+abbrev litPs : List (Param S4) := [⟨.val, .atom .ull, "n"⟩]
+abbrev litB : Body S4 := .ret (.cast .byte (.var "n"))
+
 /-- The definitions a call can reach in the declarations of Listing 4. -/
 theorem picks4 {f : Name} {ts : List (Ty S4)} {ps : List (Param S4)} {B : Body S4}
     (h : Picks decls4 f ts ps B) :
+    (f = "operator\"\"_b" ∧ ps = litPs ∧ B = litB) ∨
     (f = "gcd" ∧ ps = [val tUint "a", val tUint "b"] ∧ B = gcdB) ∨
     (f = "times" ∧ ts = [tBitNot, tByte, tSize] ∧ ps = overPs ∧ B = overB) ∨
     (∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧
       ps = timesPs.map (Param.subst (TSubst.mk ["F", "T"] [F, T])) ∧
       B = (Body.loop "i" "n" timesStep "x").subst (TSubst.mk ["F", "T"] [F, T])) := by
   rcases h with ⟨τ, hm, hts⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, hi, hts⟩
-  · simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
       gcdD, timesOverD] at hm
-    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
     · exact .inl ⟨rfl, rfl, rfl⟩
-    · exact .inr (.inl ⟨rfl, hts, rfl, rfl⟩)
-  · exact .inr (.inr (tmpl4 hm hi hts))
+    · exact .inr (.inl ⟨rfl, rfl, rfl⟩)
+    · exact .inr (.inr (.inl ⟨rfl, hts, rfl, rfl⟩))
+  · exact .inr (.inr (.inr (tmpl4 hm hi hts)))
 
 /-- The values of the types of the parameters of the overload. -/
 theorem vtys_over {P : List (Decl S4)} {vs : List (Value S4)} (h : VTys P vs [tBitNot, tByte, tSize]) :
@@ -2181,8 +2186,10 @@ template `times` at `bit_not<byte>` give the same value at all argument
 values; no other two definitions apply at one use. -/
 theorem coherent4 : Coherent decls4 := by
   intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne hvs hb1 hb2
-  rcases picks4 h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl, rfl⟩ <;>
-    rcases picks4 h2 with ⟨he, rfl, rfl⟩ | ⟨he, hts, rfl, rfl⟩ | ⟨F', T', he, hts, rfl, rfl⟩
+  rcases picks4 h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+      ⟨F, T, rfl, rfl, rfl, rfl⟩ <;>
+    rcases picks4 h2 with ⟨he, rfl, rfl⟩ | ⟨he, rfl, rfl⟩ | ⟨he, hts, rfl, rfl⟩ |
+      ⟨F', T', he, hts, rfl, rfl⟩
   all_goals first
     | exact absurd rfl hne
     | exact absurd he (by decide)
@@ -2203,9 +2210,9 @@ theorem unique3 : Unique3 decls3 :=
 theorem unique2 : Unique3 decls2 := by
   constructor
   · intro h h' O fs fs' c c' h1 h2
-    simp [copyConstructibleD, hasBitFlipD, flipTD] at h1
+    simp [litD, copyConstructibleD, hasBitFlipD, flipTD] at h1
   · intro αs αs' C Qs Qs' h1 h2
-    simp [copyConstructibleD, hasBitFlipD, flipTD] at h1 h2
+    simp [litD, copyConstructibleD, hasBitFlipD, flipTD] at h1 h2
     rcases h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
       rcases h2 with ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ <;>
       first | exact ⟨rfl, rfl⟩ | simp_all
@@ -2214,12 +2221,14 @@ theorem unique2 : Unique3 decls2 := by
 theorem coherent2 : Coherent decls2 := by
   intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
   have key : ∀ {ps : List (Param S4)} {B : Body S4}, Picks decls2 f ts ps B →
-      ∃ T, ts = [T] ∧ ps = [val (tv "T") "x"].map (Param.subst (TSubst.mk ["T"] [T])) ∧
+      (f = "operator\"\"_b" ∧ ps = litPs ∧ B = litB) ∨ ∃ T, f = "flip" ∧ ts = [T] ∧ ps = [val (tv "T") "x"].map (Param.subst (TSubst.mk ["T"] [T])) ∧
         B = (Body.ret (.un .compl (var "x")) : Body S4).subst (TSubst.mk ["T"] [T]) := by
     intro ps B h
     rcases h with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, hi, hts⟩
-    · simp [copyConstructibleD, hasBitFlipD, flipTD] at hm
-    · simp [copyConstructibleD, hasBitFlipD, flipTD] at hm
+    · simp [litD, copyConstructibleD, hasBitFlipD, flipTD] at hm
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+      exact .inl ⟨rfl, rfl, rfl⟩
+    · simp [litD, copyConstructibleD, hasBitFlipD, flipTD] at hm
       obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
       simp only [Decl.inst] at hi
       split at hi
@@ -2228,20 +2237,23 @@ theorem coherent2 : Coherent decls2 := by
         | [T], _ =>
           simp only [Decl.subst, Option.some.injEq, Decl.func.injEq, true_and] at hi
           obtain ⟨rfl, rfl, rfl⟩ := hi
-          refine ⟨T, ?_, rfl, rfl⟩
+          refine .inr ⟨T, rfl, ?_, rfl, rfl⟩
           subst hts
           simp [Param.subst, Ty.subst, TSubst.mk, List.lookup]
       · exact nomatch hi
-  obtain ⟨T, rfl, rfl, rfl⟩ := key h1
-  obtain ⟨T', hts, rfl, rfl⟩ := key h2
-  simp only [List.cons.injEq, and_true] at hts
-  subst hts
-  exact absurd rfl hne
+  rcases key h1 with ⟨rfl, rfl, rfl⟩ | ⟨T, rfl, rfl, rfl, rfl⟩ <;>
+    rcases key h2 with ⟨he, rfl, rfl⟩ | ⟨T', he, hts, rfl, rfl⟩
+  · exact absurd rfl hne
+  · exact absurd he (by decide)
+  · exact absurd he (by decide)
+  · simp only [List.cons.injEq, and_true] at hts
+    subst hts
+    exact absurd rfl hne
 
 theorem listing2_admitted : listing2.admitted := by
   refine ⟨listing2_ok, ?_, ?_, ?_, ?_⟩
   rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, hasBitFlipD,
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, hasBitFlipD,
       flipTD, flipTTest]
     exact ⟨TyOK.atom, not_hasBitFlip_decls2⟩
   rotate_left 2
@@ -2249,7 +2261,7 @@ theorem listing2_admitted : listing2.admitted := by
     repeat' refine fa_cons ?_ ?_
     all_goals first
       | exact fa_nil
-      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, hasBitFlipD, flipTD]
+      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, hasBitFlipD, flipTD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_
@@ -2260,7 +2272,7 @@ theorem listing2_admitted : listing2.admitted := by
   repeat' refine fa_cons ?_ ?_
   all_goals first
     | exact fa_nil
-    | simp [Decl.Cond, Body.Cond, Expr.Guarded, copyConstructibleD, hasBitFlipD, flipTD, S4]
+    | simp [Decl.Cond, Body.Cond, Expr.Guarded, litD, copyConstructibleD, hasBitFlipD, flipTD, S4]
 
 /-- **Listing 2**: the instance of `flip` at `byte` is total. -/
 theorem flip_byte_total (vs : List (Value S4)) (hvs : VTys decls2 vs [tByte]) :
@@ -2331,12 +2343,29 @@ theorem coherent_func {τ : Ty S4} {f : Name} {ps : List (Param S4)} {B : Body S
   obtain ⟨_, _, rfl, rfl⟩ := hm2
   exact absurd rfl hne
 
+/-- Listing 1: no struct or concept is declared. -/
+theorem unique1 : Unique3 listing1.decls :=
+  ⟨fun h1 _ => by simp [Program.decls, Item.decls, litD, flipD] at h1,
+   fun h1 _ => by simp [Program.decls, Item.decls, litD, flipD] at h1⟩
+
+/-- Listing 1: the literal operator and `flip` have different names. -/
+theorem coherent1 : Coherent listing1.decls := by
+  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  rcases h1 with ⟨_, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, litD, flipD] at hm1 hm2
+  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨_, he, rfl, rfl⟩ | ⟨_, he, rfl, rfl⟩ <;>
+    first | exact absurd rfl hne | exact absurd he (by decide)
+
 /-- Listing 1's `flip` is total. -/
-theorem flip_total (vs : List (Value S4)) (hvs : VTys [flipD] vs [tByte]) :
-    ∃ v, EBody [flipD] (bindParams [cref tByte "x"] vs) (.ret (.un .compl (var "x"))) v ∧
-      VTy [flipD] v tByte ∧
-      ∀ v', EBody [flipD] (bindParams [cref tByte "x"] vs) (.ret (.un .compl (var "x"))) v' → v' = v :=
-  functions_total listing1 listing1_admitted unique3_func coherent_func (List.Mem.head _) vs hvs
+theorem flip_total (vs : List (Value S4)) (hvs : VTys [litD, flipD] vs [tByte]) :
+    ∃ v, EBody [litD, flipD] (bindParams [cref tByte "x"] vs) (.ret (.un .compl (var "x"))) v ∧
+      VTy [litD, flipD] v tByte ∧
+      ∀ v', EBody [litD, flipD] (bindParams [cref tByte "x"] vs) (.ret (.un .compl (var "x"))) v' →
+        v' = v :=
+  functions_total listing1 listing1_admitted unique1 coherent1 (hd := (by mem : flipD ∈ listing1.decls))
+    vs hvs
 
 /-- `sum_below` is total. -/
 theorem sum_below_total (vs : List (Value S4)) (hvs : VTys [sumBelowD] vs [tSize]) :
@@ -2348,7 +2377,7 @@ theorem sum_below_total (vs : List (Value S4)) (hvs : VTys [sumBelowD] vs [tSize
   functions_total sumProg sum_admitted unique3_func coherent_func (List.Mem.head _) vs hvs
 
 theorem listing1_tests : ItemsBool [] listing1.items :=
-  tests_boolean listing1 listing1_admitted unique3_func coherent_func
+  tests_boolean listing1 listing1_admitted unique1 coherent1
 
 theorem sum_tests : ItemsBool [] sumProg.items :=
   tests_boolean sumProg sum_admitted unique3_func coherent_func
