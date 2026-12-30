@@ -90,19 +90,10 @@ Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppi
 Each step from \Cpp{23} to System~F is known.
 What is new is their assembly for \Cpp{} as shipped, each step with a proof or a citation.
 \begin{itemize}
-\item The posture (Section~\ref{sec:posture}), three rules for writing \Cpp{23}, chosen so that a program can be reasoned about: without free state it admits equational reasoning, without free names parametricity, and with every recursion bounded it ends.
-The \Cpp{} Core Guidelines recommend two of the rules.
+\item The posture (Section~\ref{sec:posture}): three rules for writing \Cpp{23}, under which a program can be reasoned about by equations, by parametricity and by induction on a bound.
 As statements about a program's behaviour they are undecidable~\cite{rice1953classes}.
-\item Jlt (Section~\ref{sec:jlt}), a constructive formulation of the posture: the programs that have a translation into System~F, which has these three properties by theorem.
-The translation is given by a list of clauses and a list of readings.
-Two conditions make it work.
-The lists are \emph{adequate}: the standard gives each form the value that its entry gives.
-The program is \emph{coherent}, as clause (2b) asks: each overload that the compiler can choose is a restriction of one template.
-Under both, the standard computes the $\mathit{meaning}$ that System~F gives, which is mechanised in Lean~4 for any forms with adequate clauses (Appendix~\ref{app:lean})~\cite{Krautler_dedekind_2026}.
-A list is extended one entry at a time, by arguing that the extended lists are adequate, and the theorems apply for free.
-\item FJlt (Section~\ref{sec:fjlt}), one grammar that meets the criteria of Jlt, with the rules of its translation and its execution formalised from the standard.
-On it a function is total, a template is total at every type that satisfies its constraints, the execution of a program is the evaluation of its image in System~F, and the image is well typed.
-These are mechanised in Lean~4, as is that FJlt meets the criteria.
-That each formalised rule says what the clauses it cites say is proved on paper, that no other clause bears on it is argued and tested, and what the standard leaves open is listed, each item settled by a theorem or stated as a hypothesis.
+\item Jlt (Section~\ref{sec:jlt}): criteria under which a form of \Cpp{23} has a translation into System~F that agrees with the standard.
+They are asked form by form, so the language is extended one form at a time, and the theorems apply for free.
+\item FJlt (Section~\ref{sec:fjlt}): one grammar that meets the criteria, with its rules formalised from the standard and its theorems mechanised in Lean~4.
 The listings of this paper are programs of FJlt.
 \end{itemize}
