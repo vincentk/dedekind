@@ -163,7 +163,8 @@ coherence (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & 
 conjunction (2b) & \texttt{temp.constr.decl}/3, \texttt{temp.constr.op}/2 & a list in \texttt{Header} & \\
 loop variables (3) & \texttt{stmt.for}/1, \texttt{stmt.while}/1 & \texttt{Body.Cond} & \\
 definitions before (3) & \texttt{basic.scope.pdecl}/1, \texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1 & \texttt{ItemsOK}, \texttt{ItemsReq} & Asked of the definitions that a required expression names too. \\
-qualified call (2a) & \texttt{temp.dep}/2, \texttt{basic.lookup.argdep}/1, /4 & in the resolved program & Binds the call where the template is defined, among the definitions before it. \\
+qualified call (2a) & \texttt{temp.dep}/2, \texttt{basic.lookup.argdep}/1, /4 & \texttt{Ordered.tests\_ordered} & Binds the call where the template is defined, among the definitions before it. \\
+required expression (2a) & \texttt{basic.scope.pdecl}/1 & \texttt{Featherweight.NoSelfReq} & A template is not declared in its own header. \\
 namespace & \texttt{namespace.def.general}/1, /3, \texttt{basic.lookup.qual.general}/2, /3, \texttt{dcl.pre}/1 & in the resolved program & A name of the tree is the qualified name. \\
 guard & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{Expr.Guarded} & \\
 cast & \texttt{expr.static.cast}/4, /10, \texttt{concept.convertible}/1 & \texttt{Casts} & \\

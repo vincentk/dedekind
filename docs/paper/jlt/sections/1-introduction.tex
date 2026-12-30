@@ -34,7 +34,7 @@ The left column is three subsets of \Cpp{23}, each included in the next: the pos
 A \emph{resolved program} is a translated one, with its names bound, its overloads chosen, its templates instantiated and its expressions typed.
 $\mathit{parse}$ reads a resolved program as a term over a list of forms, and $\mathit{clauses}$ gives such a term its image in System~F (Definitions~\ref{def:parse} and~\ref{def:clauses}), so the $\mathit{meaning}$ of a program of Jlt is the row through the term.
 On FJlt both stages of the standard are formalised.
-The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total: at limits $L$ the faces hold for the programs whose bound is within $L$.}
+The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total.}
 \label{fig:arrows}
 \end{figure}
 
@@ -78,7 +78,7 @@ Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restri
 The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}), and the steps of a loop are counted before its first (\RuleThree, \texttt{Bound.loop\_steps}).
 The depth can exceed the number of definitions, since a template is one definition and is called once for each time a type nests it (\texttt{Bound.nest\_depth}).
 A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
-The four are finite and listed by clauses, $\iota$ in Tables~\ref{tab:rule-clauses} and~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
+The four are finite and listed by clauses, $\iota$ in the rules of Section~\ref{sec:posture} and in Table~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Theorem~\ref{thm:jlt:sufficient}).
 Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Corollary~\ref{cor:stddefined}).
 On FJlt this is mechanised (Section~\ref{sec:fjlt}), and that a form outside FJlt is admissible is argued and tested.

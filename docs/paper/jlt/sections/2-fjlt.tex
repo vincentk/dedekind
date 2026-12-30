@@ -70,6 +70,7 @@ A local has a name that is not in scope where it is declared. & \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
 A function called at an argument whose type depends on a type parameter is named by a qualified name~\cite[{\texttt{temp.dep}, \texttt{basic.lookup.argdep}}]{cpp23standard}. & 2a \\
+A required expression of a template does not call that template, which is not declared there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}. & 2a \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
