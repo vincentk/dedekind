@@ -64,6 +64,8 @@ Arguments are passed by value or by reference to \cppinline{const}~\cite[F.16]{c
 A parameter by rvalue reference lets a call empty its argument and is excluded with it, and a move from a function's own local is an assignment to that local.
 By~(1a) it reads no mutable global, keeps no state between calls, and reaches no state through an argument that may change.
 Nor does the result depend on where an argument is stored: for a parameter by reference to \cppinline{const}, the argument is the value of the object.
+The standard counts such a parameter as another type than one by value~\cite[{\texttt{dcl.fct}/5}]{cpp23standard}, and ranks no call of the one above the other~\cite[{\texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3}]{cpp23standard}.
+So a call of two functions that differ only so is ill-formed~\cite[{\texttt{over.match.best.general}/3}]{cpp23standard}, and a required expression that makes it is not satisfied~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}.
 A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
 An effect that the result carries is no exception either: in Moggi's monadic computation a computation is a value of its own type~\cite{moggi1991notions}, so a function may return one, and \RuleOne{} refuses only an \emph{unstructured} effect, one that the result does not show.
 A call reaches its function by overload resolution, which selects one by the arguments~\cite[{\texttt{over.match.general}/1}]{cpp23standard}, and the result is a value at a type.

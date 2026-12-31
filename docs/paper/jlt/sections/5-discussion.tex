@@ -21,7 +21,7 @@ FJlt takes the strict side, by taking a program as resolved, so that it has one 
 Where overlapping definitions are restrictions of one template (Definition~\ref{def:restriction}), the choice among them does not change the value, and coherence does not need the overlap to be forbidden.
 Rust and Swift check a generic body against its bounds~\cite{klabnik2023rust,swift2026generics}: that is \RuleTwo{} as a compiler check, and the posture, with the linter of Appendix~\ref{sec:check}, recovers it outside the compiler.
 Where dispatch is kept, a body that was checked against its constraints is resolved again at its instance, and may meet there an ambiguity or a missing member~\cite[Section~3.2]{jarvi2006specialization}.
-The two conditions that exclude this, a most specialised definition and one result type, are those on an overloaded function in a calculus with subtyping~\cite[Section~2]{castagna1995calculus}, where the more specialised branch gives the smaller result type, at an order on types that in FJlt is equality.
+The two conditions that exclude this, one better function and one result type, are those on an overloaded function in a calculus with subtyping~\cite[Section~2]{castagna1995calculus}, where the more specialised branch gives the smaller result type, at an order on types that in FJlt is equality.
 
 \paragraph{The calculus next door.}
 The nearest neighbour of FJlt is Siek and Lumsdaine's $F^G$~\cite{siek2005essential,siek2004formalization}: System~F with concepts and models, translated into System~F by dictionary passing, with the translation proved sound in Isabelle.
