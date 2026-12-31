@@ -105,6 +105,49 @@ Where two definitions of a name accept the same argument types, they give the sa
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b & \texttt{coherent} \\
 \end{longtable}
 
+\paragraph{What the grammar reaches.}
+\phantomsection\label{app:reach}
+A Loop program is a sequence of instructions on registers that hold natural numbers: $X = Y$, $X = X + 1$, $X = 0$, and a loop on a register $X$, which performs a program as many times as the number in $X$ on entry, whatever the program does to $X$~\cite[p.~466]{meyer1967loop}.
+
+\begin{proposition}[Lower bound]
+\label{prop:lower}
+Every Loop program has a translation into FJlt, form by form and of a size linear in its own.
+At every width $w$ of \texttt{size\_t}, and at every argument at which no register reaches $2^w$ in the run, the translation has the value of the program.
+So FJlt computes every primitive recursive function, up to the width.
+\end{proposition}
+\begin{proof}
+Argued, and tested with a program for the product of two numbers.
+The registers are the fields of one struct \texttt{S}, and a program is a function from \texttt{S} to \texttt{S}, declared after the functions of its parts (Table~\ref{tab:loop}).
+Each row is a body of Figure~\ref{fig:kernel-syntax}, and its \texttt{+} is that of \texttt{size\_t}, modulo $2^w$ (Table~\ref{tab:bits}).
+The loop of FJlt reads its count once, before the first step (\texttt{Bound.loop\_steps}), as the loop of a Loop program does.
+So, by induction on the program, the function has the value of the program wherever no register reaches $2^w$.
+The functions that Loop programs compute are precisely the primitive recursive functions~\cite[p.~465 and Theorem~1]{meyer1967loop}.
+\end{proof}
+
+\begin{table}[htb]
+\centering
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Loop program & function of FJlt, with registers \texttt{x}, \texttt{y}, \texttt{z} \\
+\midrule
+$X = X + 1$, and likewise $X = Y$ and $X = 0$ & \texttt{constexpr S p(S s) \{ return S\{s.x + size\_t\{1\}, s.y, s.z\}; \}} \\
+$P$ then $Q$ & \texttt{constexpr S r(S s) \{ return q(p(s)); \}} \\
+a loop on $Y$ of $P$ & \texttt{constexpr S l(S s) \{ size\_t n = s.y; S t = s; for (size\_t i = 0; i < n; ++i) t = p(t); return t; \}} \\
+\bottomrule
+\end{tabularx}
+\caption{The translation of a Loop program into FJlt.}
+\label{tab:loop}
+\end{table}
+
+\noindent The width is the standard's, and the proposition holds at each: one text computes the function at every width, up to that width.
+Whether FJlt computes more than the primitive recursive functions in this sense is not settled here.
+A program of Jlt computes no more than System~F defines, since its value is that of its image (Theorem~\ref{thm:jlt:sufficient}).
+
+The recursion over data is that of the call operators of nested struct templates.
+In the program of \texttt{Tree}, a leaf \texttt{X} returns its argument, and \texttt{Not<T>}, \texttt{Meet<A, B>} and \texttt{Join<A, B>} hold objects of their type arguments, each constrained to have a call operator from \texttt{unsigned} to \texttt{unsigned}, and combine their results with \texttt{\textasciitilde{}} and \texttt{\&}.
+For every term over the leaf and the three operators, the program with a test at the type of the term is admitted (\texttt{Tree.tree\_admitted}), the call has the value of the fold and no other (\texttt{Tree.tree\_eval}), every derivation of it has a depth of calls of the height of the term and one (\texttt{Tree.tree\_depth}), and its image has that value (\texttt{Tree.tree\_agreement}).
+A node of two parts states its constraint as two \texttt{requires}, one for each part, joined by \texttt{\&\&}: clause~(2a) reads a requirement of a call with the object as its first parameter and the arguments as the rest.
+
 \clearpage
 \subsection{The rules against the standard}
 \label{app:transcription}
