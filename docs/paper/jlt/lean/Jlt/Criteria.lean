@@ -7,8 +7,12 @@ The generic statement of Definitions (Form), (clauses), (Translation), Lemma
 (Compositional) and Definition (Adequate) of `sections/2-jlt.tex`: terms
 over a signature of forms with sorts, the source's evaluation given form by
 form, a clause per form, a reading of the target at each sort, and Theorem
-`adequacy`: where every clause is adequate, the compositional translation
-agrees with the source's evaluation.  A form may bind: the environment of a
+`closure`: a property that every form preserves holds of every term, the
+induction that the terms give as the free algebra.  Theorem `adequacy` is
+its instance at agreement: where every clause is adequate, the compositional
+translation agrees with the source's evaluation.  Its instances on the source
+alone are that every term is defined, single-valued, and total (Definition
+Total of `sections/a-rules.tex`) where every form is.  A form may bind: the environment of a
 part may differ from that of the form.  The target enters through the
 reading, which for FJlt is the evaluation of `Jlt.Agreement.Target`.
 
@@ -94,6 +98,27 @@ structure Reading (Src : Source Sg) (C : Clauses Sg) (S : Atoms) where
   env : Sg.Srt → Src.Env → TEnv S → Prop
   out : (s : Sg.Srt) → Src.Env → TEnv S → C.Out s → Src.Val s → Prop
 
+section Closure
+variable {Src : Source Sg} {C : Clauses Sg}
+
+/-- A property `P` of an evaluation and a target object at each sort
+is preserved by the form `φ`: where it holds of the parts' evaluations and
+objects, it holds of the form's rule and clause. -/
+def Preserves (P : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → C.Out s → Prop)
+    {s : Sg.Srt} (φ : Sg.Form s) : Prop :=
+  ∀ (ms : (j : Fin (Sg.arity φ)) → Src.Env → Src.Val (Sg.part φ j) → Prop)
+    (ts : (j : Fin (Sg.arity φ)) → C.Out (Sg.part φ j)),
+    (∀ j, P (Sg.part φ j) (ms j) (ts j)) → P s (Src.rule φ ms) (C.cl φ ts)
+
+/-- **Closure.**  A property that every form preserves holds of every
+term's evaluation and translation. -/
+theorem closure (P : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → C.Out s → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Preserves P φ) :
+    ∀ {s : Sg.Srt} (t : Term Sg s), P s (Src.eval t) (C.tr t)
+  | _, .node φ args => h φ _ _ (fun j => closure P h (args j))
+
+end Closure
+
 section Generic
 variable {Src : Source Sg} {C : Clauses Sg} (R : Reading Src C S)
 
@@ -113,10 +138,82 @@ def Adequate {s : Sg.Srt} (φ : Sg.Form s) : Prop :=
 /-- **Theorem Adequacy.**  If every clause is adequate, the translation of
 every term agrees with its evaluation. -/
 theorem adequacy (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Adequate R φ) :
-    ∀ {s : Sg.Srt} (t : Term Sg s), Agrees R s (Src.eval t) (C.tr t)
-  | _, .node φ args => h φ _ _ (fun j => adequacy h (args j))
+    ∀ {s : Sg.Srt} (t : Term Sg s), Agrees R s (Src.eval t) (C.tr t) :=
+  closure (Agrees R) h
 
 end Generic
+
+/-! ### Instances of `closure` on the source alone, and on the target alone -/
+
+section Instances
+variable {Src : Source Sg}
+
+/-- No target: one object at each sort. -/
+def Clauses.unit (Sg : Sig) : Clauses Sg := ⟨fun _ => Unit, fun _ _ => ()⟩
+
+/-- No source: one value at each sort, every rule true. -/
+def Source.unit (Sg : Sig) : Source Sg := ⟨Unit, fun _ => Unit, fun _ _ _ _ => True⟩
+
+/-- A property `Q` of evaluations is preserved by the form `φ`. -/
+def PreservesSrc (Q : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → Prop) {s : Sg.Srt}
+    (φ : Sg.Form s) : Prop :=
+  ∀ ms : (j : Fin (Sg.arity φ)) → Src.Env → Src.Val (Sg.part φ j) → Prop,
+    (∀ j, Q (Sg.part φ j) (ms j)) → Q s (Src.rule φ ms)
+
+theorem closure_src (Q : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc Q φ) {s : Sg.Srt} (t : Term Sg s) :
+    Q s (Src.eval t) :=
+  closure (C := Clauses.unit Sg) (fun s m _ => Q s m) (fun φ ms _ hj => h φ ms hj) t
+
+/-- (C2)'s shape: a property of target objects that every clause preserves
+holds of every translation. -/
+theorem closure_out {C : Clauses Sg} (Q : (s : Sg.Srt) → C.Out s → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s) (ts : (j : Fin (Sg.arity φ)) → C.Out (Sg.part φ j)),
+      (∀ j, Q (Sg.part φ j) (ts j)) → Q s (C.cl φ ts))
+    {s : Sg.Srt} (t : Term Sg s) : Q s (C.tr t) :=
+  closure (Src := Source.unit Sg) (fun s _ o => Q s o) (fun φ _ ts hj => h φ ts hj) t
+
+variable (D : (s : Sg.Srt) → Src.Env → Prop)
+
+/-- Defined on the domain `D`, with a value in the range `Rg`. -/
+def Defined (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (s : Sg.Srt)
+    (m : Src.Env → Src.Val s → Prop) : Prop :=
+  ∀ η, D s η → ∃ v, m η v ∧ Rg s η v
+
+/-- At most one value at each environment of the domain. -/
+def SingleValued (s : Sg.Srt) (m : Src.Env → Src.Val s → Prop) : Prop :=
+  ∀ η, D s η → ∀ v v', m η v → m η v' → v = v'
+
+/-- **Definition Total** (`def:total`): exactly one value at each
+environment of the domain. -/
+def Total (s : Sg.Srt) (m : Src.Env → Src.Val s → Prop) : Prop :=
+  ∀ η, D s η → ∃ v, m η v ∧ ∀ v', m η v' → v' = v
+
+theorem total_iff (s : Sg.Srt) (m : Src.Env → Src.Val s → Prop) :
+    Total D s m ↔ Defined D (fun _ _ _ => True) s m ∧ SingleValued D s m := by
+  unfold Total Defined SingleValued
+  constructor
+  · intro h
+    exact ⟨fun η hη => let ⟨v, hv, _⟩ := h η hη; ⟨v, hv, trivial⟩,
+      fun η hη v v' hv hv' => let ⟨_, _, hu⟩ := h η hη; (hu v hv).trans (hu v' hv').symm⟩
+  · intro ⟨hd, hs⟩ η hη
+    obtain ⟨v, hv, _⟩ := hd η hη
+    exact ⟨v, hv, fun v' hv' => hs η hη v' v hv' hv⟩
+
+theorem defined_all (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (Defined D Rg) φ) {s : Sg.Srt}
+    (t : Term Sg s) : Defined D Rg s (Src.eval t) :=
+  closure_src _ h t
+
+theorem singleValued_all (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (SingleValued D) φ)
+    {s : Sg.Srt} (t : Term Sg s) : SingleValued D s (Src.eval t) :=
+  closure_src _ h t
+
+theorem total_all (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (Total D) φ)
+    {s : Sg.Srt} (t : Term Sg s) : Total D s (Src.eval t) :=
+  closure_src _ h t
+
+end Instances
 
 /-! ## The instance: FJlt -/
 
