@@ -111,17 +111,15 @@ A Loop program is a sequence of instructions on registers that hold natural numb
 
 \begin{proposition}[Lower bound]
 \label{prop:lower}
-Every Loop program has a translation into FJlt, form by form and of a size linear in its own.
-At every width $w$ of \texttt{size\_t}, and at every argument at which no register reaches $2^w$ in the run, the translation has the value of the program.
+Every Loop program has a translation into FJlt, one function for each instruction, and the translation is admitted.
+With $w$ the width of \texttt{size\_t}, the translation has the value of the program at every argument at which no count of a loop reaches $2^w$ in the run.
 So FJlt computes every primitive recursive function, up to the width.
 \end{proposition}
 \begin{proof}
-Argued, and tested with a program for the product of two numbers.
 The registers are the fields of one struct \texttt{S}, and a program is a function from \texttt{S} to \texttt{S}, declared after the functions of its parts (Table~\ref{tab:loop}).
-Each row is a body of Figure~\ref{fig:kernel-syntax}, and its \texttt{+} is that of \texttt{size\_t}, modulo $2^w$ (Table~\ref{tab:bits}).
-The loop of FJlt reads its count once, before the first step (\texttt{Bound.loop\_steps}), as the loop of a Loop program does.
-So, by induction on the program, the function has the value of the program wherever no register reaches $2^w$.
-The functions that Loop programs compute are precisely the primitive recursive functions~\cite[p.~465 and Theorem~1]{meyer1967loop}.
+Mechanised, for any number of registers, at the signature of the listings, where \texttt{size\_t} has $64$ bits: the translation is admitted (\texttt{Loop.loop\_admitted}), its call has the value of the run modulo $2^{64}$ and no other (\texttt{Loop.loop\_eval}), and its image has that value (\texttt{Loop.loop\_agreement}).
+That the run modulo $2^w$ is the run over the natural numbers wherever no count of a loop reaches $2^w$ is mechanised at every width (\texttt{Loop.runW\_wrap}): the three assignments commute with the remainder, so only the counts are asked to fit.
+The functions that Loop programs compute are precisely the primitive recursive functions~\cite[p.~465 and Theorem~1]{meyer1967loop}, which is cited.
 \end{proof}
 
 \begin{table}[htb]

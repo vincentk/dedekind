@@ -19,6 +19,7 @@ import Jlt.Ordered
 import Jlt.OneType
 import Jlt.Admitted
 import Jlt.Tree
+import Jlt.Loop
 
 /-!
 # The Jlt paper in Lean
