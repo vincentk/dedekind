@@ -165,7 +165,7 @@ body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst
 deducible type parameters & \texttt{temp.deduct.type}/4, /5, /8, \texttt{expr.prim.req.general}/5 & \texttt{Decl.Deducible}, \texttt{use\_unique}, \texttt{undeducible\_not\_admitted} & In the types of the grammar no context is non-deduced, so a parameter can be deduced where it occurs. \\
 required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
 struct parameter, written applied & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4 & \texttt{TyOK.app} & It is applied to as many types as it has parameters. \\
-one better function (2b) & \texttt{over.match.best.general}/2, /3, \texttt{temp.func.order}/6.4, \texttt{dcl.fct}/5, \texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3, \texttt{expr.prim.req.general}/5 & not in the rules & The rules take any definition that applies. The condition refuses two that no call tells apart. \\
+one better function (2b) & \texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, /3, \texttt{temp.func.order}/6.4, \texttt{dcl.fct}/5, \texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3, \texttt{expr.prim.req.general}/5 & not in the rules & The rules take any definition that applies. The condition refuses two that no call tells apart. \\
 one result type (2b) & \texttt{basic.link}/8, /11.1, \texttt{temp.over.link}/2, \texttt{temp.res.general}/1 & \texttt{OneType}, \texttt{OneReq}, \texttt{typed\_unique'} & The standard asks it of functions, and the condition of templates and of what a constraint requires. \\
 one value (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & \\
 conjunction (2b) & \texttt{temp.constr.decl}/3, \texttt{temp.constr.op}/2 & a list in \texttt{Header} & \\
@@ -225,7 +225,7 @@ Its constraints hold by the rules, and so by the standard, which is the paragrap
 The constraints of the one the standard selects hold by the standard, and so by the rules, which is the condition on constraints (Table~\ref{tab:kernel-conditions}).
 So both are typed by the rules and both are viable for the standard~\cite[{\texttt{over.match.viable}}]{cpp23standard}.
 Of the viable definitions the standard selects one: a function before a template, and of two templates the more specialised, which is the more constrained where their parameters are alike~\cite[{\texttt{over.match.best.general}/2.4, /2.5, \texttt{temp.func.order}/6.4}]{cpp23standard}.
-The condition on two definitions of a name (Table~\ref{tab:kernel-conditions}) asks that one is the better, so no use at types that satisfy their constraints is ambiguous.
+The condition on the definitions of a name (Table~\ref{tab:kernel-conditions}) asks that of the viable ones one is better than each of the others, so no use is ambiguous.
 It refuses two functions that differ only in that a parameter is by value in the one and by reference to \texttt{const} in the other.
 They are two functions~\cite[{\texttt{dcl.fct}/5}]{cpp23standard}, and neither is better at any call~\cite[{\texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3}]{cpp23standard}.
 A required expression that calls them is not satisfied~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}, where the rules, which read the types of the parameters and not how they are passed, say that it is.

@@ -74,7 +74,7 @@ A required expression of a template does not call that template, which is not de
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
 A required expression is one operator $\ominus$ or $\oplus$ or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. & \\
-Among the definitions of a name that accept the same argument types, one is better than each of the others~\cite[{\texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b \\
+Among the definitions of a name that accept the same argument types and whose constraints hold there, one is better than each of the others~\cite[{\texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b \\
 Where two definitions of a name, or two requirements of a declaration, accept the same argument types, they give the same result type. & 2b \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
 The constraints of a declaration are stated as if by conjunction. & 2b \\
