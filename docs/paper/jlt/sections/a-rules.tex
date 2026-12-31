@@ -2,7 +2,36 @@
 \section{Universal algebra}
 \label{app:rules}
 
-Three theorems of universal algebra make a program total and generic: equal terms may replace each other, a recursion on a term is a definition, and a term commutes with every homomorphism.
+A function from a set $A$ to a set $B$ is a relation $R \subseteq A \times B$ such that
+\begin{equation}
+\label{eq:total}
+\forall x \in A\;\; \exists!\, y \in B .\;\; R(x, y)
+\end{equation}
+\cite[p.~1]{burris1981universalalgebra}\cite[p.~384]{codd1970relational}.
+The condition has two parts.
+$R$ is \emph{single-valued} when $R(x, y)$ and $R(x, y')$ imply $y = y'$.
+$R$ is \emph{defined} when every $x$ has a $y$ with $R(x, y)$.
+Read as a table with a row for each pair of $R$~\cite[p.~379]{codd1970relational}, the arguments are a key~\cite[p.~380]{codd1970relational}, and every key occurs.
+
+\begin{definition}[Total]
+\label{def:total}
+A function of a program is \emph{total} when the relation that the standard's execution gives between its arguments and its results meets Equation~\eqref{eq:total}, and a call does nothing else.
+A program is total when each of its functions is.
+A template with the constraints $\overline{Q}$ is \emph{total under its constraints} when, at all types $\overline{\sigma}$,
+\begin{equation}
+\label{eq:generic}
+\overline{Q}(\overline{\sigma}) \quad\Longrightarrow\quad \forall x\;\; \exists!\, y .\;\; R_{\overline{\sigma}}(x, y) ,
+\end{equation}
+and \emph{generic} when $R_{\overline{\sigma}}$ is, at every such $\overline{\sigma}$, the value of one term over what the constraints name.
+\end{definition}
+
+\noindent This is what total functional programming asks of a functional language~\cite[Sections~2 and~3.1]{turner2004total}.
+An effect that is structured as a value~\cite{moggi1991notions} is outside this sense.
+
+Three theorems of universal algebra give the three parts, each as an implication.
+Theorem~\ref{thm:replacement} gives \emph{single-valued}: read at the relation of an operation, equal arguments have equal results.
+Theorem~\ref{thm:initial} gives \emph{defined}: a term over operations that are defined has a value, by recursion on the term.
+Theorem~\ref{thm:homalg} gives \emph{generic}: the one term commutes with every homomorphism between two types that meet the constraints.
 Each rule of Section~\ref{sec:posture} aims at one of them.
 There a function is an operation of an algebra, a concept is a signature, a type that meets it is an algebra of that signature, and a datum is a term~\cite{birkhoff1935structure,burris1981universalalgebra,goguen1977initial}.
 The posture is a practice and proves none of the three.
@@ -59,6 +88,20 @@ A stated bound is a quantity that decreases and vanishes when the machine stops~
 The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}, and where it is the size of an argument the recursion is structural: a fold over data, which is finite, as opposed to codata~\cite[Sections~3.1 and~4]{turner2004total}\cite{meijer1991functional}.
 Every such fold has a term in System~F~\cite{bohm1985automatic}; for the count of a loop~\cite{meyer1967loop} it is the iteration of a Church numeral, $\mathit{iter}\;n\;s\;z$, which applies the step $s$ to $z$, $n$ times~\cite[Section~11.5.1]{girard1989proofs}.
 Every well-typed term of System~F has a normal form (Theorem~\ref{thm:sn}).
+
+\begin{corollary}[Decidable]
+\label{cor:decidable}
+Let $f$ be a function of an admitted program of FJlt (Section~\ref{sec:fjlt}), or the instance of a template at closed, formed types that satisfy its constraints, and $R$ its relation.
+Then $R$ is decidable: the evaluation of $f$ at $x$ ends, and $R(x, y)$ holds exactly when it ends in $y$.
+Where the result type is \cppinline{bool}, $f$ decides the set of arguments at which it is true.
+\end{corollary}
+\begin{proof}
+That $f$ has a value at $x$ by the rules, and one only, is mechanised (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, \texttt{Posture.rule1a\_function}, \texttt{Posture.rule1a\_template}), and a value of type \cppinline{bool} is true or false (\texttt{Instances.tests\_boolean}).
+That value is the standard's (Proposition~\ref{prop:transcription}), and the normal form of the image of the call (Theorem~\ref{thm:fjlt:agreement}, Lemma~\ref{lem:fjlt:primitive}).
+Reduction of a well-typed term of System~F ends in whatever order it is done (Theorem~\ref{thm:sn}), so reducing the image is an algorithm.
+This last step is on paper: the Lean development has no evaluator that runs.
+Where the result type is an atom, \cppinline{f(x) == y} is an expression of the grammar, so the characteristic function of $R$ is again a function of FJlt.
+\end{proof}
 
 \begin{table}[htbp]
 \caption{The theorem that each rule aims at, and how a program of Jlt and of FJlt has it.}
