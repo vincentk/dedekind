@@ -47,6 +47,7 @@ Division and remainder by a constant without a guard, a shift by a constant & \\
 Implicit conversions other than of a literal, casts at floating types and from \texttt{byte} & \\
 Disjunction and negation of constraints & A disjunction has an image, a choice between two records. \\
 Type members of a struct & Its image is one more type variable. \\
+A struct template named without its arguments & The standard deduces them at an initialisation, and inside the template supplies its own~\cite[{\texttt{dcl.type.class.deduct}/1, \texttt{temp.local}/1}]{cpp23standard}. \\
 Private members, a specialisation with other fields & Has a meaning as an abstract type. \\
 Other member functions, constructors, inheritance, virtual functions & \\
 Dynamic allocation & \\
@@ -127,7 +128,7 @@ $\oslash$ by \textsc{T-Op}, \textsc{E-Op} & \texttt{expr.mul}/4, \texttt{expr.co
 \textsc{E-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.ref}/6.2 & \texttt{E\_ObjCall}, \texttt{E\_ObjUse} & The second boundary of Table~\ref{tab:plugs} (member access). \\
 \textsc{T-Req} & \texttt{expr.prim.req.compound}/1.1, /1.3.2, \texttt{concept.same}, \texttt{temp.res.general}/1 & \texttt{Typed.T\_Req}, \texttt{ReqShape} & The required-expression condition, and the second reading of Table~\ref{tab:plugs}. \\
 \textsc{T-Conv} & \texttt{expr.prim.req.compound}/1.3.2, \texttt{concept.convertible}/1, \texttt{expr.static.cast}/4 & \texttt{Typed.T\_Conv} & As \textsc{T-Req}. \\
-\textsc{T-Agg} & \texttt{dcl.init.list}/3.4, /4, /7.4.2, \texttt{dcl.init.aggr}/1, /4.2 & \texttt{T\_Agg}, \texttt{T\_AggUse} & The struct condition: always written applied. \\
+\textsc{T-Agg} & \texttt{dcl.init.list}/3.4, /4, /7.4.2, \texttt{dcl.init.aggr}/1, /4.2 & \texttt{T\_Agg}, \texttt{T\_AggUse} & The struct condition: always written with its arguments. \\
 \textsc{E-Agg} & \texttt{dcl.init.list}/4, \texttt{dcl.init.aggr}/4.2 & \texttt{Eval.E\_Agg} & \\
 \textsc{T-Mem} & \texttt{expr.ref}/6.2 & \texttt{T\_Mem}, \texttt{T\_MemUse} & \\
 \textsc{E-Mem} & \texttt{expr.ref}/6.2, \texttt{class.temporary}/2, \texttt{conv.lval}/3 & \texttt{Eval.E\_Mem} & The boundary of Table~\ref{tab:plugs} on member access. \\
@@ -164,7 +165,7 @@ assigns own locals (1b) & \texttt{expr.ass}/1, \texttt{class.mfct.non.static}/2 
 body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst}/17 & \texttt{D\_Template}, \texttt{T\_Use} & \\
 deducible type parameters & \texttt{temp.deduct.type}/4, /5, /8, \texttt{expr.prim.req.general}/5 & \texttt{Decl.Deducible}, \texttt{use\_unique}, \texttt{undeducible\_not\_admitted} & In the types of the grammar no context is non-deduced, so a parameter can be deduced where it occurs. \\
 required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
-struct parameter, written applied & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4 & \texttt{TyOK.app} & It is applied to as many types as it has parameters. \\
+struct template, written with its arguments & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4, \texttt{dcl.type.class.deduct}/2, \texttt{temp.local}/1 & \texttt{TyOK.app} & It is applied to as many types as it has parameters. \\
 one better function (2b) & \texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, /3, \texttt{temp.func.order}/6.4, \texttt{dcl.fct}/5, \texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3, \texttt{expr.prim.req.general}/5 & not in the rules & The rules take any definition that applies. The condition refuses two that no call tells apart. \\
 one result type (2b) & \texttt{basic.link}/8, /11.1, \texttt{temp.over.link}/2, \texttt{temp.res.general}/1 & \texttt{OneType}, \texttt{OneReq}, \texttt{typed\_unique'} & The standard asks it of functions, and the condition of templates and of what a constraint requires. \\
 one value (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & \\
