@@ -97,7 +97,7 @@ As statements about the behaviour of an arbitrary program of \Cpp{23} they are u
 On FJlt they are decided on the resolved tree, apart from coherence (Section~\ref{sec:fjlt:syntax}), and whether they are decidable on Jlt is left open.
 \item Jlt (Section~\ref{sec:jlt}): criteria under which a form of \Cpp{23} has a translation into System~F that agrees with the standard, and three theorems of the programs whose forms meet them: an expression has at most one value, that value is the value of its image, and it has a value.
 So such a program is total, and a function of it decides its relation (Corollary~\ref{cor:jlt:decidable}).
-The inductions are mechanised in Lean~4 for any signature of forms, so the language is extended one form at a time, at a known cost: a rule for the form, with the clauses of the standard that it transcribes, an image, and the proofs of criteria (C2) to (C4) for the two.
+The inductions are mechanised in Lean~4 for any signature of forms, so the language is extended one form at a time, at a known cost: a rule with the clauses of the standard that it transcribes, an image, and the proofs of (C2) to (C4).
 Nothing proved of the other forms is reopened.
 \item FJlt (Section~\ref{sec:fjlt}): one grammar that meets the criteria, with its rules formalised from the standard, clause by clause, and mechanised to lie in Jlt and to be total.
 Where the standard is silent or leaves a choice, the formalisation says so.

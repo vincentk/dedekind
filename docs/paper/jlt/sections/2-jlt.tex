@@ -149,11 +149,12 @@ Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket 
 A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when it has an \emph{image}, a term of System~F, such that
 (C1)~the image is built from the images of the form's parts,
 (C2)~the image of a well-typed form is well typed, at the image of its type,
-(C3)~the form has no effect and is total (Definition~\ref{def:total}) as an operation on the values of its parts, at their types, and
+(C3)~the form has no effect and is total (Definition~\ref{def:total}) as an operation on its domain, and
 (C4)~where each part has the value of its image, the form has the value of its image.
 \end{definition}
 
 \noindent Criterion (C4) is Equation~\eqref{eq:adequate} asked of the parts as programs.
+The domain of (C3) is a type with a predicate~\cite[Definition~5 and Theorem~5]{lawvere2005elementary}\cite[Axiom~8]{leinster2014rethinking}: the values of the parts at which it holds, all but a zero divisor at a division.
 The equation compares at a point, with values put for the parts, and it is what a test checks.
 Where a form does not evaluate all of its parts in place, as a choice, a declaration or a call, (C3) and (C4) ask it of the form in every environment, given that it holds of each part wherever the standard evaluates that part.
 
@@ -207,7 +208,6 @@ That reduction is a procedure is on paper: the Lean development has no evaluator
 \end{proof}
 
 \noindent The theorems hold of any grammar whose forms meet the criteria: a form is argued once, alone, and then holds in every program.
-That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
-For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria.fjlt\_adequate}).
+That a form is admissible is argued and tested (Appendix~\ref{app:kernel}), and mechanised for the forms of FJlt (Theorem~\ref{thm:fjlt:member}).
 
 \noindent What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.

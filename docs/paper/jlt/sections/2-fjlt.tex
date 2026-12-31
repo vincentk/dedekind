@@ -373,9 +373,9 @@ So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{co
 Mechanised in Lean, part by part~\cite{Krautler_dedekind_2026}.
 The rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
 The image is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
-Each form has at most one value and agrees with its image, which are one half of (C3) and (C4) (\texttt{Criteria.fjlt\_singleValued}, \texttt{Criteria.fjlt\_adequate}), and Theorems~\ref{thm:jlt:onevalue} and~\ref{thm:jlt:sufficient} follow for it by their inductions (\texttt{Criteria.fjlt\_sv\_admitted}, \texttt{Criteria.agreement\_criteria}).
-Each form has a value at values of the types of its parts, the other half of (C3), given that the declarations before it are total (\texttt{Defined.tjlt\_defined}), and Theorem~\ref{cor:stddefined} follows for it by its induction (\texttt{Defined.typed\_value}, \texttt{Defined.tests\_value}).
-That the declarations before a call are total is the same induction, on the program as a sequence of declarations (\texttt{Defined.program\_hyp\_closure}).
+Each form has at most one value and agrees with its image, which are one half of (C3) and (C4) (\texttt{Criteria.\allowbreak fjlt\_singleValued}, \texttt{Criteria.\allowbreak fjlt\_adequate}), and Theorems~\ref{thm:jlt:onevalue} and~\ref{thm:jlt:sufficient} follow for it by their inductions (\texttt{Criteria.\allowbreak fjlt\_sv\_admitted}, \texttt{Criteria.\allowbreak agreement\_criteria}).
+Each form has a value at values of the types of its parts, the other half of (C3), given that the declarations before it are total (\texttt{Defined.\allowbreak tjlt\_defined}), and Theorem~\ref{cor:stddefined} follows for it by its induction (\texttt{Defined.\allowbreak typed\_value}, \texttt{Defined.\allowbreak tests\_value}).
+The declarations before a call are total by the same induction, on the sequence of declarations (\texttt{Defined.\allowbreak program\_hyp\_closure}).
 \end{proof}
 
 \begin{corollary}[Homomorphism]
@@ -394,4 +394,4 @@ The program with both is admitted: the overload and the template derive the same
 \paragraph{What the grammar reaches.}
 FJlt has one loop, over a count, and recursion over data, where a type spells the data.
 For every term, the call operators of nested struct templates give the value of its fold, at a depth of calls of its height and one (\texttt{Tree.\allowbreak tree\_eval}, \texttt{Tree.\allowbreak tree\_depth}).
-With the loop, every Loop program~\cite{meyer1967loop} has a translation into FJlt, so FJlt computes every primitive recursive function, up to the width of \texttt{size\_t} (Proposition~\ref{prop:lower}, Appendix~\ref{app:reach}).
+Every Loop program~\cite{meyer1967loop} has a translation into FJlt, so FJlt computes every primitive recursive function, up to the width of \texttt{size\_t} (Proposition~\ref{prop:lower}).
