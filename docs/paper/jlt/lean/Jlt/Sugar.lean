@@ -13,16 +13,17 @@ idempotent (`Steps.fix_idem`), and what no step changes the fixed point keeps
 One reading on the calculus of `Jlt.Featherweight`, as the example: the
 branching body `if (c) return a; else return b;` read as
 `return c ? a : b;`, in every function and call operator (`Body.unbranch`).
-Proved of it: no branching body is left (`unbranch_clean`, Proposition Fixed
-point); the program is read declaration by declaration (`unbranch_local`,
-the first half of Proposition Local); a body has the same values as its
+Proved of it: no branching body is left (`unbranch_clean`, condition (b) of
+the paper's conditions on a list of readings, `app:readings`); the program is
+read declaration by declaration (`unbranch_local`); a body has the same values as its
 reading (`body_unbranch`); every expression has the same values among the
 read declarations (`eval_unbranch`); the tests of the read program hold
 where those of the program hold (`holds_unbranch`); and so, by
 `tests_agreement`, if the read program is admitted (a hypothesis here, not
 proved), the image of every test in the read program
-evaluates to the value the test has in the program (`sugar_agreement`,
-Theorem Composition for this reading).  The steps of `Steps` for this
+evaluates to the value the test has in the program (`sugar_agreement`:
+the reading keeps every value, as Definition (Adequate list),
+`def:adequatereading`, asks of a pass).  The steps of `Steps` for this
 reading are `unbranchSteps`; their fixed point does not branch
 (`unbranch_fix_clean`).
 -/
@@ -70,7 +71,9 @@ inductive Steps.Reach (D : Steps P) : P → P → Prop where
   | refl (p : P) : D.Reach p p
   | head {p q r : P} : D.step p = some q → D.Reach q r → D.Reach p r
 
-/-- **Proposition Fixed point**, in the abstract: the steps end, at one fixed point. -/
+/-- The steps end, at one fixed point.  The field `less` is condition (b) of
+the paper's conditions on a list of readings (`app:readings`), under which
+Definition (desugar) (`def:desugar`) reads a program. -/
 theorem Steps.fixed_point (D : Steps P) (p : P) :
     ∃ q, D.Reach p q ∧ D.step q = none ∧ ∀ r, D.Reach p r → D.step r = none → r = q := by
   have acc : Acc (fun a b => Less D.n (D.count a) (D.count b)) p := InvImage.accessible _ (less_wf _ _)
@@ -94,8 +97,8 @@ noncomputable def Steps.fix (D : Steps P) (p : P) : P := Classical.choose (D.fix
 theorem Steps.fix_spec (D : Steps P) (p : P) : D.Reach p (D.fix p) ∧ D.step (D.fix p) = none :=
   ⟨(Classical.choose_spec (D.fixed_point p)).1, (Classical.choose_spec (D.fixed_point p)).2.1⟩
 
-/-- **Proposition Chain (a)**: a program to which no reading applies is its own
-fixed point. -/
+/-- A program to which no reading applies is its own fixed point (condition
+(a) of `app:readings`). -/
 theorem Steps.fix_kernel (D : Steps P) (p : P) (h : D.step p = none) : D.fix p = p :=
   ((Classical.choose_spec (D.fixed_point p)).2.2 p (.refl p) h).symm
 
@@ -153,7 +156,8 @@ theorem Body.unbranch_clean : ∀ B : Body S, ¬ B.unbranch.Branches
   | .ret _ => id
   | .loop _ _ _ _ => id
 
-/-- **Proposition Fixed point, for this reading**: no branching body is left. -/
+/-- Condition (b) of `app:readings`, for this reading: no branching body is
+left. -/
 theorem unbranch_clean (d : Decl S) : ¬ d.unbranch.Branches := by
   cases d with
   | concept => exact id
@@ -167,8 +171,7 @@ theorem decls_unbranch : ∀ is : List (Item S), Item.decls (is.map Item.unbranc
   | .decl d :: is => by simp [Item.unbranch, Item.decls, decls_unbranch is]
   | .test t :: is => by simp [Item.unbranch, Item.decls, decls_unbranch is]
 
-/-- **Proposition Local, first half, for this reading**: the program is read
-declaration by declaration. -/
+/-- The program is read declaration by declaration. -/
 theorem unbranch_local (p : Program S) : p.unbranch.decls = p.decls.map Decl.unbranch :=
   decls_unbranch p.items
 
@@ -415,8 +418,7 @@ noncomputable def unbranchSteps : Steps (Program S) where
         simp [this]
     · simp [hb] at h
 
-/-- **Proposition Fixed point, for this reading, as steps**: the fixed point
-of the steps has no branching body left. -/
+/-- The fixed point of the steps of this reading has no branching body left. -/
 theorem unbranch_fix_clean (p : Program S) : ¬ (unbranchSteps.fix p).Branches := by
   intro hb
   have h := (unbranchSteps.fix_spec p).2
@@ -466,7 +468,8 @@ theorem items_sugar : ∀ (is : List (Item S)) (pre : List (Decl S)) (tds : List
   | .test t :: is, pre, tds, h =>
     ⟨fun c hv tt htr => h.1.2 c (eval_unbranch.1 hv) tt htr, items_sugar is pre tds h.2⟩
 
-/-- **Theorem Composition, for this reading.**  If the read program is
+/-- **The reading keeps every value** (Definition (Adequate list),
+`def:adequatereading`, for this reading).  If the read program is
 admitted, then every test of the program, at each value
 it has, has images in the read program that evaluate to that value and
 nothing else (`SugarAgrees`), each in the declarations before it. -/

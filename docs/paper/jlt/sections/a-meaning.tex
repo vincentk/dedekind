@@ -88,6 +88,9 @@ where the \emph{pass} $\hat\rho$ of a reading puts its tree for every node that 
 A reading builds only kernel forms and sugar with a reading before its own, so no pass brings back a form whose pass is done (Appendix~\ref{app:readings}, conditions (a) and (b) of six), and a program is read through what $\mathit{desugar}$ makes of it, to which the standard holds it equivalent (Definition~\ref{def:sugar}).
 \end{definition}
 
+\noindent That reading by steps ends, at one fixed point, is mechanised for any steps that lower the number of forms at one place of the list and change it only at earlier places, which is condition~(b) (\texttt{Sugar.Steps.fixed\_point}).
+A program to which no reading applies is its own fixed point (\texttt{Sugar.Steps.fix\_kernel}).
+
 \begin{definition}[Adequate list]
 \label{def:adequatereading}
 A list of readings is \emph{adequate}, with a translation $\llbracket\cdot\rrbracket$, when $\mathit{desugar}$ keeps the value of every variable $c$ of a program $P$ that is usable in constant expressions~\cite[{\texttt{expr.const}}]{cpp23standard},
