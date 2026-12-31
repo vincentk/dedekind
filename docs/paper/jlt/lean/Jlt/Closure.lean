@@ -18,7 +18,7 @@ knows no grammar and no target, and imports nothing.
 
 set_option autoImplicit false
 
-namespace Jlt.Criteria
+namespace Jlt.Closure
 
 /-- A signature: sorts, the forms of each sort, and of a form its number of
 parts and the sort of each part. -/
@@ -92,7 +92,8 @@ def Preserves (P : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → C.Out s
     (∀ j, P (Sg.part φ j) (ms j) (ts j)) → P s (Src.rule φ ms) (C.cl φ ts)
 
 /-- **Closure.**  A property that every form preserves holds of every
-term's evaluation and translation. -/
+term's evaluation and translation: the induction of Theorem C (Initiality) of
+Appendix A (`thm:initial`, Equation `eq:induction`). -/
 theorem closure (P : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → C.Out s → Prop)
     (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Preserves P φ) :
     ∀ {s : Sg.Srt} (t : Term Sg s), P s (Src.eval t) (C.tr t)
@@ -116,8 +117,9 @@ def Adequate {s : Sg.Srt} (φ : Sg.Form s) : Prop :=
     (ts : (j : Fin (Sg.arity φ)) → C.Out (Sg.part φ j)),
     (∀ j, Agrees R (Sg.part φ j) (ms j) (ts j)) → Agrees R s (Src.rule φ ms) (C.cl φ ts)
 
-/-- **Theorem Adequacy.**  If every clause is adequate, the translation of
-every term agrees with its evaluation. -/
+/-- **Theorem (Meaning, Rule 2)** (`thm:jlt:sufficient`), as an induction:
+if every clause is adequate, the translation of every term agrees with its
+evaluation. -/
 theorem adequacy (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Adequate R φ) :
     ∀ {s : Sg.Srt} (t : Term Sg s), Agrees R s (Src.eval t) (C.tr t) :=
   closure (Agrees R) h
@@ -181,19 +183,25 @@ theorem total_iff (s : Sg.Srt) (m : Src.Env → Src.Val s → Prop) :
     obtain ⟨v, hv, _⟩ := hd η hη
     exact ⟨v, hv, fun v' hv' => hs η hη v' v hv' hv⟩
 
+/-- **Theorem (Defined, Rule 3)** (`cor:stddefined`), as an induction: if
+every form preserves being defined, every term is. -/
 theorem defined_all (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop)
     (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (Defined D Rg) φ) {s : Sg.Srt}
     (t : Term Sg s) : Defined D Rg s (Src.eval t) :=
   closure_src _ h t
 
+/-- **Theorem (One value, Rule 1)** (`thm:jlt:onevalue`), as an induction:
+if every form preserves having at most one value, every term has. -/
 theorem singleValued_all (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (SingleValued D) φ)
     {s : Sg.Srt} (t : Term Sg s) : SingleValued D s (Src.eval t) :=
   closure_src _ h t
 
+/-- **Corollary (Total)** (`cor:jlt:total`), as an induction: if every form
+preserves totality, every term is total. -/
 theorem total_all (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (Total D) φ)
     {s : Sg.Srt} (t : Term Sg s) : Total D s (Src.eval t) :=
   closure_src _ h t
 
 end Instances
 
-end Jlt.Criteria
+end Jlt.Closure

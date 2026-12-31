@@ -185,13 +185,13 @@ So no undefined behaviour of the core language arises in it.
 \end{theorem}
 \begin{proof}[Proof of Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined}]
 Each is the induction of Theorem~\ref{thm:initial} on the program as a term over its forms (Lemma~\ref{thm:compositional}), at a property that (C3) asks of each form: at most one value, agreement with the image, and a value at values of the types of its parts.
-The three inductions are mechanised in Lean~4 for any signature of forms and any clauses with the property (\texttt{Criteria.singleValued\_all}, \texttt{Criteria.adequacy}, \texttt{Criteria.defined\_all})~\cite{Krautler_dedekind_2026}.
+The three inductions are mechanised in Lean~4 for any signature of forms and any clauses with the property (\texttt{Closure.singleValued\_all}, \texttt{Closure.adequacy}, \texttt{Closure.defined\_all})~\cite{Krautler_dedekind_2026}.
 The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:meaning}.
 \end{proof}
 
 \begin{corollary}[Total]
 \label{cor:jlt:total}
-A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables (\texttt{Criteria.total\_all}).
+A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables (\texttt{Closure.total\_all}).
 \end{corollary}
 
 \begin{corollary}[Decidable]

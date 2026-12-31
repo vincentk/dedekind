@@ -1,7 +1,7 @@
 /-!
 # Featherweight Jlt: the calculus of the paper's figures
 
-One calculus, written to be read beside Section 2 of the paper
+One calculus, written to be read beside Section 4 of the paper
 (`sections/2-fjlt.tex`): the grammar of Figure `fig:kernel-syntax`, the
 conditions of Table `tab:kernel-conditions`, the static rules of Figures
 `fig:fjlt-static` and `fig:fjlt-static-decl` and the dynamic rules of Figure
@@ -479,7 +479,7 @@ only definitions before it (Table `tab:kernel-conditions`, clause 3). -/
 
 /-- `Δ` names `Q`: `Q` is one of the constraints `Δ`, or one of those of a
 concept that `Δ` names, at its arguments.  The paper defines "names" in the
-prose of Section 2, without a rule, and uses it in T-Req, T-Conv and Q-Named;
+prose of Section 4, without a rule, and uses it in T-Req, T-Conv and Q-Named;
 Table `tab:transcription` lists `Names` in the row of Q-Named. -/
 inductive Names (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
   | here {Q : Constr S} : Q ∈ Δ → Names P Δ Q
@@ -931,8 +931,10 @@ def ItemsReq : List (Decl S) → List (Item S) → Prop
   | pre, .test _ :: is => ItemsReq pre is
 
 mutual
-/-- "A concept-id has the value of its constraint where it is written": each
-`C<σ̄>` of the expression is at closed types, and its annotation is `true`
+/-- The rows of Table `tab:kernel-conditions` on a concept that stands as an
+expression, "A concept that stands as an expression has closed types as its
+arguments" and, there, "a constraint that the standard says is satisfied
+holds by the rules": each `C<σ̄>` of the expression is at closed types, and its annotation is `true`
 exactly where `⊩ C<σ̄>` holds in the declarations `P` before it.  Satisfaction
 is decided at the point of the concept-id; a program where it would differ at
 another point is ill-formed, no diagnostic required ([temp.constr.atomic]/3). -/

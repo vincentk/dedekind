@@ -7,8 +7,9 @@ Theorems `thm:fjlt:templates` and `thm:fjlt:functions` of the paper
 (`sections/2-fjlt.tex`), for the calculus of `Jlt.Featherweight`, with
 templates, concepts and struct templates.
 
-* `Program.admitted`: every condition of Table `tab:kernel-conditions`, with
-  `Unique3`, no struct and no concept declared twice ([basic.def.odr]/2).
+* `Program.admitted`: every condition of Table `tab:kernel-conditions`,
+  among them `Unique3`, no struct and no concept declared twice
+  ([basic.def.odr]/2).
   The theorems take an admitted program; their proofs use its rules and the
   rows read off the tree, `Unique3`, and `Coherent`, clause 2b over every
   pair of definitions one call can reach (`Picks`).
@@ -24,9 +25,10 @@ templates, concepts and struct templates.
 * `tests_boolean`: each test has exactly one value, `true` or `false`.
 * `instance_typed`, `call_instance_typed`: the substitution lemma, an
   instance at closed formed types is typed as a function.
-* `Program.admitted.written_applied`: the struct-template row, "a struct
-  template is always written with its type arguments", follows from the
-  rules and the other rows.
+* `Program.admitted.written_applied`: the struct-template row, the row
+  "struct template, written with its arguments" of Table `tab:transcription`
+  (a struct template is always written with its type arguments), follows
+  from the rules and the other rows.
 * `Listings`: Listings 1 to 4, and the programs not printed, are admitted.
 -/
 
@@ -474,11 +476,11 @@ def Picks (P : List (Decl S)) (f : Name) (ts : List (Ty S)) (ps : List (Param S)
     Decl.func (some h) τ₀ f ps₀ B₀ ∈ P ∧
     (Decl.func (some h) τ₀ f ps₀ B₀).inst σs = some (.func none τ f ps B) ∧ ts = ps.map Param.ty)
 
-/-- **Clause 2b** of Table `tab:kernel-conditions`: "At a use where two
-definitions of a name both apply, they give the same result."  Two
-definitions that apply at `f(ē)` annotated `ts` (`Picks`), and that differ,
-give the same value at any values `v̄` of the types `ts` at which both have
-one. -/
+/-- **Clause 2b** of Table `tab:kernel-conditions`: "Two definitions of a
+name give the same result at any arguments that both accept by number and by
+type, whether or not their constraints hold there."  Two definitions that
+apply at `f(ē)` annotated `ts` (`Picks`), and that differ, give the same value
+at any values `v̄` of the types `ts` at which both have one. -/
 def Coherent (P : List (Decl S)) : Prop :=
   ∀ {f : Name} {ts : List (Ty S)} {ps₁ : List (Param S)} {B₁ : Body S} {ps₂ : List (Param S)}
     {B₂ : Body S} {vs : List (Value S)} {v₁ v₂ : Value S},
@@ -587,7 +589,9 @@ theorem names_closed {P : List (Decl S)} {Δ : List (Constr S)} {L : List (Const
 
 /-! ## The struct-template row
 
-"A struct template is always written with its type arguments."
+The row "struct template, written with its arguments" of Table
+`tab:transcription`: a struct template is always written with its type
+arguments.
 
 The types *written* in a program are collected below: the declared type of a
 local, the type of an aggregate `τ{ē}`, the target of a cast, the arguments
@@ -660,8 +664,9 @@ def Item.written : Item S → List (Ty S)
 /-- The types written in a program. -/
 def Program.written (p : Program S) : List (Ty S) := p.items.flatMap Item.written
 
-/-- **The struct-template row**: "a struct template is always written with its
-type arguments", no type written in the program names a struct template
+/-- **The struct-template row** ("struct template, written with its
+arguments", Table `tab:transcription`): a struct template is always written
+with its type arguments, no type written in the program names a struct template
 unapplied.  It is not a field of `Program.admitted`: the rules and the other
 rows give it (`Program.admitted.written_applied`). -/
 def Program.StructRow (p : Program S) : Prop :=
@@ -724,39 +729,52 @@ def Decl.header : Decl S → Option (Header S)
 /-- **An admitted program**, a program of FJlt: the grammar (the type
 `Program`), the static rules, and every condition of Table
 `tab:kernel-conditions`, at the standard's ranking `R` of the viable
-candidates of a call.  Each field, with its row:
+candidates of a call.  Each field, with its rows, the clause of a rule where
+the table names one:
 
 * `ok`: the static rules, each item among the declarations before it
-  (`ItemsOK`).  They hold the rows written in the rules: exact types; a
-  template's body uses a value of type `α` only through its constraints, and
-  a template it calls requires no more (2a, `T_Use`); a required expression is
-  one operator or one function applied to the parameters (2a, `ReqShape` in
-  `QOK`); the constraints joined as if by `&&` (2b, a list); a definition calls
-  only definitions before it (3, `ItemsOK`); the cast (`Casts`).
-* `cond`: an operator with no value at a zero divisor is guarded; a body
-  assigns only to its own locals and to its parameters passed by value (1b);
-  the variables of a loop (3) (`Decl.Cond`).
+  (`ItemsOK`).  They hold the rows written in the rules: a template's body
+  uses a value of type `α` only through what its constraints name, and a
+  template it calls requires no more (2a, `T_Use`); a required expression is
+  one operator or one function applied to the parameters of its `requires`,
+  in order, each once (2a, `ReqShape` in `QOK`); the constraints of a
+  declaration stated as if by conjunction (2b, a list); a definition calls
+  only definitions before it (3, `ItemsOK`); exact types; the cast (`Casts`).
+* `cond`: a body assigns only to its own locals and to its parameters passed
+  by value (1b); the variables of a loop (3); an operator with no value at a
+  zero divisor is guarded (`Decl.Cond`).
 * `guarded`: the guard row, for the tests (`Expr.Guarded`).
 * `fresh`: a local has a name not in scope where it is declared
   (`Decl.Fresh`).
 * `sat`: a concept that stands as an expression has closed types as its
-  arguments and the value of its constraint (`ItemsSat`).
+  arguments, and there a constraint that the standard says is satisfied holds
+  by the rules (`ItemsSat`).  The table names `sat` also for that row at each
+  use of a name; there a candidate is viable where its constraints hold by
+  the rules (`Viable`).
 * `deducible`: every type parameter of a function template can be deduced
-  (`Decl.Deducible`).
+  from the types of its parameters (`Decl.Deducible`).
 * `req`: a required expression calls only functions declared before it, and
-  none of such a name is declared after it (3, `ItemsReq`).
-* `noSelf`: a required expression of a template does not call that template
-  (2a, `NoSelfReq`).
-* `unique`: no row of the table, the standard's [basic.def.odr]/2: a struct
-  and a concept are each defined once (`Unique3`).
+  no function of such a name is declared after it (3, `ItemsReq`).
+* `noSelf`: a required expression of a template does not call that template,
+  which is not declared there (2a, `NoSelfReq`).
+* `unique`: a struct and a concept are each defined once, which the standard
+  asks ([basic.def.odr]/2) (`Unique3`).
+* `oneReq`: where two requirements of a declaration accept the same argument
+  types, they give the same result type (2b, `OneReq` at each template
+  header).
 * `oneBest`: among the definitions of a name that accept the same argument
   types and whose constraints hold there, one is better than each of the
   others (2b, `OneBest`).
-* `oneType`, `oneReq`: where two definitions of a name, or two requirements of
-  a declaration, accept the same argument types, they give the same result
-  type (2b, `OneType`, `OneReq` at each template header).
+* `oneType`: where two definitions of a name accept the same argument types,
+  they give the same result type (2b, `OneType`).
 * `coherent`: two definitions of a name give the same result at any arguments
-  that both accept by number and by type (2b, `Coherent`).
+  that both accept by number and by type, whether or not their constraints
+  hold there (2b, `Coherent`).
+
+The first group of the table holds the rows of `cond`, `ok`, `noSelf`,
+`oneReq` and `req` that name a clause; the second the rows that the rules
+need to be the standard's; the third, coherence, those of `oneBest`,
+`oneType` and `coherent`.
 
 The integer-literal row and the qualified-call row are readings of the
 source and of the resolution, not conditions on the tree.  That a struct

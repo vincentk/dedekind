@@ -17,13 +17,24 @@ static facts of `Jlt.Instances` enter (subject reduction, coherence of the
 picks, totality).  From the two, by Theorem `adequacy`, the theorems of
 `Jlt.Agreement` again, with their hypotheses: `ga_criteria`,
 `agreement_criteria`, `agreement_eq_criteria`, `tests_agreement_criteria`.
+
+Every form also preserves single-valuedness, on the domain `svDom` of the
+program's declarations and the meaning of the constraints in scope
+(`fjlt_singleValued`); by Theorem `closure`, every term has at most one value
+there (`fjlt_sv_all`), and in an admitted program wherever the constraints of
+the records in scope hold (`fjlt_sv_admitted`).  Definedness is not had form
+by form: the sorts of `fsig` carry no type, so a part of `un` may have a value
+at which the operation has none (`df_un_fails`); that every call of an
+admitted program has a value is proved directly, in `Jlt.Total` and
+`Jlt.Instances`.  The file is
+cited by Theorem (FJlt is in Jlt) of the paper (`thm:fjlt:member`).
 -/
 
 set_option autoImplicit false
 
 namespace Jlt.Criteria
 
-open Jlt.Featherweight
+open Jlt.Featherweight Jlt.Closure
 
 variable {S : Atoms}
 
