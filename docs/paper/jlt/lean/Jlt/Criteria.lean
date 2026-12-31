@@ -1821,4 +1821,313 @@ theorem tests_agreement_criteria (p : Program S) {R : Ranking p.decls} (had : p.
 
 end Main
 
+/-! ## Single-valuedness at FJlt, from Theorem `closure` -/
+
+section SingleValuedF
+variable {Pf : List (Decl S)}
+
+/-- The declarations before the point of a sort. -/
+def FSort.decls : FSort S → List (Decl S)
+  | .expr P .. => P
+  | .args P .. => P
+  | .ent P .. => P
+  | .ents P .. => P
+  | .reqs P .. => P
+  | .step P .. => P
+  | .body P .. => P
+  | .dcl P _ => P
+  | .prog P => P
+
+/-- The records in scope at a sort; none at a declaration and a program. -/
+def FSort.recs : FSort S → List (Constr S × TVar)
+  | .expr _ DR _ => DR
+  | .args _ DR _ => DR
+  | .ent _ DR _ => DR
+  | .ents _ DR _ => DR
+  | .reqs _ DR _ _ => DR
+  | .step _ DR _ => DR
+  | .body _ DR _ => DR
+  | .dcl _ _ => []
+  | .prog _ => []
+
+/-- The domain of single-valuedness.  The declarations before the point are
+the program's, with their totality (`Hyp`): a call has one value by the
+uniqueness half of the totality of what it calls, a member by the uniqueness
+of the struct of its name.  The constraints of the records in scope hold by
+their meaning at the types of the environment: a required expression has one
+value by the meaning of the `requires` that names it (`req`, `conv`), which
+the declarations do not give.  Nothing is asked of the values of the
+variables, so that a binder reaches the domain. -/
+def svDom (Pf : List (Decl S)) : (fsig S).Srt → FEnv S → Prop :=
+  fun s E => Hyp Pf (FSort.decls s) ∧ ∀ Q a, (Q, a) ∈ FSort.recs s → Sem Pf (Q.subst E.1)
+
+abbrev SV (Pf : List (Decl S)) := SingleValued (Src := fsrc Pf) (svDom Pf)
+
+theorem strict_sv {n : Nat} (op : (Fin n → Value S) → Option (Value S))
+    (ms : Fin n → FEnv S → Value S → Prop) (E : FEnv S)
+    (h : ∀ j v v', ms j E v → ms j E v' → v = v') :
+    ∀ v v', strict op ms E v → strict op ms E v' → v = v' := by
+  intro v v' ⟨vs, hvs, hop⟩ ⟨vs', hvs', hop'⟩
+  have : vs = vs' := funext fun j => h j _ _ (hvs j) (hvs' j)
+  subst this
+  rw [hop] at hop'
+  exact Option.some.inj hop'
+
+theorem cond_sv (m₀ m₁ m₂ : FEnv S → Value S → Prop) (E : FEnv S)
+    (h₀ : ∀ v v', m₀ E v → m₀ E v' → v = v') (h₁ : ∀ v v', m₁ E v → m₁ E v' → v = v')
+    (h₂ : ∀ v v', m₂ E v → m₂ E v' → v = v') :
+    ∀ v v', condRule m₀ m₁ m₂ E v → condRule m₀ m₁ m₂ E v' → v = v' := by
+  have hne : Value.atom S.tt ≠ Value.atom S.ff := fun e => S.tt_ne_ff (by injection e)
+  intro v v' hv hv'
+  rcases hv with ⟨a0, a1⟩ | ⟨a0, a2⟩ <;> rcases hv' with ⟨b0, b1⟩ | ⟨b0, b2⟩
+  · exact h₁ _ _ a1 b1
+  · exact absurd (h₀ _ _ a0 b0) hne
+  · exact absurd (h₀ _ _ b0 a0) hne
+  · exact h₂ _ _ a2 b2
+
+/-- A member: the struct of its name is unique (`Unique3`), so is its field. -/
+theorem memRule_sv (hU : Unique3 Pf) (τ : Ty S) (y : Name) (m : FEnv S → Value S → Prop)
+    (E : FEnv S) (h : ∀ v v', m E v → m E v' → v = v') :
+    ∀ v v', memRule Pf τ y m E v → memRule Pf τ y m E v' → v = v' := by
+  intro v v' ⟨vs, O, _, fs, _, k, h0, hO, hd, hk, hv⟩ ⟨vs', O', _, fs', _, k', h0', hO', hd', hk', hv'⟩
+  cases h _ _ h0 h0'
+  rw [hO] at hO'
+  cases hO'
+  obtain ⟨_, rfl, _⟩ := hU.struct hd hd'
+  rw [hk] at hk'
+  cases hk'
+  rw [hv] at hv'
+  exact Option.some.inj hv'
+
+/-- A required expression has at most one value where the records in scope
+hold by their meaning: by the meaning of the `requires` that names it. -/
+theorem req_sv {P : List (Decl S)} {DR : List (Constr S × TVar)} {θ : TSubst S}
+    (H : Hyp Pf P) (hR : ∀ Q a, (Q, a) ∈ DR → Sem Pf (Q.subst θ))
+    {ps : List (Param S)} {rs : List (Req S)} {tq : Tm S} (hN : NTr P DR (.requires ps rs) tq)
+    {j : Nat} {r : Req S} (hj : rs[j]? = some r) {vs : List (Value S)}
+    (hvs : VTys Pf vs ((ps.map (Param.subst θ)).map Param.ty)) {v v' : Value S}
+    (hv : Eval Pf (bindParams (ps.map (Param.subst θ)) vs) (r.expr.subst θ) v)
+    (hv' : Eval Pf (bindParams (ps.map (Param.subst θ)) vs) (r.expr.subst θ) v') : v = v' := by
+  have hS := names_sem H.sub H.uniq H.wf (Δ := DR.map Prod.fst) (θ := θ)
+    (fun Q hQ => by
+      obtain ⟨⟨Q', a⟩, hm, rfl⟩ := List.mem_map.1 hQ
+      exact hR Q' a hm)
+    (NTr.names (fun Q a h => List.mem_map_of_mem (f := Prod.fst) h) hN)
+  simp only [Constr.subst] at hS
+  cases hS with
+  | requires hall =>
+    obtain ⟨w, _, _, hu⟩ := hall (r.subst θ) (List.mem_map_of_mem (List.mem_of_getElem? hj)) vs hvs
+    exact (hu v hv).trans (hu v' hv').symm
+
+theorem sv_var {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} {τ : Ty S}
+    (x : Name) (hl : Γ.lookup x = some τ) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.var (P := P) (DR := DR) x hl) := by
+  intro _ _ E _ v v' hv hv'
+  change E.2.lookup x = some v at hv
+  change E.2.lookup x = some v' at hv'
+  rw [hv] at hv'
+  exact Option.some.inj hv'
+
+theorem sv_const {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (c : S.V) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.const (P := P) (DR := DR) (Γ := Γ) c) := by
+  intro _ _ _ _ v v' hv hv'
+  change v = .atom c at hv
+  change v' = .atom c at hv'
+  rw [hv, hv']
+
+theorem sv_cast {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (τ' τ : Ty S)
+    (hc : Casts τ' τ) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.cast (P := P) (DR := DR) (Γ := Γ) τ' τ hc) := by
+  intro ms hms E hE v v' ⟨v₀, h0, _, hv⟩ ⟨v₀', h0', _, hv'⟩
+  obtain rfl := hms ⟨0, lt0⟩ E hE _ _ h0 h0'
+  rw [hv, hv']
+
+/-- A call: the uniqueness half of the totality that `Hyp` carries. -/
+theorem sv_call {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (f : Name)
+    (ps : List (Param S)) (B : Body S) (τ : Ty S) (i : Nat)
+    (hi : P[i]? = some (.func none τ f ps B)) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.call (DR := DR) (Γ := Γ) f ps B τ i hi) := by
+  intro ms hms E hE v v' ⟨vs, ha, hvs, hb⟩ ⟨vs', ha', _, hb'⟩
+  obtain rfl := hms ⟨0, lt0⟩ E hE vs vs' ha ha'
+  have hT : TotalT Pf (.func none τ f ps B) := hE.1.total _ (List.mem_of_getElem? hi)
+  obtain ⟨w, _, _, hu⟩ := (hT : BodyTotal Pf ps B τ) vs hvs
+  rw [hu v hb, hu v' hb']
+
+/-- A use: the same, at the instance whose constraints the rule asks. -/
+theorem sv_use {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (αs : List Name)
+    (Qs : List (Constr S)) (ps : List (Param S)) (B : Body S) (τ : Ty S) (f : Name)
+    (σs : List (Ty S)) (i : Nat) (hi : P[i]? = some (.func (some ⟨αs, Qs⟩) τ f ps B))
+    (hlen : σs.length = αs.length) :
+    PreservesSrc (SV Pf) (Sg := fsig S)
+      (FForm.use (DR := DR) (Γ := Γ) αs Qs ps B τ f σs i hi hlen) := by
+  intro ms hms E hE v v' ⟨_, vs, ha, hvs, hsem, hb⟩ ⟨_, vs', ha', _, _, hb'⟩
+  obtain rfl := hms ⟨1, lt1⟩ E hE vs vs' ha ha'
+  have hT : TotalT Pf (.func (some ⟨αs, Qs⟩) τ f ps B) := hE.1.total _ (List.mem_of_getElem? hi)
+  obtain ⟨w, _, _, hu⟩ := hT (σs.map (Ty.subst E.1)) (by simpa using hlen) hsem vs hvs
+  rw [hu v hb, hu v' hb']
+
+theorem sv_req {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (ps : List (Param S))
+    (rs : List (Req S)) (r : Expr S) (τ : Ty S) (j : Nat) (tq : Tm S)
+    (hN : NTr P DR (.requires ps rs) tq) (hj : rs[j]? = some ⟨r, .sameAs, τ⟩) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.req (Γ := Γ) ps rs r τ j tq hN hj) := by
+  intro ms hms E hE v v' ⟨vs, ha, hvs, hv⟩ ⟨vs', ha', _, hv'⟩
+  obtain rfl := hms ⟨0, lt0⟩ E hE vs vs' ha ha'
+  exact req_sv hE.1 hE.2 hN hj hvs hv hv'
+
+theorem sv_conv {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S}
+    (ps : List (Param S)) (rs : List (Req S)) (r : Expr S) (τ : Ty S) (j : Nat) (tq : Tm S)
+    (hN : NTr P DR (.requires ps rs) tq) (hj : rs[j]? = some ⟨r, .convertibleTo, τ⟩) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.conv (Γ := Γ) ps rs r τ j tq hN hj) := by
+  intro ms hms E hE v v' ⟨vs, ha, hvs, v₀, hv, e⟩ ⟨vs', ha', _, v₀', hv', e'⟩
+  obtain rfl := hms ⟨0, lt0⟩ E hE vs vs' ha ha'
+  rw [e, e', req_sv hE.1 hE.2 hN hj hvs hv hv']
+
+/-- A call of an object: its fields and arguments are unique, and so, by the
+totality of the call operator, is its value. -/
+theorem sv_ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+    (fs : List (Ty S × Name)) (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat)
+    (hi : P[i]? = some (.struct none O fs (some ⟨τ, ps, B⟩))) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.ocall (DR := DR) (Γ := Γ) O fs τ ps B i hi) := by
+  intro ms hms E hE v v' ⟨ws, vs, h0, h1, hws, hvs, hb⟩ ⟨ws', vs', h0', h1', _, _, hb'⟩
+  cases hms ⟨0, lt0⟩ E hE _ _ h0 h0'
+  obtain rfl := hms ⟨1, lt1⟩ E hE vs vs' h1 h1'
+  have hT : TotalT Pf (.struct none O fs (some ⟨τ, ps, B⟩)) :=
+    hE.1.total _ (List.mem_of_getElem? hi)
+  obtain ⟨w, _, _, hu⟩ := hT ws vs hws hvs
+  rw [hu v hb, hu v' hb']
+
+theorem sv_ouse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+    (σs : List (Ty S)) (αs : List Name) (Qs : List (Constr S)) (fs : List (Ty S × Name))
+    (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat)
+    (hi : P[i]? = some (.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩)))
+    (hlen : σs.length = αs.length) :
+    PreservesSrc (SV Pf) (Sg := fsig S)
+      (FForm.ouse (DR := DR) (Γ := Γ) O σs αs Qs fs τ ps B i hi hlen) := by
+  intro ms hms E hE v v' ⟨ws, vs, h0, _, h2, hws, hvs, hsem, hb⟩ ⟨ws', vs', h0', _, h2', _, _, _, hb'⟩
+  cases hms ⟨0, lt0⟩ E hE _ _ h0 h0'
+  obtain rfl := hms ⟨2, lt2⟩ E hE vs vs' h2 h2'
+  have hT : TotalT Pf (.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩)) :=
+    hE.1.total _ (List.mem_of_getElem? hi)
+  obtain ⟨w, _, _, hu⟩ := hT (σs.map (Ty.subst E.1)) (by simpa using hlen) hsem ws vs hws hvs
+  rw [hu v hb, hu v' hb']
+
+/-- A binder: the body's domain is reached, since it asks nothing of the
+values of the variables. -/
+theorem sv_decl {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (σ : Ty S)
+    (x : Name) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.decl (P := P) (DR := DR) (Γ := Γ) σ x) := by
+  intro ms hms E hE w w' ⟨v, h0, h1⟩ ⟨v', h0', h1'⟩
+  obtain rfl := hms ⟨0, lt0⟩ E hE v v' h0 h0'
+  exact hms ⟨1, lt1⟩ (E.1, (x, v) :: E.2) hE w w' h1 h1'
+
+/-- A loop: the values after each step agree, by induction on the steps. -/
+theorem sv_loop {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} {τ : Ty S}
+    (i n x : Name) (hn : Γ.lookup n = some (.atom S.size)) (hx : Γ.lookup x = some τ) :
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.loop (P := P) (DR := DR) i n x hn hx) := by
+  intro ms hms E hE v v' ⟨c, w, hc, hw0, hs, hv⟩ ⟨c', w', hc', hw0', hs', hv'⟩
+  rw [hc] at hc'
+  cases hc'
+  have hw : ∀ k, k ≤ S.count c → w k = w' k := by
+    intro k
+    induction k with
+    | zero => intro _; rw [hw0] at hw0'; exact Option.some.inj hw0'
+    | succ k ih =>
+      intro hk
+      have e := ih (by omega)
+      have h1 := hs' k (by omega)
+      rw [← e] at h1
+      exact hms ⟨0, lt0⟩ (E.1, (i, .atom (S.index k)) :: (x, w k) :: E.2) hE _ _ (hs k (by omega)) h1
+  rw [hv, hv', hw _ (Nat.le_refl _)]
+
+/-- **Every form of FJlt preserves single-valuedness**, at the domain `svDom`. -/
+theorem fjlt_singleValued : ∀ {s : FSort S} (φ : FForm s), PreservesSrc (SV Pf) (Sg := fsig S) φ := by
+  intro s φ
+  cases φ with
+  | var x hl => exact sv_var x hl
+  | const c => exact sv_const c
+  | un u => exact fun ms hms E hE => strict_sv (unOp u) ms E (fun j => hms j E hE)
+  | bin o => exact fun ms hms E hE => strict_sv (binOp o) ms E (fun j => hms j E hE)
+  | pbin o => exact fun ms hms E hE => strict_sv (pbinOp o) ms E (fun j => hms j E hE)
+  | cond =>
+    intro _ hms E hE
+    exact cond_sv _ _ _ E (hms ⟨0, lt0⟩ E hE) (hms ⟨1, lt1⟩ E hE) (hms ⟨2, lt2⟩ E hE)
+  | cast τ' τ hc => exact sv_cast τ' τ hc
+  | call f ps B τ i hi => exact sv_call f ps B τ i hi
+  | use αs Qs ps B τ f σs i hi hlen => exact sv_use αs Qs ps B τ f σs i hi hlen
+  | req ps rs r τ j tq hN hj => exact sv_req ps rs r τ j tq hN hj
+  | conv ps rs r τ j tq hN hj => exact sv_conv ps rs r τ j tq hN hj
+  | ocall O fs τ ps B i hi => exact sv_ocall O fs τ ps B i hi
+  | ouse O σs αs Qs fs τ ps B i hi hlen => exact sv_ouse O σs αs Qs fs τ ps B i hi hlen
+  | agg =>
+    intro ms hms E hE v v' ⟨vs, h0, hv⟩ ⟨vs', h0', hv'⟩
+    rw [hv, hv', hms ⟨0, lt0⟩ E hE _ _ h0 h0']
+  | mem O fs c y τ k hd hτ hk =>
+    exact fun ms hms E hE => memRule_sv hE.1.uniq _ y _ E (hms ⟨0, lt0⟩ E hE)
+  | memUse O σs h fs c y τ k hd hlen hτ hk =>
+    exact fun ms hms E hE => memRule_sv hE.1.uniq _ y _ E (hms ⟨0, lt0⟩ E hE)
+  | anil =>
+    intro _ _ _ _ v v' hv hv'
+    exact (show v = [] from hv).trans (show v' = [] from hv').symm
+  | acons =>
+    intro ms hms E hE vs vs' ⟨v, us, h0, h1, hv⟩ ⟨v', us', h0', h1', hv'⟩
+    rw [hv, hv', hms ⟨0, lt0⟩ E hE _ _ h0 h0', hms ⟨1, lt1⟩ E hE _ _ h1 h1']
+  | assign => exact fun _ hms E hE => hms ⟨0, lt0⟩ E hE
+  | sIte =>
+    intro _ hms E hE
+    exact cond_sv _ _ _ E (hms ⟨0, lt0⟩ E hE) (hms ⟨1, lt1⟩ E hE) (hms ⟨2, lt2⟩ E hE)
+  | decl σ x => exact sv_decl σ x
+  | ret => exact fun _ hms E hE => hms ⟨0, lt0⟩ E hE
+  | branch =>
+    intro _ hms E hE
+    exact cond_sv _ _ _ E (hms ⟨0, lt0⟩ E hE) (hms ⟨1, lt1⟩ E hE) (hms ⟨2, lt2⟩ E hE)
+  | loop i n x hn hx => exact sv_loop i n x hn hx
+  | _ => exact fun _ _ _ _ _ _ _ _ => rfl
+
+/-- **Every term of FJlt is single-valued** on the domain `svDom`, by
+Theorem `closure`. -/
+theorem fjlt_sv_all {s : FSort S} (t : Term (fsig S) s) : SV Pf s ((fsrc Pf).eval t) :=
+  singleValued_all (Src := fsrc Pf) (svDom Pf) fjlt_singleValued t
+
+/-- **Single-valuedness from admission.**  In an admitted program, a term at
+a sort whose declarations are among the program's has at most one value at an
+environment where the constraints of the records in scope hold by their
+meaning. -/
+theorem fjlt_sv_admitted (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {s : FSort S} (hs : ∀ d, d ∈ s.decls → d ∈ p.decls) (t : Term (fsig S) s) (E : FEnv S)
+    (hR : ∀ Q a, (Q, a) ∈ s.recs → Sem p.decls (Q.subst E.1)) :
+    ∀ v v', (fsrc p.decls).eval t E v → (fsrc p.decls).eval t E v' → v = v' :=
+  have H := program_hyp p had
+  fjlt_sv_all t E ⟨⟨hs, H.uniq, H.coh, H.wf, fun d h => H.total d (hs d h)⟩, hR⟩
+
+/-! ### Definedness fails at the sorts of `fsig`
+
+The sorts of `fsig` carry no type, so a part of a strict form may evaluate to
+an object, where the operation has no value. -/
+
+/-- Domain for definedness: the variables agree with the context. -/
+def dDom (Pf : List (Decl S)) : (fsig S).Srt → FEnv S → Prop
+  | .expr _ _ Γ, E => Agree Pf E.2 Γ
+  | .args _ _ Γ, E => Agree Pf E.2 Γ
+  | .step _ _ Γ, E => Agree Pf E.2 Γ
+  | .body _ _ Γ, E => Agree Pf E.2 Γ
+  | _, _ => True
+
+abbrev DF (Pf : List (Decl S)) := Defined (Src := fsrc Pf) (dDom Pf) (fun _ _ _ => True)
+
+/-- **The wrong shape at `un`.**  `Defined` is not preserved at `un`, at any
+domain containing the empty environment at the empty context: a part whose
+only value is an empty tuple meets it, and `⊖` has no value there. -/
+theorem df_un_fails {P : List (Decl S)} {DR : List (Constr S × TVar)} (u : S.USym) :
+    ¬ PreservesSrc (DF Pf) (Sg := fsig S) (FForm.un (P := P) (DR := DR) (Γ := []) u) := by
+  intro h
+  have hpart : ∀ j : Fin 1, DF Pf ((fsig S).part (FForm.un (P := P) (DR := DR) (Γ := []) u) j)
+      (fun _ v => v = (.tuple [] : Value S)) :=
+    fun _ _ _ => ⟨.tuple [], rfl, trivial⟩
+  obtain ⟨v, ⟨vs, hvs, hop⟩, _⟩ := h (fun _ _ v => v = .tuple []) hpart ([], [])
+    (show Agree Pf [] [] from fun _ _ hl => nomatch hl)
+  have h0 : vs 0 = .tuple [] := hvs 0
+  simp [unOp, h0] at hop
+
+end SingleValuedF
+
 end Jlt.Criteria
