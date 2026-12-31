@@ -754,10 +754,10 @@ local has a name not in scope where it is declared; the type parameters of a
 function template deducible; a function called in a required expression
 declared before, and none of its name after.
 
-Not written: that a parameter of a struct occurs only as the type of a field
-or in the signature of its call; that a specialisation keeps the fields (the
-grammar has no specialisation); that two definitions of a name give the same
-result where both apply (clause 2b, an obligation on the program). -/
+Not written here: the row on a parameter of a struct, and the three rows of
+clause 2b (one better function, one result type, one value), which are
+obligations on the program.  `Program.inFJlt` (`Jlt/Admitted.lean`) is this
+predicate with those rows. -/
 
 /-- The divisors a test makes safe in its two branches: `d == 0` in the
 `else`, `d != 0` in the `then`. -/
