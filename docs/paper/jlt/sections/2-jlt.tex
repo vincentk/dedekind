@@ -148,13 +148,14 @@ Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket 
 \label{def:admissible}
 A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when it has an \emph{image}, a term of System~F, such that
 (C1)~the image is built from the images of the form's parts,
-(C2)~the image of a well-typed form is well typed, at the image of its type, and
-(C3)~where the execution of each part gives the value of its image, the execution of the form gives the value of its image.
+(C2)~the image of a well-typed form is well typed, at the image of its type,
+(C3)~the form has no effect and is total (Definition~\ref{def:total}) as an operation on the values of its parts, at their types, and
+(C4)~where each part has the value of its image, the form has the value of its image.
 \end{definition}
 
-\noindent Criterion (C3) is Equation~\eqref{eq:adequate} asked of the parts as programs.
+\noindent Criterion (C4) is Equation~\eqref{eq:adequate} asked of the parts as programs.
 The equation compares at a point, with values put for the parts, and it is what a test checks.
-Where a form does not evaluate all of its parts in place, as a choice, a declaration or a call, (C3) asks it of the form in every environment, given that it holds of each part wherever the standard evaluates that part.
+Where a form does not evaluate all of its parts in place, as a choice, a declaration or a call, (C3) and (C4) ask it of the form in every environment, given that it holds of each part wherever the standard evaluates that part.
 
 \begin{definition}[Jlt]
 \label{def:jlt:criteria}
@@ -184,7 +185,7 @@ Without the limits of an implementation, both sides are defined at every node $a
 So no undefined behaviour of the core language arises in it.
 \end{theorem}
 \begin{proof}[Proof of Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined}]
-Each is the induction of Theorem~\ref{thm:initial} on the program as a term over its forms (Lemma~\ref{thm:compositional}), at a property that (C3) asks of each form: at most one value, agreement with the image, and a value at values of the types of its parts.
+Each is the induction of Theorem~\ref{thm:initial} on the program as a term over its forms (Lemma~\ref{thm:compositional}), at what a criterion asks of each form: the two halves of (C3) for Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, and (C4) for Theorem~\ref{thm:jlt:sufficient}.
 The three inductions are mechanised in Lean~4 for any signature of forms and any clauses with the property (\texttt{Closure.singleValued\_all}, \texttt{Closure.adequacy}, \texttt{Closure.defined\_all})~\cite{Krautler_dedekind_2026}.
 The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:meaning}.
 \end{proof}
