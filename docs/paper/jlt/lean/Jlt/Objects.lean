@@ -171,7 +171,7 @@ inductive Run (C : Choice S) (lt : S.V → S.V → Bool) (P : List (Decl S)) :
   | R_Op {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ : Store S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       Run C lt P ρ cb σ e₁ (.atom v₁) σ₁ → Run C lt P ρ cb σ₁ e₂ (.atom v₂) σ₂ →
       v = S.binFn o v₁ v₂ → Run C lt P ρ cb σ (.bin o e₁ e₂) (.atom v) σ₂
-  | R_POp {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ : Store S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
+  | R_Div {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ : Store S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       Run C lt P ρ cb σ e₁ (.atom v₁) σ₁ → Run C lt P ρ cb σ₁ e₂ (.atom v₂) σ₂ →
       S.pbinFn o v₁ v₂ = some v → Run C lt P ρ cb σ (.pbin o e₁ e₂) (.atom v) σ₂
   | R_True {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ : Store S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
@@ -197,7 +197,7 @@ inductive Run (C : Choice S) (lt : S.V → S.V → Bool) (P : List (Decl S)) :
       RArgs C lt P ρ cb σ ps es (C.order es) out ns σ₁ →
       RBody C lt P (frameOf ps es.length out) σ.length σ₁ B v σ₂ →
       Run C lt P ρ cb σ (.call f ts es) v (C.ret σ.length σ₁.length ns σ₂)
-  | R_ObjCall {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ σ₃ : Store S} {O : Name} {e : Expr S}
+  | R_Obj {ρ : Frame} {cb : Nat} {σ σ₁ σ₂ σ₃ : Store S} {O : Name} {e : Expr S}
       {es : List (Expr S)} {l : Loc} {nt : List (Nat × Bool)} {ws : List (Value S)}
       {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
       {out : List (Nat × Loc)} {ns : List (Nat × Bool)} {v : Value S} :
@@ -427,7 +427,7 @@ theorem run_prefix {ρ : Frame} {cb : Nat} {σ σ' : Store S} {e : Expr S} {v : 
   | .R_Cid => List.prefix_refl _
   | .R_Un h _ => run_prefix h
   | .R_Op h₁ h₂ _ => (run_prefix h₁).trans (run_prefix h₂)
-  | .R_POp h₁ h₂ _ => (run_prefix h₁).trans (run_prefix h₂)
+  | .R_Div h₁ h₂ _ => (run_prefix h₁).trans (run_prefix h₂)
   | .R_True h₁ h₂ => (run_prefix h₁).trans (run_prefix h₂)
   | .R_False h₁ h₂ => (run_prefix h₁).trans (run_prefix h₂)
   | .R_Call _ _ ha hb => by
@@ -440,7 +440,7 @@ theorem run_prefix {ρ : Frame} {cb : Nat} {σ σ' : Store S} {e : Expr S} {v : 
     obtain ⟨_, b2⟩ := rbody_keep hb
     exact ret_prefix C p1 (fun a h => b2 a h (by have := p1.length_le; omega))
       (fun n hn => (n1 n hn).1)
-  | .R_ObjCall ht _ _ ha hb => by
+  | .R_Obj ht _ _ ha hb => by
     obtain ⟨p0, n0⟩ := rarg_prefix ht
     obtain ⟨p1, n1⟩ := rargs_prefix ha
     obtain ⟨_, b2⟩ := rbody_keep hb
@@ -616,7 +616,7 @@ theorem run_early (hp : C.parLate = false) (ht : C.tmpLate = false) {ρ : Frame}
   | .R_Cid => rfl
   | .R_Un h _ => run_early hp ht h
   | .R_Op h₁ h₂ _ => (run_early hp ht h₂).trans (run_early hp ht h₁)
-  | .R_POp h₁ h₂ _ => (run_early hp ht h₂).trans (run_early hp ht h₁)
+  | .R_Div h₁ h₂ _ => (run_early hp ht h₂).trans (run_early hp ht h₁)
   | .R_True h₁ h₂ => (run_early hp ht h₂).trans (run_early hp ht h₁)
   | .R_False h₁ h₂ => (run_early hp ht h₂).trans (run_early hp ht h₁)
   | .R_Call _ _ ha hb => by
@@ -629,7 +629,7 @@ theorem run_early (hp : C.parLate = false) (ht : C.tmpLate = false) {ρ : Frame}
     obtain ⟨b1, b2⟩ := rbody_keep hb
     exact ret_early C (fun n _ => by unfold Choice.released; split <;> simp [hp, ht]) e1 e2 b1
       (fun a h => b2 a h (by rw [e1]; simp; omega))
-  | .R_ObjCall h0 _ _ ha hb => by
+  | .R_Obj h0 _ _ ha hb => by
     obtain ⟨t0, e0, f0⟩ := rarg_early hp ht h0
     obtain ⟨t, e1, e2⟩ := rargs_early hp ht ha
     obtain ⟨b1, b2⟩ := rbody_keep hb
@@ -1171,8 +1171,8 @@ theorem run_sound (hP : ∀ d ∈ P, d.Cond) (hlt : Counter S lt) {ρ : Frame} {
     .E_Op (run_sound hP hlt h₁ hh hl)
       (run_sound hP hlt h₂ (holds_prefix hh hl (run_prefix h₁))
         (live_mono hl (run_prefix h₁).length_le)) e
-  | .R_POp h₁ h₂ e => fun hh hl =>
-    .E_POp (run_sound hP hlt h₁ hh hl)
+  | .R_Div h₁ h₂ e => fun hh hl =>
+    .E_Div (run_sound hP hlt h₁ hh hl)
       (run_sound hP hlt h₂ (holds_prefix hh hl (run_prefix h₁))
         (live_mono hl (run_prefix h₁).length_le)) e
   | .R_True h₁ h₂ => fun hh hl =>
@@ -1200,7 +1200,7 @@ theorem run_sound (hP : ∀ d ∈ P, d.Cond) (hlt : Counter S lt) {ρ : Frame} {
     have hAl := callee_alive hA (perm_mem C _) ps [] (fun _ _ h => nomatch h) σ.length
     simp only [List.append_nil] at hH hL hS hAl
     exact .E_Use hm hi hts hvs (rbody_sound hP hlt hb hH hL hS hAl (inst_func_cond hi (hP _ hm)))
-  | @Run.R_ObjCall _ _ _ _ _ _ _ _ _ _ _ _ _ l _ _ fs _ ps _ _ _ _ h0 hw hm ha hb => fun hh hl => by
+  | @Run.R_Obj _ _ _ _ _ _ _ _ _ _ _ _ _ l _ _ fs _ ps _ _ _ _ h0 hw hm ha hb => fun hh hl => by
     obtain ⟨v0, hv0, hr0, hlt0, _⟩ := rarg_sound hP hlt h0 hh hl (Nat.le_refl _)
     obtain rfl : v0 = .tuple _ := by rw [hw] at hr0; exact (Option.some.inj hr0).symm
     have p0 := (rarg_prefix h0).1
@@ -1211,7 +1211,7 @@ theorem run_sound (hP : ∀ d ∈ P, d.Cond) (hlt : Counter S lt) {ρ : Frame} {
     have hL := callee_live hA (perm_mem C _) ps (fieldFrame fs l) (fields_live (Nat.lt_of_lt_of_le hlt0 p1.length_le))
     have hS := callee_sep hA (perm_mem C _) ps (fieldFrame fs l) (fields_live hlt0) fields_path
     have hAl := callee_alive hA (perm_mem C _) ps (fieldFrame fs l) fields_path σ.length
-    exact .E_ObjCall hv0 hm hvs (rbody_sound hP hlt hb hH hL hS hAl (hP _ hm))
+    exact .E_Obj hv0 hm hvs (rbody_sound hP hlt hb hH hL hS hAl (hP _ hm))
   | @Run.R_ObjUse _ _ _ _ _ _ _ _ _ _ _ _ _ _ l _ _ _ _ _ fs _ ps _ _ _ _ h0 hw hm hi ha hb => fun hh hl => by
     obtain ⟨v0, hv0, hr0, hlt0, _⟩ := rarg_sound hP hlt h0 hh hl (Nat.le_refl _)
     obtain rfl : v0 = .tuple _ := by rw [hw] at hr0; exact (Option.some.inj hr0).symm
@@ -1758,11 +1758,11 @@ theorem eval_complete (hP : ∀ d ∈ P, d.Cond ∧ declNamed d) (hlt : Counter 
     have p := run_prefix r₁
     obtain ⟨_, r₂⟩ := eval_complete hP hlt h₂ (holds_prefix hh hl p) (live_mono hl p.length_le)
     exact ⟨_, .R_Op r₁ r₂ e⟩
-  | .E_POp h₁ h₂ e => fun hh hl => by
+  | .E_Div h₁ h₂ e => fun hh hl => by
     obtain ⟨_, r₁⟩ := eval_complete hP hlt h₁ hh hl
     have p := run_prefix r₁
     obtain ⟨_, r₂⟩ := eval_complete hP hlt h₂ (holds_prefix hh hl p) (live_mono hl p.length_le)
-    exact ⟨_, .R_POp r₁ r₂ e⟩
+    exact ⟨_, .R_Div r₁ r₂ e⟩
   | .E_True h₁ h₂ => fun hh hl => by
     obtain ⟨_, r₁⟩ := eval_complete hP hlt h₁ hh hl
     have p := run_prefix r₁
@@ -1802,7 +1802,7 @@ theorem eval_complete (hP : ∀ d ∈ P, d.Cond ∧ declNamed d) (hlt : Counter 
     obtain ⟨_, hb'⟩ := ebody_complete hP hlt hb hH hL hS hW p1.length_le
       (inst_func_cond hi (hP _ hm).1) (inst_func_named hi (hP _ hm).2)
     exact ⟨_, .R_Use hm hi hts hra hb'⟩
-  | @Eval.E_ObjCall _ _ _ _ e es ws fs _ ps _ _ _ he hm hargs hb => fun hh hl => by
+  | @Eval.E_Obj _ _ _ _ e es ws fs _ ps _ _ _ he hm hargs hb => fun hh hl => by
     obtain ⟨l, nt, σ₁, hra0, hr0⟩ := arg_build (eval_complete hP hlt he) .cref hh hl
     have p0 := (rarg_prefix hra0).1
     have lt0 := rarg_lt hl hra0
@@ -1821,7 +1821,7 @@ theorem eval_complete (hP : ∀ d ∈ P, d.Cond ∧ declNamed d) (hlt : Counter 
       (fieldFrame fs l) (fs.map Prod.snd) fields_names
     obtain ⟨_, hb'⟩ := ebody_complete hP hlt hb hH hL hS hW
       (Nat.le_trans p0.length_le p1.length_le) (hP _ hm).1 (hP _ hm).2
-    exact ⟨_, .R_ObjCall hra0 hr0 hm hra hb'⟩
+    exact ⟨_, .R_Obj hra0 hr0 hm hra hb'⟩
   | @Eval.E_ObjUse _ _ _ _ _ e es ws _ _ _ fs _ ps _ _ _ he hm hi hargs hb => fun hh hl => by
     obtain ⟨l, nt, σ₁, hra0, hr0⟩ := arg_build (eval_complete hP hlt he) .cref hh hl
     have p0 := (rarg_prefix hra0).1

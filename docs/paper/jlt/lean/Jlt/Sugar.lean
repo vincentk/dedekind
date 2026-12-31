@@ -265,7 +265,7 @@ theorem eval_fwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval P η e v) :
   | .E_Const => .E_Const
   | .E_Un h e => .E_Un (eval_fwd h) e
   | .E_Op h₁ h₂ e => .E_Op (eval_fwd h₁) (eval_fwd h₂) e
-  | .E_POp h₁ h₂ e => .E_POp (eval_fwd h₁) (eval_fwd h₂) e
+  | .E_Div h₁ h₂ e => .E_Div (eval_fwd h₁) (eval_fwd h₂) e
   | .E_True h₀ h₁ => .E_True (eval_fwd h₀) (eval_fwd h₁)
   | .E_False h₀ h₂ => .E_False (eval_fwd h₀) (eval_fwd h₂)
   | .E_Call hm hts ha hb =>
@@ -274,8 +274,8 @@ theorem eval_fwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval P η e v) :
     have hi' := inst_unbranch _ _ ▸ congrArg (Option.map Decl.unbranch) hi
     simp only [Option.map_some] at hi'
     exact .E_Use (mem_unbranch hm) hi' hts (eargs_fwd ha) ((body_unbranch _ _).1 (ebody_fwd hb))
-  | .E_ObjCall he hm ha hb =>
-    .E_ObjCall (eval_fwd he) (mem_unbranch hm) (eargs_fwd ha) ((body_unbranch _ _).1 (ebody_fwd hb))
+  | .E_Obj he hm ha hb =>
+    .E_Obj (eval_fwd he) (mem_unbranch hm) (eargs_fwd ha) ((body_unbranch _ _).1 (ebody_fwd hb))
   | .E_ObjUse he hm hi ha hb => by
     have hi' := inst_unbranch _ _ ▸ congrArg (Option.map Decl.unbranch) hi
     simp only [Option.map_some] at hi'
@@ -314,7 +314,7 @@ theorem eval_bwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval (P.map Decl.u
   | .E_Const => .E_Const
   | .E_Un h e => .E_Un (eval_bwd h) e
   | .E_Op h₁ h₂ e => .E_Op (eval_bwd h₁) (eval_bwd h₂) e
-  | .E_POp h₁ h₂ e => .E_POp (eval_bwd h₁) (eval_bwd h₂) e
+  | .E_Div h₁ h₂ e => .E_Div (eval_bwd h₁) (eval_bwd h₂) e
   | .E_True h₀ h₁ => .E_True (eval_bwd h₀) (eval_bwd h₁)
   | .E_False h₀ h₂ => .E_False (eval_bwd h₀) (eval_bwd h₂)
   | .E_Call hm hts ha hb => by
@@ -330,7 +330,7 @@ theorem eval_bwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval (P.map Decl.u
     obtain ⟨d', hd', e'⟩ := Option.map_eq_some_iff.1 hi
     obtain ⟨B₁, rfl, rfl⟩ := unbranch_func e'
     exact .E_Use hd hd' hts ha' ((body_unbranch _ _).2 hb')
-  | .E_ObjCall he hm ha hb => by
+  | .E_Obj he hm ha hb => by
     have he' := eval_bwd he; have ha' := eargs_bwd ha; have hb' := ebody_bwd hb
     obtain ⟨d, hd, e⟩ := mem_unbranch_inv hm
     obtain ⟨c₀, rfl, hc⟩ := unbranch_struct e
@@ -339,7 +339,7 @@ theorem eval_bwd {η : Env S} {e : Expr S} {v : Value S} (h : Eval (P.map Decl.u
     | some c₀ =>
       simp only [Option.map_some, CallOp.unbranch, Option.some.injEq, CallOp.mk.injEq] at hc
       obtain ⟨rfl, rfl, rfl⟩ := hc
-      exact .E_ObjCall he' hd ha' ((body_unbranch _ _).2 hb')
+      exact .E_Obj he' hd ha' ((body_unbranch _ _).2 hb')
   | .E_ObjUse he hm hi ha hb => by
     have he' := eval_bwd he; have ha' := eargs_bwd ha; have hb' := ebody_bwd hb
     obtain ⟨d, hd, e⟩ := mem_unbranch_inv hm

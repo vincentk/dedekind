@@ -369,7 +369,7 @@ inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
   | bin {Γ : Ctx S} {o : S.BSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} {t₁ t₂ : Tm S} :
       S.binTy o b₁ b₂ = some b → Tr P DR Γ e₁ (.atom b₁) t₁ → Tr P DR Γ e₂ (.atom b₂) t₂ →
       Tr P DR Γ (.bin o e₁ e₂) (.atom b) (.bin o t₁ t₂)
-  | pbin {Γ : Ctx S} {o : S.PSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} {t₁ t₂ : Tm S} :
+  | div {Γ : Ctx S} {o : S.PSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} {t₁ t₂ : Tm S} :
       S.pbinTy o b₁ b₂ = some b → Tr P DR Γ e₁ (.atom b₁) t₁ → Tr P DR Γ e₂ (.atom b₂) t₂ →
       Tr P DR Γ (.pbin o e₁ e₂) (.atom b) (.pbin o t₁ t₂)
   | cond {Γ : Ctx S} {e₀ e₁ e₂ : Expr S} {τ : Ty S} {t₀ t₁ t₂ : Tm S} :
@@ -405,13 +405,13 @@ inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
       TrArgs P DR Γ es (ps.map Param.ty) As →
       e = .cast τ (r.substVars ((ps.map Param.name).zip es)) → Tr P DR Γ e τ (.app (.proj j tq) As)
   /-- `e(ē)` at a struct: its call operator applied to `ē` and the fields of `e`. -/
-  | ocall {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)} {fs : List (Ty S × Name)}
+  | obj {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)} {fs : List (Ty S × Name)}
       {τ : Ty S} {ps : List (Param S)} {B : Body S} {i : Nat} {t : Tm S} {As : List (Tm S)} :
       Tr P DR Γ e (.str O) t → P[i]? = some (.struct none O fs (some ⟨τ, ps, B⟩)) →
       TrArgs P DR Γ es (ps.map Param.ty) As →
       Tr P DR Γ (.ocall (.str O) e es) τ (.app (.var (.glob i)) (As ++ projs fs.length t))
   /-- `e(ē)` at `O<σ̄>`: as T-Use and the above. -/
-  | ouse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
+  | objUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
       {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {τ τ' : Ty S}
       {ps : List (Param S)} {B : Body S} {i : Nat} {t : Tm S} {Rs As : List (Tm S)} :
       Tr P DR Γ e (.app O σs) t → P[i]? = some (.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩)) →
@@ -565,7 +565,7 @@ theorem Tr.typed (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {e : E
   | .const hc => .T_Const hc
   | .un hu he => .T_Un hu (Tr.typed hDR he)
   | .bin hb h₁ h₂ => .T_Op hb (Tr.typed hDR h₁) (Tr.typed hDR h₂)
-  | .pbin hb h₁ h₂ => .T_POp hb (Tr.typed hDR h₁) (Tr.typed hDR h₂)
+  | .div hb h₁ h₂ => .T_Div hb (Tr.typed hDR h₁) (Tr.typed hDR h₂)
   | .cond h₀ h₁ h₂ => .T_Choice (Tr.typed hDR h₀) (Tr.typed hDR h₁) (Tr.typed hDR h₂)
   | .cast he hc => .T_Cast (Tr.typed hDR he) hc
   | .call hi hts ha => .T_Call (List.mem_of_getElem? hi) hts (TrArgs.typed hDR ha)
@@ -573,8 +573,8 @@ theorem Tr.typed (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {e : E
     .T_Use (List.mem_of_getElem? hi) hl (TrEntAll.ent hDR hQ) hts (TrArgs.typed hDR ha) hτ
   | .req hN hj ha he => .T_Req (hN.names hDR) (List.mem_of_getElem? hj) (TrArgs.typed hDR ha) he
   | .conv hN hj ha he => .T_Conv (hN.names hDR) (List.mem_of_getElem? hj) (TrArgs.typed hDR ha) he
-  | .ocall he hi ha => .T_ObjCall (Tr.typed hDR he) (List.mem_of_getElem? hi) (TrArgs.typed hDR ha)
-  | .ouse he hi hl hQ ha hτ =>
+  | .obj he hi ha => .T_Obj (Tr.typed hDR he) (List.mem_of_getElem? hi) (TrArgs.typed hDR ha)
+  | .objUse he hi hl hQ ha hτ =>
     .T_ObjUse (Tr.typed hDR he) (List.mem_of_getElem? hi) hl (TrEntAll.ent hDR hQ)
       (TrArgs.typed hDR ha) hτ
   | .agg hm ha => .T_Agg hm (TrArgs.typed hDR ha)
@@ -594,9 +594,9 @@ termination_by structural h
 theorem TrEnt.ent (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Q : Constr S} {t : Tm S}
     (h : TrEnt P DR Q t) : Ent P Δ Q :=
   match h with
-  | .named hN => .Ent_Named (hN.names hDR)
-  | .concept hc hl hQ => .Ent_Concept hc hl (TrEntAll.ent hDR hQ)
-  | .req hr => .Ent_Req (TrReqs.ok hDR hr)
+  | .named hN => .Q_Named (hN.names hDR)
+  | .concept hc hl hQ => .Q_Concept hc hl (TrEntAll.ent hDR hQ)
+  | .req hr => .Q_Req (TrReqs.ok hDR hr)
 termination_by structural h
 
 theorem TrEntAll.ent (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Qs : List (Constr S)} {ts : List (Tm S)}
@@ -655,8 +655,8 @@ theorem Typed.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {e : E
   | .T_Un hu he => let ⟨_, h1⟩ := Typed.tr hcov he; ⟨_, .un hu h1⟩
   | .T_Op hb h₁ h₂ =>
     let ⟨_, a⟩ := Typed.tr hcov h₁; let ⟨_, b⟩ := Typed.tr hcov h₂; ⟨_, .bin hb a b⟩
-  | .T_POp hb h₁ h₂ =>
-    let ⟨_, a⟩ := Typed.tr hcov h₁; let ⟨_, b⟩ := Typed.tr hcov h₂; ⟨_, .pbin hb a b⟩
+  | .T_Div hb h₁ h₂ =>
+    let ⟨_, a⟩ := Typed.tr hcov h₁; let ⟨_, b⟩ := Typed.tr hcov h₂; ⟨_, .div hb a b⟩
   | .T_Choice h₀ h₁ h₂ =>
     let ⟨_, a⟩ := Typed.tr hcov h₀; let ⟨_, b⟩ := Typed.tr hcov h₁
     let ⟨_, c⟩ := Typed.tr hcov h₂; ⟨_, .cond a b c⟩
@@ -672,12 +672,12 @@ theorem Typed.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {e : E
   | .T_Conv hN hr ha he =>
     let ⟨_, n⟩ := NTr.ex hcov hN; let ⟨_, hj⟩ := List.mem_iff_getElem?.1 hr
     let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .conv n hj a he⟩
-  | .T_ObjCall he hm ha =>
+  | .T_Obj he hm ha =>
     let ⟨_, a⟩ := Typed.tr hcov he; let ⟨_, hi⟩ := List.mem_iff_getElem?.1 hm
-    let ⟨_, b⟩ := TArgs.tr hcov ha; ⟨_, .ocall a hi b⟩
+    let ⟨_, b⟩ := TArgs.tr hcov ha; ⟨_, .obj a hi b⟩
   | .T_ObjUse he hm hl hQ ha hτ =>
     let ⟨_, a⟩ := Typed.tr hcov he; let ⟨_, hi⟩ := List.mem_iff_getElem?.1 hm
-    let ⟨_, q⟩ := EntAll.tr hcov hQ; let ⟨_, b⟩ := TArgs.tr hcov ha; ⟨_, .ouse a hi hl q b hτ⟩
+    let ⟨_, q⟩ := EntAll.tr hcov hQ; let ⟨_, b⟩ := TArgs.tr hcov ha; ⟨_, .objUse a hi hl q b hτ⟩
   | .T_Agg hm ha => let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .agg hm a⟩
   | .T_AggUse hm hl hσ hQ ha =>
     let ⟨_, q⟩ := EntAll.tr hcov hQ; let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .aggUse hm hl hσ q a⟩
@@ -699,9 +699,9 @@ termination_by structural h
 theorem Ent.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Q : Constr S} (h : Ent P Δ Q) :
     ∃ t, TrEnt P DR Q t :=
   match h with
-  | .Ent_Named hN => let ⟨_, n⟩ := NTr.ex hcov hN; ⟨_, .named n⟩
-  | .Ent_Concept hc hl hQ => let ⟨_, q⟩ := EntAll.tr hcov hQ; ⟨_, .concept hc hl q⟩
-  | .Ent_Req hr => let ⟨_, r⟩ := ReqsOK.tr hcov hr; ⟨_, .req r⟩
+  | .Q_Named hN => let ⟨_, n⟩ := NTr.ex hcov hN; ⟨_, .named n⟩
+  | .Q_Concept hc hl hQ => let ⟨_, q⟩ := EntAll.tr hcov hQ; ⟨_, .concept hc hl q⟩
+  | .Q_Req hr => let ⟨_, r⟩ := ReqsOK.tr hcov hr; ⟨_, .req r⟩
 termination_by structural h
 
 theorem EntAll.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Qs : List (Constr S)} (h : EntAll P Δ Qs) :
@@ -1102,11 +1102,11 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
       subst hw
       exact T.bin (agr_e H hΔ hΔs hDR hDk h₁ hR hGA hA hV hg.1 hG _ e1)
         (agr_e H hΔ hΔs hDR hDk h₂ hR hGA hA hV hg.2 hG _ e2)
-  | .pbin _ h₁ h₂ => fun hR hGA hA hV hg hG v hv => by
+  | .div _ h₁ h₂ => fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     simp only [Expr.subst] at hv
     cases hv with
-    | E_POp e1 e2 hp =>
+    | E_Div e1 e2 hp =>
       exact T.pbin (agr_e H hΔ hΔs hDR hDk h₁ hR hGA hA hV hg.1 hG _ e1)
         (agr_e H hΔ hΔs hDR hDk h₂ hR hGA hA hV hg.2.1 hG _ e2) hp
   | .cond h₀ h₁ h₂ => fun hR hGA hA hV hg hG v hv => by
@@ -1234,7 +1234,7 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
         have hv' := (req_eval hrs hnd hlen hE).2 h1
         obtain ⟨ρ', xs, b, rfl, hl, hb⟩ := hf j _ f hj' hfj vs hvs _ hv'
         exact T.app (T.proj hd hfj) hargs hl hb
-  | @Tr.ocall _ _ _ _ O e es fs τ ps B i t As he hi ha => fun hR hGA hA hV hg hG v hv => by
+  | @Tr.obj _ _ _ _ O e es fs τ ps B i t As he hi ha => fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     have hm := List.mem_of_getElem? hi
     obtain ⟨v₀, hv₀, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs (he.typed hDR) hA hg.1 hG
@@ -1249,7 +1249,7 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
     rw [Ty.substL_eq, closed_map θ hpw] at hvs
     simp only [Expr.subst, Ty.subst] at hv
     cases hv with
-    | E_ObjCall he' hm'' ha' hb' =>
+    | E_Obj he' hm'' ha' hb' =>
       have e1 := hu₀ _ he'
       injection e1 with e1
       obtain ⟨_, rfl, hc⟩ := H.uniq.struct (H.sub _ hm) hm''
@@ -1264,7 +1264,7 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
       have hfl : (ws.map vimg).length = fs.length := by simpa using hws.length
       rw [hfl] at hpr
       exact T.app (T.var hgl) (evl_append hargs hpr) hl hb
-  | @Tr.ouse _ _ _ _ O σs e es αs Qs fs τ τ' ps B i t Rs As he hi hlen hQ ha hτ =>
+  | @Tr.objUse _ _ _ _ O σs e es αs Qs fs τ τ' ps B i t Rs As he hi hlen hQ ha hτ =>
     fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     have hm := List.mem_of_getElem? hi

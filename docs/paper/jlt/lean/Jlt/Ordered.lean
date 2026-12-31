@@ -48,7 +48,7 @@ constructor passes `m` unchanged to its premises, except four:
   instance is evaluated with `m := i` ([temp.res.general]/1: the names of
   the instance are those bound at the template's definition, under the
   paper's condition).
-* `E_ObjCall`, `E_ObjUse`: a call of an object is no lookup of a name; the
+* `E_Obj`, `E_ObjUse`: a call of an object is no lookup of a name; the
   call operator is that of the struct (template) at any position `i` of `P`,
   and its body is evaluated with `m := i`, the position of the struct.
 
@@ -113,7 +113,7 @@ variable {S : Atoms}
 mutual
 /-- `η ⊢ₘ e ⇓ v`: the rules of `Eval`, with `m` the number of declarations
 visible where `e` stands.  Each constructor is the one of `Eval` of the same
-name; only `E_Call`, `E_Use`, `E_ObjCall`, `E_ObjUse` differ (see the module
+name; only `E_Call`, `E_Use`, `E_Obj`, `E_ObjUse` differ (see the module
 doc). -/
 inductive EvalO (P : List (Decl S)) : Nat → Env S → Expr S → Value S → Prop
   | E_Var {m : Nat} {η : Env S} {x : Name} {v : Value S} :
@@ -124,7 +124,7 @@ inductive EvalO (P : List (Decl S)) : Nat → Env S → Expr S → Value S → P
   | E_Op {m : Nat} {η : Env S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       EvalO P m η e₁ (.atom v₁) → EvalO P m η e₂ (.atom v₂) → v = S.binFn o v₁ v₂ →
       EvalO P m η (.bin o e₁ e₂) (.atom v)
-  | E_POp {m : Nat} {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
+  | E_Div {m : Nat} {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       EvalO P m η e₁ (.atom v₁) → EvalO P m η e₂ (.atom v₂) → S.pbinFn o v₁ v₂ = some v →
       EvalO P m η (.pbin o e₁ e₂) (.atom v)
   | E_True {m : Nat} {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
@@ -151,13 +151,13 @@ inductive EvalO (P : List (Decl S)) : Nat → Env S → Expr S → Value S → P
   /-- **Changed.**  The struct is the `i`th declaration, at any position: the
   call of an object is no lookup of a name; its call operator is evaluated
   among the `i` declarations before the struct. -/
-  | E_ObjCall {m i : Nat} {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)}
+  | E_Obj {m i : Nat} {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)}
       {ws : List (Value S)} {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
       {vs : List (Value S)} {v : Value S} :
       EvalO P m η e (.tuple ws) → P[i]? = some (Decl.struct none O fs (some ⟨τ, ps, B⟩)) →
       EArgsO P m η es vs → EBodyO P i (bindParams ps vs ++ bindFields fs ws) B v →
       EvalO P m η (.ocall (.str O) e es) v
-  /-- **Changed.**  As `E_ObjCall`, for the instance of a struct template. -/
+  /-- **Changed.**  As `E_Obj`, for the instance of a struct template. -/
   | E_ObjUse {m i : Nat} {η : Env S} {O : Name} {σs : List (Ty S)} {e : Expr S}
       {es : List (Expr S)} {ws : List (Value S)} {h : Header S} {fs₀ : List (Ty S × Name)}
       {c₀ : Option (CallOp S)} {fs : List (Ty S × Name)} {τ : Ty S}
@@ -219,15 +219,15 @@ theorem EvalO.forget {P : List (Decl S)} {m : Nat} {η : Env S} {e : Expr S} {v 
   | .E_Const => .E_Const
   | .E_Un h1 hw => .E_Un (EvalO.forget h1) hw
   | .E_Op h1 h2 hv => .E_Op (EvalO.forget h1) (EvalO.forget h2) hv
-  | .E_POp h1 h2 hv => .E_POp (EvalO.forget h1) (EvalO.forget h2) hv
+  | .E_Div h1 h2 hv => .E_Div (EvalO.forget h1) (EvalO.forget h2) hv
   | .E_True h0 h1 => .E_True (EvalO.forget h0) (EvalO.forget h1)
   | .E_False h0 h2 => .E_False (EvalO.forget h0) (EvalO.forget h2)
   | .E_Call hi _ hts ha hb =>
     .E_Call (List.mem_of_getElem? hi) hts (EArgsO.forget ha) (EBodyO.forget hb)
   | .E_Use hi _ hin hts ha hb =>
     .E_Use (List.mem_of_getElem? hi) hin hts (EArgsO.forget ha) (EBodyO.forget hb)
-  | .E_ObjCall he hi ha hb =>
-    .E_ObjCall (EvalO.forget he) (List.mem_of_getElem? hi) (EArgsO.forget ha) (EBodyO.forget hb)
+  | .E_Obj he hi ha hb =>
+    .E_Obj (EvalO.forget he) (List.mem_of_getElem? hi) (EArgsO.forget ha) (EBodyO.forget hb)
   | .E_ObjUse he hi hin ha hb =>
     .E_ObjUse (EvalO.forget he) (List.mem_of_getElem? hi) hin (EArgsO.forget ha)
       (EBodyO.forget hb)
@@ -384,8 +384,8 @@ theorem restrictO {Pf : List (Decl S)} {m i : Nat} {η : Env S} {ps : List (Para
     | E_Use hi _ hin hts ha hbd => exact .E_Use hi (hd _ _ hi rfl) hin hts (argsO_vars ha) hbd
   · obtain ⟨p, rest, rfl, rfl, _, rfl⟩ := hs
     cases h with
-    | E_ObjCall h0 hi ha hbd =>
-      cases h0 with | E_Var hl => exact .E_ObjCall (.E_Var hl) hi (argsO_vars ha) hbd
+    | E_Obj h0 hi ha hbd =>
+      cases h0 with | E_Var hl => exact .E_Obj (.E_Var hl) hi (argsO_vars ha) hbd
     | E_ObjUse h0 hi hin ha hbd =>
       cases h0 with | E_Var hl => exact .E_ObjUse (.E_Var hl) hi hin (argsO_vars ha) hbd
   · exact hs.elim
@@ -478,12 +478,12 @@ theorem req_evalO0 {Pf : List (Decl S)} {m : Nat} {η : Env S} {ps : List (Param
     simp only [List.map_cons, List.zip_cons_cons] at h
     rw [vars_eq] at h
     cases h with
-    | E_ObjCall h0 hm ha hb =>
+    | E_Obj h0 hm ha hb =>
       cases h0 with
       | E_Var hx =>
         rw [lookup_hd] at hx; cases hx
         obtain rfl := env_vars_uniq hnd.2 ((env_vars_cons hnd.1).1 ha.forget) hvl
-        exact .E_ObjCall he hm hE hb
+        exact .E_Obj he hm hE hb
     | E_ObjUse h0 hm hi ha hb =>
       cases h0 with
       | E_Var hx =>
@@ -568,7 +568,7 @@ theorem progO_e {Pf P : List (Decl S)} {m : Nat} (H : Hyp Pf P) (HO : HypO Pf P 
     obtain ⟨c₁, rfl, _⟩ := vty_atom hvt₁
     obtain ⟨c₂, rfl, _⟩ := vty_atom hvt₂
     exact ⟨_, .E_Op hw₁ hw₂ rfl⟩
-  | .T_POp hb h₁ h₂ => fun hA hg hG => by
+  | .T_Div hb h₁ h₂ => fun hA hg hG => by
     have hg' := hg
     simp only [Expr.Guarded] at hg
     obtain ⟨hg₁, hg₂, _⟩ := hg
@@ -576,14 +576,14 @@ theorem progO_e {Pf P : List (Decl S)} {m : Nat} (H : Hyp Pf P) (HO : HypO Pf P 
     obtain ⟨w₂, hw₂⟩ := progO_e H HO hΔ hΔs hΔO h₂ hA hg₂ hG
     obtain ⟨_, _, _, hu₁⟩ := prog3_e H hΔ hΔs h₁ hA hg₁ hG
     obtain ⟨_, _, _, hu₂⟩ := prog3_e H hΔ hΔs h₂ hA hg₂ hG
-    obtain ⟨v, hv, _, _⟩ := prog3_e H hΔ hΔs (.T_POp hb h₁ h₂) hA hg' hG
+    obtain ⟨v, hv, _, _⟩ := prog3_e H hΔ hΔs (.T_Div hb h₁ h₂) hA hg' hG
     simp only [Expr.subst] at hv ⊢
     cases hv with
-    | E_POp h1 h2 hr =>
+    | E_Div h1 h2 hr =>
       have e₁ := (hu₁ _ h1).trans (hu₁ _ hw₁.forget).symm
       have e₂ := (hu₂ _ h2).trans (hu₂ _ hw₂.forget).symm
       subst e₁ e₂
-      exact ⟨_, .E_POp hw₁ hw₂ hr⟩
+      exact ⟨_, .E_Div hw₁ hw₂ hr⟩
   | .T_Choice h₀ h₁ h₂ => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨hg₀, hg₁, hg₂⟩ := hg
@@ -682,7 +682,7 @@ theorem progO_e {Pf P : List (Decl S)} {m : Nat} (H : Hyp Pf P) (HO : HypO Pf P 
       obtain ⟨v, hv⟩ := hreq _ (List.mem_map.2 ⟨_, hr, rfl⟩) vs hvs
       simp only [Expr.subst]
       exact ⟨_, .E_Cast (req_evalO hrs hnd hlen hE' hv) rfl⟩
-  | @Typed.T_ObjCall _ _ _ _ O e es fs τ ps B he hm ha => fun hA hg hG => by
+  | @Typed.T_Obj _ _ _ _ O e es fs τ ps B he hm ha => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨w₀, hw₀⟩ := progO_e H HO hΔ hΔs hΔO he hA hg.1 hG
     obtain ⟨v₀, _, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs he hA hg.1 hG
@@ -699,7 +699,7 @@ theorem progO_e {Pf P : List (Decl S)} {m : Nat} (H : Hyp Pf P) (HO : HypO Pf P 
     obtain ⟨j, hj, hPj⟩ := HO.pos hm
     obtain ⟨v, hb⟩ := HO.total j _ hj hPj ws vs hws hvs
     simp only [Expr.subst, Ty.subst]
-    exact ⟨v, .E_ObjCall hw₀ hPj hE' hb⟩
+    exact ⟨v, .E_Obj hw₀ hPj hE' hb⟩
   | @Typed.T_ObjUse _ _ _ _ O σs e es αs Qs fs τ τ' ps B he hm hlen hQ ha hτ =>
     fun hA hg hG => by
     subst hτ
@@ -797,14 +797,14 @@ theorem semO_ent {Pf P : List (Decl S)} {m : Nat} (H : Hyp Pf P) (HO : HypO Pf P
     (hΔO : ∀ Q ∈ Δ, SemO Pf m (Q.subst θ))
     {Q : Constr S} (h : Ent P Δ Q) : Q.Shaped → SemO Pf m (Q.subst θ) :=
   match h with
-  | .Ent_Named hN => fun _ => names_semO H.sub H.uniq H.wf hΔO hN
-  | @Ent.Ent_Concept _ _ _ C σs αs Qs hc hlen hall => fun _ => by
+  | .Q_Named hN => fun _ => names_semO H.sub H.uniq H.wf hΔO hN
+  | @Ent.Q_Concept _ _ _ C σs αs Qs hc hlen hall => fun _ => by
     obtain ⟨_, hQw⟩ := wf_concept H.wf (H.sub _ hc)
     simp only [Constr.subst, Ty.substL_eq]
     refine .concept (H.sub _ hc) (by simpa using hlen) (fun Q hQ => ?_)
     have := semO_entall H HO hΔ hΔs hΔO hall (shaped_map _ hQw) _ (List.mem_map.2 ⟨Q, hQ, rfl⟩)
     rwa [Constr.subst_comp θ hlen (hQw Q hQ)] at this
-  | @Ent.Ent_Req _ _ _ ps rs hrs => fun hsh => by
+  | @Ent.Q_Req _ _ _ ps rs hrs => fun hsh => by
     obtain ⟨_, hshape⟩ := hsh
     simp only [Constr.subst]
     refine .requires (fun r' hr' vs hvs => ?_)
@@ -1326,18 +1326,18 @@ theorem circleG_body :
     Typed [copyConstructibleD, cXD, cFTD] [ccT] (ctx [val (tv "T") "x"])
       (.call "f" [tv "T"] [var "x"]) (tv "T") :=
   Typed.T_Use (σs := [tv "T"]) (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl
-    (.cons (.Ent_Named (.here (List.Mem.head _))) .nil) rfl (.cons (.T_Var rfl) .nil) rfl
+    (.cons (.Q_Named (.here (List.Mem.head _))) .nil) rfl (.cons (.T_Var rfl) .nil) rfl
 
 theorem circleF_body :
     Typed [copyConstructibleD, cXD, cFTD, cGTD] [] (ctx [val tX "x"])
       (.call "g" [tX] [var "x"]) tX :=
   Typed.T_Use (σs := [tX]) (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))) rfl
-    (.cons (.Ent_Concept (List.Mem.head _) rfl .nil) .nil) rfl (.cons (.T_Var rfl) .nil) rfl
+    (.cons (.Q_Concept (List.Mem.head _) rfl .nil) .nil) rfl (.cons (.T_Var rfl) .nil) rfl
 
 theorem circle_call_g (Γ : Ctx S4) :
     Typed circleDecls [] Γ (.call "g" [tX] [.agg tX [u32 1]]) tX :=
   Typed.T_Use (σs := [tX]) (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))) rfl
-    (.cons (.Ent_Concept (List.Mem.head _) rfl .nil) .nil) rfl
+    (.cons (.Q_Concept (List.Mem.head _) rfl .nil) .nil) rfl
     (.cons (.T_Agg (List.Mem.tail _ (List.Mem.head _)) (.cons (.T_Const rfl) .nil)) .nil) rfl
 
 theorem circle_ok : circleProg.ok := by

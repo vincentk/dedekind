@@ -117,25 +117,25 @@ theorem tree_call_typed : ∀ (t : Lat) (Γ : Ctx S4) (e a : Expr S4),
     Typed treeDecls [] Γ e t.ty → Typed treeDecls [] Γ a tUint →
     Typed treeDecls [] Γ (.ocall t.ty e [a]) tUint
   | .x, _, _, _, he, ha =>
-    Typed.T_ObjCall (fs := []) (ps := [val tUint "x"]) (B := .ret (var "x")) he (List.Mem.head _)
+    Typed.T_Obj (fs := []) (ps := [val tUint "x"]) (B := .ret (var "x")) he (List.Mem.head _)
       (.cons ha .nil)
   | .not t, _, _, _, he, ha =>
     Typed.T_ObjUse (σs := [t.ty]) he (.tail _ (.head _)) rfl
-      (.cons (.Ent_Req (.cons (tree_call_typed t _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (tree_call_typed t _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil)) .nil)
       (.cons ha .nil) rfl
   | .meet a b, _, _, _, he, ha =>
     Typed.T_ObjUse (σs := [a.ty, b.ty]) he (.tail _ (.tail _ (.head _))) rfl
-      (.cons (.Ent_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil))
-        (.cons (.Ent_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
+        (.cons (.Q_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
           .nil)) .nil))
       (.cons ha .nil) rfl
   | .join a b, _, _, _, he, ha =>
     Typed.T_ObjUse (σs := [a.ty, b.ty]) he (.tail _ (.tail _ (.tail _ (.head _)))) rfl
-      (.cons (.Ent_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil))
-        (.cons (.Ent_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
+        (.cons (.Q_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
           .nil)) .nil))
       (.cons ha .nil) rfl
 
@@ -148,21 +148,21 @@ theorem tree_ty_ok : ∀ t : Lat, TyOK treeDecls [] t.ty
 theorem tree_val_typed : ∀ (t : Lat) (Γ : Ctx S4), Typed treeDecls [] Γ t.val t.ty
   | .x, _ => Typed.T_Agg (by mem) .nil
   | .not a, Γ => Typed.T_AggUse (.tail _ (.head _)) rfl (fa_cons ⟨[], tree_ty_ok a⟩ fa_nil)
-      (.cons (.Ent_Req (.cons (tree_call_typed a _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (tree_call_typed a _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil)) .nil)
       (.cons (tree_val_typed a Γ) .nil)
   | .meet a b, Γ => Typed.T_AggUse (.tail _ (.tail _ (.head _))) rfl
       (fa_cons ⟨[], tree_ty_ok a⟩ (fa_cons ⟨[], tree_ty_ok b⟩ fa_nil))
-      (.cons (.Ent_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil))
-        (.cons (.Ent_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
+        (.cons (.Q_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
           .nil)) .nil))
       (.cons (tree_val_typed a Γ) (.cons (tree_val_typed b Γ) .nil))
   | .join a b, Γ => Typed.T_AggUse (.tail _ (.tail _ (.tail _ (.head _)))) rfl
       (fa_cons ⟨[], tree_ty_ok a⟩ (fa_cons ⟨[], tree_ty_ok b⟩ fa_nil))
-      (.cons (.Ent_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (tree_call_typed a _ (var "a") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil))
-        (.cons (.Ent_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
+        (.cons (.Q_Req (.cons (tree_call_typed b _ (var "b") (var "x") (.T_Var rfl) (.T_Var rfl))
           .nil)) .nil))
       (.cons (tree_val_typed a Γ) (.cons (tree_val_typed b Γ) .nil))
 
@@ -315,7 +315,7 @@ theorem tree_call_eval : ∀ (t : Lat) {η : Env S4} {e a : Expr S4} {x : BitVec
     Eval treeDecls η e t.obj → Eval treeDecls η a (.atom (.uint x)) →
     Eval treeDecls η (.ocall t.ty e [a]) (.atom (.uint (t.eval x)))
   | .x, _, _, _, _, he, ha =>
-    .E_ObjCall he (List.Mem.head _) (.cons ha .nil) (.E_Return (.E_Var rfl))
+    .E_Obj he (List.Mem.head _) (.cons ha .nil) (.E_Return (.E_Var rfl))
   | .not t, _, _, _, x, he, ha =>
     .E_ObjUse he (.tail _ (.head _)) rfl (.cons ha .nil)
       (.E_Return (.E_Un (tree_call_eval t (x := x) (.E_Var rfl) (.E_Var rfl)) rfl))
@@ -421,7 +421,7 @@ theorem tree_call_depth : ∀ (t : Lat) {η : Env S4} {e a : Expr S4} {v : Value
     EvalN treeDecls η (.ocall t.ty e [a]) v d s → d = t.height + 1
   | .x, _, _, _, _, _, _, he, ha, h => by
     cases h with
-    | E_ObjCall h1 hm h2 hb =>
+    | E_Obj h1 hm h2 hb =>
       simp only [treeDecls, List.mem_cons, List.not_mem_nil, or_false, xD, notD, meetD, joinD,
         Decl.struct.injEq, reduceCtorEq, false_and, or_false] at hm
       obtain ⟨-, -, ⟨rfl, rfl, rfl⟩⟩ := hm

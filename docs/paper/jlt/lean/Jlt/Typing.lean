@@ -620,7 +620,7 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
   | .cid _ _ => fun _ => (S.ofBool_bool _) ▸ .const
   | .un hu he => fun hC => .un hu (ty_e H he hC)
   | .bin hb h₁ h₂ => fun hC => .bin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
-  | .pbin hb h₁ h₂ => fun hC => .pbin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
+  | .div hb h₁ h₂ => fun hC => .pbin hb (ty_e H h₁ hC) (ty_e H h₂ hC)
   | .cond h₀ h₁ h₂ => fun hC => .ite (ty_e H h₀ hC) (ty_e H h₁ hC) (ty_e H h₂ hC)
   | .cast he hc => fun hC => ty_convTm hc (ty_e H he hC)
   | @Tr.call _ _ _ _ f ts es τ ps B i As hi hts ha => fun hC => by
@@ -659,7 +659,7 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
     have hA := ty_args H ha hC
     rw [List.map_map] at hA
     exact .app (.proj hq (by simp [List.getElem?_map, hj])) hA
-  | @Tr.ocall _ _ _ _ O e es fs τ ps B i t As he hi ha => fun hC => by
+  | @Tr.obj _ _ _ _ O e es fs τ ps B i t As he hi ha => fun hC => by
     have hg := hC.g i _ hi
     simp only [dImg] at hg
     have ht := ty_e H he hC
@@ -667,7 +667,7 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
     have hA := ty_args H ha hC
     rw [List.map_map] at hA
     exact .app (.var hg) (hA.append (tyL_projs ht))
-  | @Tr.ouse _ _ _ _ O σs e es αs Qs fs τ τ' ps B i t Rs As he hi hlen hQ ha hτ => fun hC => by
+  | @Tr.objUse _ _ _ _ O σs e es αs Qs fs τ τ' ps B i t Rs As he hi hlen hQ ha hτ => fun hC => by
     have hm := List.mem_of_getElem? hi
     have hg := hC.g i _ hi
     simp only [dImg] at hg

@@ -84,7 +84,7 @@ inductive FForm : FSort S → Type where
       FForm (.expr P DR Γ)
   | bin {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (o : S.BSym) :
       FForm (.expr P DR Γ)
-  | pbin {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (o : S.PSym) :
+  | div {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (o : S.PSym) :
       FForm (.expr P DR Γ)
   | cond {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} : FForm (.expr P DR Γ)
   /-- T-Cast: from `τ'` to `τ`. -/
@@ -109,11 +109,11 @@ inductive FForm : FSort S → Type where
       (rs : List (Req S)) (r : Expr S) (τ : Ty S) (j : Nat) (tq : Tm S) :
       NTr P DR (.requires ps rs) tq → rs[j]? = some ⟨r, .convertibleTo, τ⟩ → FForm (.expr P DR Γ)
   /-- A call of an object of the struct at place `i`. -/
-  | ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+  | obj {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
       (fs : List (Ty S × Name)) (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat) :
       P[i]? = some (.struct none O fs (some ⟨τ, ps, B⟩)) → FForm (.expr P DR Γ)
   /-- A call of an object of the struct template at place `i`, at `σ̄`. -/
-  | ouse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+  | objUse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
       (σs : List (Ty S)) (αs : List Name) (Qs : List (Constr S)) (fs : List (Ty S × Name))
       (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat) :
       P[i]? = some (.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩)) → σs.length = αs.length →
@@ -180,15 +180,15 @@ def FForm.arity {s : FSort S} : FForm s → Nat
   | .const .. => 0
   | .un .. => 1
   | .bin .. => 2
-  | .pbin .. => 2
+  | .div .. => 2
   | .cond => 3
   | .cast .. => 1
   | .call .. => 1
   | .use .. => 2
   | .req .. => 1
   | .conv .. => 1
-  | .ocall .. => 2
-  | .ouse .. => 3
+  | .obj .. => 2
+  | .objUse .. => 3
   | .agg => 1
   | .mem .. => 1
   | .memUse .. => 1
@@ -236,7 +236,7 @@ theorem lt2 {n : Nat} : 2 < n + 3 := by omega
 def FForm.part : {s : FSort S} → (φ : FForm s) → Fin φ.arity → FSort S
   | .expr P DR Γ, .un _, _ => .expr P DR Γ
   | .expr P DR Γ, .bin _, _ => .expr P DR Γ
-  | .expr P DR Γ, .pbin _, _ => .expr P DR Γ
+  | .expr P DR Γ, .div _, _ => .expr P DR Γ
   | .expr P DR Γ, .cond, _ => .expr P DR Γ
   | .expr P DR Γ, .cast .., _ => .expr P DR Γ
   | .expr P DR Γ, .call .., _ => .args P DR Γ
@@ -244,8 +244,8 @@ def FForm.part : {s : FSort S} → (φ : FForm s) → Fin φ.arity → FSort S
       two (.ents P DR (Qs.map (Constr.subst (TSubst.mk αs σs)))) (.args P DR Γ) j
   | .expr P DR Γ, .req .., _ => .args P DR Γ
   | .expr P DR Γ, .conv .., _ => .args P DR Γ
-  | .expr P DR Γ, .ocall .., j => two (.expr P DR Γ) (.args P DR Γ) j
-  | .expr P DR Γ, .ouse _ σs αs Qs _ _ _ _ _ _ _, j =>
+  | .expr P DR Γ, .obj .., j => two (.expr P DR Γ) (.args P DR Γ) j
+  | .expr P DR Γ, .objUse _ σs αs Qs _ _ _ _ _ _ _, j =>
       three (.expr P DR Γ) (.ents P DR (Qs.map (Constr.subst (TSubst.mk αs σs)))) (.args P DR Γ) j
   | .expr P DR Γ, .agg, _ => .args P DR Γ
   | .expr P DR Γ, .mem .., _ => .expr P DR Γ
@@ -335,7 +335,7 @@ def FForm.rule (Pf : List (Decl S)) : {s : FSort S} → (φ : FForm s) →
   | _, .const c, _ => fun _ v => v = .atom c
   | _, .un u, ms => strict (unOp u) ms
   | _, .bin o, ms => strict (binOp o) ms
-  | _, .pbin o, ms => strict (pbinOp o) ms
+  | _, .div o, ms => strict (pbinOp o) ms
   | _, .cond, ms => condRule (ms ⟨0, lt0⟩) (ms ⟨1, lt1⟩) (ms ⟨2, lt2⟩)
   | _, .cast τ' τ _, ms => fun E v =>
       ∃ v₀, ms ⟨0, lt0⟩ E v₀ ∧ VTy Pf v₀ (τ'.subst E.1) ∧ v = v₀.conv (τ.subst E.1)
@@ -354,10 +354,10 @@ def FForm.rule (Pf : List (Decl S)) : {s : FSort S} → (φ : FForm s) →
       ∃ vs, ms ⟨0, lt0⟩ E vs ∧ VTys Pf vs ((ps.map (Param.subst E.1)).map Param.ty) ∧
         ∃ v₀, Eval Pf (bindParams (ps.map (Param.subst E.1)) vs) (r.subst E.1) v₀ ∧
           v = v₀.conv (τ.subst E.1)
-  | _, .ocall _ fs _ ps B _ _, ms => fun E v =>
+  | _, .obj _ fs _ ps B _ _, ms => fun E v =>
       ∃ ws vs, ms ⟨0, lt0⟩ E (.tuple ws) ∧ ms ⟨1, lt1⟩ E vs ∧ VTys Pf ws (fs.map Prod.fst) ∧
         VTys Pf vs (ps.map Param.ty) ∧ EBody Pf (bindParams ps vs ++ bindFields fs ws) B v
-  | _, .ouse _ σs αs Qs fs _ ps B _ _ _, ms => fun E v =>
+  | _, .objUse _ σs αs Qs fs _ ps B _ _ _, ms => fun E v =>
       ∃ ws vs, ms ⟨0, lt0⟩ E (.tuple ws) ∧ ms ⟨1, lt1⟩ E () ∧ ms ⟨2, lt2⟩ E vs ∧
         VTys Pf ws ((fs.map fun f => (f.1.subst (TSubst.mk αs (σs.map (Ty.subst E.1))), f.2)).map
           Prod.fst) ∧
@@ -431,16 +431,16 @@ def FForm.cl : {s : FSort S} → (φ : FForm s) → ((j : Fin φ.arity) → (φ.
   | _, .const c, _ => .const c
   | _, .un u, ts => .un u (ts ⟨0, lt0⟩)
   | _, .bin o, ts => .bin o (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩)
-  | _, .pbin o, ts => .pbin o (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩)
+  | _, .div o, ts => .pbin o (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩)
   | _, .cond, ts => .ite (ts ⟨0, lt0⟩) (ts ⟨1, lt1⟩) (ts ⟨2, lt2⟩)
   | _, .cast _ τ _, ts => convTm τ (ts ⟨0, lt0⟩)
   | _, .call _ _ _ _ i _, ts => .app (.var (.glob i)) (ts ⟨0, lt0⟩)
   | _, .use _ _ _ _ _ _ _ i _ _, ts => .app (.app (.tapp (.var (.glob i))) (ts ⟨0, lt0⟩)) (ts ⟨1, lt1⟩)
   | _, .req _ _ _ _ j tq _ _, ts => .app (.proj j tq) (ts ⟨0, lt0⟩)
   | _, .conv _ _ _ _ j tq _ _, ts => .app (.proj j tq) (ts ⟨0, lt0⟩)
-  | _, .ocall _ fs _ _ _ i _, ts =>
+  | _, .obj _ fs _ _ _ i _, ts =>
       .app (.var (.glob i)) (List.append (α := Tm S) (ts ⟨1, lt1⟩) (projs fs.length (ts ⟨0, lt0⟩)))
-  | _, .ouse _ _ _ _ fs _ _ _ i _ _, ts =>
+  | _, .objUse _ _ _ _ fs _ _ _ i _ _, ts =>
       .app (.app (.tapp (.var (.glob i))) (ts ⟨1, lt1⟩))
         (List.append (α := Tm S) (ts ⟨2, lt2⟩) (projs fs.length (ts ⟨0, lt0⟩)))
   | _, .agg, ts => .tuple (ts ⟨0, lt0⟩)
@@ -678,7 +678,7 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
   | bin o =>
     intro ms ts hag E ρ hr v ⟨vs, hvs, hop⟩
     exact bin_adequate T o vs v hop ρ ts (fun j => hag j E ρ hr (vs j) (hvs j))
-  | pbin o =>
+  | div o =>
     intro ms ts hag E ρ hr v ⟨vs, hvs, hop⟩
     exact pbin_adequate T o vs v hop ρ ts (fun j => hag j E ρ hr (vs j) (hvs j))
   | cast τ' τ hc =>
@@ -748,7 +748,7 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
       obtain ⟨f, hfj⟩ : ∃ f, fs[j]? = some f := ⟨_, List.getElem?_eq_getElem hjl⟩
       obtain ⟨ρ', xs, b, rfl, hl, hb⟩ := hf j _ f hj' hfj vs hvs v₀ hv₀
       exact T.app (T.proj hd hfj) hA hl hb
-  | ocall O fs τ ps B i hi =>
+  | obj O fs τ ps B i hi =>
     intro ms ts hag E ρ hr v ⟨ws, vs, h0, hargs, hws, hvs, hb⟩
     have ht0 : T.ev ρ (ts ⟨0, lt0⟩) (vimg (.tuple ws)) := hag ⟨0, lt0⟩ E ρ hr _ h0
     have hA : EvL T.ev ρ (ts ⟨1, lt1⟩) (vs.map vimg) := hag ⟨1, lt1⟩ E ρ hr vs hargs
@@ -759,7 +759,7 @@ theorem fjlt_adequate : ∀ {s : FSort S} (φ : FForm s), Adequate (frd T Pf) (S
     have hfl : (ws.map vimg).length = fs.length := by simpa using hws.length
     rw [hfl] at hpr
     exact T.app (T.var hgl) (evl_append hA hpr) hl hb'
-  | ouse O σs αs Qs fs τ ps B i hi hlen =>
+  | objUse O σs αs Qs fs τ ps B i hi hlen =>
     intro ms ts hag E ρ hr v ⟨ws, vs, h0, hrec, hargs, hws, hvs, hsem, hb⟩
     have H := hr.1.hyp
     have hm := List.mem_of_getElem? hi
@@ -1058,14 +1058,14 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
       subst hw
       exact ⟨two (.atom _) (.atom _),
         fin2_all (hu₁ θ η G hΔ hA hg.1 hG _ e1) (hu₂ θ η G hΔ hA hg.2 hG _ e2), rfl⟩
-  | .pbin (o := o) _ h₁ h₂ => by
+  | .div (o := o) _ h₁ h₂ => by
     obtain ⟨u₁, rfl, hu₁⟩ := cover_e H hΔs hDR h₁
     obtain ⟨u₂, rfl, hu₂⟩ := cover_e H hΔs hDR h₂
-    refine ⟨.node (Sg := fsig S) (.pbin o) (two u₁ u₂), rfl, fun θ η G hΔ hA hg hG v hv => ?_⟩
+    refine ⟨.node (Sg := fsig S) (.div o) (two u₁ u₂), rfl, fun θ η G hΔ hA hg hG v hv => ?_⟩
     simp only [Expr.Guarded] at hg
     simp only [Expr.subst] at hv
     cases hv with
-    | E_POp e1 e2 hp =>
+    | E_Div e1 e2 hp =>
       exact ⟨two (.atom _) (.atom _),
         fin2_all (hu₁ θ η G hΔ hA hg.1 hG _ e1) (hu₂ θ η G hΔ hA hg.2.1 hG _ e2),
         congrArg (Option.map Value.atom) hp⟩
@@ -1173,10 +1173,10 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
     simp only [Expr.subst] at hv
     cases hv with
     | E_Cast h1 hw => exact ⟨vs, hargs, hvs, _, (req_eval hrs hnd hlen hE).2 h1, hw⟩
-  | @Tr.ocall _ _ _ _ O e es fs τ ps B i t As he hi ha => by
+  | @Tr.obj _ _ _ _ O e es fs τ ps B i t As he hi ha => by
     obtain ⟨u₀, rfl, hu₀⟩ := cover_e H hΔs hDR he
     obtain ⟨ua, rfl, hua⟩ := cover_args H hΔs hDR ha
-    refine ⟨.node (Sg := fsig S) (.ocall O fs τ ps B i hi) (dtwo u₀ ua), rfl,
+    refine ⟨.node (Sg := fsig S) (.obj O fs τ ps B i hi) (dtwo u₀ ua), rfl,
       fun θ η G hΔ hA hg hG v hv => ?_⟩
     simp only [Expr.Guarded] at hg
     have hm := List.mem_of_getElem? hi
@@ -1192,7 +1192,7 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
     rw [Ty.substL_eq, closed_map θ hpw] at hvs
     simp only [Expr.subst, Ty.subst] at hv
     cases hv with
-    | E_ObjCall he' hm'' ha' hb' =>
+    | E_Obj he' hm'' ha' hb' =>
       have e1 := hu₀' _ he'
       injection e1 with e1
       obtain ⟨_, rfl, hc⟩ := H.uniq.struct (H.sub _ hm) hm''
@@ -1201,11 +1201,11 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
       subst hτ' hps' hB'
       rw [hE.uniq ha', e1] at hb'
       exact ⟨ws, vs, ht0, hargs, hws, hvs, hb'⟩
-  | @Tr.ouse _ _ _ _ O σs e es αs Qs fs τ τ' ps B i t Rs As he hi hlen hQ ha hτ => by
+  | @Tr.objUse _ _ _ _ O σs e es αs Qs fs τ τ' ps B i t Rs As he hi hlen hQ ha hτ => by
     obtain ⟨u₀, rfl, hu₀⟩ := cover_e H hΔs hDR he
     obtain ⟨ur, rfl, hur⟩ := cover_entall H hΔs hDR hQ
     obtain ⟨ua, rfl, hua⟩ := cover_args H hΔs hDR ha
-    refine ⟨.node (Sg := fsig S) (.ouse O σs αs Qs fs τ ps B i hi hlen) (dthree u₀ ur ua), rfl,
+    refine ⟨.node (Sg := fsig S) (.objUse O σs αs Qs fs τ ps B i hi hlen) (dthree u₀ ur ua), rfl,
       fun θ η G hΔ hA hg hG v hv => ?_⟩
     simp only [Expr.Guarded] at hg
     have hm := List.mem_of_getElem? hi
@@ -1806,10 +1806,10 @@ theorem sv_conv {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S}
 
 /-- A call of an object: its fields and arguments are unique, and so, by the
 totality of the call operator, is its value. -/
-theorem sv_ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+theorem sv_obj {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
     (fs : List (Ty S × Name)) (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat)
     (hi : P[i]? = some (.struct none O fs (some ⟨τ, ps, B⟩))) :
-    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.ocall (DR := DR) (Γ := Γ) O fs τ ps B i hi) := by
+    PreservesSrc (SV Pf) (Sg := fsig S) (FForm.obj (DR := DR) (Γ := Γ) O fs τ ps B i hi) := by
   intro ms hms E hE v v' ⟨ws, vs, h0, h1, hws, hvs, hb⟩ ⟨ws', vs', h0', h1', _, _, hb'⟩
   cases hms ⟨0, lt0⟩ E hE _ _ h0 h0'
   obtain rfl := hms ⟨1, lt1⟩ E hE vs vs' h1 h1'
@@ -1818,13 +1818,13 @@ theorem sv_ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S}
   obtain ⟨w, _, _, hu⟩ := hT ws vs hws hvs
   rw [hu v hb, hu v' hb']
 
-theorem sv_ouse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+theorem sv_objUse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
     (σs : List (Ty S)) (αs : List Name) (Qs : List (Constr S)) (fs : List (Ty S × Name))
     (τ : Ty S) (ps : List (Param S)) (B : Body S) (i : Nat)
     (hi : P[i]? = some (.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩)))
     (hlen : σs.length = αs.length) :
     PreservesSrc (SV Pf) (Sg := fsig S)
-      (FForm.ouse (DR := DR) (Γ := Γ) O σs αs Qs fs τ ps B i hi hlen) := by
+      (FForm.objUse (DR := DR) (Γ := Γ) O σs αs Qs fs τ ps B i hi hlen) := by
   intro ms hms E hE v v' ⟨ws, vs, h0, _, h2, hws, hvs, hsem, hb⟩ ⟨ws', vs', h0', _, h2', _, _, _, hb'⟩
   cases hms ⟨0, lt0⟩ E hE _ _ h0 h0'
   obtain rfl := hms ⟨2, lt2⟩ E hE vs vs' h2 h2'
@@ -1869,7 +1869,7 @@ theorem fjlt_singleValued : ∀ {s : FSort S} (φ : FForm s), PreservesSrc (SV P
   | const c => exact sv_const c
   | un u => exact fun ms hms E hE => strict_sv (unOp u) ms E (fun j => hms j E hE)
   | bin o => exact fun ms hms E hE => strict_sv (binOp o) ms E (fun j => hms j E hE)
-  | pbin o => exact fun ms hms E hE => strict_sv (pbinOp o) ms E (fun j => hms j E hE)
+  | div o => exact fun ms hms E hE => strict_sv (pbinOp o) ms E (fun j => hms j E hE)
   | cond =>
     intro _ hms E hE
     exact cond_sv _ _ _ E (hms ⟨0, lt0⟩ E hE) (hms ⟨1, lt1⟩ E hE) (hms ⟨2, lt2⟩ E hE)
@@ -1878,8 +1878,8 @@ theorem fjlt_singleValued : ∀ {s : FSort S} (φ : FForm s), PreservesSrc (SV P
   | use αs Qs ps B τ f σs i hi hlen => exact sv_use αs Qs ps B τ f σs i hi hlen
   | req ps rs r τ j tq hN hj => exact sv_req ps rs r τ j tq hN hj
   | conv ps rs r τ j tq hN hj => exact sv_conv ps rs r τ j tq hN hj
-  | ocall O fs τ ps B i hi => exact sv_ocall O fs τ ps B i hi
-  | ouse O σs αs Qs fs τ ps B i hi hlen => exact sv_ouse O σs αs Qs fs τ ps B i hi hlen
+  | obj O fs τ ps B i hi => exact sv_obj O fs τ ps B i hi
+  | objUse O σs αs Qs fs τ ps B i hi hlen => exact sv_objUse O σs αs Qs fs τ ps B i hi hlen
   | agg =>
     intro ms hms E hE v v' ⟨vs, h0, hv⟩ ⟨vs', h0', hv'⟩
     rw [hv, hv', hms ⟨0, lt0⟩ E hE _ _ h0 h0']

@@ -30,7 +30,7 @@ processes ([implimits], [expr.const]).  This module measures one evaluation.
 
 The measures:
 
-* The call depth counts the calls of definitions (E-Call, E-Use, E-ObjCall,
+* The call depth counts the calls of definitions (E-Call, E-Use, E-Obj,
   E-ObjUse: a function, the instance of a template, a call operator, the call
   operator of an instance) active at once: the greatest number of call rules on
   one path from the root of the derivation.  It stands for the depth of nested
@@ -88,7 +88,7 @@ inductive EvalN (P : List (Decl S)) : Env S → Expr S → Value S → Nat → N
   | E_Op {η : Env S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} {d₁ s₁ d₂ s₂ : Nat} :
       EvalN P η e₁ (.atom v₁) d₁ s₁ → EvalN P η e₂ (.atom v₂) d₂ s₂ → v = S.binFn o v₁ v₂ →
       EvalN P η (.bin o e₁ e₂) (.atom v) (max d₁ d₂) (s₁ + s₂ + 1)
-  | E_POp {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} {d₁ s₁ d₂ s₂ : Nat} :
+  | E_Div {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} {d₁ s₁ d₂ s₂ : Nat} :
       EvalN P η e₁ (.atom v₁) d₁ s₁ → EvalN P η e₂ (.atom v₂) d₂ s₂ → S.pbinFn o v₁ v₂ = some v →
       EvalN P η (.pbin o e₁ e₂) (.atom v) (max d₁ d₂) (s₁ + s₂ + 1)
   | E_True {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} {d₀ s₀ d₁ s₁ : Nat} :
@@ -113,7 +113,7 @@ inductive EvalN (P : List (Decl S)) : Env S → Expr S → Value S → Nat → N
       ts = ps.map Param.ty →
       EArgsN P η es vs da sa → EBodyN P (bindParams ps vs) B' v db sb →
       EvalN P η (.call f ts es) v (max da (db + 1)) (sa + sb + 1)
-  | E_ObjCall {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)} {ws : List (Value S)}
+  | E_Obj {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)} {ws : List (Value S)}
       {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
       {vs : List (Value S)} {v : Value S} {de se da sa db sb : Nat} :
       EvalN P η e (.tuple ws) de se → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
@@ -193,12 +193,12 @@ theorem EvalN.sound {P : List (Decl S)} {η : Env S} {e : Expr S} {v : Value S} 
   | .E_Const => .E_Const
   | .E_Un h1 hw => .E_Un (EvalN.sound h1) hw
   | .E_Op h1 h2 hv => .E_Op (EvalN.sound h1) (EvalN.sound h2) hv
-  | .E_POp h1 h2 hv => .E_POp (EvalN.sound h1) (EvalN.sound h2) hv
+  | .E_Div h1 h2 hv => .E_Div (EvalN.sound h1) (EvalN.sound h2) hv
   | .E_True h0 h1 => .E_True (EvalN.sound h0) (EvalN.sound h1)
   | .E_False h0 h2 => .E_False (EvalN.sound h0) (EvalN.sound h2)
   | .E_Call hm hts ha hb => .E_Call hm hts (EArgsN.sound ha) (EBodyN.sound hb)
   | .E_Use hm hi hts ha hb => .E_Use hm hi hts (EArgsN.sound ha) (EBodyN.sound hb)
-  | .E_ObjCall he hm ha hb => .E_ObjCall (EvalN.sound he) hm (EArgsN.sound ha) (EBodyN.sound hb)
+  | .E_Obj he hm ha hb => .E_Obj (EvalN.sound he) hm (EArgsN.sound ha) (EBodyN.sound hb)
   | .E_ObjUse he hm hi ha hb =>
     .E_ObjUse (EvalN.sound he) hm hi (EArgsN.sound ha) (EBodyN.sound hb)
   | .E_Agg ha => .E_Agg (EArgsN.sound ha)
@@ -255,10 +255,10 @@ theorem Eval.costed {P : List (Decl S)} {η : Env S} {e : Expr S} {v : Value S}
     let ⟨_, _, h1⟩ := Eval.costed h1
     let ⟨_, _, h2⟩ := Eval.costed h2
     ⟨_, _, .E_Op h1 h2 hv⟩
-  | .E_POp h1 h2 hv =>
+  | .E_Div h1 h2 hv =>
     let ⟨_, _, h1⟩ := Eval.costed h1
     let ⟨_, _, h2⟩ := Eval.costed h2
-    ⟨_, _, .E_POp h1 h2 hv⟩
+    ⟨_, _, .E_Div h1 h2 hv⟩
   | .E_True h0 h1 =>
     let ⟨_, _, h0⟩ := Eval.costed h0
     let ⟨_, _, h1⟩ := Eval.costed h1
@@ -275,11 +275,11 @@ theorem Eval.costed {P : List (Decl S)} {η : Env S} {e : Expr S} {v : Value S}
     let ⟨_, _, ha⟩ := EArgs.costed ha
     let ⟨_, _, hb⟩ := EBody.costed hb
     ⟨_, _, .E_Use hm hi hts ha hb⟩
-  | .E_ObjCall he hm ha hb =>
+  | .E_Obj he hm ha hb =>
     let ⟨_, _, he⟩ := Eval.costed he
     let ⟨_, _, ha⟩ := EArgs.costed ha
     let ⟨_, _, hb⟩ := EBody.costed hb
-    ⟨_, _, .E_ObjCall he hm ha hb⟩
+    ⟨_, _, .E_Obj he hm ha hb⟩
   | .E_ObjUse he hm hi ha hb =>
     let ⟨_, _, he⟩ := Eval.costed he
     let ⟨_, _, ha⟩ := EArgs.costed ha
@@ -543,17 +543,17 @@ theorem nest_call_typed : ∀ (k : Nat) (Γ : Ctx S4) (e a : Expr S4),
     Typed nestDecls [] Γ e (wTy k) → Typed nestDecls [] Γ a tUint →
     Typed nestDecls [] Γ (.ocall (wTy k) e [a]) tUint
   | 0, _, _, _, he, ha =>
-    Typed.T_ObjCall (fs := []) (ps := [val tUint "x"]) (B := .ret (var "x")) he (List.Mem.head _)
+    Typed.T_Obj (fs := []) (ps := [val tUint "x"]) (B := .ret (var "x")) he (List.Mem.head _)
       (.cons ha .nil)
   | k + 1, _, _, _, he, ha =>
     Typed.T_ObjUse (σs := [wTy k]) he (List.Mem.tail _ (List.Mem.head _)) rfl
-      (.cons (.Ent_Req (.cons (nest_call_typed k _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl))
+      (.cons (.Q_Req (.cons (nest_call_typed k _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl))
         .nil)) .nil)
       (.cons ha .nil) rfl
 
 theorem nest_ent (k : Nat) :
     EntAll nestDecls [] ([nestReq].map (Constr.subst (TSubst.mk ["T"] [wTy k]))) :=
-  .cons (.Ent_Req (.cons (nest_call_typed k _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl)) .nil))
+  .cons (.Q_Req (.cons (nest_call_typed k _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl)) .nil))
     .nil
 
 /-- `W^k<E>` is a formed type. -/
@@ -675,7 +675,7 @@ theorem nest_call_depth : ∀ (k : Nat) {η : Env S4} {e : Expr S4} {es : List (
     {v : Value S4} {d s : Nat}, EvalN nestDecls η (.ocall (wTy k) e es) v d s → k + 1 ≤ d
   | 0, _, _, _, _, _, _, h => by
     cases h with
-    | E_ObjCall _ _ _ _ => omega
+    | E_Obj _ _ _ _ => omega
   | k + 1, _, _, _, _, _, _, h => by
     cases h with
     | @E_ObjUse _ _ _ _ _ _ hd fs₀ c₀ fs τ ps B _ _ de se da sa db sb _ hm hi _ hb =>

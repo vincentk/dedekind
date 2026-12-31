@@ -524,10 +524,10 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
   | T_Op {Γ : Ctx S} {o : S.BSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
       S.binTy o b₁ b₂ = some b → Typed P Δ Γ e₁ (.atom b₁) → Typed P Δ Γ e₂ (.atom b₂) →
       Typed P Δ Γ (.bin o e₁ e₂) (.atom b)
-  /-- **T-Op**, at an operator `⊘` with no value at a zero divisor, which is
-  typed as `⊕`.  That it occurs only under a guard is the condition
+  /-- **T-Div**: `⊘`, an operator with no value at a zero divisor, typed as
+  T-Op types `⊕`.  That it occurs only under a guard is the condition
   `Expr.Guarded`. -/
-  | T_POp {Γ : Ctx S} {o : S.PSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
+  | T_Div {Γ : Ctx S} {o : S.PSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
       S.pbinTy o b₁ b₂ = some b → Typed P Δ Γ e₁ (.atom b₁) → Typed P Δ Γ e₂ (.atom b₂) →
       Typed P Δ Γ (.pbin o e₁ e₂) (.atom b)
   /-- **T-Choice** -/
@@ -565,11 +565,11 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       TArgs P Δ Γ es (ps.map Param.ty) →
       e = .cast τ (r.substVars ((ps.map Param.name).zip es)) → Typed P Δ Γ e τ
   /-- **T-Obj**: `e(ē)` at a struct `O`, the call of its call operator. -/
-  | T_ObjCall {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)}
+  | T_Obj {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)}
       {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S} :
       Typed P Δ Γ e (.str O) → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
       TArgs P Δ Γ es (ps.map Param.ty) → Typed P Δ Γ (.ocall (.str O) e es) τ
-  /-- **T-Obj**, at a struct template: `e(ē)` at `O<σ̄>`, with the
+  /-- **T-ObjUse**: T-Obj at a struct template, `e(ē)` at `O<σ̄>`, with the
   constraints of `O` as in T-Use. -/
   | T_ObjUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
       {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {τ τ' : Ty S}
@@ -583,7 +583,7 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       {c : Option (CallOp S)} :
       Decl.struct none O fs c ∈ P → TArgs P Δ Γ es (fs.map Prod.fst) →
       Typed P Δ Γ (.agg (.str O) es) (.str O)
-  /-- **T-Agg**, at a struct template: `O<σ̄>{ē}`, with the constraints of
+  /-- **T-AggUse**: T-Agg at a struct template, `O<σ̄>{ē}`, with the constraints of
   `O` as in T-Use.  The arguments `σ̄` are written, so each is a formed type (`TyOK`):
   its structs declared before, each struct template in it applied to as many
   types as it has parameters.  The judgement carries no list of the type
@@ -599,7 +599,7 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       {c : Option (CallOp S)} {τ : Ty S} :
       Typed P Δ Γ e (.str O) → Decl.struct none O fs c ∈ P → fieldTy fs y = some τ →
       Typed P Δ Γ (.mem (.str O) e y) τ
-  /-- **T-Mem**, at a struct template: `e.y` at `O<σ̄>`; as many `σ̄` as `O`
+  /-- **T-MemUse**: T-Mem at a struct template, `e.y` at `O<σ̄>`; as many `σ̄` as `O`
   has parameters, as in `T_AggUse` (added in stage 3). -/
   | T_MemUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {y : Name}
       {h : Header S} {fs : List (Ty S × Name)} {c : Option (CallOp S)} {τ τ' : Ty S} :
@@ -623,17 +623,17 @@ inductive TArgs (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Exp
 `fig:fjlt-static-decl`. -/
 inductive Ent (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
   /-- **Q-Named**: at type parameters, because `Δ` names it. -/
-  | Ent_Named {Q : Constr S} : Names P Δ Q → Ent P Δ Q
+  | Q_Named {Q : Constr S} : Names P Δ Q → Ent P Δ Q
   /-- **Q-Concept**: a concept holds where its constraints hold at its
   arguments. -/
-  | Ent_Concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} :
+  | Q_Concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} :
       Decl.concept αs C Qs ∈ P → σs.length = αs.length →
       EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) → Ent P Δ (.concept C σs)
   /-- **Q-Req**, with **Q-Conv** for its `convertible_to` requirements: a
   `requires` holds where each required expression is typed over its
   parameters, at the type it states (`same_as`, `ReqsOK.cons`) or at a type
   that converts to it (`convertible_to`, `ReqsOK.conv`). -/
-  | Ent_Req {ps : List (Param S)} {rs : List (Req S)} :
+  | Q_Req {ps : List (Param S)} {rs : List (Req S)} :
       ReqsOK P Δ (ctx ps) rs → Ent P Δ (.requires ps rs)
 
 /-- `Δ ⊩ Q̄`, each of them, the premise of T-Use and Q-Concept written with
@@ -662,7 +662,7 @@ inductive TStep (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Name → 
   /-- **T-Assign**: `x = e;`. -/
   | T_Assign {Γ : Ctx S} {x : Name} {e : Expr S} {τ : Ty S} :
       Typed P Δ Γ e τ → TStep P Δ Γ x (.assign x e) τ
-  /-- **T-Step**: `if (e) x = e; else x = e;`. -/
+  /-- **T-StepIf**: `if (e) x = e; else x = e;`. -/
   | T_StepIf {Γ : Ctx S} {x : Name} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
       Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
       TStep P Δ Γ x (.ite e₀ x e₁ x e₂) τ
@@ -725,8 +725,8 @@ inductive CallOK (P : List (Decl S)) (αs : List Name) (Δ : List (Constr S))
 
 /-- `⊢ D ok`, in the declarations `P` before `D`. -/
 inductive DeclOK (P : List (Decl S)) : Decl S → Prop
-  /-- **Not in the figures**: a concept, its parameters distinct and its
-  constraints formed. -/
+  /-- **D-Concept**, not in the figures: a concept, its parameters distinct
+  and its constraints formed. -/
   | D_Concept {αs : List Name} {C : Name} {Qs : List (Constr S)} :
       αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → DeclOK P (.concept αs C Qs)
   /-- **D-Fun**: `∅; x̄:τ̄ ⊢ B : τ`.  That the types are formed is added. -/
@@ -744,8 +744,8 @@ inductive DeclOK (P : List (Decl S)) : Decl S → Prop
   /-- **D-Struct**: a struct and its call. -/
   | D_Struct {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       (∀ f ∈ fs, TyOK P [] f.1) → CallOK P [] [] fs c → DeclOK P (.struct none O fs c)
-  /-- **D-Struct**, at a struct template: a struct template and its call,
-  under its constraints, like D-Template. -/
+  /-- **D-StructTemplate**: D-Struct at a struct template, a struct template
+  and its call, under its constraints, like D-Template. -/
   | D_StructTemplate {αs : List Name} {Qs : List (Constr S)} {O : Name}
       {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → (∀ f ∈ fs, TyOK P αs f.1) → CallOK P αs Qs fs c →
@@ -1163,9 +1163,9 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
   | E_Op {η : Env S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       Eval P η e₁ (.atom v₁) → Eval P η e₂ (.atom v₂) → v = S.binFn o v₁ v₂ →
       Eval P η (.bin o e₁ e₂) (.atom v)
-  /-- **E-Op**, at an operator `⊘` with no value at a zero divisor, which is
-  evaluated as `⊕` where it has a value: it has one here. -/
-  | E_POp {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
+  /-- **E-Div**: `⊘`, an operator with no value at a zero divisor, evaluated
+  as E-Op evaluates `⊕` where it has a value: it has one here. -/
+  | E_Div {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       Eval P η e₁ (.atom v₁) → Eval P η e₂ (.atom v₂) → S.pbinFn o v₁ v₂ = some v →
       Eval P η (.pbin o e₁ e₂) (.atom v)
   /-- **E-True** -/
@@ -1193,14 +1193,14 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
       EArgs P η es vs → EBody P (bindParams ps vs) B' v → Eval P η (.call f ts es) v
   /-- **E-Obj**: `e(ē)` at a struct `O`, its call operator, with the fields
   and the parameters in scope. -/
-  | E_ObjCall {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)} {ws : List (Value S)}
+  | E_Obj {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)} {ws : List (Value S)}
       {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
       {vs : List (Value S)} {v : Value S} :
       Eval P η e (.tuple ws) → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
       EArgs P η es vs → EBody P (bindParams ps vs ++ bindFields fs ws) B v →
       Eval P η (.ocall (.str O) e es) v
-  /-- **E-Obj**, at a struct template: `e(ē)` at `O<σ̄>`, the call operator
-  of the instance. -/
+  /-- **E-ObjUse**: E-Obj at a struct template, `e(ē)` at `O<σ̄>`, the call
+  operator of the instance. -/
   | E_ObjUse {η : Env S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
       {ws : List (Value S)} {h : Header S} {fs₀ : List (Ty S × Name)} {c₀ : Option (CallOp S)}
       {fs : List (Ty S × Name)} {τ : Ty S}
@@ -1237,10 +1237,10 @@ inductive EStep (P : List (Decl S)) : Env S → Step S → Value S → Prop
   /-- **E-Assign** -/
   | E_Assign {η : Env S} {x : Name} {e : Expr S} {v : Value S} :
       Eval P η e v → EStep P η (.assign x e) v
-  /-- **E-True**, at a step with a branch. -/
+  /-- **E-StepTrue**: E-True at a step with a branch. -/
   | E_StepTrue {η : Env S} {e₀ e₁ e₂ : Expr S} {x y : Name} {v : Value S} :
       Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → EStep P η (.ite e₀ x e₁ y e₂) v
-  /-- **E-False**, at a step with a branch. -/
+  /-- **E-StepFalse**: E-False at a step with a branch. -/
   | E_StepFalse {η : Env S} {e₀ e₁ e₂ : Expr S} {x y : Name} {v : Value S} :
       Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → EStep P η (.ite e₀ x e₁ y e₂) v
 
@@ -1252,10 +1252,11 @@ inductive EBody (P : List (Decl S)) : Env S → Body S → Value S → Prop
   /-- **E-Return**: `return e;`. -/
   | E_Return {η : Env S} {e : Expr S} {v : Value S} :
       Eval P η e v → EBody P η (.ret e) v
-  /-- **E-True**, at a body with a branch: `if (e) return e; else return e;`. -/
+  /-- **E-BranchTrue**: E-True at a body with a branch,
+  `if (e) return e; else return e;`. -/
   | E_BranchTrue {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
       Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → EBody P η (.ite e₀ e₁ e₂) v
-  /-- **E-False**, at a body with a branch. -/
+  /-- **E-BranchFalse**: E-False at a body with a branch. -/
   | E_BranchFalse {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
       Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → EBody P η (.ite e₀ e₁ e₂) v
   /-- **E-Loop**: `η(n) = m`, `w₀ = η(x)`, and
@@ -1629,7 +1630,7 @@ macro_rules
       | (apply Typed.T_Const; rfl)
       | (apply Typed.T_Un; rotate_left; all_goals ft)
       | (apply Typed.T_Op; rotate_left; all_goals ft)
-      | (apply Typed.T_POp; rotate_left; all_goals ft)
+      | (apply Typed.T_Div; rotate_left; all_goals ft)
       | (apply Typed.T_Choice <;> ft)
       | (apply Typed.T_Cast <;> ft)
       | (apply Casts.atom; rfl)
@@ -1637,7 +1638,7 @@ macro_rules
       | exact Converts.refl _
       | (apply Converts.integral <;> rfl)
       | (apply Typed.T_Call <;> ft)
-      | (apply Typed.T_ObjCall <;> ft)
+      | (apply Typed.T_Obj <;> ft)
       | (apply Typed.T_ObjUse <;> ft)
       | (apply Typed.T_Agg <;> ft)
       | (apply Typed.T_AggUse <;> ft)
@@ -1646,9 +1647,9 @@ macro_rules
       | (apply Typed.T_Cid <;> ft)
       | apply TArgs.nil
       | (apply TArgs.cons <;> ft)
-      | (apply Ent.Ent_Named; apply Names.here; mem)
-      | (apply Ent.Ent_Concept <;> ft)
-      | (apply Ent.Ent_Req <;> ft)
+      | (apply Ent.Q_Named; apply Names.here; mem)
+      | (apply Ent.Q_Concept <;> ft)
+      | (apply Ent.Q_Req <;> ft)
       | apply EntAll.nil
       | (apply EntAll.cons <;> ft)
       | apply ReqsOK.nil
@@ -1693,11 +1694,11 @@ macro_rules
       | apply Eval.E_Const
       | (apply Eval.E_Un <;> fe)
       | (apply Eval.E_Op <;> fe)
-      | (apply Eval.E_POp <;> fe)
+      | (apply Eval.E_Div <;> fe)
       | (apply Eval.E_True <;> fe)
       | (apply Eval.E_False <;> fe)
       | (apply Eval.E_Call <;> fe)
-      | (apply Eval.E_ObjCall <;> fe)
+      | (apply Eval.E_Obj <;> fe)
       | (apply Eval.E_ObjUse <;> fe)
       | (apply Eval.E_Agg <;> fe)
       | (apply Eval.E_Mem <;> fe)
@@ -1855,8 +1856,8 @@ theorem guess_not_ok : ¬ DeclOK [] flipGuessD := by
 theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.concept "HasBitFlip" [tBool]) := by
   intro h
   cases h with
-  | Ent_Named hN => exact names_nil hN
-  | Ent_Concept hd _ hQ =>
+  | Q_Named hN => exact names_nil hN
+  | Q_Concept hd _ hQ =>
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hd
     rcases hd with hd | hd
     · simp [copyConstructibleD] at hd
@@ -1866,8 +1867,8 @@ theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.conc
         cases hQ with
         | cons hR _ =>
           cases hR with
-          | Ent_Named hN => exact names_nil hN
-          | Ent_Req hrs =>
+          | Q_Named hN => exact names_nil hN
+          | Q_Req hrs =>
             cases hrs with
             | cons he _ =>
               cases he with
@@ -1883,8 +1884,8 @@ theorem not_hasBitFlip_bool : ¬ Ent [copyConstructibleD, hasBitFlipD] [] (.conc
 theorem not_hasBitFlip_decls2 : ¬ Ent decls2 [] (.concept "HasBitFlip" [tBool]) := by
   intro h
   cases h with
-  | Ent_Named hN => exact names_nil hN
-  | Ent_Concept hd _ hQ =>
+  | Q_Named hN => exact names_nil hN
+  | Q_Concept hd _ hQ =>
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hd
     rcases hd with hd | hd | hd | hd
     · simp [litD] at hd
@@ -1895,8 +1896,8 @@ theorem not_hasBitFlip_decls2 : ¬ Ent decls2 [] (.concept "HasBitFlip" [tBool])
         cases hQ with
         | cons hR _ =>
           cases hR with
-          | Ent_Named hN => exact names_nil hN
-          | Ent_Req hrs =>
+          | Q_Named hN => exact names_nil hN
+          | Q_Req hrs =>
             cases hrs with
             | cons he _ =>
               cases he with
@@ -2136,7 +2137,7 @@ theorem euclid_step (P : List (Decl S4)) (hE : euclidD ∈ P) (hP : pairD ∈ P)
       (timesStep.subst (TSubst.mk ["F", "T"] [tEuclid, tPair])) (pairV (euclid p)) := by
   obtain ⟨a, b⟩ := p
   apply EStep.E_Assign
-  apply Eval.E_ObjCall
+  apply Eval.E_Obj
   · apply Eval.E_Var; simpa [List.lookup] using hf
   · exact hE
   · fe

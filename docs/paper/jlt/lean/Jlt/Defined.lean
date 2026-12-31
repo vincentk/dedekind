@@ -53,7 +53,7 @@ def Ok : {s : FSort S} → (φ : FForm s) → Ann s → ((j : Fin φ.arity) → 
       (as ⟨0, lt0⟩).2.2 = a.2.2 ∧ (as ⟨1, lt1⟩).2.2 = a.2.2 ∧
       ∃ b₁ b₂ b, S.binTy o b₁ b₂ = some b ∧ a.2.1 = .atom b ∧
         (as ⟨0, lt0⟩).2.1 = .atom b₁ ∧ (as ⟨1, lt1⟩).2.1 = .atom b₂
-  | .expr _ _ _, .pbin o, a, as =>
+  | .expr _ _ _, .div o, a, as =>
       a.1 = .pbin o (as ⟨0, lt0⟩).1 (as ⟨1, lt1⟩).1 ∧
       (as ⟨0, lt0⟩).2.2 = a.2.2 ∧ (as ⟨1, lt1⟩).2.2 = a.2.2 ∧ (as ⟨1, lt1⟩).1 ∈ a.2.2 ∧
       ∃ b₁ b₂ b, S.pbinTy o b₁ b₂ = some b ∧ a.2.1 = .atom b ∧
@@ -80,11 +80,11 @@ def Ok : {s : FSort S} → (φ : FForm s) → Ann s → ((j : Fin φ.arity) → 
   | .expr _ _ _, .conv ps _ r τ _ _ _ _, a, as =>
       a.1 = .cast τ (r.substVars ((ps.map Param.name).zip (as ⟨0, lt0⟩).1)) ∧ a.2.1 = τ ∧
       (as ⟨0, lt0⟩).2.1 = ps.map Param.ty ∧ (as ⟨0, lt0⟩).2.2 = a.2.2
-  | .expr _ _ _, .ocall O _ τ ps _ _ _, a, as =>
+  | .expr _ _ _, .obj O _ τ ps _ _ _, a, as =>
       a.1 = .ocall (.str O) (as ⟨0, lt0⟩).1 (as ⟨1, lt1⟩).1 ∧ a.2.1 = τ ∧
       (as ⟨0, lt0⟩).2.1 = .str O ∧ (as ⟨1, lt1⟩).2.1 = ps.map Param.ty ∧
       (as ⟨0, lt0⟩).2.2 = a.2.2 ∧ (as ⟨1, lt1⟩).2.2 = a.2.2
-  | .expr _ _ _, .ouse O σs αs _ _ τ ps _ _ _ _, a, as =>
+  | .expr _ _ _, .objUse O σs αs _ _ τ ps _ _ _ _, a, as =>
       a.1 = .ocall (.app O σs) (as ⟨0, lt0⟩).1 (as ⟨2, lt2⟩).1 ∧
       a.2.1 = τ.subst (TSubst.mk αs σs) ∧ (as ⟨0, lt0⟩).2.1 = .app O σs ∧
       (as ⟨2, lt2⟩).2.1 = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)) ∧
@@ -286,7 +286,7 @@ theorem df_bin {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (
       have e₁ := hu₁ _ h1; have e₂ := hu₂ _ h2
       injection e₁ with e₁; injection e₂ with e₂; subst e₁ e₂ hv; rfl
 
-theorem df_pbin {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (o : S.PSym)
+theorem df_div {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (o : S.PSym)
     (a a0 a1 : EA S) (ms : Fin 2 → FEnv S → Value S → Prop)
     (h : a.1 = .pbin o a0.1 a1.1 ∧ a0.2.2 = a.2.2 ∧ a1.2.2 = a.2.2 ∧ a1.1 ∈ a.2.2 ∧
       ∃ b₁ b₂ b, S.pbinTy o b₁ b₂ = some b ∧ a.2.1 = .atom b ∧ a0.2.1 = .atom b₁ ∧ a1.2.1 = .atom b₂)
@@ -312,11 +312,11 @@ theorem df_pbin {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} 
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hs
   refine ⟨.atom r, ⟨two (.atom c₁) (.atom y), fin2_all hv₁ hv₂, by change (S.pbinFn o c₁ y).map Value.atom = _; rw [hr]; rfl⟩, ?_, ?_, ?_⟩
   · simp only [Ty.subst]; exact .atom (S.pbinTy_ok _ _ _ _ _ (hc₁ ▸ hc₂ ▸ hb) hr)
-  · simp only [Expr.subst]; exact .E_POp hev₁ hev₂ hr
+  · simp only [Expr.subst]; exact .E_Div hev₁ hev₂ hr
   · intro v' h'
     simp only [Expr.subst] at h'
     cases h' with
-    | E_POp h1 h2 hr' =>
+    | E_Div h1 h2 hr' =>
       have e₁ := hu₁ _ h1; have e₂ := hu₂ _ h2
       injection e₁ with e₁; injection e₂ with e₂; subst e₁ e₂
       rw [hr] at hr'; cases hr'; rfl
@@ -601,7 +601,7 @@ theorem df_use {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (
   exact ⟨.E_Use (H.sub _ hm) hi rfl hEU.args hb,
     call_unique H.coh (.inr ⟨_, _, _, _, _, _, H.sub _ hm, hi, rfl⟩) hEU hvs hb hu⟩
 
-theorem df_ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+theorem df_obj {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
     (fs : List (Ty S × Name)) (τc : Ty S) (ps : List (Param S)) (B : Body S)
     (hm : Decl.struct none O fs (some ⟨τc, ps, B⟩) ∈ P)
     (a a0 : EA S) (a1 : AA S) (m0 : FEnv S → Value S → Prop) (m1 : FEnv S → List (Value S) → Prop)
@@ -629,18 +629,18 @@ theorem df_ocall {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S}
   rw [Ty.substL_eq, closed_map E.1 hpw] at hvs
   obtain ⟨v, hb, hvt, hu⟩ := H.total _ hm ws vs hws hvs
   refine ⟨v, ⟨ws, vs, hv₀, hm1, hws, hvs, hb⟩, by rw [Ty.subst_closed E.1 hτw]; exact hvt, ?_, ?_⟩
-  · simp only [Expr.subst, Ty.subst]; exact .E_ObjCall hev₀ (H.sub _ hm) hEU.args hb
+  · simp only [Expr.subst, Ty.subst]; exact .E_Obj hev₀ (H.sub _ hm) hEU.args hb
   · intro v' h'
     simp only [Expr.subst, Ty.subst] at h'
     cases h' with
-    | E_ObjCall he' hm'' ha' hb' =>
+    | E_Obj he' hm'' ha' hb' =>
       have e1 := hu₀ _ he'; injection e1 with e1; subst e1
       obtain ⟨_, rfl, hc⟩ := H.uniq.struct hm'' (H.sub _ hm)
       injection hc with hc; injection hc with hτ' hps' hB'; subst hτ' hps' hB'
       obtain rfl := hEU.uniq ha'
       exact hu _ hb'
 
-theorem df_ouse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
+theorem df_objUse {P : List (Decl S)} {DR : List (Constr S × TVar)} {Γ : Ctx S} (O : Name)
     (σs : List (Ty S)) (αs : List Name) (Qs : List (Constr S)) (fs : List (Ty S × Name))
     (τc : Ty S) (ps : List (Param S)) (B : Body S)
     (hm : Decl.struct (some ⟨αs, Qs⟩) O fs (some ⟨τc, ps, B⟩) ∈ P) (hlen : σs.length = αs.length)
@@ -1249,8 +1249,8 @@ theorem tjlt_defined : ∀ {sa : (tsig S).Srt} (φ : (tsig S).Form sa),
   | un u => exact fun ms hms => df_un u a (as ⟨0, lt0⟩) ms h (hms ⟨0, lt0⟩)
   | bin o =>
     exact fun ms hms => df_bin o a (as ⟨0, lt0⟩) (as ⟨1, lt1⟩) ms h (hms ⟨0, lt0⟩) (hms ⟨1, lt1⟩)
-  | pbin o =>
-    exact fun ms hms => df_pbin o a (as ⟨0, lt0⟩) (as ⟨1, lt1⟩) ms h (hms ⟨0, lt0⟩) (hms ⟨1, lt1⟩)
+  | div o =>
+    exact fun ms hms => df_div o a (as ⟨0, lt0⟩) (as ⟨1, lt1⟩) ms h (hms ⟨0, lt0⟩) (hms ⟨1, lt1⟩)
   | cond =>
     exact fun ms hms => df_cond a (as ⟨0, lt0⟩) (as ⟨1, lt1⟩) (as ⟨2, lt2⟩) ms h
       (hms ⟨0, lt0⟩) (hms ⟨1, lt1⟩) (hms ⟨2, lt2⟩)
@@ -1265,11 +1265,11 @@ theorem tjlt_defined : ∀ {sa : (tsig S).Srt} (φ : (tsig S).Form sa),
     exact fun ms hms => df_req ps rs r τ j tq hN hj a (as ⟨0, lt0⟩) (ms ⟨0, lt0⟩) h (hms ⟨0, lt0⟩)
   | conv ps rs r τ j tq hN hj =>
     exact fun ms hms => df_conv ps rs r τ j tq hN hj a (as ⟨0, lt0⟩) (ms ⟨0, lt0⟩) h (hms ⟨0, lt0⟩)
-  | ocall O fs τ ps B i hi =>
-    exact fun ms hms => df_ocall O fs τ ps B (List.mem_of_getElem? hi) a (as ⟨0, lt0⟩) (as ⟨1, lt1⟩)
+  | obj O fs τ ps B i hi =>
+    exact fun ms hms => df_obj O fs τ ps B (List.mem_of_getElem? hi) a (as ⟨0, lt0⟩) (as ⟨1, lt1⟩)
       (ms ⟨0, lt0⟩) (ms ⟨1, lt1⟩) h (hms ⟨0, lt0⟩) (hms ⟨1, lt1⟩)
-  | ouse O σs αs Qs fs τ ps B i hi hlen =>
-    exact fun ms hms => df_ouse O σs αs Qs fs τ ps B (List.mem_of_getElem? hi) hlen a
+  | objUse O σs αs Qs fs τ ps B i hi hlen =>
+    exact fun ms hms => df_objUse O σs αs Qs fs τ ps B (List.mem_of_getElem? hi) hlen a
       (as ⟨0, lt0⟩) (as ⟨2, lt2⟩) (ms ⟨0, lt0⟩) (ms ⟨1, lt1⟩) (ms ⟨2, lt2⟩) h
       (hms ⟨0, lt0⟩) (hms ⟨1, lt1⟩) (hms ⟨2, lt2⟩)
   | agg => exact fun ms hms => df_agg a (as ⟨0, lt0⟩) (ms ⟨0, lt0⟩) h (hms ⟨0, lt0⟩)
@@ -1473,9 +1473,9 @@ theorem cov_e (hW : WF P) (hΔs : ∀ Q ∈ Δ, Q.Shaped) (hDR : ∀ Q ∈ Δ, �
     exact cov (.bin o) (two (e₁, .atom b₁, _) (e₂, .atom b₂, _))
       ⟨rfl, rfl, rfl, b₁, b₂, b, hb, rfl, rfl, rfl⟩
       (fin2_dall (cov_e hW hΔs hDR h₁ hg.1) (cov_e hW hΔs hDR h₂ hg.2))
-  | @Typed.T_POp _ _ _ _ o e₁ e₂ b₁ b₂ b hb h₁ h₂ => fun hg => by
+  | @Typed.T_Div _ _ _ _ o e₁ e₂ b₁ b₂ b hb h₁ h₂ => fun hg => by
     simp only [Expr.Guarded] at hg
-    exact cov (.pbin o) (two (e₁, .atom b₁, _) (e₂, .atom b₂, _))
+    exact cov (.div o) (two (e₁, .atom b₁, _) (e₂, .atom b₂, _))
       ⟨rfl, rfl, rfl, hg.2.2, b₁, b₂, b, hb, rfl, rfl, rfl⟩
       (fin2_dall (cov_e hW hΔs hDR h₁ hg.1) (cov_e hW hΔs hDR h₂ hg.2.1))
   | @Typed.T_Choice _ _ _ _ e₀ e₁ e₂ τ h₀ h₁ h₂ => fun hg => by
@@ -1525,10 +1525,10 @@ theorem cov_e (hW : WF P) (hΔs : ∀ Q ∈ Δ, Q.Shaped) (hDR : ∀ Q ∈ Δ, �
     have hgl := req_guard (hsh _ hr) hnd hlen hg
     exact cov (.conv ps rs r τ j tq hNt hj) (fun _ => (es, ps.map Param.ty, _)) ⟨rfl, rfl, rfl, rfl⟩
       (fin1_dall (cov_args hW hΔs hDR ha hgl))
-  | @Typed.T_ObjCall _ _ _ _ O e₀ es fs τ ps B he hm ha => fun hg => by
+  | @Typed.T_Obj _ _ _ _ O e₀ es fs τ ps B he hm ha => fun hg => by
     simp only [Expr.Guarded] at hg
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hm
-    exact cov (.ocall O fs τ ps B i hi) (dpair (e₀, .str O, _) (es, ps.map Param.ty, _))
+    exact cov (.obj O fs τ ps B i hi) (dpair (e₀, .str O, _) (es, ps.map Param.ty, _))
       ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
       (fin2_dall (cov_e hW hΔs hDR he hg.1) (cov_args hW hΔs hDR ha hg.2))
   | @Typed.T_ObjUse _ _ _ _ O σs e₀ es αs Qs fs τ τ' ps B he hm hlen hQ ha hτ => fun hg => by
@@ -1536,7 +1536,7 @@ theorem cov_e (hW : WF P) (hΔs : ∀ Q ∈ Δ, Q.Shaped) (hDR : ∀ Q ∈ Δ, �
     subst hτ
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hm
     obtain ⟨_, hQw, _, _⟩ := wf_struct_t hW hm
-    exact cov (.ouse O σs αs Qs fs τ ps B i hi hlen)
+    exact cov (.objUse O σs αs Qs fs τ ps B i hi hlen)
       (dtriple (e₀, .app O σs, _) () (es, ps.map (fun p : Param S => p.ty.subst (TSubst.mk αs σs)), _))
       ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
       (fin3_dall (cov_e hW hΔs hDR he hg.1) (cov_entall hW hΔs hDR hQ (shaped_map _ hQw))
@@ -1578,14 +1578,14 @@ termination_by structural h
 theorem cov_ent (hW : WF P) (hΔs : ∀ Q ∈ Δ, Q.Shaped) (hDR : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR)
     {Q : Constr S} (h : Ent P Δ Q) : Q.Shaped → Nonempty (Term (tsig S) ⟨.ent P DR Q, ()⟩) :=
   match h with
-  | .Ent_Named hN => fun _ => by
+  | .Q_Named hN => fun _ => by
     obtain ⟨t, hNt⟩ := names_ntr hDR hN
     exact cov (.named t hNt) (fun j => j.elim0) trivial (fun j => j.elim0)
-  | @Ent.Ent_Concept _ _ _ C σs αs Qs hc hlen hall => fun _ => by
+  | @Ent.Q_Concept _ _ _ C σs αs Qs hc hlen hall => fun _ => by
     obtain ⟨_, hQw⟩ := wf_concept hW hc
     exact cov (.concept C σs αs Qs hc hlen) (fun _ => ()) trivial
       (fin1_dall (cov_entall hW hΔs hDR hall (shaped_map _ hQw)))
-  | @Ent.Ent_Req _ _ _ ps rs hrs => fun hsh => by
+  | @Ent.Q_Req _ _ _ ps rs hrs => fun hsh => by
     obtain ⟨_, hshape⟩ := hsh
     exact cov (.ereq ps rs) (fun _ => ()) trivial
       (fin1_dall (cov_reqs hW hΔs hDR hrs ps rfl (fun r hr => (hshape r hr).guarded)))

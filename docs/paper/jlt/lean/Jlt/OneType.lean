@@ -48,7 +48,7 @@ theorem typed_call_returns {P : List (Decl S)} {Γ : Ctx S} {f : Name} {ts : Lis
 local macro "noreq" : tactic => `(tactic| (exfalso; apply names_nil'; assumption))
 
 /-- **Uniqueness of types**, at no constraint: under `Unique3` (one struct of
-each name, for `T_ObjCall`, `T_ObjUse`, `T_Mem`, `T_MemUse`) and `OneType`
+each name, for `T_Obj`, `T_ObjUse`, `T_Mem`, `T_MemUse`) and `OneType`
 (for `T_Call`, `T_Use`), an expression has at most one type. -/
 theorem typed_unique {P : List (Decl S)} (hU : Unique3 P) (hO : OneType P) {Γ : Ctx S} :
     ∀ (e : Expr S) {τ τ' : Ty S}, Typed P [] Γ e τ → Typed P [] Γ e τ' → τ = τ'
@@ -87,9 +87,9 @@ theorem typed_unique {P : List (Decl S)} (hU : Unique3 P) (hO : OneType P) {Γ :
     | _ => noreq
   | .pbin _ a b, _, _, h1, h2 => by
     cases h1 with
-    | T_POp o1 a1 b1 =>
+    | T_Div o1 a1 b1 =>
       cases h2 with
-      | T_POp o2 a2 b2 =>
+      | T_Div o2 a2 b2 =>
         cases typed_unique hU hO a a1 a2
         cases typed_unique hU hO b b1 b2
         rw [o1] at o2; cases o2; rfl
@@ -105,9 +105,9 @@ theorem typed_unique {P : List (Decl S)} (hU : Unique3 P) (hO : OneType P) {Γ :
   | .call _ _ _, _, _, h1, h2 => hO (typed_call_returns h1) (typed_call_returns h2)
   | .ocall _ _ _, _, _, h1, h2 => by
     cases h1 with
-    | T_ObjCall _ m1 _ =>
+    | T_Obj _ m1 _ =>
       cases h2 with
-      | T_ObjCall _ m2 _ =>
+      | T_Obj _ m2 _ =>
         obtain ⟨-, -, c⟩ := hU.struct m1 m2
         cases c; rfl
       | _ => noreq
@@ -508,7 +508,7 @@ theorem req_left {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} (hS : S
       subst hσ
       exact req_req hS hR ih hn hr (.cons h₀ ha₁) hf.symm hn' hr' ha' he'
     | T_Conv _ _ _ he' => cases he'
-    | T_ObjCall _ hm hta =>
+    | T_Obj _ hm hta =>
       have hty := targs_unique (fun a' ha' => ih a' (List.mem_cons_of_mem _ ha')) ha₁ hta
       exact hR.obj hn hr rfl (.inl ⟨_, _, _, _, hσ, hm, hty⟩)
     | T_ObjUse _ hm hl' _ hta hτ =>
@@ -550,9 +550,9 @@ theorem typed_step {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} (hU :
       rw [o1] at o2; cases o2; rfl
     | T_Req hn hr ha he => exact (req_left hS hR ih hn hr ha he k1).symm
     | T_Conv _ _ _ he => cases he
-  | T_POp o1 a1 b1 =>
+  | T_Div o1 a1 b1 =>
     cases h2 with
-    | T_POp o2 a2 b2 =>
+    | T_Div o2 a2 b2 =>
       cases ih _ (by simp [Expr.args]) a1 a2
       cases ih _ (by simp [Expr.args]) b1 b2
       rw [o1] at o2; cases o2; rfl
@@ -577,9 +577,9 @@ theorem typed_step {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} (hU :
     | T_Use hm' hl' _ hts' _ hτ' => exact hO r1 (.inr ⟨_, _, _, _, _, _, hm', hl', hts', hτ'⟩)
     | T_Req hn hr ha he => exact (req_left hS hR ih hn hr ha he k1).symm
     | T_Conv _ _ _ he => cases he
-  | T_ObjCall _ m1 _ =>
+  | T_Obj _ m1 _ =>
     cases h2 with
-    | T_ObjCall _ m2 _ =>
+    | T_Obj _ m2 _ =>
       obtain ⟨-, -, c⟩ := hU.struct m1 m2
       cases c; rfl
     | T_Req hn hr ha he => exact (req_left hS hR ih hn hr ha he k1).symm

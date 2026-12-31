@@ -107,7 +107,7 @@ The converted value $\mathit{conv}_{\tau}(v)$ is $v$ at the type of $v$, at \tex
 \end{gather*}
 \caption{The static rules of FJlt for expressions.
 In \textsc{T-Use}, $\theta = [\overline{\sigma}/\overline{\alpha}]$.
-An operator $\oslash$ is typed as $\oplus$.
+\textsc{T-Div} types $\oslash$ as $\oplus$.
 \textsc{T-Cid} types a concept as a truth value, a prvalue of type \tc{bool}~\cite[{\texttt{temp.names}}]{cpp23standard}.
 \textsc{T-Conv} is the only rule that types an expression required with \tc{convertible\_to}, so a body uses its result only under the cast.
 At a struct template, \textsc{T-Agg}, \textsc{T-Mem} and \textsc{T-Obj} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and the declaration's types under $\theta$, \textsc{T-Agg} and \textsc{T-Obj} ask for $\Delta \Vdash \overline{Q}\theta$ as \textsc{T-Use} does, and \textsc{T-Agg} for formed $\overline{\sigma}$.
@@ -128,7 +128,7 @@ At an abstract type no operator is typed, so a value of a type parameter is used
 \\[8pt]
 \rl{T-Assign}{\Delta;\Gamma \vdash e : \tau}{\Delta;\Gamma \vdash x \tc{ = } e\tc{;} : \tau}
 \qquad
-\rl{T-Step}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash \tc{if (} e_0 \tc{) } x \tc{ = } e_1\tc{; else } x \tc{ = } e_2\tc{;} : \tau}
+\rl{T-StepIf}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash \tc{if (} e_0 \tc{) } x \tc{ = } e_1\tc{; else } x \tc{ = } e_2\tc{;} : \tau}
 \\[8pt]
 \rl{Q-Named}{\Delta \text{ names } Q}{\Delta \Vdash Q}
 \\[8pt]
@@ -146,7 +146,8 @@ At an abstract type no operator is typed, so a value of a type parameter is used
 \end{gather*}
 \caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
 $\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
-The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}, a struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}, and a concept is ok where its parameters are distinct and its constraints are formed.
+The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}.
+\textsc{D-StructTemplate} is \textsc{D-Struct} under its constraints, as \textsc{D-Template}, and \textsc{D-Concept} asks for distinct parameters and formed constraints.
 The types that a declaration without $\overline{\alpha}$ writes are formed likewise, and a struct without a call is ok where its field types are.
 A declaration is ok, and a test is typed at \tc{bool} and evaluated, among the declarations before it.
 Each required expression of a \tc{requires} is judged by \textsc{Q-Req} or by \textsc{Q-Conv}, as its result is required.}
@@ -212,8 +213,8 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 \end{gather*}
 \caption{The dynamic rules of FJlt, $\mathit{execute}_{\mathrm{FJlt}}$.
 $|c|$ is the number that a constant $c$ of \tc{size\_t} stands for, and $\underline{k}$ the constant that stands for $k$.
-An operator $\oslash$ is evaluated as $\oplus$, where it has a value.
-The body with a branch and the step with a branch are evaluated as the choice is, by \textsc{E-True} and \textsc{E-False}.
+\textsc{E-Div} evaluates $\oslash$ as $\oplus$, where it has a value.
+\textsc{E-BranchTrue}, \textsc{E-BranchFalse}, \textsc{E-StepTrue} and \textsc{E-StepFalse} evaluate a branch as \textsc{E-True} and \textsc{E-False} do.
 At a struct template, \textsc{E-Obj} and \textsc{E-Mem} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$, \textsc{E-Obj} takes the instance of its declaration, and \textsc{E-Use} takes an instance at any types.
 No rule writes a variable of the caller.}
 \label{fig:fjlt-dynamic}

@@ -1222,7 +1222,7 @@ theorem Tr.free {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr P DR Γ
     cases hf with
     | bin_l hf => exact Tr.free h₁ a hf
     | bin_r hf => exact Tr.free h₂ a hf
-  | .pbin _ h₁ h₂ => fun a hf => by
+  | .div _ h₁ h₂ => fun a hf => by
     cases hf with
     | pbin_l hf => exact Tr.free h₁ a hf
     | pbin_r hf => exact Tr.free h₂ a hf
@@ -1251,14 +1251,14 @@ theorem Tr.free {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr P DR Γ
     cases hf with
     | app_f hf => cases hf with | proj hf => exact .inr (.inr (NTr.free hN a hf))
     | app_a ht hf => exact TrArgs.free ha a _ ht hf
-  | .ocall he hi ha => fun a hf => by
+  | .obj he hi ha => fun a hf => by
     cases hf with
     | app_f hf => cases hf; exact glob_in (lt_of_getElem? hi)
     | app_a ht hf =>
       rcases List.mem_append.1 ht with ht | ht
       · exact TrArgs.free ha a _ ht hf
       · exact Tr.free he a (projs_free ht hf)
-  | .ouse he hi _ hQ ha _ => fun a hf => by
+  | .objUse he hi _ hQ ha _ => fun a hf => by
     cases hf with
     | app_f hf =>
       cases hf with

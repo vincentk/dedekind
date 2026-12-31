@@ -124,7 +124,7 @@ theorem lambda_call_typed {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S
     (hd : l.decl ∈ P) (hcap : ∀ c ∈ l.caps, Γ.lookup c.2 = some c.1) {args : List (Expr S)}
     (ha : TArgs P Δ Γ args (l.params.map Param.ty)) :
     Typed P Δ Γ (.ocall (.str l.closure) l.expr args) l.ret :=
-  .T_ObjCall (lambda_typed l hd hcap) hd ha
+  .T_Obj (lambda_typed l hd hcap) hd ha
 
 /-- The value of the lambda: the tuple of the values of its captures, taken
 where it is evaluated. -/
@@ -140,7 +140,7 @@ theorem lambda_call_eval {P : List (Decl S)} {η : Env S} (l : SLambda S) (hd : 
     {args : List (Expr S)} {vs : List (Value S)} (ha : EArgs P η args vs) {v : Value S}
     (hb : Eval P (bindParams l.params vs ++ bindFields l.caps ws) l.body v) :
     Eval P η (.ocall (.str l.closure) l.expr args) v :=
-  .E_ObjCall (lambda_eval l hw) hd ha (.E_Return hb)
+  .E_Obj (lambda_eval l hw) hd ha (.E_Return hb)
 
 /-- The converse, where the closure's struct is the only struct of its name:
 every value of the call is such a value of the body. -/
@@ -151,7 +151,7 @@ theorem lambda_call_inv {P : List (Decl S)} {η : Env S} (l : SLambda S)
     ∃ ws vs, EArgs P η (l.caps.map fun c => .var c.2) ws ∧ EArgs P η args vs ∧
       Eval P (bindParams l.params vs ++ bindFields l.caps ws) l.body v := by
   cases h with
-  | E_ObjCall he hm ha hb =>
+  | E_Obj he hm ha hb =>
     obtain ⟨rfl, hc⟩ := hu _ _ hm
     simp only [Option.some.injEq, CallOp.mk.injEq] at hc
     obtain ⟨rfl, rfl, rfl⟩ := hc

@@ -118,7 +118,7 @@ theorem fold_step_typed {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} 
     Typed P Δ ((i, .atom S.size) :: (acc, r.ty) :: Γ) (r.step acc i) r.ty := by
   unfold SFold.step
   rw [hty]
-  refine .T_ObjCall (.T_Var ?_) hd ?_
+  refine .T_Obj (.T_Var ?_) hd ?_
   · rw [fold_lookup_ne _ _ hsi, fold_lookup_ne _ _ hsa]; exact hs
   · rw [hps]
     exact .cons (.T_Var (by rw [fold_lookup_ne _ _ hai, fold_lookup_eq]))
@@ -188,7 +188,7 @@ theorem fold_eval_struct {P : List (Decl S)} {η : Env S} (r : SFold S) {acc i O
   refine fold_eval r hn hna hx rfl (fun k hk => ?_)
   unfold SFold.step
   rw [hty]
-  refine .E_ObjCall (.E_Var ?_) hd
+  refine .E_Obj (.E_Var ?_) hd
     (.cons (.E_Var ?_) (.cons (.E_Var (fold_lookup_eq _ _ _)) .nil)) (hg k hk)
   · rw [fold_lookup_ne _ _ hsi, fold_lookup_ne _ _ hsa, fold_lookup_ne _ _ hsa]; exact hs
   · rw [fold_lookup_ne _ _ hai, fold_lookup_eq]

@@ -527,7 +527,7 @@ theorem OneType.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) (hO
 
 /-- `ObjReturns P σ ts τ`: the call operator of the struct (or struct template
 instance) `σ` accepts the argument types `ts` and gives `τ`; as `Returns`,
-for `T_ObjCall` and `T_ObjUse`. -/
+for `T_Obj` and `T_ObjUse`. -/
 def ObjReturns (P : List (Decl S)) (σ : Ty S) (ts : List (Ty S)) (τ : Ty S) : Prop :=
   (∃ (O : Name) (fs : List (Ty S × Name)) (ps : List (Param S)) (B : Body S),
     σ = .str O ∧ Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P ∧ ts = ps.map Param.ty) ∨
@@ -1164,7 +1164,7 @@ theorem typed_applied {Pf P : List (Decl S)} {Δ : List (Constr S)} (H : Hyp Pf 
       rcases ht with ht | ht
       · exact (typed_applied H hΓ h1).2 hs.1 t ht
       · exact (typed_applied H hΓ h2).2 hs.2 t ht⟩
-  | .T_POp _ h1 h2 => ⟨applied_atom _, fun hs t ht => by
+  | .T_Div _ h1 h2 => ⟨applied_atom _, fun hs t ht => by
       simp only [Expr.written, Expr.Sat, List.mem_append] at hs ht
       rcases ht with ht | ht
       · exact (typed_applied H hΓ h1).2 hs.1 t ht
@@ -1231,7 +1231,7 @@ theorem typed_applied {Pf P : List (Decl S)} {Δ : List (Constr S)} (H : Hyp Pf 
     rcases written_substVars _ _ ht hs with ht | ⟨p, hp, ht, hs'⟩
     · simp only at hw; rw [hw] at ht; exact nomatch ht
     · exact (targs_applied H hΓ ha).2 p.2 (List.of_mem_zip hp).2 hs' t ht
-  | .T_ObjCall he hm ha => by
+  | .T_Obj he hm ha => by
     obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
     cases hd with
     | D_Struct _ hcall =>
@@ -1860,12 +1860,12 @@ theorem req_eval0 {Pf : List (Decl S)} {η : Env S} {ps : List (Param S)} {r : E
     constructor
     · intro h
       cases h with
-      | E_ObjCall h0 hm ha hb =>
+      | E_Obj h0 hm ha hb =>
         cases h0 with
         | E_Var hx =>
           rw [lookup_hd] at hx; cases hx
           obtain rfl := env_vars_uniq hnd.2 ((env_vars_cons hnd.1).1 ha) hvl'
-          exact .E_ObjCall he hm hE.args hb
+          exact .E_Obj he hm hE.args hb
       | E_ObjUse h0 hm hi ha hb =>
         cases h0 with
         | E_Var hx =>
@@ -1874,10 +1874,10 @@ theorem req_eval0 {Pf : List (Decl S)} {η : Env S} {ps : List (Param S)} {r : E
           exact .E_ObjUse he hm hi hE.args hb
     · intro h
       cases h with
-      | E_ObjCall h0 hm ha hb =>
+      | E_Obj h0 hm ha hb =>
         have := hu _ h0; subst this
         obtain rfl := hE.uniq ha
-        exact .E_ObjCall (.E_Var (lookup_hd _ _ _)) hm ((env_vars_cons hnd.1).2 (env_vars hnd.2 hvl')) hb
+        exact .E_Obj (.E_Var (lookup_hd _ _ _)) hm ((env_vars_cons hnd.1).2 (env_vars hnd.2 hvl')) hb
       | E_ObjUse h0 hm hi ha hb =>
         have := hu _ h0; subst this
         obtain rfl := hE.uniq ha
@@ -2049,7 +2049,7 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
     | E_Op h1 h2 hv =>
       have e₁ := hu₁ _ h1; have e₂ := hu₂ _ h2
       injection e₁ with e₁; injection e₂ with e₂; subst e₁ e₂ hv; rfl
-  | .T_POp hb h₁ h₂ => fun hA hg hG => by
+  | .T_Div hb h₁ h₂ => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨hg₁, hg₂, hdG⟩ := hg
     obtain ⟨v₁, hv₁, hvt₁, hu₁⟩ := prog3_e H hΔ hΔs h₁ hA hg₁ hG
@@ -2064,10 +2064,10 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
     have hs := S.pbin_guard _ t z g c₁ y _ hz hbin (hc₁ ▸ hc₂ ▸ hb)
     obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hs
     simp only [Expr.subst, Ty.subst]
-    refine ⟨_, .E_POp hv₁ hv₂ hr, .atom (S.pbinTy_ok _ _ _ _ _ (hc₁ ▸ hc₂ ▸ hb) hr),
+    refine ⟨_, .E_Div hv₁ hv₂ hr, .atom (S.pbinTy_ok _ _ _ _ _ (hc₁ ▸ hc₂ ▸ hb) hr),
       fun v' h' => ?_⟩
     cases h' with
-    | E_POp h1 h2 hr' =>
+    | E_Div h1 h2 hr' =>
       have e₁ := hu₁ _ h1; have e₂ := hu₂ _ h2
       injection e₁ with e₁; injection e₂ with e₂; subst e₁ e₂
       rw [hr] at hr'; cases hr'; rfl
@@ -2170,7 +2170,7 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
       refine ⟨_, .E_Cast ((req_eval hrs hnd hlen hE).1 hv) rfl, hvt, fun v' h' => ?_⟩
       cases h' with
       | E_Cast h1 hw => rw [hw, hu _ ((req_eval hrs hnd hlen hE).2 h1)]
-  | @Typed.T_ObjCall _ _ _ _ O e es fs τ ps B he hm ha => fun hA hg hG => by
+  | @Typed.T_Obj _ _ _ _ O e es fs τ ps B he hm ha => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨v₀, hv₀, hvt₀, hu₀⟩ := prog3_e H hΔ hΔs he hA hg.1 hG
     simp only [Ty.subst] at hvt₀
@@ -2183,9 +2183,9 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
     obtain ⟨v, hb, hvt, hu⟩ := H.total _ hm ws vs hws hvs
     simp only [Expr.subst, Ty.subst]
     rw [Ty.subst_closed θ hτw]
-    refine ⟨v, .E_ObjCall hv₀ (H.sub _ hm) hE.args hb, hvt, fun v' h' => ?_⟩
+    refine ⟨v, .E_Obj hv₀ (H.sub _ hm) hE.args hb, hvt, fun v' h' => ?_⟩
     cases h' with
-    | E_ObjCall he' hm'' ha' hb' =>
+    | E_Obj he' hm'' ha' hb' =>
       have e1 := hu₀ _ he'; injection e1 with e1; subst e1
       obtain ⟨_, rfl, hc⟩ := H.uniq.struct hm'' (H.sub _ hm)
       injection hc with hc; injection hc with hτ' hps' hB'; subst hτ' hps' hB'
@@ -2312,14 +2312,14 @@ theorem sem_ent {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
     (hΔ : ∀ Q ∈ Δ, Sem Pf (Q.subst θ)) (hΔs : ∀ Q ∈ Δ, Q.Shaped)
     {Q : Constr S} (h : Ent P Δ Q) : Q.Shaped → Sem Pf (Q.subst θ) :=
   match h with
-  | .Ent_Named hN => fun _ => names_sem H.sub H.uniq H.wf hΔ hN
-  | @Ent.Ent_Concept _ _ _ C σs αs Qs hc hlen hall => fun _ => by
+  | .Q_Named hN => fun _ => names_sem H.sub H.uniq H.wf hΔ hN
+  | @Ent.Q_Concept _ _ _ C σs αs Qs hc hlen hall => fun _ => by
     obtain ⟨_, hQw⟩ := wf_concept H.wf (H.sub _ hc)
     simp only [Constr.subst, Ty.substL_eq]
     refine .concept (H.sub _ hc) (by simpa using hlen) (fun Q hQ => ?_)
     have := sem_entall H hΔ hΔs hall (shaped_map _ hQw) _ (List.mem_map.2 ⟨Q, hQ, rfl⟩)
     rwa [Constr.subst_comp θ hlen (hQw Q hQ)] at this
-  | @Ent.Ent_Req _ _ _ ps rs hrs => fun hsh => by
+  | @Ent.Q_Req _ _ _ ps rs hrs => fun hsh => by
     obtain ⟨_, hshape⟩ := hsh
     simp only [Constr.subst]
     refine .requires (fun r' hr' vs hvs => ?_)
@@ -2571,13 +2571,13 @@ theorem Eval.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {η : 
   | .E_Const => .E_Const
   | .E_Un h1 hw => .E_Un (Eval.mono hs h1) hw
   | .E_Op h1 h2 hv => .E_Op (Eval.mono hs h1) (Eval.mono hs h2) hv
-  | .E_POp h1 h2 hv => .E_POp (Eval.mono hs h1) (Eval.mono hs h2) hv
+  | .E_Div h1 h2 hv => .E_Div (Eval.mono hs h1) (Eval.mono hs h2) hv
   | .E_True h0 h1 => .E_True (Eval.mono hs h0) (Eval.mono hs h1)
   | .E_False h0 h2 => .E_False (Eval.mono hs h0) (Eval.mono hs h2)
   | .E_Call hm hts ha hb => .E_Call (hs _ hm) hts (EArgs.mono hs ha) (EBody.mono hs hb)
   | .E_Use hm hi hts ha hb => .E_Use (hs _ hm) hi hts (EArgs.mono hs ha) (EBody.mono hs hb)
-  | .E_ObjCall he hm ha hb =>
-    .E_ObjCall (Eval.mono hs he) (hs _ hm) (EArgs.mono hs ha) (EBody.mono hs hb)
+  | .E_Obj he hm ha hb =>
+    .E_Obj (Eval.mono hs he) (hs _ hm) (EArgs.mono hs ha) (EBody.mono hs hb)
   | .E_ObjUse he hm hi ha hb =>
     .E_ObjUse (Eval.mono hs he) (hs _ hm) hi (EArgs.mono hs ha) (EBody.mono hs hb)
   | .E_Agg ha => .E_Agg (EArgs.mono hs ha)
@@ -2838,14 +2838,14 @@ theorem vsub_e {P : List (Decl S)} {Γ₀ Γ' : Ctx S} {ρ : List (Name × Expr 
   | .T_Const hc => .T_Const hc
   | .T_Un hu he => .T_Un hu (vsub_e hρ he)
   | .T_Op hb h1 h2 => .T_Op hb (vsub_e hρ h1) (vsub_e hρ h2)
-  | .T_POp hb h1 h2 => .T_POp hb (vsub_e hρ h1) (vsub_e hρ h2)
+  | .T_Div hb h1 h2 => .T_Div hb (vsub_e hρ h1) (vsub_e hρ h2)
   | .T_Choice h0 h1 h2 => .T_Choice (vsub_e hρ h0) (vsub_e hρ h1) (vsub_e hρ h2)
   | .T_Cast he hc => .T_Cast (vsub_e hρ he) hc
   | .T_Call hm hts ha => .T_Call hm hts (vsub_args hρ ha)
   | .T_Use hm hlen hQ hts ha hτ => .T_Use hm hlen hQ hts (vsub_args hρ ha) hτ
   | .T_Req hN _ _ _ => (names_nil' hN).elim
   | .T_Conv hN _ _ _ => (names_nil' hN).elim
-  | .T_ObjCall he hm ha => .T_ObjCall (vsub_e hρ he) hm (vsub_args hρ ha)
+  | .T_Obj he hm ha => .T_Obj (vsub_e hρ he) hm (vsub_args hρ ha)
   | .T_ObjUse he hm hlen hQ ha hτ => .T_ObjUse (vsub_e hρ he) hm hlen hQ (vsub_args hρ ha) hτ
   | .T_Agg hm ha => .T_Agg hm (vsub_args hρ ha)
   | .T_AggUse hm hlen hσ hQ ha => .T_AggUse hm hlen hσ hQ (vsub_args hρ ha)
@@ -2872,8 +2872,8 @@ theorem names_ent {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (h
     have ih := names_ent hsub hU hW hΔ hN
     simp only [Constr.subst] at ih
     cases ih with
-    | Ent_Named hN' => exact (names_nil' hN').elim
-    | Ent_Concept hc' hlen hall =>
+    | Q_Named hN' => exact (names_nil' hN').elim
+    | Q_Concept hc' hlen hall =>
       obtain ⟨rfl, rfl⟩ := hU.concept hc' (hsub _ hc)
       obtain ⟨_, hQ⟩ := wf_concept hW (hsub _ hc)
       have hl := hlen
@@ -2893,7 +2893,7 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
   | .T_Const hc => .T_Const hc
   | .T_Un hu he => .T_Un hu (sub_e hsub hU hW hΔ hθ he)
   | .T_Op hb h1 h2 => .T_Op hb (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
-  | .T_POp hb h1 h2 => .T_POp hb (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
+  | .T_Div hb h1 h2 => .T_Div hb (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
   | .T_Choice h0 h1 h2 =>
     .T_Choice (sub_e hsub hU hW hΔ hθ h0) (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
   | .T_Cast he hc => .T_Cast (sub_e hsub hU hW hΔ hθ he) (hc.subst θ)
@@ -2924,8 +2924,8 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     have hent := names_ent hsub hU hW hΔ hN
     simp only [Constr.subst] at hent
     cases hent with
-    | Ent_Named hN' => exact (names_nil' hN').elim
-    | Ent_Req hrs =>
+    | Q_Named hN' => exact (names_nil' hN').elim
+    | Q_Req hrs =>
       have hr' := reqs_mem hrs (List.mem_map.2 ⟨_, hr, rfl⟩)
       rw [Expr.subst_substVars, ← zip_map_right', ← Expr.substL_eq]
       rw [Ty.substL_eq, ← tys_subst] at ha'
@@ -2938,8 +2938,8 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     have hent := names_ent hsub hU hW hΔ hN
     simp only [Constr.subst] at hent
     cases hent with
-    | Ent_Named hN' => exact (names_nil' hN').elim
-    | Ent_Req hrs =>
+    | Q_Named hN' => exact (names_nil' hN').elim
+    | Q_Req hrs =>
       obtain ⟨τ', hr', hc⟩ := reqs_mem_conv hrs (List.mem_map.2 ⟨_, hr, rfl⟩)
       simp only [Expr.subst]
       rw [Expr.subst_substVars, ← zip_map_right', ← Expr.substL_eq]
@@ -2947,7 +2947,7 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
       refine .T_Cast (vsub_e (fun x τ hx => ?_) hr') hc.casts
       rw [ctx_eq, names_subst] at hx
       exact targs_lookup ha' _ hx
-  | @Typed.T_ObjCall _ _ _ _ O e es fs τ ps B he hm ha => by
+  | @Typed.T_Obj _ _ _ _ O e es fs τ ps B he hm ha => by
     have he' := sub_e hsub hU hW hΔ hθ he
     have ha' := sub_args hsub hU hW hΔ hθ ha
     obtain ⟨_, _, hcw⟩ := wf_struct hW (hsub _ hm)
@@ -2955,7 +2955,7 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     simp only [Expr.subst, Ty.subst] at he' ⊢
     rw [Ty.subst_closed θ hτw]
     rw [Ty.substL_eq, closed_map θ hpw] at ha'
-    exact .T_ObjCall he' (hsub _ hm) ha'
+    exact .T_Obj he' (hsub _ hm) ha'
   | @Typed.T_ObjUse _ _ _ _ O σs e es αs Qs fs τ τ' ps B he hm hlen hQ ha hτ => by
     have he' := sub_e hsub hU hW hΔ hθ he
     have ha' := sub_args hsub hU hW hΔ hθ ha
@@ -3015,18 +3015,18 @@ theorem sub_ent {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU 
     (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Q : Constr S} (h : Ent P Δ Q) : Ent P' [] (Q.subst θ) :=
   match h with
-  | .Ent_Named hN => names_ent hsub hU hW hΔ hN
-  | @Ent.Ent_Concept _ _ _ C σs αs Qs hc hlen hall => by
+  | .Q_Named hN => names_ent hsub hU hW hΔ hN
+  | @Ent.Q_Concept _ _ _ C σs αs Qs hc hlen hall => by
     have hall' := sub_entall hsub hU hW hΔ hθ hall
     obtain ⟨_, hQw⟩ := wf_concept hW (hsub _ hc)
     rw [constrs_comp θ hlen hQw] at hall'
     simp only [Constr.subst, Ty.substL_eq]
-    exact .Ent_Concept (hsub _ hc) (by simpa using hlen) hall'
-  | @Ent.Ent_Req _ _ _ ps rs hrs => by
+    exact .Q_Concept (hsub _ hc) (by simpa using hlen) hall'
+  | @Ent.Q_Req _ _ _ ps rs hrs => by
     have hrs' := sub_reqs hsub hU hW hΔ hθ hrs
     simp only [Constr.subst]
     rw [← ctx_subst] at hrs'
-    exact .Ent_Req hrs'
+    exact .Q_Req hrs'
 termination_by structural h
 theorem sub_entall {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
