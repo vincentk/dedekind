@@ -428,6 +428,7 @@ inductive Tr (P : List (Decl S)) (DR : List (Constr S × TVar)) :
       {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {c : Option (CallOp S)}
       {Rs As : List (Tm S)} :
       Decl.struct (some ⟨αs, Qs⟩) O fs c ∈ P → σs.length = αs.length →
+      (∀ σ ∈ σs, ∃ βs, TyOK P βs σ) →
       TrEntAll P DR (Qs.map (Constr.subst (TSubst.mk αs σs))) Rs →
       TrArgs P DR Γ es (fs.map (fun f => f.1.subst (TSubst.mk αs σs))) As →
       Tr P DR Γ (.agg (.app O σs) es) (.app O σs) (.tuple As)
@@ -577,7 +578,7 @@ theorem Tr.typed (hDR : ∀ Q a, (Q, a) ∈ DR → Q ∈ Δ) {Γ : Ctx S} {e : E
     .T_ObjUse (Tr.typed hDR he) (List.mem_of_getElem? hi) hl (TrEntAll.ent hDR hQ)
       (TrArgs.typed hDR ha) hτ
   | .agg hm ha => .T_Agg hm (TrArgs.typed hDR ha)
-  | .aggUse hm hl hQ ha => .T_AggUse hm hl (TrEntAll.ent hDR hQ) (TrArgs.typed hDR ha)
+  | .aggUse hm hl hσ hQ ha => .T_AggUse hm hl hσ (TrEntAll.ent hDR hQ) (TrArgs.typed hDR ha)
   | .mem he hm hf _ => .T_Mem (Tr.typed hDR he) hm hf
   | .memUse he hm hl hf _ hτ => .T_MemUse (Tr.typed hDR he) hm hl hf hτ
   | .cid hm hl => .T_Cid hm hl
@@ -678,8 +679,8 @@ theorem Typed.tr (hcov : ∀ Q ∈ Δ, ∃ a, (Q, a) ∈ DR) {Γ : Ctx S} {e : E
     let ⟨_, a⟩ := Typed.tr hcov he; let ⟨_, hi⟩ := List.mem_iff_getElem?.1 hm
     let ⟨_, q⟩ := EntAll.tr hcov hQ; let ⟨_, b⟩ := TArgs.tr hcov ha; ⟨_, .ouse a hi hl q b hτ⟩
   | .T_Agg hm ha => let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .agg hm a⟩
-  | .T_AggUse hm hl hQ ha =>
-    let ⟨_, q⟩ := EntAll.tr hcov hQ; let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .aggUse hm hl q a⟩
+  | .T_AggUse hm hl hσ hQ ha =>
+    let ⟨_, q⟩ := EntAll.tr hcov hQ; let ⟨_, a⟩ := TArgs.tr hcov ha; ⟨_, .aggUse hm hl hσ q a⟩
   | .T_Mem he hm hf =>
     let ⟨_, a⟩ := Typed.tr hcov he; let ⟨_, hk⟩ := fieldIdx_of_ty hf; ⟨_, .mem a hm hf hk⟩
   | .T_MemUse he hm hl hf hτ =>
@@ -1319,7 +1320,7 @@ theorem agr_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ :
     | E_Agg ha' =>
       rw [vimg_tuple]
       exact T.tuple (agr_args H hΔ hΔs hDR hDk ha hR hGA hA hV hg hG _ ha')
-  | .aggUse _ _ _ ha => fun hR hGA hA hV hg hG v hv => by
+  | .aggUse _ _ _ _ ha => fun hR hGA hA hV hg hG v hv => by
     simp only [Expr.Guarded] at hg
     simp only [Expr.subst, Ty.subst] at hv
     cases hv with
@@ -2157,8 +2158,8 @@ theorem instance_commutes (p : Program S) {R : Ranking p.decls} (had : p.admitte
     {i : Nat} {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S}
     (hi : p.decls[i]? = some (.func (some ⟨αs, Qs⟩) τ f ps B))
-    {σs : List (Ty S)} (hlen : σs.length = αs.length) {Rs : List (Tm S)}
-    (hR : TrEntAll p.decls [] (Qs.map (Constr.subst (TSubst.mk αs σs))) Rs) :
+    {σs : List (Ty S)} (hlen : σs.length = αs.length) (hσ : ∀ σ ∈ σs, TyOK p.decls [] σ)
+    {Rs : List (Tm S)} (hR : TrEntAll p.decls [] (Qs.map (Constr.subst (TSubst.mk αs σs))) Rs) :
     (∃ ti, TrBody p.decls [] (ctx (ps.map (Param.subst (TSubst.mk αs σs))))
       (B.subst (TSubst.mk αs σs)) (τ.subst (TSubst.mk αs σs)) ti) ∧
     ∀ ti, TrBody p.decls [] (ctx (ps.map (Param.subst (TSubst.mk αs σs))))
@@ -2171,7 +2172,7 @@ theorem instance_commutes (p : Program S) {R : Ranking p.decls} (had : p.admitte
   have hok := declsOK_get [] p.decls i _ (items_decls p.items [] had.ok) hi
   have hsub : ∀ d, d ∈ [] ++ p.decls.take i → d ∈ p.decls :=
     fun d h => List.mem_of_mem_take (by simpa using h)
-  have hTy := instance_typed hsub had.unique H.wf hok (TrEntAll.ent (fun _ _ h => by cases h) hR)
+  have hTy := instance_typed hsub had.unique H.wf hok hσ (TrEntAll.ent (fun _ _ h => by cases h) hR)
   refine ⟨TBody.tr (DR := []) (fun _ h => by cases h) hTy, fun ti hti vs hvs w => ?_⟩
   obtain ⟨hGA, _⟩ := program_ga T p had hD
   obtain ⟨v, hb, _, hev⟩ := instance_ev T p had hD hi hlen hR hvs

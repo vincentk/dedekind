@@ -1334,7 +1334,7 @@ theorem cover_e {P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)}
     simp only [Expr.subst, Ty.subst] at hv
     cases hv with
     | E_Agg ha' => exact ⟨_, hua θ η G hΔ hA hg hG _ ha', rfl⟩
-  | .aggUse _ _ _ ha => by
+  | .aggUse _ _ _ _ ha => by
     obtain ⟨ua, rfl, hua⟩ := cover_args H hΔs hDR ha
     refine ⟨.node (Sg := fsig S) .agg (fun _ => ua), rfl, fun θ η G hΔ hA hg hG v hv => ?_⟩
     simp only [Expr.Guarded] at hg

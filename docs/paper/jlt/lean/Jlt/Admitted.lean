@@ -7,7 +7,9 @@ import Jlt.Bound
 # What the better-function row and the rows of one result type give
 
 `Program.admitted` (`Jlt.Instances`) holds every condition of Table
-`tab:kernel-conditions`.  This module proves what two of its rows give:
+`tab:kernel-conditions`; the struct-template row is no field of it but a
+theorem (`Program.admitted.written_applied`, in `Jlt.Instances`).  This module
+proves what two of its rows give:
 
 * the better-function row (`oneBest`): at each call typed under no
   constraint there is exactly one best viable candidate, and its body gives

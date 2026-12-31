@@ -696,7 +696,7 @@ theorem ty_e (H : TyHyp Pf E P) {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S}
     have hA := ty_args H ha hC
     rw [List.map_map] at hA
     exact .tuple hA
-  | @Tr.aggUse _ _ _ _ O σs es αs Qs fs c Rs As hm hlen _ ha => fun hC => by
+  | @Tr.aggUse _ _ _ _ O σs es αs Qs fs c Rs As hm hlen _ _ ha => fun hC => by
     rw [H.env.app (h := ⟨αs, Qs⟩) (H.sub _ hm) hlen]
     have hA := ty_args H ha hC
     rw [List.map_map] at hA

@@ -205,32 +205,21 @@ theorem rule2a_bin_var {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} {
   · cases he
   · exact h'
 
-/-- Each declaration of a list that is ok in order is ok in declarations
-among those before it. -/
-theorem declsOK_mem : ∀ (ds pre : List (Decl S)), DeclsOK pre ds → ∀ d ∈ ds,
-    ∃ P, (∀ x, x ∈ P → x ∈ pre ++ ds) ∧ DeclOK P d
-  | [], _, _, _, h => nomatch h
-  | d :: ds, pre, h, e, he => by
-    rcases List.mem_cons.1 he with rfl | he
-    · exact ⟨pre, fun x hx => List.mem_append_left _ hx, h.1⟩
-    · obtain ⟨P, hP, hd⟩ := declsOK_mem ds (pre ++ [d]) h.2 e he
-      exact ⟨P, fun x hx => by simpa using hP x hx, hd⟩
-
 /-- **Clause 2a**, its consequence in Table `tab:rule-clauses`, "Instantiating
 a template is substituting its arguments, and cannot fail": in an admitted
-program, the instance of a template at types `σ̄` whose constraints are
-entailed is typed as a function, under no constraint
+program, the instance of a template at closed formed types `σ̄` whose
+constraints are entailed is typed as a function, under no constraint
 (`Instances.instance_typed`).  The body was typed once, with its type
 parameters abstract (D-Template); the clause is that judgement. -/
 theorem rule2a_instance (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
     {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name} {ps : List (Param S)}
     {B : Body S} (hd : Decl.func (some ⟨αs, Qs⟩) τ f ps B ∈ p.decls) {σs : List (Ty S)}
-    (hQ : EntAll p.decls [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
+    (hσ : ∀ σ ∈ σs, TyOK p.decls [] σ) (hQ : EntAll p.decls [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
     TBody p.decls [] (ctx (ps.map (Param.subst (TSubst.mk αs σs)))) (B.subst (TSubst.mk αs σs))
       (τ.subst (TSubst.mk αs σs)) := by
   have hok := items_decls p.items [] had.ok
   obtain ⟨P, hP, hdP⟩ := declsOK_mem _ [] hok _ hd
-  exact instance_typed (fun x hx => by simpa [Program.decls] using hP x hx) had.unique (wf_decls _ [] hok) hdP hQ
+  exact instance_typed (fun x hx => by simpa [Program.decls] using hP x hx) had.unique (wf_decls _ [] hok) hdP hσ hQ
 
 /-! ## Rule 2b -/
 

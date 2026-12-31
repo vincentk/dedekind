@@ -1269,7 +1269,7 @@ theorem Tr.free {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr P DR Γ
       · exact TrArgs.free ha a _ ht hf
       · exact Tr.free he a (projs_free ht hf)
   | .agg _ ha => fun a hf => by cases hf with | tuple ht hf => exact TrArgs.free ha a _ ht hf
-  | .aggUse _ _ _ ha => fun a hf => by
+  | .aggUse _ _ _ _ ha => fun a hf => by
     cases hf with | tuple ht hf => exact TrArgs.free ha a _ ht hf
   | .mem he _ _ _ => fun a hf => by cases hf with | proj hf => exact Tr.free he a hf
   | .memUse he _ _ _ _ _ => fun a hf => by cases hf with | proj hf => exact Tr.free he a hf

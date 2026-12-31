@@ -580,7 +580,7 @@ theorem evalN_depth {η : Env S} {e : Expr S} {v : Value S} {d s : Nat} {Γ : Ct
   | .E_Agg ha => by
     cases ht with
     | T_Agg _ ha' => exact EArgsN_depth ha ha'
-    | T_AggUse _ _ _ ha' => exact EArgsN_depth ha ha'
+    | T_AggUse _ _ _ _ ha' => exact EArgsN_depth ha ha'
     | T_Req hn => exact (names_nil' hn).elim
     | T_Conv hn => exact (names_nil' hn).elim
   | .E_Mem he _ _ _ _ => by
@@ -811,9 +811,15 @@ theorem nest_ent (k : Nat) :
   .cons (.Ent_Req (.cons (nest_call_typed k _ (var "f") (var "x") (.T_Var rfl) (.T_Var rfl)) .nil))
     .nil
 
+/-- `W^k<E>` is a formed type. -/
+theorem wTy_ok : ∀ k : Nat, TyOK nestDecls [] (wTy k)
+  | 0 => TyOK.str (List.Mem.head _)
+  | k + 1 => TyOK.app (List.Mem.tail _ (List.Mem.head _)) rfl (fa_cons (wTy_ok k) fa_nil)
+
 theorem nest_val_typed : ∀ (k : Nat) (Γ : Ctx S4), Typed nestDecls [] Γ (wVal k) (wTy k)
   | 0, _ => Typed.T_Agg (by mem) .nil
-  | k + 1, Γ => Typed.T_AggUse (List.Mem.tail _ (List.Mem.head _)) rfl (nest_ent k)
+  | k + 1, Γ => Typed.T_AggUse (List.Mem.tail _ (List.Mem.head _)) rfl
+      (fa_cons ⟨[], wTy_ok k⟩ fa_nil) (nest_ent k)
       (.cons (nest_val_typed k Γ) .nil)
 
 /-- The body of `W`'s call operator, by T-Req under its constraint. -/
@@ -853,30 +859,6 @@ theorem nest_unique : Unique3 nestDecls := by
 theorem nest_coherent : Coherent nestDecls := by
   intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ hp
   rcases hp with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, _, _⟩ <;> simp [nestED, nestWD] at hm
-
-theorem wTy_not_bare : ∀ j : Nat, ¬ (wTy j).Bare "W"
-  | 0 => by simp [wTy, Ty.Bare]
-  | j + 1 => by simpa [wTy, Ty.Bare, Ty.BareL] using wTy_not_bare j
-
-theorem wVal_written : ∀ k : Nat, ∀ τ ∈ (wVal k).written, ¬ τ.Bare "W"
-  | 0 => by simp [wVal, Expr.written, Expr.writtenL, Ty.Bare]
-  | k + 1 => by
-    simp only [wVal, Expr.written, Expr.writtenL, List.append_nil, List.mem_cons]
-    rintro τ (rfl | h)
-    · simpa [Ty.Bare, Ty.BareL] using wTy_not_bare k
-    · exact wVal_written k τ h
-
-/-- The struct template `W` is written applied, at every `k`. -/
-theorem structRow_nest (k : Nat) : (nestProg k).StructRow := by
-  intro h O fs c hm τ hτ
-  simp [Program.decls, Item.decls, nestED, nestWD] at hm
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
-  simp [Program.written, Item.written, Decl.written, Header.written, CallOp.sig, Constr.written,
-    Body.written, Expr.written, Expr.writtenL, nestED, nestWD, nestReq, nestTest] at hτ
-  rcases hτ with rfl | rfl | rfl | rfl | rfl | h
-  all_goals first
-    | exact wVal_written k _ h
-    | exact fun hb => hb
 
 /-- No function is declared: no call has a viable candidate. -/
 theorem oneBest_nest (k : Nat) : OneBest (funFirst (nestProg k).decls) := by
@@ -923,7 +905,7 @@ theorem oneReq_nest : ∀ d ∈ nestDecls, ∀ h, d.header = some h → OneReq n
 
 /-- `nestProg k` is admitted, at the ranking `funFirst`. -/
 theorem nest_admitted (k : Nat) : (nestProg k).admitted (funFirst (nestProg k).decls) := by
-  refine ⟨nest_ok k, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, nest_unique, structRow_nest k,
+  refine ⟨nest_ok k, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, nest_unique,
     oneBest_nest k, oneType_nest, oneReq_nest, nest_coherent⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, nestED,
       nestWD]
@@ -1106,9 +1088,6 @@ theorem ovl_coherent : Coherent ovlDecls := by
   rw [e₁] at e₂
   exact (List.cons.inj e₂).1
 
-theorem structRow_ovl : ovlProg.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, ovlHD, ovlFD, ovlGD]
-
 /-- Each definition of the program returns the type of its one parameter. -/
 theorem returns_ovl {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns ovlDecls f ts τ) :
     ts = [τ] := by
@@ -1189,7 +1168,7 @@ theorem oneBest_ovl : OneBest (funFirst ovlProg.decls) := by
 
 /-- `ovlProg` is admitted, at the ranking `funFirst`, which picks the function `f`. -/
 theorem ovl_admitted : ovlProg.admitted (funFirst ovlProg.decls) := by
-  refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, ovl_unique, structRow_ovl,
+  refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, ovl_unique,
     oneBest_ovl, oneType_ovl, oneReq_ovl, ovl_coherent⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, ovlHD,
       ovlFD, ovlGD]

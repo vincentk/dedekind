@@ -742,7 +742,7 @@ theorem progO_e {Pf P : List (Decl S)} {m : Nat} (H : Hyp Pf P) (HO : HypO Pf P 
     obtain ⟨vs, hE'⟩ := progO_args H HO hΔ hΔs hΔO ha hA hg hG
     simp only [Expr.subst]
     exact ⟨_, .E_Agg hE'⟩
-  | .T_AggUse _ _ _ ha => fun hA hg hG => by
+  | .T_AggUse _ _ _ _ ha => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨vs, hE'⟩ := progO_args H HO hΔ hΔs hΔO ha hA hg hG
     simp only [Expr.subst]
@@ -1497,9 +1497,6 @@ theorem circle_test_of {d s : Nat}
       rfl (List.Mem.tail _ (List.Mem.head _)) rfl rfl) .E_Const (by decide),
     by omega⟩
 
-theorem structRow_circle : circleProg.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, copyConstructibleD, cXD, cFTD, cGTD, cFFD]
-
 /-- Each definition of the program returns the type of its one parameter. -/
 theorem returns_circle {f : Name} {ts : List (Ty S4)} {τ : Ty S4}
     (h : Returns circleDecls f ts τ) : ts = [τ] := by
@@ -1571,7 +1568,7 @@ theorem oneBest_circle : OneBest (funFirst circleProg.decls) := by
 /-- The program of the circle is admitted, at the ranking `funFirst`, which
 picks the function `f` at `X`. -/
 theorem circle_admitted : circleProg.admitted (funFirst circleProg.decls) := by
-  refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_, ?_, circle_unique, structRow_circle, oneBest_circle,
+  refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_, ?_, circle_unique, oneBest_circle,
     oneType_circle, oneReq_circle, circle_coherent⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL,
       copyConstructibleD, cXD, cFTD, cGTD, cFFD]

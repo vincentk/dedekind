@@ -73,7 +73,6 @@ A function called at an argument whose type depends on a type parameter is named
 A required expression of a template does not call that template, which is not declared there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}. & 2a \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
 A required expression is one operator $\ominus$ or $\oplus$ or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
-A struct template is always written with its type arguments~\cite[{\texttt{dcl.type.class.deduct}/2, \texttt{temp.local}/1}]{cpp23standard}. & \\
 Among the definitions of a name that accept the same argument types and whose constraints hold there, one is better than each of the others~\cite[{\texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b \\
 Where two definitions of a name, or two requirements of a declaration, accept the same argument types, they give the same result type. & 2b \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
@@ -140,7 +139,7 @@ In \textsc{T-Use}, $\theta = [\overline{\sigma}/\overline{\alpha}]$.
 An operator $\oslash$ is typed as $\oplus$.
 \textsc{T-Cid} types a concept as a truth value, a prvalue of type \tc{bool}~\cite[{\texttt{temp.names}}]{cpp23standard}.
 \textsc{T-Conv} is the only rule that types an expression required with \tc{convertible\_to}, so a body uses its result only under the cast.
-At a struct template, \textsc{T-Agg}, \textsc{T-Mem} and \textsc{T-Obj} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and the declaration's types under $\theta$, and \textsc{T-Agg} and \textsc{T-Obj} ask for $\Delta \Vdash \overline{Q}\theta$ as \textsc{T-Use} does.
+At a struct template, \textsc{T-Agg}, \textsc{T-Mem} and \textsc{T-Obj} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and the declaration's types under $\theta$, \textsc{T-Agg} and \textsc{T-Obj} ask for $\Delta \Vdash \overline{Q}\theta$ as \textsc{T-Use} does, and \textsc{T-Agg} for formed $\overline{\sigma}$.
 At an abstract type no operator is typed, so a value of a type parameter is used by \textsc{T-Req} or passed on.}
 \label{fig:fjlt-static}
 \end{figure}
@@ -263,7 +262,7 @@ Of the conditions of admission the proof uses clause~2b on the value (\texttt{Co
 
 \begin{theorem}[Total templates]
 \label{thm:fjlt:templates}
-Let $f$ be a template of an admitted program, and $\overline{\sigma}$ closed types, one for each of its type parameters, with $\emptyset \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
+Let $f$ be a template of an admitted program, and $\overline{\sigma}$ closed, formed types, one for each type parameter, with $\emptyset \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
 Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\sigma}/\overline{\alpha}]$.
 So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
 \end{theorem}
@@ -405,4 +404,4 @@ So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and argument
 All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
 
 \noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
-The program with both is admitted, and so coherent: the overload and the template derive the same value at every argument, which is mechanised (\texttt{Instances.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.
+The program with both is admitted: the overload and the template derive the same value at every argument, which is mechanised (\texttt{Instances.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.

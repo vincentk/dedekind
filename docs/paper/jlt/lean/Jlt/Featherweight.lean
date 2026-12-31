@@ -484,6 +484,19 @@ inductive Names (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
       Names P Δ (.concept C σs) → Decl.concept αs C Qs ∈ P → Q ∈ Qs →
       Q' = Q.subst (TSubst.mk αs σs) → Names P Δ Q'
 
+/-- **Addition.**  A type is formed: its type parameters among `αs`, its
+structs declared before, a struct template applied to as many types as it has
+parameters.  The paper has no rule for it. -/
+inductive TyOK (P : List (Decl S)) (αs : List Name) : Ty S → Prop
+  | var {α : Name} : α ∈ αs → TyOK P αs (.var α)
+  | atom {b : S.A} : TyOK P αs (.atom b)
+  | str {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
+      Decl.struct none O fs c ∈ P → TyOK P αs (.str O)
+  | app {O : Name} {σs : List (Ty S)} {h : Header S} {fs : List (Ty S × Name)}
+      {c : Option (CallOp S)} :
+      Decl.struct (some h) O fs c ∈ P → σs.length = h.params.length →
+      (∀ σ ∈ σs, TyOK P αs σ) → TyOK P αs (.app O σs)
+
 mutual
 /-- `Δ;Γ ⊢ e : τ`. -/
 inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S → Ty S → Prop
@@ -560,11 +573,14 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       Decl.struct none O fs c ∈ P → TArgs P Δ Γ es (fs.map Prod.fst) →
       Typed P Δ Γ (.agg (.str O) es) (.str O)
   /-- **Addition**, `O<σ̄>{ē}`, like T-Agg with the constraints of `O` as in
-  T-Use. -/
+  T-Use.  The arguments `σ̄` are written, so each is a formed type (`TyOK`):
+  its structs declared before, each struct template in it applied to as many
+  types as it has parameters.  The judgement carries no list of the type
+  parameters in scope, so the type parameters of `σ̄` are any (`∃ βs`). -/
   | T_AggUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {es : List (Expr S)}
       {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       Decl.struct (some ⟨αs, Qs⟩) O fs c ∈ P → σs.length = αs.length →
-      EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) →
+      (∀ σ ∈ σs, ∃ βs, TyOK P βs σ) → EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) →
       TArgs P Δ Γ es (fs.map (fun f => f.1.subst (TSubst.mk αs σs))) →
       Typed P Δ Γ (.agg (.app O σs) es) (.app O σs)
   /-- **T-Mem**: `τ y` a field of `O`. -/
@@ -649,19 +665,6 @@ inductive TBody (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Body S �
       TStep P Δ ((i, .atom S.size) :: Γ) x s τ → TBody P Δ Γ (.loop i n s x) τ
 
 /-! ### Declarations -/
-
-/-- **Addition.**  A type is formed: its type parameters among `αs`, its
-structs declared before, a struct template applied to as many types as it has
-parameters.  The paper has no rule for it. -/
-inductive TyOK (P : List (Decl S)) (αs : List Name) : Ty S → Prop
-  | var {α : Name} : α ∈ αs → TyOK P αs (.var α)
-  | atom {b : S.A} : TyOK P αs (.atom b)
-  | str {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
-      Decl.struct none O fs c ∈ P → TyOK P αs (.str O)
-  | app {O : Name} {σs : List (Ty S)} {h : Header S} {fs : List (Ty S × Name)}
-      {c : Option (CallOp S)} :
-      Decl.struct (some h) O fs c ∈ P → σs.length = h.params.length →
-      (∀ σ ∈ σs, TyOK P αs σ) → TyOK P αs (.app O σs)
 
 /-- Table `tab:kernel-conditions`, clause 2a: a required expression is one
 operator or one function applied to the parameters of its `requires`, in
@@ -753,10 +756,11 @@ local has a name not in scope where it is declared; the type parameters of a
 function template deducible; a function called in a required expression
 declared before, and none of its name after.
 
-The struct-template row (which `TyOK` does not give at the arguments of an
-aggregate `O<σ̄>{ē}`) and the three rows of clause 2b (one better function,
-one result type, one value) are stated in `Jlt.Instances`, with `Unique3`;
-`Program.admitted` there holds all of them. -/
+The three rows of clause 2b (one better function, one result type, one
+value) are stated in `Jlt.Instances`, with `Unique3`; `Program.admitted` there
+holds all of them.  The struct-template row is a theorem there
+(`Program.admitted.written_applied`): every type written is formed, the
+arguments of an aggregate `O<σ̄>{ē}` by `T_AggUse`. -/
 
 /-- The divisors a test makes safe in its two branches: `d == 0` in the
 `else`, `d != 0` in the `then`. -/
@@ -1628,6 +1632,7 @@ macro_rules
       | apply TyOK.atom
       | (apply TyOK.str; mem)
       | (apply TyOK.app <;> ft)
+      | (refine ⟨[], ?_⟩; ft)
       | (apply QOK.concept <;> ft)
       | (apply QOK.requires <;> ft)
       | apply CallOK.none

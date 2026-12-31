@@ -23,7 +23,10 @@ templates, concepts and struct templates.
   a typing picks is total; any other that applies agrees with it by 2b.
 * `tests_boolean`: each test has exactly one value, `true` or `false`.
 * `instance_typed`, `call_instance_typed`: the substitution lemma, an
-  instance is typed as a function.
+  instance at closed formed types is typed as a function.
+* `Program.admitted.written_applied`: the struct-template row, "a struct
+  template is always written with its type arguments", follows from the
+  rules and the other rows.
 * `Listings`: Listings 1 to 4, and the programs not printed, are admitted.
 -/
 
@@ -116,6 +119,46 @@ theorem Ty.subst_closed {P : List (Decl S)} (θ : TSubst S) {τ : Ty S} (h : TyO
     congr 1
     have : _ = List.map id _ := List.map_congr_left (fun σ hσ => ih σ hσ)
     rw [this, List.map_id]
+
+/-- A formed type is formed over more type parameters. -/
+theorem TyOK.weaken {P : List (Decl S)} {αs βs : List Name} (hs : ∀ a ∈ αs, a ∈ βs) {τ : Ty S}
+    (h : TyOK P αs τ) : TyOK P βs τ := by
+  induction h with
+  | var hα => exact .var (hs _ hα)
+  | atom => exact .atom
+  | str hm => exact .str hm
+  | app hm hl _ ih => exact .app hm hl ih
+
+/-- Putting closed formed types for type parameters keeps a type formed. -/
+theorem TyOK.subst_formed {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') {βs : List Name}
+    {θ : TSubst S} (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t) {τ : Ty S}
+    (h : TyOK P βs τ) : TyOK P' βs (τ.subst θ) := by
+  induction h with
+  | @var α hα =>
+    simp only [Ty.subst]
+    cases hl : θ.lookup α with
+    | none => exact .var hα
+    | some t => exact (hθ α t hl).weaken (fun _ h => absurd h List.not_mem_nil)
+  | atom => exact .atom
+  | str hm => exact .str (hsub _ hm)
+  | app hm hl _ ih =>
+    simp only [Ty.subst, Ty.substL_eq]
+    refine .app (hsub _ hm) (by simpa using hl) fun σ' hσ' => ?_
+    obtain ⟨σ, hσm, rfl⟩ := List.mem_map.1 hσ'
+    exact ih σ hσm
+
+/-- An entry of `[σ̄/ᾱ]` is one of `σ̄`. -/
+theorem lookup_zip_mem {β : Type} {α : Name} {t : β} : ∀ {αs : List Name} {σs : List β},
+    (αs.zip σs).lookup α = some t → t ∈ σs
+  | [], _, h => nomatch h
+  | _ :: _, [], h => nomatch h
+  | a :: αs, σ :: σs, h => by
+    simp only [List.zip_cons_cons] at h
+    rw [lookup_cons] at h
+    by_cases e : α = a
+    · simp [e] at h; exact h ▸ List.Mem.head _
+    · simp only [e, ↓reduceIte] at h
+      exact List.Mem.tail _ (lookup_zip_mem h)
 
 theorem closed_map {P : List (Decl S)} (θ : TSubst S) {ps : List (Param S)}
     (h : ∀ p ∈ ps, TyOK P [] p.ty) : (ps.map Param.ty).map (Ty.subst θ) = ps.map Param.ty := by
@@ -619,11 +662,8 @@ def Program.written (p : Program S) : List (Ty S) := p.items.flatMap Item.writte
 
 /-- **The struct-template row**: "a struct template is always written with its
 type arguments", no type written in the program names a struct template
-unapplied.  It is not a consequence of the rules: `TyOK` forms the types of
-the declarations and of the requirements, but T-AggUse asks of the arguments
-`σ̄` of `O<σ̄>{ē}` only their number and the constraints of `O`, and the
-declared type of a local and the target of a cast are the type of an
-expression. -/
+unapplied.  It is not a field of `Program.admitted`: the rules and the other
+rows give it (`Program.admitted.written_applied`). -/
 def Program.StructRow (p : Program S) : Prop :=
   ∀ (h : Header S) (O : Name) (fs : List (Ty S × Name)) (c : Option (CallOp S)),
     Decl.struct (some h) O fs c ∈ p.decls → ∀ τ ∈ p.written, ¬ τ.Bare O
@@ -709,8 +749,6 @@ candidates of a call.  Each field, with its row:
   (2a, `NoSelfReq`).
 * `unique`: no row of the table, the standard's [basic.def.odr]/1: a struct
   and a concept are each defined once (`Unique3`).
-* `structRow`: a struct template is always written with its type arguments
-  (`Program.StructRow`).
 * `oneBest`: among the definitions of a name that accept the same argument
   types and whose constraints hold there, one is better than each of the
   others (2b, `OneBest`).
@@ -721,7 +759,9 @@ candidates of a call.  Each field, with its row:
   that both accept by number and by type (2b, `Coherent`).
 
 The integer-literal row and the qualified-call row are readings of the
-source and of the resolution, not conditions on the tree. -/
+source and of the resolution, not conditions on the tree.  The struct-template
+row follows from `ok`, `sat`, `deducible` and `unique`
+(`Program.admitted.written_applied`). -/
 structure Program.admitted (p : Program S) (R : Ranking p.decls) : Prop where
   ok : p.ok
   cond : ∀ d ∈ p.decls, d.Cond
@@ -732,11 +772,731 @@ structure Program.admitted (p : Program S) (R : Ranking p.decls) : Prop where
   req : ItemsReq [] p.items
   noSelf : NoSelfReq p.decls
   unique : Unique3 p.decls
-  structRow : p.StructRow
   oneBest : OneBest R
   oneType : OneType p.decls
   oneReq : ∀ d ∈ p.decls, ∀ h, d.header = some h → OneReq p.decls h.reqs
   coherent : Coherent p.decls
+
+
+/-! ## The struct-template row, a consequence of the rules
+
+The types written in a program are formed: those of the declarations and of
+the requirements by `TyOK` and `QOK`, the arguments of an aggregate
+`O<σ̄>{ē}` by `T_AggUse`, those of a concept-id by `Expr.Sat`, and the
+declared type of a local and the target of a cast are the type of an
+expression, formed in turn.  A formed type names a struct template only
+applied (`TyOK.str` asks for a struct, and `Unique3` makes it no template),
+so the row holds in every program that meets the other conditions
+(`Program.admitted.written_applied`).  The type of a call of a template
+`f(ē)` is formed because its `σ̄` occur in the types of the arguments
+(`Decl.Deducible`). -/
+
+/-- Each declaration of a list that is ok in order is ok in declarations
+among those before it. -/
+theorem declsOK_mem : ∀ (ds pre : List (Decl S)), DeclsOK pre ds → ∀ d ∈ ds,
+    ∃ P, (∀ x, x ∈ P → x ∈ pre ++ ds) ∧ DeclOK P d
+  | [], _, _, _, h => nomatch h
+  | d :: ds, pre, h, e, he => by
+    rcases List.mem_cons.1 he with rfl | he
+    · exact ⟨pre, fun x hx => List.mem_append_left _ hx, h.1⟩
+    · obtain ⟨P, hP, hd⟩ := declsOK_mem ds (pre ++ [d]) h.2 e he
+      exact ⟨P, fun x hx => by simpa using hP x hx, hd⟩
+
+namespace StructRow
+
+/-- No struct template of `Pf` occurs unapplied in `τ`. -/
+def Applied (Pf : List (Decl S)) (τ : Ty S) : Prop :=
+  ∀ (h : Header S) (O : Name) (fs : List (Ty S × Name)) (c : Option (CallOp S)),
+    Decl.struct (some h) O fs c ∈ Pf → ¬ τ.Bare O
+
+theorem bareL_iff {O : Name} : ∀ {τs : List (Ty S)}, Ty.BareL O τs ↔ ∃ τ ∈ τs, τ.Bare O
+  | [] => by simp [Ty.BareL]
+  | τ :: τs => by
+    simp only [Ty.BareL]
+    rw [bareL_iff]
+    constructor
+    · rintro (h | ⟨σ, hσ, h⟩)
+      · exact ⟨τ, List.Mem.head _, h⟩
+      · exact ⟨σ, List.Mem.tail _ hσ, h⟩
+    · rintro ⟨σ, hσ, h⟩
+      rcases List.mem_cons.1 hσ with rfl | hσ
+      · exact Or.inl h
+      · exact Or.inr ⟨σ, hσ, h⟩
+
+theorem applied_atom {Pf : List (Decl S)} (b : S.A) : Applied Pf (.atom b) :=
+  fun _ _ _ _ _ h => by simp [Ty.Bare] at h
+
+theorem applied_app {Pf : List (Decl S)} {O : Name} {σs : List (Ty S)} :
+    Applied Pf (.app O σs) ↔ ∀ σ ∈ σs, Applied Pf σ := by
+  constructor
+  · intro h σ hσ h' O' fs c hm hb
+    exact h h' O' fs c hm (by simp only [Ty.Bare]; exact bareL_iff.2 ⟨σ, hσ, hb⟩)
+  · intro h h' O' fs c hm hb
+    simp only [Ty.Bare] at hb
+    obtain ⟨σ, hσ, hb⟩ := bareL_iff.1 hb
+    exact h σ hσ h' O' fs c hm hb
+
+/-- A formed type, in declarations among `Pf`, names a struct template of
+`Pf` only applied. -/
+theorem applied_of_ok {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    {αs : List Name} {τ : Ty S} (h : TyOK P αs τ) : Applied Pf τ := by
+  induction h with
+  | var => exact fun _ _ _ _ _ h => by simp [Ty.Bare] at h
+  | atom => exact applied_atom _
+  | str hm =>
+    intro h O fs c hO hb
+    simp only [Ty.Bare] at hb
+    subst hb
+    exact nomatch (hU.struct (hP _ hm) hO).1
+  | app _ _ _ ih => exact applied_app.2 ih
+
+mutual
+theorem bare_subst (θ : TSubst S) (O : Name) : ∀ τ : Ty S, (τ.subst θ).Bare O →
+    τ.Bare O ∨ ∃ α t, θ.lookup α = some t ∧ t.Bare O
+  | .var α, h => by
+    cases hl : θ.lookup α with
+    | none => simp [Ty.subst, hl, Ty.Bare] at h
+    | some t => simp only [Ty.subst, hl, Option.getD_some] at h; exact Or.inr ⟨α, t, hl, h⟩
+  | .atom _, h => by simp [Ty.subst, Ty.Bare] at h
+  | .str _, h => Or.inl (by simpa [Ty.subst] using h)
+  | .app _ τs, h => by
+    simp only [Ty.subst, Ty.Bare] at h ⊢
+    exact bareL_subst θ O τs h
+theorem bareL_subst (θ : TSubst S) (O : Name) : ∀ τs : List (Ty S),
+    Ty.BareL O (Ty.substL θ τs) → Ty.BareL O τs ∨ ∃ α t, θ.lookup α = some t ∧ t.Bare O
+  | [], h => by simp [Ty.substL, Ty.BareL] at h
+  | τ :: τs, h => by
+    simp only [Ty.substL, Ty.BareL] at h ⊢
+    rcases h with h | h
+    · rcases bare_subst θ O τ h with h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr h
+    · rcases bareL_subst θ O τs h with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+end
+
+theorem applied_subst {Pf : List (Decl S)} {θ : TSubst S} {τ : Ty S} (h : Applied Pf τ)
+    (hθ : ∀ α t, θ.lookup α = some t → Applied Pf t) : Applied Pf (τ.subst θ) := by
+  intro hd O fs c hm hb
+  rcases bare_subst θ O τ hb with hb | ⟨α, t, hl, hb⟩
+  · exact h hd O fs c hm hb
+  · exact hθ α t hl hd O fs c hm hb
+
+mutual
+theorem bare_of_occurs (θ : TSubst S) (O : Name) {α : Name} {t : Ty S}
+    (hl : θ.lookup α = some t) (ht : t.Bare O) : ∀ τ : Ty S, τ.Occurs α → (τ.subst θ).Bare O
+  | .var β, h => by
+    simp only [Ty.Occurs] at h
+    subst h
+    simpa [Ty.subst, hl] using ht
+  | .atom _, h => by simp [Ty.Occurs] at h
+  | .str _, h => by simp [Ty.Occurs] at h
+  | .app _ τs, h => by
+    simp only [Ty.Occurs] at h
+    simp only [Ty.subst, Ty.Bare]
+    exact bareL_of_occurs θ O hl ht τs h
+theorem bareL_of_occurs (θ : TSubst S) (O : Name) {α : Name} {t : Ty S}
+    (hl : θ.lookup α = some t) (ht : t.Bare O) : ∀ τs : List (Ty S), Ty.OccursL α τs →
+    Ty.BareL O (Ty.substL θ τs)
+  | [], h => by simp [Ty.OccursL] at h
+  | τ :: τs, h => by
+    simp only [Ty.OccursL] at h
+    simp only [Ty.substL, Ty.BareL]
+    rcases h with h | h
+    · exact Or.inl (bare_of_occurs θ O hl ht τ h)
+    · exact Or.inr (bareL_of_occurs θ O hl ht τs h)
+end
+
+theorem lookup_zip_key {β : Type} {α : Name} {t : β} : ∀ {αs : List Name} {σs : List β},
+    (αs.zip σs).lookup α = some t → α ∈ αs
+  | [], _, h => nomatch h
+  | _ :: _, [], h => nomatch h
+  | a :: αs, σ :: σs, h => by
+    simp only [List.zip_cons_cons] at h
+    rw [lookup_cons] at h
+    by_cases e : α = a
+    · exact e ▸ List.Mem.head _
+    · simp only [e, ↓reduceIte] at h
+      exact List.Mem.tail _ (lookup_zip_key h)
+
+theorem lookup_mem_name {β : Type} {x : Name} {t : β} : ∀ {l : List (Name × β)},
+    l.lookup x = some t → (x, t) ∈ l
+  | [], h => nomatch h
+  | (k, b) :: l, h => by
+    rw [lookup_cons] at h
+    by_cases e : x = k
+    · subst e
+      simp at h
+      subst h; exact List.Mem.head _
+    · simp only [e, ↓reduceIte] at h
+      exact List.Mem.tail _ (lookup_mem_name h)
+
+/-- The entries of `[σ̄/ᾱ]`, at arguments that name no struct template
+unapplied. -/
+theorem applied_mk {Pf : List (Decl S)} {αs : List Name} {σs : List (Ty S)}
+    (h : ∀ σ ∈ σs, Applied Pf σ) : ∀ α t, (TSubst.mk αs σs).lookup α = some t → Applied Pf t :=
+  fun _ _ ht => h _ (lookup_zip_mem ht)
+
+theorem writtenL_mem {t : Ty S} : ∀ {es : List (Expr S)}, t ∈ Expr.writtenL es →
+    ∃ e ∈ es, t ∈ e.written
+  | [], h => by simp [Expr.writtenL] at h
+  | e :: es, h => by
+    simp only [Expr.writtenL, List.mem_append] at h
+    rcases h with h | h
+    · exact ⟨e, List.Mem.head _, h⟩
+    · obtain ⟨e', he', h'⟩ := writtenL_mem h
+      exact ⟨e', List.Mem.tail _ he', h'⟩
+
+theorem satL_mem {P : List (Decl S)} : ∀ {es : List (Expr S)}, Expr.SatL P es →
+    ∀ e ∈ es, e.Sat P
+  | [], _, _, h => nomatch h
+  | _ :: _, h, _, .head _ => h.1
+  | _ :: _, h, e, .tail _ he => satL_mem h.2 e he
+
+mutual
+/-- A type written in `e[ρ]` is written in `e` or in an expression put for
+a variable, whose concept-ids then have their values. -/
+theorem written_substVars {P : List (Decl S)} (ρ : List (Name × Expr S)) {t : Ty S} :
+    ∀ e : Expr S, t ∈ (e.substVars ρ).written → (e.substVars ρ).Sat P →
+      t ∈ e.written ∨ ∃ p ∈ ρ, t ∈ p.2.written ∧ p.2.Sat P
+  | .var x, h, hs => by
+    simp only [Expr.substVars] at h hs
+    cases hl : ρ.lookup x with
+    | none => simp [hl, Expr.written] at h
+    | some e' =>
+      simp only [hl, Option.getD_some] at h hs
+      exact Or.inr ⟨(x, e'), lookup_mem_name hl, h, hs⟩
+  | .const _, h, _ => by simp [Expr.substVars, Expr.written] at h
+  | .un _ e, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat] at h hs ⊢
+    exact written_substVars ρ e h hs
+  | .bin _ a b, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat, List.mem_append] at h hs ⊢
+    rcases h with h | h
+    · rcases written_substVars ρ a h hs.1 with h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr h
+    · rcases written_substVars ρ b h hs.2 with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+  | .pbin _ a b, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat, List.mem_append] at h hs ⊢
+    rcases h with h | h
+    · rcases written_substVars ρ a h hs.1 with h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr h
+    · rcases written_substVars ρ b h hs.2 with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+  | .cond c a b, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat, List.mem_append] at h hs ⊢
+    rcases h with (h | h) | h
+    · rcases written_substVars ρ c h hs.1 with h | h
+      · exact Or.inl (Or.inl (Or.inl h))
+      · exact Or.inr h
+    · rcases written_substVars ρ a h hs.2.1 with h | h
+      · exact Or.inl (Or.inl (Or.inr h))
+      · exact Or.inr h
+    · rcases written_substVars ρ b h hs.2.2 with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+  | .call _ _ es, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat] at h hs ⊢
+    exact writtenL_substVars ρ es h hs
+  | .ocall _ e es, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat, List.mem_append] at h hs ⊢
+    rcases h with h | h
+    · rcases written_substVars ρ e h hs.1 with h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr h
+    · rcases writtenL_substVars ρ es h hs.2 with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+  | .agg _ es, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat, List.mem_cons] at h hs ⊢
+    rcases h with h | h
+    · exact Or.inl (Or.inl h)
+    · rcases writtenL_substVars ρ es h hs with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+  | .mem _ e _, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat] at h hs ⊢
+    exact written_substVars ρ e h hs
+  | .cast _ e, h, hs => by
+    simp only [Expr.substVars, Expr.written, Expr.Sat, List.mem_cons] at h hs ⊢
+    rcases h with h | h
+    · exact Or.inl (Or.inl h)
+    · rcases written_substVars ρ e h hs with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+  | .cid _ _ _, h, _ => by
+    simp only [Expr.substVars, Expr.written] at h ⊢
+    exact Or.inl h
+theorem writtenL_substVars {P : List (Decl S)} (ρ : List (Name × Expr S)) {t : Ty S} :
+    ∀ es : List (Expr S), t ∈ Expr.writtenL (Expr.substVarsL ρ es) →
+      Expr.SatL P (Expr.substVarsL ρ es) →
+      t ∈ Expr.writtenL es ∨ ∃ p ∈ ρ, t ∈ p.2.written ∧ p.2.Sat P
+  | [], h, _ => by simp [Expr.substVarsL, Expr.writtenL] at h
+  | e :: es, h, hs => by
+    simp only [Expr.substVarsL, Expr.writtenL, Expr.SatL, List.mem_append] at h hs ⊢
+    rcases h with h | h
+    · rcases written_substVars ρ e h hs.1 with h | h
+      · exact Or.inl (Or.inl h)
+      · exact Or.inr h
+    · rcases writtenL_substVars ρ es h hs.2 with h | h
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+end
+
+theorem writtenL_vars (θ : TSubst S) : ∀ ps : List (Param S),
+    Expr.writtenL (Expr.substL θ (ps.map fun p => Expr.var p.name)) = []
+  | [] => rfl
+  | _ :: ps => by
+    simp only [List.map, Expr.substL, Expr.subst, Expr.writtenL, Expr.written, List.nil_append]
+    exact writtenL_vars θ ps
+
+/-- A required expression of the shape of clause 2a writes no type, nor
+does it after types are put for type parameters. -/
+theorem shape_written {ps : List (Param S)} (θ : TSubst S) {e : Expr S} (h : ReqShape ps e) :
+    (e.subst θ).written = [] := by
+  unfold ReqShape at h
+  split at h
+  · simp [Expr.subst, Expr.written]
+  · simp [Expr.subst, Expr.written]
+  · obtain ⟨_, rfl⟩ := h
+    simp only [Expr.subst, Expr.written]
+    exact writtenL_vars θ ps
+  · obtain ⟨_, rest, _, _, _, rfl⟩ := h
+    simp only [Expr.subst, Expr.written, List.nil_append]
+    exact writtenL_vars θ rest
+  · exact h.elim
+
+/-- What the struct-template row asks of a constraint that `Δ` names: the
+arguments of a concept, and the result types of the requirements, name a
+struct template only applied; a required expression writes no type. -/
+def CApplied (Pf : List (Decl S)) : Constr S → Prop
+  | .concept _ σs => ∀ σ ∈ σs, Applied Pf σ
+  | .requires _ rs => ∀ r ∈ rs, Applied Pf r.ty ∧ r.expr.written = []
+
+theorem capplied_subst {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    {αs : List Name} {Q : Constr S} (hQ : QOK P αs Q) {θ : TSubst S}
+    (hθ : ∀ α t, θ.lookup α = some t → Applied Pf t) : CApplied Pf (Q.subst θ) := by
+  cases hQ with
+  | concept _ _ hσ =>
+    simp only [Constr.subst, CApplied, Ty.substL_eq]
+    intro σ' hσ'
+    obtain ⟨σ, hσm, rfl⟩ := List.mem_map.1 hσ'
+    exact applied_subst (applied_of_ok hU hP (hσ σ hσm)) hθ
+  | requires _ _ hrs =>
+    simp only [Constr.subst, CApplied]
+    intro r' hr'
+    obtain ⟨r, hrm, rfl⟩ := List.mem_map.1 hr'
+    exact ⟨applied_subst (applied_of_ok hU hP (hrs r hrm).1) hθ, shape_written θ (hrs r hrm).2⟩
+
+/-- The declarations `Pf` of a program, each ok among declarations of `Pf`. -/
+def WFS (Pf : List (Decl S)) : Prop := ∀ d ∈ Pf, ∃ P', (∀ x, x ∈ P' → x ∈ Pf) ∧ DeclOK P' d
+
+/-- The hypotheses under which an expression among declarations `P` and
+under constraints `Δ` writes struct templates only applied. -/
+structure Hyp (Pf P : List (Decl S)) (Δ : List (Constr S)) : Prop where
+  sub : ∀ d, d ∈ P → d ∈ Pf
+  uniq : Unique3 Pf
+  wf : WFS Pf
+  ded : ∀ d ∈ Pf, d.Deducible
+  names : ∀ Q, Names P Δ Q → CApplied Pf Q
+
+theorem names_capplied {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    (hW : WFS Pf) {Δ : List (Constr S)} (hΔ : ∀ Q ∈ Δ, CApplied Pf Q) :
+    ∀ {Q : Constr S}, Names P Δ Q → CApplied Pf Q
+  | _, .here hm => hΔ _ hm
+  | _, .unfold hN hc hq rfl => by
+    have ih := names_capplied hU hP hW hΔ hN
+    simp only [CApplied] at ih
+    obtain ⟨P', hP', hd⟩ := hW _ (hP _ hc)
+    cases hd with
+    | D_Concept _ hQs => exact capplied_subst hU hP' (hQs _ hq) (applied_mk ih)
+
+theorem hyp_closed {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    (hW : WFS Pf) (hD : ∀ d ∈ Pf, d.Deducible) : Hyp Pf P [] :=
+  ⟨hP, hU, hW, hD, fun _ hN => (names_nil' hN).elim⟩
+
+theorem hyp_header {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    (hW : WFS Pf) (hD : ∀ d ∈ Pf, d.Deducible) {αs : List Name} {Qs : List (Constr S)}
+    (hQ : ∀ Q ∈ Qs, QOK P αs Q) : Hyp Pf P Qs :=
+  ⟨hP, hU, hW, hD, fun _ hN => names_capplied hU hP hW (fun Q hQm => by
+    have := capplied_subst hU hP (hQ Q hQm) (θ := []) (fun _ _ h => by simp at h)
+    rwa [Constr.subst_nil] at this) hN⟩
+
+mutual
+/-- The type of an expression, and each type written in it, name a struct
+template only applied. -/
+theorem typed_applied {Pf P : List (Decl S)} {Δ : List (Constr S)} (H : Hyp Pf P Δ)
+    {Γ : Ctx S} (hΓ : ∀ x t, Γ.lookup x = some t → Applied Pf t) {e : Expr S} {τ : Ty S}
+    (h : Typed P Δ Γ e τ) : Applied Pf τ ∧ (e.Sat P → ∀ t ∈ e.written, Applied Pf t) :=
+  match h with
+  | .T_Var hl => ⟨hΓ _ _ hl, fun _ t ht => by simp [Expr.written] at ht⟩
+  | .T_Const _ => ⟨applied_atom _, fun _ t ht => by simp [Expr.written] at ht⟩
+  | .T_Un _ he => ⟨applied_atom _, fun hs t ht => by
+      simp only [Expr.written, Expr.Sat] at hs ht
+      exact (typed_applied H hΓ he).2 hs t ht⟩
+  | .T_Op _ h1 h2 => ⟨applied_atom _, fun hs t ht => by
+      simp only [Expr.written, Expr.Sat, List.mem_append] at hs ht
+      rcases ht with ht | ht
+      · exact (typed_applied H hΓ h1).2 hs.1 t ht
+      · exact (typed_applied H hΓ h2).2 hs.2 t ht⟩
+  | .T_POp _ h1 h2 => ⟨applied_atom _, fun hs t ht => by
+      simp only [Expr.written, Expr.Sat, List.mem_append] at hs ht
+      rcases ht with ht | ht
+      · exact (typed_applied H hΓ h1).2 hs.1 t ht
+      · exact (typed_applied H hΓ h2).2 hs.2 t ht⟩
+  | .T_Choice h0 h1 h2 => ⟨(typed_applied H hΓ h1).1, fun hs t ht => by
+      simp only [Expr.written, Expr.Sat, List.mem_append] at hs ht
+      rcases ht with (ht | ht) | ht
+      · exact (typed_applied H hΓ h0).2 hs.1 t ht
+      · exact (typed_applied H hΓ h1).2 hs.2.1 t ht
+      · exact (typed_applied H hΓ h2).2 hs.2.2 t ht⟩
+  | @Typed.T_Cast _ _ _ _ e τ τ' he hc => by
+    have ih := typed_applied H hΓ he
+    have hτ : Applied Pf τ := by
+      cases hc with
+      | atom _ => exact applied_atom _
+      | _ => exact ih.1
+    refine ⟨hτ, fun hs t ht => ?_⟩
+    simp only [Expr.written, Expr.Sat, List.mem_cons] at hs ht
+    rcases ht with rfl | ht
+    · exact hτ
+    · exact ih.2 hs t ht
+  | .T_Call hm _ ha => by
+    obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
+    cases hd with
+    | D_Fun _ hτ _ =>
+      refine ⟨applied_of_ok H.uniq hP' hτ, fun hs t ht => ?_⟩
+      simp only [Expr.written, Expr.Sat] at hs ht
+      obtain ⟨e, he, ht⟩ := writtenL_mem ht
+      exact (targs_applied H hΓ ha).2 e he (satL_mem hs e he) t ht
+  | @Typed.T_Use _ _ _ _ f ts es τ' τ αs Qs ps B σs hm hlen _ hts ha hτ' => by
+    have ih := targs_applied H hΓ ha
+    obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
+    have hded := H.ded _ (H.sub _ hm)
+    simp only [Decl.Deducible] at hded
+    cases hd with
+    | D_Template _ _ _ hτ _ =>
+      subst hτ'
+      refine ⟨applied_subst (applied_of_ok H.uniq hP' hτ) fun α t hl => ?_, fun hs t ht => ?_⟩
+      · intro hd O fs c hO hb
+        obtain ⟨p, hp, ho⟩ := hded α (lookup_zip_key hl)
+        refine ih.1 (p.ty.subst (TSubst.mk αs σs)) ?_ hd O fs c hO (bare_of_occurs _ O hl hb _ ho)
+        rw [hts]; exact List.mem_map.2 ⟨p, hp, rfl⟩
+      · simp only [Expr.written, Expr.Sat] at hs ht
+        obtain ⟨e, he, ht⟩ := writtenL_mem ht
+        exact ih.2 e he (satL_mem hs e he) t ht
+  | .T_Req hN hr ha he => by
+    have hc := H.names _ hN
+    simp only [CApplied] at hc
+    obtain ⟨hτ, hw⟩ := hc _ hr
+    refine ⟨hτ, fun hs t ht => ?_⟩
+    subst he
+    rcases written_substVars _ _ ht hs with ht | ⟨p, hp, ht, hs'⟩
+    · simp only at hw; rw [hw] at ht; exact nomatch ht
+    · exact (targs_applied H hΓ ha).2 p.2 (List.of_mem_zip hp).2 hs' t ht
+  | .T_Conv hN hr ha he => by
+    have hc := H.names _ hN
+    simp only [CApplied] at hc
+    obtain ⟨hτ, hw⟩ := hc _ hr
+    refine ⟨hτ, fun hs t ht => ?_⟩
+    subst he
+    simp only [Expr.written, Expr.Sat, List.mem_cons] at hs ht
+    rcases ht with rfl | ht
+    · exact hτ
+    rcases written_substVars _ _ ht hs with ht | ⟨p, hp, ht, hs'⟩
+    · simp only at hw; rw [hw] at ht; exact nomatch ht
+    · exact (targs_applied H hΓ ha).2 p.2 (List.of_mem_zip hp).2 hs' t ht
+  | .T_ObjCall he hm ha => by
+    obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
+    cases hd with
+    | D_Struct _ hcall =>
+      cases hcall with
+      | some _ hτ _ =>
+        refine ⟨applied_of_ok H.uniq hP' hτ, fun hs t ht => ?_⟩
+        simp only [Expr.written, Expr.Sat, List.mem_append] at hs ht
+        rcases ht with ht | ht
+        · exact (typed_applied H hΓ he).2 hs.1 t ht
+        · obtain ⟨e, he', ht⟩ := writtenL_mem ht
+          exact (targs_applied H hΓ ha).2 e he' (satL_mem hs.2 e he') t ht
+  | .T_ObjUse he hm _ _ ha hτ' => by
+    have ih := typed_applied H hΓ he
+    obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
+    cases hd with
+    | D_StructTemplate _ _ _ hcall =>
+      cases hcall with
+      | some _ hτ _ =>
+        subst hτ'
+        refine ⟨applied_subst (applied_of_ok H.uniq hP' hτ) (applied_mk (applied_app.1 ih.1)),
+          fun hs t ht => ?_⟩
+        simp only [Expr.written, Expr.Sat, List.mem_append] at hs ht
+        rcases ht with ht | ht
+        · exact ih.2 hs.1 t ht
+        · obtain ⟨e, he', ht⟩ := writtenL_mem ht
+          exact (targs_applied H hΓ ha).2 e he' (satL_mem hs.2 e he') t ht
+  | @Typed.T_Agg _ _ _ _ O es fs c hm ha => by
+    have hτ : Applied Pf (.str O) := fun _ O _ _ hO hb => by
+      simp only [Ty.Bare] at hb
+      subst hb
+      exact nomatch (H.uniq.struct (H.sub _ hm) hO).1
+    refine ⟨hτ, fun hs t ht => ?_⟩
+    simp only [Expr.written, Expr.Sat, List.mem_cons] at hs ht
+    rcases ht with rfl | ht
+    · exact hτ
+    · obtain ⟨e, he', ht⟩ := writtenL_mem ht
+      exact (targs_applied H hΓ ha).2 e he' (satL_mem hs e he') t ht
+  | @Typed.T_AggUse _ _ _ _ O σs es αs Qs fs c _ _ hσ _ ha => by
+    have hτ : Applied Pf (.app O σs) := applied_app.2 fun σ hσm => by
+      obtain ⟨_, hok⟩ := hσ σ hσm
+      exact applied_of_ok H.uniq H.sub hok
+    refine ⟨hτ, fun hs t ht => ?_⟩
+    simp only [Expr.written, Expr.Sat, List.mem_cons] at hs ht
+    rcases ht with rfl | ht
+    · exact hτ
+    · obtain ⟨e, he', ht⟩ := writtenL_mem ht
+      exact (targs_applied H hΓ ha).2 e he' (satL_mem hs e he') t ht
+  | .T_Mem he hm hf => by
+    obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
+    cases hd with
+    | D_Struct hfs _ =>
+      refine ⟨applied_of_ok H.uniq hP' (hfs _ (fieldTy_mem hf)), fun hs t ht => ?_⟩
+      simp only [Expr.written, Expr.Sat] at hs ht
+      exact (typed_applied H hΓ he).2 hs t ht
+  | .T_MemUse he hm _ hf hτ' => by
+    have ih := typed_applied H hΓ he
+    obtain ⟨P', hP', hd⟩ := H.wf _ (H.sub _ hm)
+    cases hd with
+    | D_StructTemplate _ _ hfs _ =>
+      subst hτ'
+      refine ⟨applied_subst (applied_of_ok H.uniq hP' (hfs _ (fieldTy_mem hf)))
+        (applied_mk (applied_app.1 ih.1)), fun hs t ht => ?_⟩
+      simp only [Expr.written, Expr.Sat] at hs ht
+      exact ih.2 hs t ht
+  | .T_Cid _ _ => ⟨applied_atom _, fun hs t ht => by
+      simp only [Expr.written, Expr.Sat] at hs ht
+      exact applied_of_ok H.uniq H.sub (hs.1 t ht)⟩
+termination_by structural h
+theorem targs_applied {Pf P : List (Decl S)} {Δ : List (Constr S)} (H : Hyp Pf P Δ)
+    {Γ : Ctx S} (hΓ : ∀ x t, Γ.lookup x = some t → Applied Pf t) {es : List (Expr S)}
+    {ts : List (Ty S)} (h : TArgs P Δ Γ es ts) :
+    (∀ t ∈ ts, Applied Pf t) ∧ (∀ e ∈ es, e.Sat P → ∀ t ∈ e.written, Applied Pf t) :=
+  match h with
+  | .nil => ⟨fun _ h => (nomatch h), fun _ h => (nomatch h)⟩
+  | .cons he hs =>
+    have ih := typed_applied H hΓ he
+    have ihs := targs_applied H hΓ hs
+    ⟨fun t ht => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · exact ih.1
+      · exact ihs.1 t ht,
+     fun e he' => by
+      rcases List.mem_cons.1 he' with rfl | he'
+      · exact ih.2
+      · exact ihs.2 e he'⟩
+termination_by structural h
+end
+
+/-- Each type written in a body names a struct template only applied. -/
+theorem body_applied {Pf P : List (Decl S)} {Δ : List (Constr S)} (H : Hyp Pf P Δ)
+    {Γ : Ctx S} {B : Body S} {τ : Ty S} (h : TBody P Δ Γ B τ) :
+    (∀ x t, Γ.lookup x = some t → Applied Pf t) → B.Sat P → ∀ t ∈ B.written, Applied Pf t := by
+  induction h with
+  | T_Decl he _ ih =>
+    intro hΓ hs t ht
+    have ihe := typed_applied H hΓ he
+    simp only [Body.written, Body.Sat, List.mem_cons, List.mem_append, or_assoc] at hs ht
+    rcases ht with rfl | ht | ht
+    · exact ihe.1
+    · exact ihe.2 hs.1 t ht
+    · refine ih (fun x t' hx => ?_) hs.2 t ht
+      rw [lookup_cons] at hx
+      split at hx
+      · injection hx with hx; subst hx; exact ihe.1
+      · exact hΓ x t' hx
+  | T_Return he =>
+    intro hΓ hs t ht
+    simp only [Body.written, Body.Sat] at hs ht
+    exact (typed_applied H hΓ he).2 hs t ht
+  | T_Branch h0 h1 h2 =>
+    intro hΓ hs t ht
+    simp only [Body.written, Body.Sat, List.mem_append] at hs ht
+    rcases ht with (ht | ht) | ht
+    · exact (typed_applied H hΓ h0).2 hs.1 t ht
+    · exact (typed_applied H hΓ h1).2 hs.2.1 t ht
+    · exact (typed_applied H hΓ h2).2 hs.2.2 t ht
+  | @T_Loop Γ i n x s τ _ _ hs =>
+    intro hΓ hsat t ht
+    have hΓ' : ∀ x t, List.lookup x ((i, Ty.atom S.size) :: Γ) = some t → Applied Pf t := by
+      intro x t' hx
+      rw [lookup_cons] at hx
+      split at hx
+      · injection hx with hx; subst hx; exact applied_atom _
+      · exact hΓ x t' hx
+    simp only [Body.written, Body.Sat] at hsat ht
+    cases hs with
+    | T_Assign he =>
+      simp only [Step.written, Step.Sat] at hsat ht
+      exact (typed_applied H hΓ' he).2 hsat t ht
+    | T_StepIf h0 h1 h2 =>
+      simp only [Step.written, Step.Sat, List.mem_append] at hsat ht
+      rcases ht with (ht | ht) | ht
+      · exact (typed_applied H hΓ' h0).2 hsat.1 t ht
+      · exact (typed_applied H hΓ' h1).2 hsat.2.1 t ht
+      · exact (typed_applied H hΓ' h2).2 hsat.2.2 t ht
+
+theorem ctx_applied {Pf : List (Decl S)} {ps : List (Param S)}
+    (h : ∀ p ∈ ps, Applied Pf p.ty) : ∀ x t, (ctx ps).lookup x = some t → Applied Pf t := by
+  intro x t hx
+  obtain ⟨p, hp, he⟩ := List.mem_map.1 (lookup_mem_name hx)
+  injection he with _ he
+  exact he ▸ h p hp
+
+theorem ctx_fields_applied {Pf : List (Decl S)} {ps : List (Param S)} {fs : List (Ty S × Name)}
+    (hp : ∀ p ∈ ps, Applied Pf p.ty) (hf : ∀ f ∈ fs, Applied Pf f.1) :
+    ∀ x t, (ctx ps ++ fieldCtx fs).lookup x = some t → Applied Pf t := by
+  intro x t hx
+  rcases List.mem_append.1 (lookup_mem_name hx) with hm | hm
+  · obtain ⟨p, hp', he⟩ := List.mem_map.1 hm
+    injection he with _ he
+    exact he ▸ hp p hp'
+  · obtain ⟨f, hf', he⟩ := List.mem_map.1 hm
+    injection he with _ he
+    exact he ▸ hf f hf'
+
+theorem qok_written {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    {αs : List Name} {Q : Constr S} (hQ : QOK P αs Q) : ∀ t ∈ Q.written, Applied Pf t := by
+  cases hQ with
+  | concept _ _ hσ => exact fun t ht => applied_of_ok hU hP (hσ t ht)
+  | requires _ hps hrs =>
+    intro t ht
+    simp only [Constr.written, List.mem_append, List.mem_flatMap, List.mem_cons] at ht
+    rcases ht with ht | ⟨r, hr, rfl | ht⟩
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ht
+      exact applied_of_ok hU hP (hps p hp)
+    · exact applied_of_ok hU hP (hrs r hr).1
+    · have := shape_written (θ := []) (hrs r hr).2
+      rw [Expr.subst_nil] at this
+      rw [this] at ht; exact nomatch ht
+
+theorem header_written {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    {αs : List Name} {Qs : List (Constr S)} (hQ : ∀ Q ∈ Qs, QOK P αs Q) :
+    ∀ t ∈ Header.written ⟨αs, Qs⟩, Applied Pf t := by
+  intro t ht
+  simp only [Header.written, List.mem_flatMap] at ht
+  obtain ⟨Q, hQm, ht⟩ := ht
+  exact qok_written hU hP (hQ Q hQm) t ht
+
+/-- Each type written in a declaration names a struct template only
+applied. -/
+theorem decl_applied {Pf P : List (Decl S)} (hU : Unique3 Pf) (hP : ∀ d, d ∈ P → d ∈ Pf)
+    (hW : WFS Pf) (hD : ∀ d ∈ Pf, d.Deducible) {d : Decl S} (hd : DeclOK P d)
+    (hs : d.Sat P) : ∀ t ∈ d.written, Applied Pf t := by
+  have ok := fun {αs : List Name} {τ : Ty S} (h : TyOK P αs τ) => applied_of_ok hU hP h
+  cases hd with
+  | D_Concept _ hQ =>
+    intro t ht
+    simp only [Decl.written, List.mem_flatMap] at ht
+    obtain ⟨Q, hQm, ht⟩ := ht
+    exact qok_written hU hP (hQ Q hQm) t ht
+  | D_Fun hps hτ hB =>
+    intro t ht
+    simp only [Decl.Sat] at hs
+    simp only [Decl.written, Option.map, Option.getD, List.nil_append, List.mem_cons,
+      List.mem_append, or_assoc] at ht
+    rcases ht with rfl | ht | ht
+    · exact ok hτ
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ht; exact ok (hps p hp)
+    · exact body_applied (hyp_closed hU hP hW hD) hB (ctx_applied fun p hp => ok (hps p hp)) hs t ht
+  | D_Template _ hQ hps hτ hB =>
+    intro t ht
+    simp only [Decl.Sat] at hs
+    simp only [Decl.written, Option.map, Option.getD, List.mem_cons, List.mem_append,
+      or_assoc] at ht
+    rcases ht with ht | rfl | ht | ht
+    · exact header_written hU hP hQ t ht
+    · exact ok hτ
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ht; exact ok (hps p hp)
+    · exact body_applied (hyp_header hU hP hW hD hQ) hB (ctx_applied fun p hp => ok (hps p hp))
+        hs t ht
+  | D_Struct hfs hcall =>
+    intro t ht
+    cases hcall with
+    | none =>
+      simp only [Decl.written, Option.map, Option.getD, List.nil_append, List.append_nil] at ht
+      obtain ⟨f, hf, rfl⟩ := List.mem_map.1 ht; exact ok (hfs f hf)
+    | some hps hτ hB =>
+      simp only [Decl.Sat] at hs
+      simp only [Decl.written, CallOp.sig, Option.map, Option.getD, List.nil_append,
+        List.mem_append, List.mem_cons, or_assoc] at ht
+      rcases ht with ht | rfl | ht | ht
+      · obtain ⟨f, hf, rfl⟩ := List.mem_map.1 ht; exact ok (hfs f hf)
+      · exact ok hτ
+      · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ht; exact ok (hps p hp)
+      · exact body_applied (hyp_closed hU hP hW hD) hB
+          (ctx_fields_applied (fun p hp => ok (hps p hp)) (fun f hf => ok (hfs f hf))) hs t ht
+  | D_StructTemplate _ hQ hfs hcall =>
+    intro t ht
+    cases hcall with
+    | none =>
+      simp only [Decl.written, Option.map, Option.getD, List.append_nil, List.mem_append] at ht
+      rcases ht with ht | ht
+      · exact header_written hU hP hQ t ht
+      · obtain ⟨f, hf, rfl⟩ := List.mem_map.1 ht; exact ok (hfs f hf)
+    | some hps hτ hB =>
+      simp only [Decl.Sat] at hs
+      simp only [Decl.written, CallOp.sig, Option.map, Option.getD,
+        List.mem_append, List.mem_cons, or_assoc] at ht
+      rcases ht with ht | ht | rfl | ht | ht
+      · exact header_written hU hP hQ t ht
+      · obtain ⟨f, hf, rfl⟩ := List.mem_map.1 ht; exact ok (hfs f hf)
+      · exact ok hτ
+      · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ht; exact ok (hps p hp)
+      · exact body_applied (hyp_header hU hP hW hD hQ) hB
+          (ctx_fields_applied (fun p hp => ok (hps p hp)) (fun f hf => ok (hfs f hf))) hs t ht
+
+theorem items_applied {Pf : List (Decl S)} (hU : Unique3 Pf) (hW : WFS Pf)
+    (hD : ∀ d ∈ Pf, d.Deducible) : ∀ (is : List (Item S)) (pre : List (Decl S)),
+    ItemsOK pre is → ItemsSat pre is → (∀ d, d ∈ pre → d ∈ Pf) → (∀ d ∈ Item.decls is, d ∈ Pf) →
+    ∀ t ∈ is.flatMap Item.written, Applied Pf t
+  | [], _, _, _, _, _, _, h => nomatch h
+  | .decl d :: is, pre, hok, hs, hP, hds, t, ht => by
+    have hd : d ∈ Pf := hds d (List.Mem.head _)
+    simp only [List.flatMap_cons, List.mem_append, Item.written] at ht
+    rcases ht with ht | ht
+    · exact decl_applied hU hP hW hD hok.1 hs.1 t ht
+    · refine items_applied hU hW hD is (pre ++ [d]) hok.2 hs.2 (fun x hx => ?_)
+        (fun x hx => hds x (List.Mem.tail _ hx)) t ht
+      rcases List.mem_append.1 hx with hx | hx
+      · exact hP x hx
+      · simp at hx; exact hx ▸ hd
+  | .test e :: is, pre, hok, hs, hP, hds, t, ht => by
+    simp only [List.flatMap_cons, List.mem_append, Item.written] at ht
+    rcases ht with ht | ht
+    · exact (typed_applied (hyp_closed hU hP hW hD) (fun _ _ h => by simp at h) hok.1).2 hs.1 t ht
+    · exact items_applied hU hW hD is pre hok.2 hs.2 hP hds t ht
+
+end StructRow
+
+/-- **The struct-template row is a theorem**: in a program that meets the
+other conditions, "a struct template is always written with its type
+arguments", no type written in the program names a struct template unapplied
+(`Program.StructRow`): the types of parameters, results, fields and
+requirements, the arguments of a concept-id, the declared type of a local,
+the type of an aggregate, the target of a cast. -/
+theorem Program.admitted.written_applied {p : Program S} {R : Ranking p.decls}
+    (H : p.admitted R) : p.StructRow := by
+  have hok := items_decls p.items [] H.ok
+  have hW : StructRow.WFS p.decls := fun d hd => by
+    obtain ⟨P, hP, hdP⟩ := declsOK_mem _ [] hok d hd
+    exact ⟨P, fun x hx => by simpa [Program.decls] using hP x hx, hdP⟩
+  intro h O fs c hm τ hτ
+  exact StructRow.items_applied H.unique hW H.deducible p.items [] H.ok H.sat
+    (fun _ h => nomatch h) (fun _ h => h) τ hτ h O fs c hm
 
 
 theorem wf_func {Pf : List (Decl S)} (hW : WF Pf) {τ : Ty S} {f : Name} {ps : List (Param S)}
@@ -1459,7 +2219,7 @@ theorem prog3_e {Pf P : List (Decl S)} (H : Hyp Pf P) {Δ : List (Constr S)} {θ
     refine ⟨_, .E_Agg hE.args, .tuple (H.sub _ hm) hvs, fun v' h' => ?_⟩
     cases h' with
     | E_Agg ha' => rw [hE.uniq ha']
-  | @Typed.T_AggUse _ _ _ _ O σs es αs Qs fs c hm hlen hQ ha => fun hA hg hG => by
+  | @Typed.T_AggUse _ _ _ _ O σs es αs Qs fs c hm hlen hσ hQ ha => fun hA hg hG => by
     simp only [Expr.Guarded] at hg
     obtain ⟨vs, hE, hvs⟩ := prog3_args H hΔ hΔs ha hA hg hG
     obtain ⟨_, _, hfw, _⟩ := wf_struct_t H.wf (H.sub _ hm)
@@ -2069,7 +2829,7 @@ theorem vsub_e {P : List (Decl S)} {Γ₀ Γ' : Ctx S} {ρ : List (Name × Expr 
   | .T_ObjCall he hm ha => .T_ObjCall (vsub_e hρ he) hm (vsub_args hρ ha)
   | .T_ObjUse he hm hlen hQ ha hτ => .T_ObjUse (vsub_e hρ he) hm hlen hQ (vsub_args hρ ha) hτ
   | .T_Agg hm ha => .T_Agg hm (vsub_args hρ ha)
-  | .T_AggUse hm hlen hQ ha => .T_AggUse hm hlen hQ (vsub_args hρ ha)
+  | .T_AggUse hm hlen hσ hQ ha => .T_AggUse hm hlen hσ hQ (vsub_args hρ ha)
   | .T_Mem he hm hf => .T_Mem (vsub_e hρ he) hm hf
   | .T_MemUse he hm hl hf hτ => .T_MemUse (vsub_e hρ he) hm hl hf hτ
   | .T_Cid hm hl => .T_Cid hm hl
@@ -2106,22 +2866,23 @@ theorem names_ent {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (h
 mutual
 theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
+    (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} (h : Typed P Δ Γ e τ) :
     Typed P' [] (Γ.substC θ) (e.subst θ) (τ.subst θ) :=
   match h with
   | .T_Var hl => .T_Var (lookup_substC hl)
   | .T_Const hc => .T_Const hc
-  | .T_Un hu he => .T_Un hu (sub_e hsub hU hW hΔ he)
-  | .T_Op hb h1 h2 => .T_Op hb (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
-  | .T_POp hb h1 h2 => .T_POp hb (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
+  | .T_Un hu he => .T_Un hu (sub_e hsub hU hW hΔ hθ he)
+  | .T_Op hb h1 h2 => .T_Op hb (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
+  | .T_POp hb h1 h2 => .T_POp hb (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
   | .T_Choice h0 h1 h2 =>
-    .T_Choice (sub_e hsub hU hW hΔ h0) (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
-  | .T_Cast he hc => .T_Cast (sub_e hsub hU hW hΔ he) (hc.subst θ)
+    .T_Choice (sub_e hsub hU hW hΔ hθ h0) (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
+  | .T_Cast he hc => .T_Cast (sub_e hsub hU hW hΔ hθ he) (hc.subst θ)
   | .T_Cid hm hl => by
     simp only [Expr.subst, Ty.subst]
     exact .T_Cid (hsub _ hm) (by rw [Ty.substL_eq, List.length_map]; exact hl)
   | @Typed.T_Call _ _ _ _ f ts es τ ps B hm hts ha => by
-    have ha' := sub_args hsub hU hW hΔ ha
+    have ha' := sub_args hsub hU hW hΔ hθ ha
     subst hts
     obtain ⟨_, hpc, hτc⟩ := wf_func hW (hsub _ hm)
     simp only [Expr.subst]
@@ -2129,8 +2890,8 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     rw [Ty.substL_eq, closed_map θ hpc] at ha'
     exact .T_Call (hsub _ hm) rfl ha'
   | @Typed.T_Use _ _ _ _ f ts es τ' τ αs Qs ps B σs hm hlen hQ hts ha hτ => by
-    have ha' := sub_args hsub hU hW hΔ ha
-    have hQ' := sub_entall hsub hU hW hΔ hQ
+    have ha' := sub_args hsub hU hW hΔ hθ ha
+    have hQ' := sub_entall hsub hU hW hΔ hθ hQ
     subst hts hτ
     obtain ⟨_, hQw, hpw, hτw⟩ := wf_template hW (hsub _ hm)
     simp only [Expr.subst]
@@ -2139,7 +2900,7 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     rw [constrs_comp θ hlen hQw] at hQ'
     exact .T_Use (hsub _ hm) (by simpa using hlen) hQ' (by rw [List.map_map]; rfl) ha' rfl
   | @Typed.T_Req _ _ _ _ _ ps rs r τ es hN hr ha he => by
-    have ha' := sub_args hsub hU hW hΔ ha
+    have ha' := sub_args hsub hU hW hΔ hθ ha
     subst he
     have hent := names_ent hsub hU hW hΔ hN
     simp only [Constr.subst] at hent
@@ -2153,7 +2914,7 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
       rw [ctx_eq, names_subst] at hx
       exact targs_lookup ha' _ hx
   | @Typed.T_Conv _ _ _ _ _ ps rs r τ es hN hr ha he => by
-    have ha' := sub_args hsub hU hW hΔ ha
+    have ha' := sub_args hsub hU hW hΔ hθ ha
     subst he
     have hent := names_ent hsub hU hW hΔ hN
     simp only [Constr.subst] at hent
@@ -2168,8 +2929,8 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
       rw [ctx_eq, names_subst] at hx
       exact targs_lookup ha' _ hx
   | @Typed.T_ObjCall _ _ _ _ O e es fs τ ps B he hm ha => by
-    have he' := sub_e hsub hU hW hΔ he
-    have ha' := sub_args hsub hU hW hΔ ha
+    have he' := sub_e hsub hU hW hΔ hθ he
+    have ha' := sub_args hsub hU hW hΔ hθ ha
     obtain ⟨_, _, hcw⟩ := wf_struct hW (hsub _ hm)
     obtain ⟨hpw, hτw⟩ := hcw _ _ _ rfl
     simp only [Expr.subst, Ty.subst] at he' ⊢
@@ -2177,9 +2938,9 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     rw [Ty.substL_eq, closed_map θ hpw] at ha'
     exact .T_ObjCall he' (hsub _ hm) ha'
   | @Typed.T_ObjUse _ _ _ _ O σs e es αs Qs fs τ τ' ps B he hm hlen hQ ha hτ => by
-    have he' := sub_e hsub hU hW hΔ he
-    have ha' := sub_args hsub hU hW hΔ ha
-    have hQ' := sub_entall hsub hU hW hΔ hQ
+    have he' := sub_e hsub hU hW hΔ hθ he
+    have ha' := sub_args hsub hU hW hΔ hθ ha
+    have hQ' := sub_entall hsub hU hW hΔ hθ hQ
     subst hτ
     obtain ⟨_, hQw, _, hcw⟩ := wf_struct_t hW (hsub _ hm)
     obtain ⟨hpw, hτw⟩ := hcw _ _ _ rfl
@@ -2189,27 +2950,32 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
     rw [constrs_comp θ hlen hQw] at hQ'
     exact .T_ObjUse he' (hsub _ hm) (by simpa using hlen) hQ' ha' rfl
   | @Typed.T_Agg _ _ _ _ O es fs c hm ha => by
-    have ha' := sub_args hsub hU hW hΔ ha
+    have ha' := sub_args hsub hU hW hΔ hθ ha
     obtain ⟨_, hfw, _⟩ := wf_struct hW (hsub _ hm)
     rw [Ty.substL_eq, closed_fields θ hfw] at ha'
     simp only [Expr.subst, Ty.subst]
     exact .T_Agg (hsub _ hm) ha'
-  | @Typed.T_AggUse _ _ _ _ O σs es αs Qs fs c hm hlen hQ ha => by
-    have ha' := sub_args hsub hU hW hΔ ha
-    have hQ' := sub_entall hsub hU hW hΔ hQ
+  | @Typed.T_AggUse _ _ _ _ O σs es αs Qs fs c hm hlen hσ hQ ha => by
+    have ha' := sub_args hsub hU hW hΔ hθ ha
+    have hQ' := sub_entall hsub hU hW hΔ hθ hQ
     obtain ⟨_, hQw, hfw, _⟩ := wf_struct_t hW (hsub _ hm)
     rw [fields_comp θ hlen hfw, List.map_map] at ha'
     rw [constrs_comp θ hlen hQw] at hQ'
+    have hσ' : ∀ σ' ∈ σs.map (Ty.subst θ), ∃ βs, TyOK P' βs σ' := by
+      intro σ' hm'
+      obtain ⟨σ, hσm, rfl⟩ := List.mem_map.1 hm'
+      obtain ⟨βs, hβ⟩ := hσ σ hσm
+      exact ⟨βs, hβ.subst_formed hsub hθ⟩
     simp only [Expr.subst, Ty.subst, Ty.substL_eq]
-    exact .T_AggUse (hsub _ hm) (by simpa using hlen) hQ' ha'
+    exact .T_AggUse (hsub _ hm) (by simpa using hlen) hσ' hQ' ha'
   | @Typed.T_Mem _ _ _ _ O e y fs c τ he hm hf => by
-    have he' := sub_e hsub hU hW hΔ he
+    have he' := sub_e hsub hU hW hΔ hθ he
     obtain ⟨_, hfw, _⟩ := wf_struct hW (hsub _ hm)
     simp only [Expr.subst, Ty.subst] at he' ⊢
     rw [Ty.subst_closed θ (hfw _ (fieldTy_mem hf))]
     exact .T_Mem he' (hsub _ hm) hf
   | @Typed.T_MemUse _ _ _ _ O σs e y hd fs c τ τ' he hm hl hf hτ => by
-    have he' := sub_e hsub hU hW hΔ he
+    have he' := sub_e hsub hU hW hΔ hθ he
     subst hτ
     obtain ⟨_, _, hfw, _⟩ := wf_struct_t hW (hsub _ hm)
     simp only [Expr.subst, Ty.subst, Ty.substL_eq] at he' ⊢
@@ -2218,85 +2984,92 @@ theorem sub_e {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : 
 termination_by structural h
 theorem sub_args {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
+    (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Γ : Ctx S} {es : List (Expr S)} {ts : List (Ty S)} (h : TArgs P Δ Γ es ts) :
     TArgs P' [] (Γ.substC θ) (Expr.substL θ es) (Ty.substL θ ts) :=
   match h with
   | .nil => .nil
-  | .cons he hs => .cons (sub_e hsub hU hW hΔ he) (sub_args hsub hU hW hΔ hs)
+  | .cons he hs => .cons (sub_e hsub hU hW hΔ hθ he) (sub_args hsub hU hW hΔ hθ hs)
 termination_by structural h
 theorem sub_ent {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
+    (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Q : Constr S} (h : Ent P Δ Q) : Ent P' [] (Q.subst θ) :=
   match h with
   | .Ent_Named hN => names_ent hsub hU hW hΔ hN
   | @Ent.Ent_Concept _ _ _ C σs αs Qs hc hlen hall => by
-    have hall' := sub_entall hsub hU hW hΔ hall
+    have hall' := sub_entall hsub hU hW hΔ hθ hall
     obtain ⟨_, hQw⟩ := wf_concept hW (hsub _ hc)
     rw [constrs_comp θ hlen hQw] at hall'
     simp only [Constr.subst, Ty.substL_eq]
     exact .Ent_Concept (hsub _ hc) (by simpa using hlen) hall'
   | @Ent.Ent_Req _ _ _ ps rs hrs => by
-    have hrs' := sub_reqs hsub hU hW hΔ hrs
+    have hrs' := sub_reqs hsub hU hW hΔ hθ hrs
     simp only [Constr.subst]
     rw [← ctx_subst] at hrs'
     exact .Ent_Req hrs'
 termination_by structural h
 theorem sub_entall {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
+    (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Qs : List (Constr S)} (h : EntAll P Δ Qs) : EntAll P' [] (Qs.map (Constr.subst θ)) :=
   match h with
   | .nil => .nil
-  | .cons he hs => .cons (sub_ent hsub hU hW hΔ he) (sub_entall hsub hU hW hΔ hs)
+  | .cons he hs => .cons (sub_ent hsub hU hW hΔ hθ he) (sub_entall hsub hU hW hΔ hθ hs)
 termination_by structural h
 theorem sub_reqs {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
+    (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Γ : Ctx S} {rs : List (Req S)} (h : ReqsOK P Δ Γ rs) :
     ReqsOK P' [] (Γ.substC θ) (rs.map (Req.subst θ)) :=
   match h with
   | .nil => .nil
-  | .cons ht hs => .cons (sub_e hsub hU hW hΔ ht) (sub_reqs hsub hU hW hΔ hs)
-  | .conv ht hc hs => .conv (sub_e hsub hU hW hΔ ht) (hc.subst θ) (sub_reqs hsub hU hW hΔ hs)
+  | .cons ht hs => .cons (sub_e hsub hU hW hΔ hθ ht) (sub_reqs hsub hU hW hΔ hθ hs)
+  | .conv ht hc hs => .conv (sub_e hsub hU hW hΔ hθ ht) (hc.subst θ) (sub_reqs hsub hU hW hΔ hθ hs)
 termination_by structural h
 end
 
 
 theorem sub_body {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {Δ : List (Constr S)} {θ : TSubst S} (hΔ : ∀ Q ∈ Δ, Ent P' [] (Q.subst θ))
+    (hθ : ∀ α t, θ.lookup α = some t → TyOK P' [] t)
     {Γ : Ctx S} {B : Body S} {τ : Ty S} (h : TBody P Δ Γ B τ) :
     TBody P' [] (Γ.substC θ) (B.subst θ) (τ.subst θ) := by
   induction h with
-  | T_Decl he _ ih => exact .T_Decl (sub_e hsub hU hW hΔ he) ih
-  | T_Return he => exact .T_Return (sub_e hsub hU hW hΔ he)
+  | T_Decl he _ ih => exact .T_Decl (sub_e hsub hU hW hΔ hθ he) ih
+  | T_Return he => exact .T_Return (sub_e hsub hU hW hΔ hθ he)
   | T_Branch h0 h1 h2 =>
-    exact .T_Branch (sub_e hsub hU hW hΔ h0) (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
+    exact .T_Branch (sub_e hsub hU hW hΔ hθ h0) (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
   | T_Loop hn hx hs =>
     refine .T_Loop (lookup_substC hn) (lookup_substC hx) ?_
     cases hs with
-    | T_Assign he => exact .T_Assign (sub_e hsub hU hW hΔ he)
+    | T_Assign he => exact .T_Assign (sub_e hsub hU hW hΔ hθ he)
     | T_StepIf h0 h1 h2 =>
-      exact .T_StepIf (sub_e hsub hU hW hΔ h0) (sub_e hsub hU hW hΔ h1) (sub_e hsub hU hW hΔ h2)
+      exact .T_StepIf (sub_e hsub hU hW hΔ hθ h0) (sub_e hsub hU hW hΔ hθ h1) (sub_e hsub hU hW hΔ hθ h2)
 
 /-- **The substitution lemma** (`thm:fjlt:templates`, the static half): a
-template ok among the declarations `P` before it, at types `σ̄` whose
-constraints are entailed in declarations `P'` that extend `P`, has an
+template ok among the declarations `P` before it, at closed formed types
+`σ̄` whose constraints are entailed in declarations `P'` that extend `P`, has an
 instance typed in `P'` as a function, under no constraint. -/
 theorem instance_typed {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P') (hU : Unique3 P')
     (hW : WF P') {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S} (hd : DeclOK P (.func (some ⟨αs, Qs⟩) τ f ps B))
-    {σs : List (Ty S)} (hQ : EntAll P' [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
+    {σs : List (Ty S)} (hσ : ∀ σ ∈ σs, TyOK P' [] σ)
+    (hQ : EntAll P' [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
     TBody P' [] (ctx (ps.map (Param.subst (TSubst.mk αs σs)))) (B.subst (TSubst.mk αs σs))
       (τ.subst (TSubst.mk αs σs)) := by
   cases hd with
   | D_Template _ _ _ _ hB =>
     rw [ctx_subst]
-    exact sub_body hsub hU hW (fun Q hQm => entall_mem hQ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) hB
+    exact sub_body hsub hU hW (fun Q hQm => entall_mem hQ (List.mem_map.2 ⟨Q, hQm, rfl⟩))
+        (fun _ _ ht => hσ _ (lookup_zip_mem ht)) hB
 
 /-- The same for the call operator of a struct template. -/
 theorem call_instance_typed {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d ∈ P')
     (hU : Unique3 P') (hW : WF P') {αs : List Name} {Qs : List (Constr S)} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : DeclOK P (.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ, ps, B⟩))) {σs : List (Ty S)}
-    (hQ : EntAll P' [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
+    (hσ : ∀ σ ∈ σs, TyOK P' [] σ) (hQ : EntAll P' [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
     TBody P' [] (ctx (ps.map (Param.subst (TSubst.mk αs σs))) ++
         fieldCtx (fs.map fun f => (f.1.subst (TSubst.mk αs σs), f.2)))
       (B.subst (TSubst.mk αs σs)) (τ.subst (TSubst.mk αs σs)) := by
@@ -2305,7 +3078,8 @@ theorem call_instance_typed {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d 
     cases hcall with
     | some _ _ hB =>
       rw [ctx_subst, fieldCtx_subst, ← substC_append]
-      exact sub_body hsub hU hW (fun Q hQm => entall_mem hQ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) hB
+      exact sub_body hsub hU hW (fun Q hQm => entall_mem hQ (List.mem_map.2 ⟨Q, hQm, rfl⟩))
+        (fun _ _ ht => hσ _ (lookup_zip_mem ht)) hB
 
 /-! ## The listings
 
@@ -2324,8 +3098,8 @@ open Four
 
 /-! ### The rows of Table `tab:kernel-conditions` beyond the rules
 
-The struct-template row, the better-function row (at the ranking
-`funFirst`) and the rows of one result type, for each listing. -/
+The better-function row (at the ranking `funFirst`) and the rows of one
+result type, for each listing. -/
 
 /-- A ranking that puts a function before a template, as
 [over.match.best.general]/2.4 does; asymmetric. -/
@@ -2334,29 +3108,6 @@ def funFirst (P : List (Decl S4)) : Ranking P where
   asymm := by
     rintro _ _ a b ⟨_, ⟨h, τ, f, ps, B, hb⟩⟩ ⟨⟨τ', f', ps', B', hb'⟩, _⟩
     rw [hb] at hb'; cases hb'
-
-/-- **The struct-template row of the listings.**  The one struct template,
-`bit_not`, is written applied throughout. -/
-theorem structRow1 : listing1.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, litD, flipD, litOp]
-
-theorem structRow2 : listing2.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD, litOp]
-
-theorem structRow3 : listing3.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, Program.written, Item.written, Decl.written, Header.written,
-      CallOp.sig, Constr.written, Body.written, Step.written, Expr.written, Expr.writtenL,
-      Ty.Bare, litD, litOp, copyConstructibleD,
-      copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, gcdTest]
-  intros; subst_vars; decide
-
-theorem structRow4 : listing4.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, Program.written, Item.written, Decl.written, Header.written,
-      CallOp.sig, Constr.written, Body.written, Step.written, Expr.written, Expr.writtenL,
-      Ty.Bare, Ty.BareL, litD, litOp, copyConstructibleD,
-      copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, gcdTest, timesOverD,
-      timesTest, listing4Test]
-  intros; subst_vars; decide
 
 /-- Where every call has at most one viable candidate, every ranking meets
 the better-function row. -/
@@ -3005,7 +3756,7 @@ theorem listing2_admitted : listing2.admitted (funFirst listing2.decls) := by
   have hR : ItemsReq [] listing2.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, hasBitFlipD, flipTD]
   refine ⟨listing2_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique2, structRow2, oneBest2, oneType2, oneReq_headers2, coherent2⟩
+    unique2, oneBest2, oneType2, oneReq_headers2, coherent2⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, hasBitFlipD,
       flipTD, flipTTest]
@@ -3036,7 +3787,7 @@ theorem listing3_admitted : listing3.admitted (funFirst listing3.decls) := by
   have hR : ItemsReq [] listing3.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
   refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique3, structRow3, oneBest4 (fun _ h => List.mem_append_left _ h), oneType3,
+    unique3, oneBest4 (fun _ h => List.mem_append_left _ h), oneType3,
     oneReq_headers4 (fun _ h => List.mem_append_left _ h), coherent3⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
@@ -3069,7 +3820,7 @@ theorem listing4_admitted : listing4.admitted (funFirst listing4.decls) := by
   have hR : ItemsReq [] listing4.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
   refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique4, structRow4, oneBest4 (fun _ h => h), oneType4, oneReq_headers4 (fun _ h => h),
+    unique4, oneBest4 (fun _ h => h), oneType4, oneReq_headers4 (fun _ h => h),
     coherent4⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
@@ -3186,7 +3937,7 @@ theorem listing1_admitted : listing1.admitted (funFirst listing1.decls) := by
   have hR : ItemsReq [] listing1.items := by
     simp [ItemsReq, Decl.reqCalls, Decl.fname, litD, flipD]
   refine ⟨listing1_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique1, structRow1, oneBest1, oneType1, oneReq_headers1, coherent1⟩
+    unique1, oneBest1, oneType1, oneReq_headers1, coherent1⟩
   · simp only [Program.decls, Item.decls]
     refine fa_cons ?_ (fa_cons ?_ fa_nil)
     · simp [Decl.Cond, Body.Cond, Expr.Guarded, litD]
@@ -3217,9 +3968,6 @@ theorem oneType_func {τ : Ty S4} {f : Name} {ps : List (Param S4)} {B : Body S4
     simp at hm1 hm2
   exact hm1.1.trans hm2.1.symm
 
-theorem structRow_sum : sumProg.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, sumBelowD]
-
 theorem oneBest_sum : OneBest (funFirst sumProg.decls) :=
   oneBest_of_subsingleton _ fun {_ _ c c'} h1 h2 => by
     obtain ⟨d, σs⟩ := c
@@ -3242,7 +3990,7 @@ theorem sum_admitted : sumProg.admitted (funFirst sumProg.decls) := by
   have hR : ItemsReq [] sumProg.items := by
     simp [ItemsReq, Decl.reqCalls, Decl.fname, sumBelowD]
   refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique3_func, structRow_sum, oneBest_sum, oneType_func, oneReq_sum, coherent_func⟩
+    unique3_func, oneBest_sum, oneType_func, oneReq_sum, coherent_func⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
   rotate_left 2
@@ -3319,9 +4067,6 @@ theorem coherentP : Coherent predProg.decls := by
   subst hts
   exact absurd rfl hne
 
-theorem structRow_pred : predProg.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD]
-
 theorem viableP {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable predProg.decls f ts c) :
     ∃ σ, c = (holdsD, [σ]) ∧ f = "holds" ∧ ts = [σ, tUint] := by
   obtain ⟨d, σs⟩ := c
@@ -3397,7 +4142,7 @@ theorem pred_admitted : predProg.admitted (funFirst predProg.decls) := by
   have hR : ItemsReq [] predProg.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, isPredD, isOddD, holdsD]
   refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    uniqueP, structRow_pred, oneBest_pred, oneType_pred, oneReq_pred, coherentP⟩
+    uniqueP, oneBest_pred, oneType_pred, oneReq_pred, coherentP⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
       holdsD, predTest]
@@ -3444,9 +4189,6 @@ theorem coherentI : Coherent intProg.decls := by
   rcases h1 with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, _, _⟩ <;>
     simp [Program.decls, Item.decls] at hm
 
-theorem structRow_int : intProg.StructRow := by
-  simp [Program.StructRow, Program.decls, Item.decls]
-
 theorem oneBest_int : OneBest (funFirst intProg.decls) := by
   rintro _ _ ⟨_, hm, _⟩
   simp [Program.decls, Item.decls] at hm
@@ -3465,7 +4207,7 @@ theorem int_admitted : intProg.admitted (funFirst intProg.decls) := by
   have hR : ItemsReq [] intProg.items := by
     simp [ItemsReq]
   refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    uniqueI, structRow_int, oneBest_int, oneType_int, oneReq_int, coherentI⟩
+    uniqueI, oneBest_int, oneType_int, oneReq_int, coherentI⟩
   · simp [Program.decls, Item.decls]
   · simp [Item.tests, Expr.Guarded]
   · simp [Program.decls, Item.decls]
