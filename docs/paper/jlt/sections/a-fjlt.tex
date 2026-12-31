@@ -115,24 +115,24 @@ Rule & Clauses & Lean & Needs \\
 \textsc{E-Un} & \texttt{expr.unary.op}/8, /10, \texttt{basic.fundamental}/2 & \texttt{Eval.E\_Un} & As \textsc{T-Un}. \\
 \textsc{T-Op} & \texttt{expr.add}/1, \texttt{expr.eq}/2, /7, \texttt{expr.rel}/2, /3, \texttt{expr.bit.and}/1, \texttt{expr.log.and}/2, \texttt{expr.arith.conv}/1 & \texttt{Typed.T\_Op} & $\oplus$ read as in \textsc{T-Un}, which leaves out the comma (\texttt{expr.comma}/1). At \texttt{byte}, \texttt{support.types.byteops}/12 and \texttt{over.built}/15. \\
 \textsc{E-Op} & as \textsc{T-Op}, \texttt{basic.fundamental}/2, \texttt{expr.pre}/4, \texttt{expr.log.and}/1 & \texttt{Eval.E\_Op} & Both operands of \texttt{\&\&} are evaluated, unobservable because each has a value and no effect. \\
-$\oslash$ by \textsc{T-Op}, \textsc{E-Op} & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{T\_POp}, \texttt{E\_POp}, \texttt{Expr.Guarded} & The guard condition. $\oslash$ has no value only at a zero divisor, so \texttt{/} at a signed atom is not one. \\
+$\oslash$ by \textsc{T-Op}, \textsc{E-Op} & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{T\_POp}, \texttt{Eval.E\_POp}, \texttt{Expr.Guarded} & The guard condition. $\oslash$ has no value only at a zero divisor, so \texttt{/} at a signed atom is not one. \\
 \textsc{T-Cast} & \texttt{expr.static.cast}/4, /10, \texttt{conv.integral}/2, /3, \texttt{conv.bool}/1, \texttt{conv.prom}/6 & \texttt{Typed.T\_Cast}, \texttt{Casts} & The cast condition. \\
 \textsc{E-Cast} & \texttt{expr.static.cast}/4, /10, \texttt{conv.integral}/2, /3, \texttt{conv.bool}/1 & \texttt{Eval.E\_Cast}, \texttt{Value.conv} & The widths of the atoms. \\
 \textsc{T-Choice} & \texttt{expr.cond}/1, /5, /7.1 & \texttt{Typed.T\_Choice} & Exact types. \\
 \textsc{E-True}, \textsc{E-False} & \texttt{expr.cond}/1 & \texttt{Eval.E\_True}, \texttt{Eval.E\_False} & \\
-\textsc{T-Call} & \texttt{expr.call}/6, /13, \texttt{over.match.best}/2.4, /3, \texttt{dcl.init.general}/16.6.1, /16.9, \texttt{dcl.init.ref}/5.1 & \texttt{Typed.T\_Call} & The annotation is the standard's resolution. Clause 2b where several definitions have the annotated parameter types. \\
+\textsc{T-Call} & \texttt{expr.call}/6, /13, \texttt{over.match.best.general}/2.4, /3, \texttt{dcl.init.general}/16.6.1, /16.9, \texttt{dcl.init.ref}/5.1 & \texttt{Typed.T\_Call} & The annotation is the standard's resolution. Clause 2b where several definitions have the annotated parameter types. \\
 \textsc{E-Call} & \texttt{expr.call}/6, /7, \texttt{stmt.return}/2 & \texttt{Eval.E\_Call}, \texttt{EArgs} & Choices: the order of the arguments, the end of a parameter's lifetime (\texttt{Machine.args\_any\_order}). \\
-\textsc{T-Use} & \texttt{temp.over}/2, \texttt{temp.deduct.general}/5, \texttt{temp.deduct.call}/1, /3, \texttt{over.match.best}/2.5, /3, \texttt{temp.inst}/17 & \texttt{Typed.T\_Use} & As \textsc{T-Call}, and the first reading of Table~\ref{tab:plugs}. \\
+\textsc{T-Use} & \texttt{temp.over}/2, \texttt{temp.deduct.general}/5, \texttt{temp.deduct.call}/1, /3, \texttt{over.match.best.general}/2.5, /3, \texttt{temp.inst}/17 & \texttt{Typed.T\_Use} & As \textsc{T-Call}, and the first reading of Table~\ref{tab:plugs}. \\
 \textsc{E-Use} & \texttt{temp.spec.general}/1, \texttt{temp.inst}/17, \texttt{expr.call}/6 & \texttt{Eval.E\_Use}, \texttt{Decl.inst} & The first reading of Table~\ref{tab:plugs}, and clause 2b. \\
 \textsc{T-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.call}/6 & \texttt{T\_ObjCall}, \texttt{T\_ObjUse} & \\
-\textsc{E-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.ref}/6.2 & \texttt{E\_ObjCall}, \texttt{E\_ObjUse} & The second boundary of Table~\ref{tab:plugs} (member access). \\
+\textsc{E-Obj} & \texttt{over.call.object}/1, \texttt{class.mfct.non.static}/2, \texttt{expr.ref}/6.2 & \texttt{Eval.E\_ObjCall}, \texttt{Eval.E\_ObjUse} & The first boundary of Table~\ref{tab:plugs} (member access). \\
 \textsc{T-Req} & \texttt{expr.prim.req.compound}/1.1, /1.3.2, \texttt{concept.same}, \texttt{temp.res.general}/1 & \texttt{Typed.T\_Req}, \texttt{ReqShape} & The required-expression condition, and the second reading of Table~\ref{tab:plugs}. \\
 \textsc{T-Conv} & \texttt{expr.prim.req.compound}/1.3.2, \texttt{concept.convertible}/1, \texttt{expr.static.cast}/4 & \texttt{Typed.T\_Conv} & As \textsc{T-Req}. \\
-\textsc{T-Agg} & \texttt{dcl.init.list}/3.4, /4, /7.4.2, \texttt{dcl.init.aggr}/1, /4.2 & \texttt{T\_Agg}, \texttt{T\_AggUse} & The struct condition: always written with its arguments. \\
+\textsc{T-Agg} & \texttt{dcl.init.list}/3.4, /4, /7.4.2, \texttt{dcl.init.aggr}/1, /4.2 & \texttt{T\_Agg}, \texttt{T\_AggUse} & The type arguments are formed, so the struct template is written with them (\texttt{written\_applied}). \\
 \textsc{E-Agg} & \texttt{dcl.init.list}/4, \texttt{dcl.init.aggr}/4.2 & \texttt{Eval.E\_Agg} & \\
 \textsc{T-Mem} & \texttt{expr.ref}/6.2 & \texttt{T\_Mem}, \texttt{T\_MemUse} & \\
 \textsc{E-Mem} & \texttt{expr.ref}/6.2, \texttt{class.temporary}/2, \texttt{conv.lval}/3 & \texttt{Eval.E\_Mem} & The boundary of Table~\ref{tab:plugs} on member access. \\
-\textsc{T-Cid}, \textsc{E-Cid} & \texttt{temp.names}/9, \texttt{temp.constr.atomic}/3 & \texttt{T\_Cid}, \texttt{E\_Cid}, \texttt{Expr.Sat} & The condition on a concept as an expression: the rules and the standard agree on it. \\
+\textsc{T-Cid}, \textsc{E-Cid} & \texttt{temp.names}/9, \texttt{temp.constr.atomic}/3 & \texttt{T\_Cid}, \texttt{Eval.E\_Cid}, \texttt{Expr.Sat} & The condition on a concept as an expression: the rules and the standard agree on it. \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Bodies and steps}} \\
 \textsc{T-Decl} & \texttt{dcl.init.general}/16.6.1, /16.6.2, /16.9, \texttt{basic.scope.pdecl}/1 & \texttt{TBody.T\_Decl} & Exact types, and a local's fresh name. \\
@@ -145,7 +145,7 @@ $\oslash$ by \textsc{T-Op}, \textsc{E-Op} & \texttt{expr.mul}/4, \texttt{expr.co
 \textsc{T-Assign} & \texttt{expr.ass}/1, /2 & \texttt{TStep.T\_Assign} & Exact types, clause 1b. \\
 \textsc{E-Assign} & \texttt{expr.ass}/2, \texttt{class.copy.assign}/12 & \texttt{EStep.E\_Assign} & The boundary of Table~\ref{tab:plugs} on assignment at a class type. \\
 \textsc{T-Step} & \texttt{stmt.if}/1, \texttt{expr.ass}/2 & \texttt{TStep.T\_StepIf} & \\
-branch and step, by \textsc{E-True}, \textsc{E-False} & \texttt{stmt.if}/1 & \texttt{E\_BranchTrue}, \texttt{E\_BranchFalse}, \texttt{E\_StepTrue}, \texttt{E\_StepFalse} & \\
+branch and step, by \textsc{E-True}, \textsc{E-False} & \texttt{stmt.if}/1 & \texttt{EBody.\allowbreak E\_BranchTrue}, \texttt{EBody.\allowbreak E\_BranchFalse}, \texttt{EStep.\allowbreak E\_StepTrue}, \texttt{EStep.\allowbreak E\_StepFalse} & \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Constraints and declarations}} \\
 \textsc{Q-Named} & \texttt{temp.inst}/17, \texttt{temp.res.general}/6.1 & \texttt{Ent.Ent\_Named}, \texttt{Names} & The second reading of Table~\ref{tab:plugs}. \\
@@ -158,22 +158,22 @@ branch and step, by \textsc{E-True}, \textsc{E-False} & \texttt{stmt.if}/1 & \te
 a test & \texttt{dcl.pre}/10, \texttt{expr.const}/5.3, /5.7, /5.8, /5.9 & \texttt{TestOK}, \texttt{TestHolds}, \texttt{ItemsOK} & $L \geq \mathit{bound}(p)$. \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Conditions of Table~\ref{tab:kernel-conditions}}} \\
-exact types & \texttt{dcl.init.general}/16.9, \texttt{over.match.best}/3 & in every rule & Restricts. \\
+exact types & \texttt{dcl.init.general}/16.9, \texttt{over.match.best.general}/3 & in every rule & Restricts. \\
 integer literal & \texttt{lex.icon}/3, \texttt{conv.integral}/3, \texttt{expr.arith.conv}/1.3, \texttt{dcl.init.list}/7.4.2, \texttt{temp.deduct.call}/1 & in the resolved program & A reading of the source, not of the rules. \\
 fresh local & \texttt{basic.scope.pdecl}/1, \texttt{basic.scope.block}/2 & \texttt{Decl.Fresh} & \\
 assigns own locals (1b) & \texttt{expr.ass}/1, \texttt{class.mfct.non.static}/2 & \texttt{Decl.Cond}, \texttt{readOnly} & \\
 body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst}/17 & \texttt{D\_Template}, \texttt{T\_Use} & \\
 deducible type parameters & \texttt{temp.deduct.type}/4, /5, /8, \texttt{expr.prim.req.general}/5 & \texttt{Decl.Deducible}, \texttt{use\_unique}, \texttt{undeducible\_not\_admitted} & In the types of the grammar no context is non-deduced, so a parameter can be deduced where it occurs. \\
-required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
+shape of a required expression (2a) & \texttt{expr.prim.req.compound}/1.3.2, \texttt{dcl.type.decltype}/1.5, /1.6 & \texttt{ReqShape} & Makes every required expression a prvalue, given $\oplus$ without the comma. \\
 struct template, written with its arguments & \texttt{temp.names}/8, \texttt{dcl.init.list}/3.4, \texttt{dcl.type.class.deduct}/2, \texttt{temp.local}/1 & \texttt{TyOK.app}, \texttt{written\_applied} & Not a condition: the rules form every written type, so it is applied to as many types as it has parameters. \\
 one better function (2b) & \texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, /3, \texttt{temp.func.order}/6.4, \texttt{dcl.fct}/5, \texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3, \texttt{expr.prim.req.general}/5 & not in the rules & The rules take any definition that applies. The condition refuses two that no call tells apart. \\
 one result type (2b) & \texttt{basic.link}/8, /11.1, \texttt{temp.over.link}/2, \texttt{temp.res.general}/1 & \texttt{OneType}, \texttt{OneReq}, \texttt{typed\_unique'} & The standard asks it of functions, and the condition of templates and of what a constraint requires. \\
-one value (2b) & \texttt{over.match.best}/2, /3 & \texttt{Instances.Coherent} & \\
+one value (2b) & \texttt{over.match.best.general}/2, /3 & \texttt{Instances.Coherent} & \\
 conjunction (2b) & \texttt{temp.constr.decl}/3, \texttt{temp.constr.op}/2 & a list in \texttt{Header} & \\
 loop variables (3) & \texttt{stmt.for}/1, \texttt{stmt.while}/1 & \texttt{Body.Cond} & \\
 definitions before (3) & \texttt{basic.scope.pdecl}/1, \texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1 & \texttt{ItemsOK}, \texttt{ItemsReq} & Asked of the definitions that a required expression names too. \\
-qualified call (2a) & \texttt{temp.dep}/2, \texttt{basic.lookup.argdep}/1, /4 & \texttt{Ordered.tests\_ordered} & Binds the call where the template is defined, among the definitions before it. \\
-required expression (2a) & \texttt{basic.scope.pdecl}/1 & \texttt{Featherweight.NoSelfReq} & A template is not declared in its own header. \\
+qualified call (2a) & \texttt{temp.dep.general}/2, \texttt{basic.lookup.argdep}/1, /4 & \texttt{Ordered.tests\_ordered} & Binds the call where the template is defined, among the definitions before it. \\
+no call of its own template (2a) & \texttt{basic.scope.pdecl}/1 & \texttt{Featherweight.NoSelfReq} & A template is not declared in its own header. \\
 namespace & \texttt{namespace.def.general}/1, /3, \texttt{basic.lookup.qual.general}/2, /3, \texttt{dcl.pre}/1 & in the resolved program & A name of the tree is the qualified name. \\
 guard & \texttt{expr.mul}/4, \texttt{expr.cond}/1 & \texttt{Expr.Guarded} & \\
 cast & \texttt{expr.static.cast}/4, /10, \texttt{concept.convertible}/1 & \texttt{Casts} & \\
@@ -198,7 +198,7 @@ For each rule the inspection either finds that the clauses say what the rule say
 
 The rules are stated on the resolved program.
 Its annotations, the types that a call, a call of an object and a member access carry, are those of the standard's translation, so a rule that reads an annotation reads the standard's resolution.
-The program is well-formed \Cpp{}, so every overload set has a best viable function~\cite[{\texttt{over.match.best}/3}]{cpp23standard}, every literal has the type of its table~\cite[{\texttt{lex.icon}/3}]{cpp23standard}, and every name has one declaration in its scope.
+The program is well-formed \Cpp{}, so every overload set has a best viable function~\cite[{\texttt{over.match.best.general}/3}]{cpp23standard}, every literal has the type of its table~\cite[{\texttt{lex.icon}/3}]{cpp23standard}, and every name has one declaration in its scope.
 Many conditions only repeat this.
 
 \paragraph{Types of expressions.}
@@ -220,7 +220,7 @@ The comma is not among them: its result has the value category of its right oper
 Two branches of one type give a result of that type, whether both are glvalues of one category or the result is a prvalue~\cite[{\texttt{expr.cond}/5, /7.1}]{cpp23standard}.
 
 \textsc{T-Call} and \textsc{T-Use} read the definition from the annotation.
-Under exact types, the definition the standard selects has the annotated parameter types~\cite[{\texttt{over.match.best}/3}]{cpp23standard}.
+Under exact types, the definition the standard selects has the annotated parameter types~\cite[{\texttt{over.match.best.general}/3}]{cpp23standard}.
 A definition that the rule takes in its place has them too.
 Its constraints hold by the rules, and so by the standard, which is the paragraph on \textsc{Q-Req} below.
 The constraints of the one the standard selects hold by the standard, and so by the rules, which is the condition on constraints (Table~\ref{tab:kernel-conditions}).

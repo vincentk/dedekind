@@ -8,7 +8,7 @@ Theorems `thm:fjlt:templates` and `thm:fjlt:functions` of the paper
 templates, concepts and struct templates.
 
 * `Program.admitted`: every condition of Table `tab:kernel-conditions`, with
-  `Unique3`, no struct and no concept declared twice ([basic.def.odr]/1).
+  `Unique3`, no struct and no concept declared twice ([basic.def.odr]/2).
   The theorems take an admitted program; their proofs use its rules and the
   rows read off the tree, `Unique3`, and `Coherent`, clause 2b over every
   pair of definitions one call can reach (`Picks`).
@@ -452,7 +452,7 @@ theorem vty_app {P : List (Decl S)} {v : Value S} {O : Name} {σs : List (Ty S)}
 
 /-- C++ forbids defining a class or a concept twice: two structs (struct
 templates) of one name are one declaration, and so are two concepts of one
-name ([basic.def.odr]/1). -/
+name ([basic.def.odr]/2). -/
 structure Unique3 (P : List (Decl S)) : Prop where
   struct : ∀ {h h' : Option (Header S)} {O : Name} {fs fs' : List (Ty S × Name)}
     {c c' : Option (CallOp S)},
@@ -747,7 +747,7 @@ candidates of a call.  Each field, with its row:
   none of such a name is declared after it (3, `ItemsReq`).
 * `noSelf`: a required expression of a template does not call that template
   (2a, `NoSelfReq`).
-* `unique`: no row of the table, the standard's [basic.def.odr]/1: a struct
+* `unique`: no row of the table, the standard's [basic.def.odr]/2: a struct
   and a concept are each defined once (`Unique3`).
 * `oneBest`: among the definitions of a name that accept the same argument
   types and whose constraints hold there, one is better than each of the
@@ -759,8 +759,9 @@ candidates of a call.  Each field, with its row:
   that both accept by number and by type (2b, `Coherent`).
 
 The integer-literal row and the qualified-call row are readings of the
-source and of the resolution, not conditions on the tree.  The struct-template
-row follows from `ok`, `sat`, `deducible` and `unique`
+source and of the resolution, not conditions on the tree.  That a struct
+template is written with its type arguments, which the table does not list,
+follows from `ok`, `sat`, `deducible` and `unique`
 (`Program.admitted.written_applied`). -/
 structure Program.admitted (p : Program S) (R : Ranking p.decls) : Prop where
   ok : p.ok
