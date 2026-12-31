@@ -81,6 +81,13 @@ h\bigl(\sigma(t_1, \ldots, t_n)\bigr) \;=\; \sigma_A(h\,t_1, \ldots, h\,t_n) ,
 \end{equation}
 which defines it by recursion on the term.
 A term is an operator applied to terms, in exactly one way~\cite[Proposition~2.2]{goguen1977initial}\cite[the dual of Lemma~2.2]{lambek1968fixpoint}, so the recursion is a definition, and it ends.
+A property that every operator preserves holds of every term,
+\begin{equation}
+\label{eq:induction}
+\bigl(\forall \sigma.\; P(t_1) \wedge \ldots \wedge P(t_n) \Rightarrow P(\sigma(t_1, \ldots, t_n))\bigr) \quad\Longrightarrow\quad \forall t.\; P(t) ,
+\end{equation}
+since the terms are the least set closed under the operators~\cite[Definition~II.10.1]{burris1981universalalgebra}.
+For one operation of one argument this is the theorem of complete induction on a chain~\cite[items~59 and~60]{dedekind1888zahlen}, and for the terms of a program it is structural induction~\cite[p.~42]{burstall1969proving}.
 \end{citedtheorem}
 
 \noindent It cannot be decided of a machine whether it ever prints a given symbol~\cite[Section~8]{turing1936computable}, and so not of a program whether it stops~\cite{rice1953classes}, and so the rule asks that the bound be stated.
