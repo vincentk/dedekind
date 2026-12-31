@@ -1555,13 +1555,13 @@ of `agreement`: the image of the expression, with the images of the values
 of its variables and the definitions of the program substituted in,
 evaluates by substitution to the value of the expression written as a term,
 and to nothing else. -/
-theorem agreement_subst (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem agreement_subst (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr p.decls [] Γ e τ t)
     {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) {v : Value S}
     (hv : Eval p.decls η e v) :
     ∀ u, EvS (subst (esub (envImg η ++ genv tds)) t) u ↔ u = vtm v := by
-  have hm := agreement (model S) p had hU hC hD h hA hg hv
+  have hm := agreement (model S) p had hD h hA hg hv
   obtain ⟨hGw, hGd⟩ := genv_wf hD
   have hρ : WfE (envImg η ++ genv tds) := by
     intro q hq
@@ -1603,24 +1603,24 @@ def TestAgreesSubst (pre : List (Decl S)) (tds : List (Tm S)) (t : Test S) : Pro
     Closed (letChain 0 tds tt) ∧ ∀ u, EvS (letChain 0 tds tt) u ↔ u = .const c
 
 /-- **Agreement for the tests, by substitution.**  In an admitted program
-with clause 2b, every test agrees by substitution (`TestAgreesSubst`). -/
-theorem tests_agreement_subst (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ItemsWith TestAgreesSubst [] [] p.items := by
-  refine ItemsWith.mono_dtrs ?_ _ _ _ .nil (tests_agreement (model S) p had hU hC)
+every test agrees by substitution (`TestAgreesSubst`). -/
+theorem tests_agreement_subst (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ItemsWith TestAgreesSubst [] [] p.items := by
+  refine ItemsWith.mono_dtrs ?_ _ _ _ .nil (tests_agreement (model S) p had)
   intro pre tds t hD hA
   refine ⟨hA.1, fun c hv tt htr => ?_⟩
   have hcl := test_closed hD htr
   have he := ((subst_eval_iff hcl).2 ⟨_, (hA.2 c hv tt htr).2, rfl⟩ : EvS _ (real (.const c)))
   exact ⟨hcl, fun u => ⟨fun hu => EvS.det hu he, fun e => e ▸ he⟩⟩
 
-/-- **Corollary**: in an admitted program with clause 2b whose tests hold,
+/-- **Corollary**: in an admitted program whose tests hold,
 the image of every test, closed by its let chain, evaluates by substitution
 to `true` and to nothing else. -/
-theorem program_tests_true_subst (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hh : p.holds) :
+theorem program_tests_true_subst (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    (hh : p.holds) :
     ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S.bool) tt →
       ∀ u, EvS (letChain 0 tds tt) u ↔ u = .const S.tt) [] [] p.items := by
-  refine ItemsWith.mono_dtrs ?_ _ _ _ .nil (program_tests_true (model S) p had hU hC hh)
+  refine ItemsWith.mono_dtrs ?_ _ _ _ .nil (program_tests_true (model S) p had hh)
   intro pre tds t hD hT tt htr
   have hcl := test_closed hD htr
   have he := ((subst_eval_iff hcl).2 ⟨_, (hT tt htr).2, rfl⟩ : EvS _ (real (.const S.tt)))
@@ -1823,14 +1823,14 @@ theorem EvSL.reds {ts us : List (Tm S)} (h : EvSL ts us) :
 termination_by structural h
 end
 
-/-- **The tests reduce to `true`.**  In an admitted program with clause 2b
+/-- **The tests reduce to `true`.**  In an admitted program
 whose tests hold, the image of every test, closed by its let chain, reduces
 in zero or more steps to `true`. -/
-theorem program_tests_reduce (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hh : p.holds) :
+theorem program_tests_reduce (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    (hh : p.holds) :
     ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S.bool) tt →
       Star Red (letChain 0 tds tt) (.const S.tt)) [] [] p.items :=
   ItemsWith.mono (fun _ _ _ h tt htr => (EvS.reds ((h tt htr _).2 rfl)).1) _ _ _
-    (program_tests_true_subst p had hU hC hh)
+    (program_tests_true_subst p had hh)
 
 end Jlt.Featherweight

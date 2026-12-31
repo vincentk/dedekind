@@ -1655,31 +1655,31 @@ theorem agreement_at {Pf P : List (Decl S)} (H : Hyp Pf P) {ρ : TEnv S} (hGA : 
       (by rw [Expr.subst_nil]; exact hv))
 
 /-- **`Agreement.agreement`, from the criteria**, with its hypotheses. -/
-theorem agreement_criteria (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem agreement_criteria (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr p.decls [] Γ e τ t)
     {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) {v : Value S}
     (hv : Eval p.decls η e v) : T.ev (envImg η ++ genv tds) t (vimg v) := by
-  have H := program_hyp p had hU hC
-  have hGA := (ga_criteria T hU hC H.wf H.total hD (fun _ h => h)
-    (items_decls p.items [] had.1) had.2.1).1
+  have H := program_hyp p had
+  have hGA := (ga_criteria T had.unique had.coherent H.wf H.total hD (fun _ h => h)
+    (items_decls p.items [] had.ok) had.cond).1
   exact agreement_at T H hGA h hA hg hv
 
 /-- **`Agreement.agreement_eq`, from the criteria**, with its hypotheses. -/
-theorem agreement_eq_criteria (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem agreement_eq_criteria (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} (h : Typed p.decls [] Γ e τ)
     {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) :
     (∃ t, Tr p.decls [] Γ e τ t) ∧
     ∃ v, Eval p.decls η e v ∧ (∀ v', Eval p.decls η e v' → v' = v) ∧
       ∀ t, Tr p.decls [] Γ e τ t → ∀ w, T.ev (envImg η ++ genv tds) t w ↔ w = vimg v := by
-  have H := program_hyp p had hU hC
+  have H := program_hyp p had
   obtain ⟨v, hv, _, hu⟩ := prog3_e H (Δ := []) (θ := []) (fun _ h => by cases h)
     (fun _ h => by cases h) h (by rw [substC_nil]; exact hA) hg (gok3_nil _ _ _)
   rw [Expr.subst_nil] at hv hu
   refine ⟨Typed.tr (DR := []) (fun _ h => by cases h) h, v, hv, hu, fun t ht w => ⟨fun hw => ?_, ?_⟩⟩
-  · exact T.det hw (agreement_criteria T p had hU hC hD ht hA hg hv)
-  · rintro rfl; exact agreement_criteria T p had hU hC hD ht hA hg hv
+  · exact T.det hw (agreement_criteria T p had hD ht hA hg hv)
+  · rintro rfl; exact agreement_criteria T p had hD ht hA hg hv
 
 /-- `Agreement.items_agree`, from the criteria: the tests of the items after
 the declarations `pre` agree. -/
@@ -1716,10 +1716,11 @@ theorem items_agree_criteria :∀ (is : List (Item S)) (pre : List (Decl S)) (td
       letChain_ev T tds 0 [] _ _ hvals hev⟩
 
 /-- **`Agreement.tests_agreement`, from the criteria**, with its hypotheses. -/
-theorem tests_agreement_criteria (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ItemsWith (TestAgrees T) [] [] p.items :=
-  items_agree_criteria T p.items [] [] .nil had.1 trivial (by simpa [Program.decls] using had.2.1)
-    had.2.2.1 (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
+theorem tests_agreement_criteria (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ItemsWith (TestAgrees T) [] [] p.items :=
+  items_agree_criteria T p.items [] [] .nil had.ok trivial (by simpa [Program.decls] using had.cond)
+    had.guarded (by simpa [Program.decls] using had.unique)
+    (Coherent.mono (fun x h => by simpa [Program.decls] using h) had.coherent)
 
 end Main
 

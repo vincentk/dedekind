@@ -18,7 +18,7 @@ Its forms meet the criteria (\texttt{Criteria.fjlt\_adequate}, Lemma~\ref{lem:fj
 
 A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions}, and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
 Apart from the row on the result of two definitions of a name, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax, so a linter can decide it (Appendix~\ref{sec:check}).
-The programs of Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch} that have a meaning are admitted, which is mechanised (\texttt{Total.\allowbreak listing1\_admitted}, \texttt{Instances.\allowbreak listing2\_admitted}, \texttt{Featherweight.\allowbreak listing3\_admitted} and \texttt{listing4\_admitted})~\cite{Krautler_dedekind_2026}.
+The programs of Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch} that have a meaning are admitted, which is mechanised (\texttt{Instances.\allowbreak listing1\_admitted}, \texttt{Instances.\allowbreak listing2\_admitted}, \texttt{Instances.\allowbreak listing3\_admitted} and \texttt{listing4\_admitted})~\cite{Krautler_dedekind_2026}.
 They are admitted as their resolved trees and through the readings of Table~\ref{tab:sugar}, each in a namespace that the print leaves out, as it does the qualifier \texttt{std::}, and the concepts \cppinline{copy_constructible} and \cppinline{copyable} and the function object \cppinline{bit_not} are declarations of the library, which the Lean program declares.
 The two concepts ask of a type that it can be copied, as every type of FJlt can, and are declared there without a required expression.
 
@@ -405,4 +405,4 @@ So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and argument
 All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
 
 \noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
-The program with both is admitted and coherent: the overload and the template derive the same value at every argument, which is mechanised (\texttt{Featherweight.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.
+The program with both is admitted and coherent: the overload and the template derive the same value at every argument, which is mechanised (\texttt{Instances.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.

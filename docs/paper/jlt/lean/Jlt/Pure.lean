@@ -1713,20 +1713,20 @@ theorem Star.pure {t u : Tm S} (h : Star Red t u) (hp : Pure t) : Star BRed t u 
     obtain ⟨b, p⟩ := Red.pure h1 hp
     exact .step b (ih p)
 
-/-- **Corollary: the tests in pure System F.**  In an admitted program with
-clause 2b whose tests hold, for any coding of the signature in bits, the pure
+/-- **Corollary: the tests in pure System F.**  In an admitted program
+whose tests hold, for any coding of the signature in bits, the pure
 image of every test's image (closed by its let chain) is a pure term that
 evaluates by substitution to the encoding of `true`, and to nothing else;
 applied to the pure test `isTt`, it evaluates to Girard's `T`, and reduces
 to it by call-by-value β-steps only (`BRed`). -/
-theorem program_tests_pure (B : BitCoded S) (p : Program S) (had : p.admitted)
-    (hU : Unique3 p.decls) (hC : Coherent p.decls) (hh : p.holds) :
+theorem program_tests_pure (B : BitCoded S) (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+     (hh : p.holds) :
     ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S.bool) tt →
       Pure (B.pur (letChain 0 tds tt)) ∧
       (∀ u, EvS (B.pur (letChain 0 tds tt)) u ↔ u = B.enc S.tt) ∧
       EvS (.app B.isTt [B.pur (letChain 0 tds tt)]) tTrue ∧
       Star BRed (.app B.isTt [B.pur (letChain 0 tds tt)]) tTrue) [] [] p.items := by
-  refine ItemsWith.mono_dtrs ?_ _ _ _ .nil (program_tests_true_subst p had hU hC hh)
+  refine ItemsWith.mono_dtrs ?_ _ _ _ .nil (program_tests_true_subst p had hh)
   intro pre tds t hD hT tt htr
   have hcl := test_closed hD htr
   have he := (hT tt htr _).2 rfl

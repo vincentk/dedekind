@@ -25,8 +25,8 @@ template <typename T> requires std::copy_constructible<T> constexpr T g(T x) { r
 constexpr X f(X x) { return g(x); }      // later overload of f, calls g
 static_assert(g(X{1u}).v == 1u);
 ```
-`circle_stageA`: the program (with the concept first) is admitted, meets
-`Unique3` and `Coherent` (`circle_coherent`, by induction over the call depth
+`circle_stageA`: the program (with the concept first) is admitted, its row
+`Coherent` by `circle_coherent` (by induction over the call depth
 of `Bound.lean`'s costed derivations: every derivation of a call at `x` gives
 `x`), and its test evaluates by `Eval` to `true`.  `Eval` does not see the
 order: for every `k` the test has a derivation of call depth at least `k`
@@ -61,8 +61,8 @@ and are untouched.
 
 * (B1) `EvalO.forget` (and `EArgsO`, `EStepO`, `EBodyO`): every ordered
   evaluation is an evaluation.
-* (B2) `program_totalO`: each declaration of an admitted program that meets
-  `Unique3` and `Coherent` is total in order at its position
+* (B2) `program_totalO`: each declaration of an admitted program is total in
+  order at its position
   (`TotalO`).  `functionsO_total`, `templatesO_total`,
   `call_operatorsO_total`, `struct_templatesO_total`: at values of its
   parameter types the body has an ordered evaluation among the declarations
@@ -1007,16 +1007,16 @@ theorem itemsReq_pos : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsReq 
 
 /-- Each function called in a required expression of the declaration at
 position `k` has all its definitions before `k`. -/
-theorem reqs_before (p : Program S) (had : p.admitted) :
+theorem reqs_before (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
     ∀ k e g, p.decls[k]? = some e → g ∈ e.reqCalls → DefsBefore p.decls g k := by
   intro k e g hk hg j d hj hd
   rcases Nat.lt_trichotomy j k with h | rfl | h
   · exact h
-  · rw [hk] at hj; cases hj; exact absurd hg (had.2.2.2.2.2.2.2 e (List.mem_of_getElem? hk) g hd)
+  · rw [hk] at hj; cases hj; exact absurd hg (had.noSelf e (List.mem_of_getElem? hk) g hd)
   · have he : e ∈ p.decls.take j := by
       apply List.mem_of_getElem? (i := k)
       rw [List.getElem?_take_of_lt h]; exact hk
-    exact absurd hg (itemsReq_pos p.items [] had.2.2.2.2.2.2.1 j d hj g hd e (by simpa [Program.decls] using he))
+    exact absurd hg (itemsReq_pos p.items [] had.req j d hj g hd e (by simpa [Program.decls] using he))
 
 theorem hdr_qok {P : List (Decl S)} {d : Decl S} (h : DeclOK P d) :
     ∀ Q ∈ d.hdr, ∃ αs, QOK P αs Q := by
@@ -1068,19 +1068,18 @@ theorem below_all {Pf : List (Decl S)} (hok : DeclsOK [] Pf) (hU : Unique3 Pf)
       exact ⟨ReqShape.subst θ (hrs r hr).2,
         fun g ts es heq => hR k d g hd (hdr_calls hQ (call_mem hr heq))⟩
 
-theorem hyp_take (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (k : Nat) : Hyp p.decls (p.decls.take k) :=
-  let H := program_hyp p had hU hC
+theorem hyp_take (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    (k : Nat) : Hyp p.decls (p.decls.take k) :=
+  let H := program_hyp p had
   ⟨fun _ h => List.mem_of_mem_take h, H.uniq, H.coh, H.wf, fun d h => H.total d (List.mem_of_mem_take h)⟩
 
 /-- **Ordered totality of the declarations**: each declaration of an admitted
-program that meets clause 2b and declares no struct and no concept twice is
-total in order at its position. -/
-theorem program_totalO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) :
+program is total in order at its position. -/
+theorem program_totalO (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    :
     ∀ k d, p.decls[k]? = some d → TotalO p.decls k d := by
-  have hok : DeclsOK [] p.decls := items_decls p.items [] had.1
-  have hB := below_all hok hU (reqs_before p had)
+  have hok : DeclsOK [] p.decls := items_decls p.items [] had.ok
+  have hB := below_all hok had.unique (reqs_before p had)
   have key : ∀ n k, k < n → ∀ d, p.decls[k]? = some d → TotalO p.decls k d := by
     intro n
     induction n with
@@ -1089,29 +1088,29 @@ theorem program_totalO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
       intro k hk d hd
       have hdk := declsOK_at hok hd
       simp only [List.nil_append] at hdk
-      exact declO_total (hyp_take p had hU hC k)
+      exact declO_total (hyp_take p had k)
         ⟨rfl, fun j d' hj hd' => ih j (by omega) d' hd',
           fun j d' hd' => hB (j + 1) j (Nat.lt_succ_self j) d' hd'⟩
-        hdk (had.2.1 d (List.mem_of_getElem? hd))
+        hdk (had.cond d (List.mem_of_getElem? hd))
   exact fun k => key (k + 1) k (Nat.lt_succ_self k)
 
-theorem program_hypO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (k : Nat) :
+theorem program_hypO (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    (k : Nat) :
     HypO p.decls (p.decls.take k) k :=
-  ⟨rfl, fun j d _ hd => program_totalO p had hU hC j d hd,
-    fun j d hd => below_all (items_decls p.items [] had.1) hU (reqs_before p had)
+  ⟨rfl, fun j d _ hd => program_totalO p had j d hd,
+    fun j d hd => below_all (items_decls p.items [] had.ok) had.unique (reqs_before p had)
       (j + 1) j (Nat.lt_succ_self j) d hd⟩
 
 /-- A closed constraint entailed among all the declarations holds by its
 meaning in order at the position of a declaration that states it. -/
-theorem semO_of_ent (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {d : Decl S}
+theorem semO_of_ent (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {d : Decl S}
     (hd : p.decls[i]? = some d) {θ : TSubst S}
     (hQ : EntAll p.decls [] (d.hdr.map (Constr.subst θ)))
     (hs : ∀ Q ∈ d.hdr.map (Constr.subst θ), Q.Shaped) : ∀ Q ∈ d.hdr, SemO p.decls i (Q.subst θ) := by
   intro Q hQm
-  have H := hyp_take p had hU hC p.decls.length
-  have HO := program_hypO p had hU hC p.decls.length
+  have H := hyp_take p had p.decls.length
+  have HO := program_hypO p had p.decls.length
   rw [List.take_length] at H HO
   have := semO_entall H HO (Δ := []) (θ := []) (fun _ h => nomatch h) (fun _ h => nomatch h)
     (fun _ h => nomatch h) hQ hs _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)
@@ -1123,21 +1122,21 @@ theorem semO_of_ent (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
 /-- **Functions, in order.**  The body of the function at position `i`, at any
 values of the types of its parameters, has an ordered evaluation among the
 `i` declarations before it; its value is the one value of `functions_total`. -/
-theorem functionsO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {τ : Ty S} {f : Name}
+theorem functionsO_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S} (hd : p.decls[i]? = some (Decl.func none τ f ps B))
     (vs : List (Value S)) (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBodyO p.decls i (bindParams ps vs) B v ∧ VTy p.decls v τ ∧
       ∀ v', EBody p.decls (bindParams ps vs) B v' → v' = v := by
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd vs hvs
-  obtain ⟨v₀, _, hvt, hu⟩ := functions_total p had hU hC (List.mem_of_getElem? hd) vs hvs
+  obtain ⟨v, hv⟩ := program_totalO p had i _ hd vs hvs
+  obtain ⟨v₀, _, hvt, hu⟩ := functions_total p had (List.mem_of_getElem? hd) vs hvs
   obtain rfl := hu _ hv.forget
   exact ⟨v, hv, hvt, hu⟩
 
 /-- **Templates, in order.**  The instance of the template at position `i`, at
 types whose constraints are entailed among the declarations, likewise. -/
-theorem templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {h : Header S} {τ : Ty S}
+theorem templatesO_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {h : Header S} {τ : Ty S}
     {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.func (some h) τ f ps B)) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1148,34 +1147,34 @@ theorem templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decl
         (B.subst (TSubst.mk h.params σs)) v ∧ VTy p.decls v (τ.subst (TSubst.mk h.params σs)) ∧
       ∀ v', EBody p.decls (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs)
         (B.subst (TSubst.mk h.params σs)) v' → v' = v := by
-  obtain ⟨_, hQw, _, _⟩ := wf_template (program_hyp p had hU hC).wf (List.mem_of_getElem? hd)
-  have hsem := sem_of_ent p had hU hC hQ (shaped_map _ hQw)
-  have hsemO := semO_of_ent p had hU hC hd hQ (shaped_map _ hQw)
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd σs hlen
+  obtain ⟨_, hQw, _, _⟩ := wf_template (program_hyp p had).wf (List.mem_of_getElem? hd)
+  have hsem := sem_of_ent p had hQ (shaped_map _ hQw)
+  have hsemO := semO_of_ent p had hd hQ (shaped_map _ hQw)
+  obtain ⟨v, hv⟩ := program_totalO p had i _ hd σs hlen
     (fun Q hQm => hsem _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) hsemO vs hvs
-  obtain ⟨v₀, _, hvt, hu⟩ := templates_total p had hU hC (List.mem_of_getElem? hd) hlen hQ vs hvs
+  obtain ⟨v₀, _, hvt, hu⟩ := templates_total p had (List.mem_of_getElem? hd) hlen hQ vs hvs
   obtain rfl := hu _ hv.forget
   exact ⟨v, hv, hvt, hu⟩
 
 /-- **Call operators, in order.**  The call operator of the struct at
 position `i`, at any values of its fields and parameters, has an ordered
 evaluation among the `i` declarations before the struct. -/
-theorem call_operatorsO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {O : Name}
+theorem call_operatorsO_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.struct none O fs (some ⟨τ, ps, B⟩)))
     (ws vs : List (Value S)) (hws : VTys p.decls ws (fs.map Prod.fst))
     (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBodyO p.decls i (bindParams ps vs ++ bindFields fs ws) B v ∧ VTy p.decls v τ ∧
       ∀ v', EBody p.decls (bindParams ps vs ++ bindFields fs ws) B v' → v' = v := by
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd ws vs hws hvs
-  obtain ⟨v₀, _, hvt, hu⟩ := call_operators_total p had hU hC (List.mem_of_getElem? hd) ws vs hws hvs
+  obtain ⟨v, hv⟩ := program_totalO p had i _ hd ws vs hws hvs
+  obtain ⟨v₀, _, hvt, hu⟩ := call_operators_total p had (List.mem_of_getElem? hd) ws vs hws hvs
   obtain rfl := hu _ hv.forget
   exact ⟨v, hv, hvt, hu⟩
 
 /-- **Struct templates, in order.** -/
-theorem struct_templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {h : Header S} {O : Name}
+theorem struct_templatesO_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {h : Header S} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.struct (some h) O fs (some ⟨τ, ps, B⟩))) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1189,13 +1188,13 @@ theorem struct_templatesO_total (p : Program S) (had : p.admitted) (hU : Unique3
       ∀ v', EBody p.decls (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs ++
           bindFields (fs.map fun f => (f.1.subst (TSubst.mk h.params σs), f.2)) ws)
         (B.subst (TSubst.mk h.params σs)) v' → v' = v := by
-  obtain ⟨_, hQw, _, _⟩ := wf_struct_t (program_hyp p had hU hC).wf (List.mem_of_getElem? hd)
-  have hsem := sem_of_ent p had hU hC hQ (shaped_map _ hQw)
-  have hsemO := semO_of_ent p had hU hC hd hQ (shaped_map _ hQw)
-  obtain ⟨v, hv⟩ := program_totalO p had hU hC i _ hd σs hlen
+  obtain ⟨_, hQw, _, _⟩ := wf_struct_t (program_hyp p had).wf (List.mem_of_getElem? hd)
+  have hsem := sem_of_ent p had hQ (shaped_map _ hQw)
+  have hsemO := semO_of_ent p had hd hQ (shaped_map _ hQw)
+  obtain ⟨v, hv⟩ := program_totalO p had i _ hd σs hlen
     (fun Q hQm => hsem _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) hsemO ws vs hws hvs
   obtain ⟨v₀, _, hvt, hu⟩ :=
-    struct_templates_total p had hU hC (List.mem_of_getElem? hd) hlen hQ ws vs hws hvs
+    struct_templates_total p had (List.mem_of_getElem? hd) hlen hQ ws vs hws hvs
   obtain rfl := hu _ hv.forget
   exact ⟨v, hv, hvt, hu⟩
 
@@ -1211,18 +1210,18 @@ theorem EBodyO.iff_of {Pf : List (Decl S)} {i : Nat} {η : Env S} {B : Body S}
 /-- **(B3) for functions.**  The values of the body of the function at
 position `i` are exactly its ordered values among the `i` declarations before
 it. -/
-theorem functionsO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {τ : Ty S} {f : Name}
+theorem functionsO_iff (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S} (hd : p.decls[i]? = some (Decl.func none τ f ps B))
     (vs : List (Value S)) (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∀ v, EBody p.decls (bindParams ps vs) B v ↔ EBodyO p.decls i (bindParams ps vs) B v :=
   EBodyO.iff_of (by
-    obtain ⟨v, hv, _, hu⟩ := functionsO_total p had hU hC hd vs hvs
+    obtain ⟨v, hv, _, hu⟩ := functionsO_total p had hd vs hvs
     exact ⟨v, hv, hu⟩)
 
 /-- **(B3) for templates.** -/
-theorem templatesO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {h : Header S} {τ : Ty S}
+theorem templatesO_iff (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {h : Header S} {τ : Ty S}
     {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.func (some h) τ f ps B)) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1234,12 +1233,12 @@ theorem templatesO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
       EBodyO p.decls i (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs)
         (B.subst (TSubst.mk h.params σs)) v :=
   EBodyO.iff_of (by
-    obtain ⟨v, hv, _, hu⟩ := templatesO_total p had hU hC hd hlen hQ vs hvs
+    obtain ⟨v, hv, _, hu⟩ := templatesO_total p had hd hlen hQ vs hvs
     exact ⟨v, hv, hu⟩)
 
 /-- **(B3) for call operators.** -/
-theorem call_operatorsO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {i : Nat} {O : Name}
+theorem call_operatorsO_iff (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {i : Nat} {O : Name}
     {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
     (hd : p.decls[i]? = some (Decl.struct none O fs (some ⟨τ, ps, B⟩)))
     (ws vs : List (Value S)) (hws : VTys p.decls ws (fs.map Prod.fst))
@@ -1247,7 +1246,7 @@ theorem call_operatorsO_iff (p : Program S) (had : p.admitted) (hU : Unique3 p.d
     ∀ v, EBody p.decls (bindParams ps vs ++ bindFields fs ws) B v ↔
       EBodyO p.decls i (bindParams ps vs ++ bindFields fs ws) B v :=
   EBodyO.iff_of (by
-    obtain ⟨v, hv, _, hu⟩ := call_operatorsO_total p had hU hC hd ws vs hws hvs
+    obtain ⟨v, hv, _, hu⟩ := call_operatorsO_total p had hd ws vs hws hvs
     exact ⟨v, hv, hu⟩)
 
 /-! ## (B3) Tests: the ordered value is the value -/
@@ -1262,20 +1261,20 @@ def TestsO (Pf : List (Decl S)) : List (Decl S) → List (Item S) → Prop
     (∃ v, EvalO Pf pre.length [] t v) ∧ (∀ v, Eval pre [] t v ↔ EvalO Pf pre.length [] t v) ∧
       TestsO Pf pre is
 
-theorem items_testsO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) :
+theorem items_testsO (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    :
     ∀ (is : List (Item S)) (pre : List (Decl S)), pre ++ Item.decls is = p.decls →
       ItemsOK pre is → ItemsBool pre is → (∀ t ∈ Item.tests is, t.Guarded []) →
       TestsO p.decls pre is
   | [], _, _, _, _, _ => trivial
   | .decl d :: is, pre, he, hok, hb, hg =>
-    items_testsO p had hU hC is (pre ++ [d]) (by simpa [Item.decls] using he) hok.2 hb
+    items_testsO p had is (pre ++ [d]) (by simpa [Item.decls] using he) hok.2 hb
       (by simpa [Item.tests] using hg)
   | .test t :: is, pre, he, hok, hb, hg => by
     simp only [Item.decls, Item.tests] at he hg
     have hpre : p.decls.take pre.length = pre := by rw [← he]; exact List.take_left
-    have H := hyp_take p had hU hC pre.length
-    have HO := program_hypO p had hU hC pre.length
+    have H := hyp_take p had pre.length
+    have HO := program_hypO p had pre.length
     rw [hpre] at H HO
     have ht : t.Guarded [] := hg t (List.mem_cons_self ..)
     obtain ⟨w, hw⟩ := progO_e H HO (Δ := []) (θ := []) (fun _ h => nomatch h)
@@ -1287,19 +1286,18 @@ theorem items_testsO (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
     have hsub : ∀ d, d ∈ pre → d ∈ p.decls := fun d h => he ▸ List.mem_append_left _ h
     have ec := hu _ (Eval.mono hsub hc)
     refine ⟨⟨w, hw⟩, fun v => ⟨fun h => ?_, fun h => ?_⟩,
-      items_testsO p had hU hC is pre (by simpa using he) hok.2 hb'
+      items_testsO p had is pre (by simpa using he) hok.2 hb'
         (fun t' h => hg t' (List.mem_cons_of_mem _ h))⟩
     · rw [hu _ (Eval.mono hsub h), ← hu _ hw.forget]; exact hw
     · rw [hu _ h.forget, ← ec]; exact hc
 
-/-- **(B2), (B3) for the tests.**  Every test of an admitted program that meets
-clause 2b and declares no struct and no concept twice has an ordered
+/-- **(B2), (B3) for the tests.**  Every test of an admitted program has an ordered
 evaluation among the declarations before it, and a value is its ordered value exactly where it is
 its value by `Eval`. -/
-theorem tests_ordered (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : TestsO p.decls [] p.items :=
-  items_testsO p had hU hC p.items [] (by simp [Program.decls]) had.1
-    (tests_boolean p had hU hC) had.2.2.1
+theorem tests_ordered (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    TestsO p.decls [] p.items :=
+  items_testsO p had p.items [] (by simp [Program.decls]) had.ok
+    (tests_boolean p had) had.guarded
 
 /-! ## Stage A: the circle -/
 
@@ -1350,24 +1348,6 @@ theorem circle_ok : circleProg.ok := by
   · have := circleG_body; ft
   · have := circleF_body; ft
   · unfold TestOK; have := circle_call_g []; ft
-
-theorem circle_admitted : circleProg.admitted := by
-  refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL,
-      copyConstructibleD, cXD, cFTD, cGTD, cFFD]
-  · simp [Item.tests, circleTest, Expr.Guarded, Expr.GuardedL]
-  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, copyConstructibleD, cXD, cFTD,
-      cGTD, cFFD]
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, cXD, cFTD,
-      cGTD, cFFD, circleTest]
-  · simp [Program.decls, Item.decls, Decl.Deducible, copyConstructibleD, cXD, cFTD, cGTD, cFFD,
-      Ty.Occurs]
-  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, cXD, cFTD,
-      cGTD, cFFD]
-  · intro d hd g _
-    simp only [Program.decls, Item.decls, List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl <;>
-      simp [Decl.reqCalls, Constr.reqCalls, copyConstructibleD, cXD, cFTD, cGTD, cFFD]
 
 theorem circle_unique : Unique3 circleDecls :=
   ⟨fun h1 h2 => by
@@ -1517,15 +1497,106 @@ theorem circle_test_of {d s : Nat}
       rfl (List.Mem.tail _ (List.Mem.head _)) rfl rfl) .E_Const (by decide),
     by omega⟩
 
-/-- **Stage A.**  The program of the circle is admitted, declares no struct and
-no concept twice, meets clause 2b, and its test holds.  And `Eval` does not see
+theorem structRow_circle : circleProg.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, copyConstructibleD, cXD, cFTD, cGTD, cFFD]
+
+/-- Each definition of the program returns the type of its one parameter. -/
+theorem returns_circle {f : Name} {ts : List (Ty S4)} {τ : Ty S4}
+    (h : Returns circleDecls f ts τ) : ts = [τ] := by
+  rcases h with ⟨ps, B, hm, rfl⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, rfl, rfl⟩
+  · simp [copyConstructibleD, cXD, cFTD, cGTD, cFFD] at hm
+    obtain ⟨rfl, -, rfl, -⟩ := hm
+    rfl
+  · simp [copyConstructibleD, cXD, cFTD, cGTD, cFFD] at hm
+    rcases hm with ⟨⟨rfl, rfl⟩, rfl, -, rfl, -⟩ | ⟨⟨rfl, rfl⟩, rfl, -, rfl, -⟩ <;>
+    match σs, hl with
+    | [σ], _ => simp [Ty.subst, TSubst.mk, List.lookup]
+
+theorem oneType_circle : OneType circleDecls := fun h1 h2 => by
+  have := (returns_circle h1).symm.trans (returns_circle h2)
+  simpa using this
+
+/-- The headers name `copy_constructible<T>` only, a concept of no
+constraints: no requirement is named. -/
+theorem oneReq_circle :
+    ∀ d ∈ circleDecls, ∀ h, d.header = some h → OneReq circleDecls h.reqs := by
+  intro d hd h hh
+  simp only [circleDecls, List.mem_cons, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl | rfl | rfl <;>
+    simp [Decl.header, copyConstructibleD, cXD, cFTD, cGTD, cFFD] at hh <;>
+    subst hh <;>
+  · have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+        ¬ Names circleDecls [ccT] (.requires ps rs) := fun hn => by
+      have := names_closed (L := [ccT]) (fun Q hQ => hQ) (fun hL hc hq => by
+        simp at hL; obtain ⟨rfl, rfl⟩ := hL
+        simp [copyConstructibleD, cXD, cFTD, cGTD, cFFD] at hc
+        obtain ⟨rfl, rfl⟩ := hc; simp at hq) hn
+      simp at this
+    exact ⟨fun hn => (key hn).elim, fun hn => (key hn).elim, fun hn => (key hn).elim,
+      fun hn => (key hn).elim, fun hn => (key hn).elim⟩
+
+theorem viable_circle {f : Name} {ts : List (Ty S4)} {c : Cand S4}
+    (h : Viable circleDecls f ts c) :
+    (c = (cFFD, []) ∧ f = "f") ∨ (∃ σ, c = (cFTD, [σ]) ∧ f = "f" ∧ ts = [σ]) ∨
+    (∃ σ, c = (cGTD, [σ]) ∧ f = "g" ∧ ts = [σ]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
+  · simp [copyConstructibleD, cXD, cFTD, cGTD, cFFD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+    exact .inl ⟨rfl, rfl⟩
+  · simp [copyConstructibleD, cXD, cFTD, cGTD, cFFD] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl⟩ <;>
+    match σs, hl with
+    | [σ], _ =>
+      first
+        | (refine .inr (.inl ⟨σ, rfl, rfl, ?_⟩)
+           subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst])
+        | (refine .inr (.inr ⟨σ, rfl, rfl, ?_⟩)
+           subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst])
+
+/-- At a call `f(x)` at `X` the function `f` and the instance of the template
+`f` are viable; `funFirst` puts the function first. -/
+theorem oneBest_circle : OneBest (funFirst circleProg.decls) := by
+  refine oneBest_funFirst (fun h1 h2 hn1 hn2 => ?_) (fun h1 h2 hn1 hn2 => ?_)
+  · rcases viable_circle h1 with ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable_circle h2 with ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ | ⟨σ', rfl, he, hts⟩ <;>
+      first | rfl | exact absurd he (by decide) | simp [Decl.header, cFTD, cGTD] at hn1 hn2
+  · rcases viable_circle h1 with ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable_circle h2 with ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ | ⟨σ', rfl, he, hts⟩ <;>
+      first
+        | exact absurd he (by decide)
+        | (simp at hts; subst hts; rfl)
+        | simp [Decl.header, cFFD] at hn1 hn2
+
+/-- The program of the circle is admitted, at the ranking `funFirst`, which
+picks the function `f` at `X`. -/
+theorem circle_admitted : circleProg.admitted (funFirst circleProg.decls) := by
+  refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_, ?_, circle_unique, structRow_circle, oneBest_circle,
+    oneType_circle, oneReq_circle, circle_coherent⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL,
+      copyConstructibleD, cXD, cFTD, cGTD, cFFD]
+  · simp [Item.tests, circleTest, Expr.Guarded, Expr.GuardedL]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, copyConstructibleD, cXD, cFTD,
+      cGTD, cFFD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, cXD, cFTD,
+      cGTD, cFFD, circleTest]
+  · simp [Program.decls, Item.decls, Decl.Deducible, copyConstructibleD, cXD, cFTD, cGTD, cFFD,
+      Ty.Occurs]
+  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, cXD, cFTD,
+      cGTD, cFFD]
+  · intro d hd g _
+    simp only [Program.decls, Item.decls, List.mem_cons, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl <;>
+      simp [Decl.reqCalls, Constr.reqCalls, copyConstructibleD, cXD, cFTD, cGTD, cFFD]
+
+/-- **Stage A.**  The program of the circle is admitted and its test holds.  And `Eval` does not see
 the order: for every `k` the test has a derivation of call depth at least `k`,
 which passes `k` times through the function `f` declared after `g`. -/
 theorem circle_stageA :
-    circleProg.admitted ∧ Unique3 circleProg.decls ∧ Coherent circleProg.decls ∧
+    circleProg.admitted (funFirst circleProg.decls) ∧
       Eval circleProg.decls [] circleTest (.atom S4.tt) ∧
       ∀ k, ∃ d s, EvalN circleProg.decls [] circleTest (.atom S4.tt) d s ∧ k ≤ d := by
-  refine ⟨circle_admitted, circle_unique, circle_coherent, ?_, fun k => ?_⟩
+  refine ⟨circle_admitted, ?_, fun k => ?_⟩
   · obtain ⟨d, s, h, _⟩ := circle_deep x1 0
     obtain ⟨_, _, h', _⟩ := circle_test_of h
     exact h'.sound
@@ -1575,12 +1646,12 @@ other; it is its value by `Eval`. -/
 theorem circle_ordered :
     EvalO circleDecls 5 [] circleTest (.atom S4.tt) ∧
       ∀ v, EvalO circleDecls 5 [] circleTest v ↔ v = .atom S4.tt := by
-  have hT := tests_ordered circleProg circle_admitted circle_unique circle_coherent
-  have hB := tests_boolean circleProg circle_admitted circle_unique circle_coherent
+  have hT := tests_ordered circleProg circle_admitted
+  have hB := tests_boolean circleProg circle_admitted
   simp only [TestsO, ItemsBool, circleProg, List.nil_append, List.cons_append, and_true] at hT hB
   obtain ⟨_, hiff⟩ := hT
   obtain ⟨c, _, _, hcu⟩ := hB
-  have htt := circle_stageA.2.2.2.1
+  have htt := circle_stageA.2.1
   have hc := hcu _ htt
   refine ⟨(hiff _).1 htt, fun v => ⟨fun h => ?_, fun h => h ▸ (hiff _).1 htt⟩⟩
   rw [hcu _ ((hiff v).2 h), ← hc]

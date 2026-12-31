@@ -7,8 +7,10 @@ Theorems `thm:fjlt:templates` and `thm:fjlt:functions` of the paper
 (`sections/2-fjlt.tex`), for the calculus of `Jlt.Featherweight`, with
 templates, concepts and struct templates.
 
-* Hypotheses: the program is admitted; `Unique3`, no struct and no concept
-  is declared twice ([basic.def.odr]/1); `Coherent`, clause 2b, over every
+* `Program.admitted`: every condition of Table `tab:kernel-conditions`, with
+  `Unique3`, no struct and no concept declared twice ([basic.def.odr]/1).
+  The theorems take an admitted program; their proofs use its rules and the
+  rows read off the tree, `Unique3`, and `Coherent`, clause 2b over every
   pair of definitions one call can reach (`Picks`).
 * `functions_total`, `templates_total`, `call_operators_total`,
   `struct_templates_total`: at any values of the types of its parameters a
@@ -22,7 +24,7 @@ templates, concepts and struct templates.
 * `tests_boolean`: each test has exactly one value, `true` or `false`.
 * `instance_typed`, `call_instance_typed`: the substitution lemma, an
   instance is typed as a function.
-* `Listings`: the hypotheses discharged for Listings 1 to 4.
+* `Listings`: Listings 1 to 4, and the programs not printed, are admitted.
 -/
 
 set_option autoImplicit false
@@ -443,6 +445,299 @@ def Coherent (P : List (Decl S)) : Prop :=
 /-- Each declaration is ok in some declarations: what the proof reads off it
 is that its types are formed over its own parameters. -/
 def WF (P : List (Decl S)) : Prop := ∀ d ∈ P, ∃ P', DeclOK P' d
+
+/-! ## The rows of clause 2b on result types
+
+`T_Call` and `T_Use` type a call `f(ē)` annotated `ts` by any function or
+template of name `f` whose parameter types (at some `σ̄`) are `ts`, at that
+definition's result type, and T-Req types an expression at a requirement.
+`Coherent` asks that two such definitions give the same value; `OneType` and
+`OneReq` ask that they give the same type (`Jlt.OneType` proves what they
+give). -/
+
+/-- A definition of `f` accepts the argument types `ts` and gives the result
+type `τ`: a function whose parameter types are `ts` and whose result type is
+`τ`, or a template at some `σ̄` (as many as its parameters) whose parameter
+types are `ts` and whose result type is `τ` there.  As `Picks`, by the
+declarations; the constraints are not asked. -/
+def Returns (P : List (Decl S)) (f : Name) (ts : List (Ty S)) (τ : Ty S) : Prop :=
+  (∃ (ps : List (Param S)) (B : Body S), Decl.func none τ f ps B ∈ P ∧ ts = ps.map Param.ty) ∨
+  (∃ (αs : List Name) (Qs : List (Constr S)) (τ₀ : Ty S) (ps : List (Param S)) (B : Body S)
+      (σs : List (Ty S)),
+    Decl.func (some ⟨αs, Qs⟩) τ₀ f ps B ∈ P ∧ σs.length = αs.length ∧
+    ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)) ∧ τ = τ₀.subst (TSubst.mk αs σs))
+
+/-- Clause 2b in translation: where two definitions of a name accept the same
+argument types, they give the same result type (Table `tab:kernel-conditions`). -/
+def OneType (P : List (Decl S)) : Prop :=
+  ∀ {f : Name} {ts : List (Ty S)} {τ₁ τ₂ : Ty S}, Returns P f ts τ₁ → Returns P f ts τ₂ → τ₁ = τ₂
+
+theorem Returns.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {f : Name}
+    {ts : List (Ty S)} {τ : Ty S} : Returns P f ts τ → Returns Q f ts τ
+  | .inl ⟨ps, B, hm, h⟩ => .inl ⟨ps, B, hs _ hm, h⟩
+  | .inr ⟨αs, Qs, τ₀, ps, B, σs, hm, h⟩ => .inr ⟨αs, Qs, τ₀, ps, B, σs, hs _ hm, h⟩
+
+theorem OneType.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) (hO : OneType Q) :
+    OneType P := fun h1 h2 => hO (h1.mono hs) (h2.mono hs)
+
+/-- `ObjReturns P σ ts τ`: the call operator of the struct (or struct template
+instance) `σ` accepts the argument types `ts` and gives `τ`; as `Returns`,
+for `T_ObjCall` and `T_ObjUse`. -/
+def ObjReturns (P : List (Decl S)) (σ : Ty S) (ts : List (Ty S)) (τ : Ty S) : Prop :=
+  (∃ (O : Name) (fs : List (Ty S × Name)) (ps : List (Param S)) (B : Body S),
+    σ = .str O ∧ Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P ∧ ts = ps.map Param.ty) ∨
+  (∃ (O : Name) (σs : List (Ty S)) (αs : List Name) (Qs : List (Constr S))
+      (fs : List (Ty S × Name)) (τ₀ : Ty S) (ps : List (Param S)) (B : Body S),
+    σ = .app O σs ∧ Decl.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ₀, ps, B⟩) ∈ P ∧
+    σs.length = αs.length ∧ ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)) ∧
+    τ = τ₀.subst (TSubst.mk αs σs))
+
+/-- **One result type for requirements**: where two `same_as` requirements
+named by `Δ`, or such a requirement and a rule for the operator, function or
+call operator it applies, accept the same argument types, they give the same
+result type.  Syntactic: no field mentions `Typed`.
+
+* `req`: two requirements over parameters of the same types whose expressions,
+  with the same arguments put for the parameters, are the same expression;
+* `un`, `bin`: a required operator at atoms where `S.unTy` / `S.binTy` give a
+  type (`ReqShape` has no `⊘`);
+* `call`: a required call `f` annotated `ts` where a definition of `f`
+  accepts `ts` (`Returns`, for `T_Call` and `T_Use`);
+* `obj`: a required call of an object of type `σ` with further arguments of
+  types `ts`, where the call operator of `σ` accepts `ts` (`ObjReturns`).
+
+`convertible_to` requirements need nothing: `T_Conv` types a cast, at its
+annotation, as `T_Cast` does. -/
+structure OneReq (P : List (Decl S)) (Δ : List (Constr S)) : Prop where
+  req : ∀ {ps ps' : List (Param S)} {rs rs' : List (Req S)} {r r' : Expr S} {τ τ' : Ty S},
+    Names P Δ (.requires ps rs) → (⟨r, .sameAs, τ⟩ : Req S) ∈ rs →
+    Names P Δ (.requires ps' rs') → (⟨r', .sameAs, τ'⟩ : Req S) ∈ rs' →
+    ps.map Param.ty = ps'.map Param.ty → ∀ es : List (Expr S), es.length = ps.length →
+    r.substVars ((ps.map Param.name).zip es) = r'.substVars ((ps'.map Param.name).zip es) →
+    τ = τ'
+  un : ∀ {ps : List (Param S)} {rs : List (Req S)} {u : S.USym} {a : Name} {τ : Ty S} {b₁ b : S.A},
+    Names P Δ (.requires ps rs) → (⟨.un u (.var a), .sameAs, τ⟩ : Req S) ∈ rs →
+    ps.map Param.ty = [.atom b₁] → S.unTy u b₁ = some b → τ = .atom b
+  bin : ∀ {ps : List (Param S)} {rs : List (Req S)} {o : S.BSym} {a a' : Name} {τ : Ty S}
+      {b₁ b₂ b : S.A},
+    Names P Δ (.requires ps rs) → (⟨.bin o (.var a) (.var a'), .sameAs, τ⟩ : Req S) ∈ rs →
+    ps.map Param.ty = [.atom b₁, .atom b₂] → S.binTy o b₁ b₂ = some b → τ = .atom b
+  call : ∀ {ps : List (Param S)} {rs : List (Req S)} {f : Name} {ts : List (Ty S)}
+      {es : List (Expr S)} {τ τ' : Ty S},
+    Names P Δ (.requires ps rs) → (⟨.call f ts es, .sameAs, τ⟩ : Req S) ∈ rs →
+    Returns P f ts τ' → τ = τ'
+  obj : ∀ {ps : List (Param S)} {rs : List (Req S)} {σ : Ty S} {a : Name} {es : List (Expr S)}
+      {τ τ' : Ty S} {ts : List (Ty S)},
+    Names P Δ (.requires ps rs) → (⟨.ocall σ (.var a) es, .sameAs, τ⟩ : Req S) ∈ rs →
+    ps.map Param.ty = σ :: ts → ObjReturns P σ ts τ' → τ = τ'
+
+/-- What `Δ` names lies in a list `L` that holds `Δ` and is closed under
+unfolding the concepts of `P`. -/
+theorem names_closed {P : List (Decl S)} {Δ : List (Constr S)} {L : List (Constr S)}
+    (hΔ : ∀ Q ∈ Δ, Q ∈ L)
+    (hcl : ∀ {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} {Q : Constr S},
+      Constr.concept C σs ∈ L → Decl.concept αs C Qs ∈ P → Q ∈ Qs →
+      Q.subst (TSubst.mk αs σs) ∈ L) :
+    ∀ {Q : Constr S}, Names P Δ Q → Q ∈ L
+  | _, .here hm => hΔ _ hm
+  | _, .unfold hN hc hq rfl => hcl (names_closed hΔ hcl hN) hc hq
+
+/-! ## The struct-template row
+
+"A struct template is always written with its type arguments."
+
+The types *written* in a program are collected below: the declared type of a
+local, the type of an aggregate `τ{ē}`, the target of a cast, the arguments
+of a concept-id, the types of parameters, results, fields and requirements.
+The annotations of the resolved tree (`call f ts`, `ocall τ`, `mem τ`) are
+not written in the source and are left out. -/
+
+mutual
+/-- The struct `O` occurs unapplied, as `.str O`, in a type. -/
+def Ty.Bare (O : Name) : Ty S → Prop
+  | .var _ => False
+  | .atom _ => False
+  | .str O' => O' = O
+  | .app _ τs => Ty.BareL O τs
+def Ty.BareL (O : Name) : List (Ty S) → Prop
+  | [] => False
+  | τ :: τs => τ.Bare O ∨ Ty.BareL O τs
+end
+
+mutual
+/-- The types written in an expression. -/
+def Expr.written : Expr S → List (Ty S)
+  | .var _ => []
+  | .const _ => []
+  | .un _ e => e.written
+  | .bin _ a b => a.written ++ b.written
+  | .pbin _ a b => a.written ++ b.written
+  | .cond c a b => c.written ++ a.written ++ b.written
+  | .call _ _ es => Expr.writtenL es
+  | .ocall _ e es => e.written ++ Expr.writtenL es
+  | .agg τ es => τ :: Expr.writtenL es
+  | .mem _ e _ => e.written
+  | .cast τ e => τ :: e.written
+  | .cid _ σs _ => σs
+def Expr.writtenL : List (Expr S) → List (Ty S)
+  | [] => []
+  | e :: es => e.written ++ Expr.writtenL es
+end
+
+def Step.written : Step S → List (Ty S)
+  | .assign _ e => e.written
+  | .ite c _ a _ b => c.written ++ a.written ++ b.written
+
+def Body.written : Body S → List (Ty S)
+  | .decl τ _ e B => τ :: e.written ++ B.written
+  | .ret e => e.written
+  | .ite c a b => c.written ++ a.written ++ b.written
+  | .loop _ _ s _ => s.written
+
+def Constr.written : Constr S → List (Ty S)
+  | .concept _ τs => τs
+  | .requires ps rs => ps.map Param.ty ++ rs.flatMap fun r => r.ty :: r.expr.written
+
+def Header.written (h : Header S) : List (Ty S) := h.reqs.flatMap Constr.written
+
+/-- The signature of a call operator, its result and parameter types. -/
+def CallOp.sig (c : CallOp S) : List (Ty S) := c.ret :: c.params.map Param.ty
+
+def Decl.written : Decl S → List (Ty S)
+  | .concept _ _ Qs => Qs.flatMap Constr.written
+  | .func h τ _ ps B => ((h.map Header.written).getD []) ++ τ :: ps.map Param.ty ++ B.written
+  | .struct h _ fs c =>
+    ((h.map Header.written).getD []) ++ fs.map Prod.fst ++
+      ((c.map fun c => c.sig ++ c.body.written).getD [])
+
+def Item.written : Item S → List (Ty S)
+  | .decl d => d.written
+  | .test t => t.written
+
+/-- The types written in a program. -/
+def Program.written (p : Program S) : List (Ty S) := p.items.flatMap Item.written
+
+/-- **The struct-template row**: "a struct template is always written with its
+type arguments", no type written in the program names a struct template
+unapplied.  It is not a consequence of the rules: `TyOK` forms the types of
+the declarations and of the requirements, but T-AggUse asks of the arguments
+`σ̄` of `O<σ̄>{ē}` only their number and the constraints of `O`, and the
+declared type of a local and the target of a cast are the type of an
+expression. -/
+def Program.StructRow (p : Program S) : Prop :=
+  ∀ (h : Header S) (O : Name) (fs : List (Ty S × Name)) (c : Option (CallOp S)),
+    Decl.struct (some h) O fs c ∈ p.decls → ∀ τ ∈ p.written, ¬ τ.Bare O
+
+/-! ## The better-function row
+
+Read as [over.match.best.general]/2 and /3: a viable function is the best
+one if it is better than every other viable function; if exactly one is, it
+is selected, otherwise the call is ill-formed.  How the standard decides
+"better" ([over.match.best], [temp.func.order]) is not modelled: it is the
+parameter `Ranking`, of which only asymmetry is asked (the standard does not
+state transitivity).  `Jlt.Admitted` proves what the row gives. -/
+
+/-- The best of the elements `C` under `r`: one of them, better than every
+other one. -/
+def IsBest {α : Type} (C : α → Prop) (r : α → α → Prop) (c : α) : Prop :=
+  C c ∧ ∀ c', C c' → c' ≠ c → r c c'
+
+/-- A candidate of a call: a declaration, with the template arguments `σ̄`
+(empty for a function).  The pair tells apart two instances of one
+template. -/
+abbrev Cand (S : Atoms) := Decl S × List (Ty S)
+
+/-- **Viable** at `f(ē)` annotated `ts`, at a call under no constraint: a
+function of name `f` with parameter types `ts`, or the instance of a template
+of name `f` at as many `σ̄` as it has parameters, with parameter types `ts`,
+whose constraints hold there, `∅ ⊩ Q̄[σ̄/ᾱ]` (`EntAll P []`, as T-Use asks at
+`Δ = ∅` and `templates_total` asks) ([over.match.viable]/3). -/
+def Viable (P : List (Decl S)) (f : Name) (ts : List (Ty S)) (c : Cand S) : Prop :=
+  c.1 ∈ P ∧
+  ((∃ τ ps B, c.1 = .func none τ f ps B ∧ c.2 = [] ∧ ts = ps.map Param.ty) ∨
+   (∃ (h : Header S) (τ : Ty S) (ps : List (Param S)) (B : Body S), c.1 = .func (some h) τ f ps B ∧ c.2.length = h.params.length ∧
+      EntAll P [] (h.reqs.map (Constr.subst (TSubst.mk h.params c.2))) ∧
+      ts = (ps.map (Param.subst (TSubst.mk h.params c.2))).map Param.ty))
+
+/-- **The parameter "better"**, a relation on the viable candidates of a
+call `f`, `ts`, asymmetric. -/
+structure Ranking (P : List (Decl S)) where
+  better : Name → List (Ty S) → Cand S → Cand S → Prop
+  asymm : ∀ {f ts a b}, better f ts a b → ¬ better f ts b a
+
+def Ranking.Best {P : List (Decl S)} (R : Ranking P) (f : Name) (ts : List (Ty S)) (c : Cand S) :
+    Prop := IsBest (Viable P f ts) (R.better f ts) c
+
+/-- **The better-function row**: wherever a call has a viable candidate, one
+of them is better than every other one. -/
+def OneBest {P : List (Decl S)} (R : Ranking P) : Prop :=
+  ∀ f ts, (∃ c, Viable P f ts c) → ∃ c, R.Best f ts c
+
+/-- The template header of a declaration, if it has one. -/
+def Decl.header : Decl S → Option (Header S)
+  | .func h _ _ _ _ => h
+  | .struct h _ _ _ => h
+  | .concept _ _ _ => none
+
+/-! ## Admitted: every condition of Table `tab:kernel-conditions` -/
+
+/-- **An admitted program**, a program of FJlt: the grammar (the type
+`Program`), the static rules, and every condition of Table
+`tab:kernel-conditions`, at the standard's ranking `R` of the viable
+candidates of a call.  Each field, with its row:
+
+* `ok`: the static rules, each item among the declarations before it
+  (`ItemsOK`).  They hold the rows written in the rules: exact types; a
+  template's body uses a value of type `α` only through its constraints, and
+  a template it calls requires no more (2a, `T_Use`); a required expression is
+  one operator or one function applied to the parameters (2a, `ReqShape` in
+  `QOK`); the constraints joined as if by `&&` (2b, a list); a definition calls
+  only definitions before it (3, `ItemsOK`); the cast (`Casts`).
+* `cond`: an operator with no value at a zero divisor is guarded; a body
+  assigns only to its own locals and to its parameters passed by value (1b);
+  the variables of a loop (3) (`Decl.Cond`).
+* `guarded`: the guard row, for the tests (`Expr.Guarded`).
+* `fresh`: a local has a name not in scope where it is declared
+  (`Decl.Fresh`).
+* `sat`: a concept that stands as an expression has closed types as its
+  arguments and the value of its constraint (`ItemsSat`).
+* `deducible`: every type parameter of a function template can be deduced
+  (`Decl.Deducible`).
+* `req`: a required expression calls only functions declared before it, and
+  none of such a name is declared after it (3, `ItemsReq`).
+* `noSelf`: a required expression of a template does not call that template
+  (2a, `NoSelfReq`).
+* `unique`: no row of the table, the standard's [basic.def.odr]/1: a struct
+  and a concept are each defined once (`Unique3`).
+* `structRow`: a struct template is always written with its type arguments
+  (`Program.StructRow`).
+* `oneBest`: among the definitions of a name that accept the same argument
+  types and whose constraints hold there, one is better than each of the
+  others (2b, `OneBest`).
+* `oneType`, `oneReq`: where two definitions of a name, or two requirements of
+  a declaration, accept the same argument types, they give the same result
+  type (2b, `OneType`, `OneReq` at each template header).
+* `coherent`: two definitions of a name give the same result at any arguments
+  that both accept by number and by type (2b, `Coherent`).
+
+The integer-literal row and the qualified-call row are readings of the
+source and of the resolution, not conditions on the tree. -/
+structure Program.admitted (p : Program S) (R : Ranking p.decls) : Prop where
+  ok : p.ok
+  cond : ∀ d ∈ p.decls, d.Cond
+  guarded : ∀ t ∈ Item.tests p.items, t.Guarded []
+  fresh : ∀ d ∈ p.decls, d.Fresh
+  sat : ItemsSat [] p.items
+  deducible : ∀ d ∈ p.decls, d.Deducible
+  req : ItemsReq [] p.items
+  noSelf : NoSelfReq p.decls
+  unique : Unique3 p.decls
+  structRow : p.StructRow
+  oneBest : OneBest R
+  oneType : OneType p.decls
+  oneReq : ∀ d ∈ p.decls, ∀ h, d.header = some h → OneReq p.decls h.reqs
+  coherent : Coherent p.decls
+
 
 theorem wf_func {Pf : List (Decl S)} (hW : WF Pf) {τ : Ty S} {f : Name} {ps : List (Param S)}
     {B : Body S} (h : Decl.func none τ f ps B ∈ Pf) :
@@ -1563,47 +1858,45 @@ theorem Coherent.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) (h
 
 /-! ## The theorems -/
 
-/-- Every declaration of an admitted program that meets clause 2b and
-declares no struct and no concept twice is total. -/
-theorem program_total3 (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ∀ d ∈ p.decls, TotalT p.decls d := by
-  have hok := items_decls p.items [] had.1
-  have h := decls_total3 hU hC (wf_decls _ [] hok) p.decls [] (by simp) hok had.2.1
+/-- Every declaration of an admitted program is total. -/
+theorem program_total3 (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ∀ d ∈ p.decls, TotalT p.decls d := by
+  have hok := items_decls p.items [] had.ok
+  have h := decls_total3 had.unique had.coherent (wf_decls _ [] hok) p.decls [] (by simp) hok had.cond
     (fun _ h => nomatch h)
   simpa using h
 
-theorem program_hyp (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : Hyp p.decls p.decls :=
-  ⟨fun _ h => h, hU, hC, wf_decls _ [] (items_decls p.items [] had.1),
-    program_total3 p had hU hC⟩
+theorem program_hyp (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    Hyp p.decls p.decls :=
+  ⟨fun _ h => h, had.unique, had.coherent, wf_decls _ [] (items_decls p.items [] had.ok),
+    program_total3 p had⟩
 
 /-- A closed constraint entailed among the declarations holds by its meaning. -/
-theorem sem_of_ent (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {Qs : List (Constr S)} (hQ : EntAll p.decls [] Qs)
+theorem sem_of_ent (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {Qs : List (Constr S)} (hQ : EntAll p.decls [] Qs)
     (hs : ∀ Q ∈ Qs, Q.Shaped) : ∀ Q ∈ Qs, Sem p.decls Q := by
   intro Q hQm
-  have := sem_entall (program_hyp p had hU hC) (Δ := []) (θ := []) (fun _ h => nomatch h)
+  have := sem_entall (program_hyp p had) (Δ := []) (θ := []) (fun _ h => nomatch h)
     (fun _ h => nomatch h) hQ hs Q hQm
   rwa [Constr.subst_nil] at this
 
 /-- **Theorem `thm:fjlt:functions`, total functions.**  Let `f` be a function
-of an admitted program that meets clause 2b and declares no struct and no
-concept twice.  At any values `v̄` of the types of its parameters there is
+of an admitted program.  At any values `v̄` of the types of its parameters there is
 exactly one `v` with `[x̄ ↦ v̄] ⊢ B ⇓ v`, and `v` has the type that `f`
 returns. -/
-theorem functions_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
+theorem functions_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : Decl.func none τ f ps B ∈ p.decls) (vs : List (Value S))
     (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBody p.decls (bindParams ps vs) B v ∧ VTy p.decls v τ ∧
       ∀ v', EBody p.decls (bindParams ps vs) B v' → v' = v :=
-  program_total3 p had hU hC _ hd vs hvs
+  program_total3 p had _ hd vs hvs
 
 /-- **Theorem `thm:fjlt:templates`, total templates.**  The instance of a
 template at types `σ̄` whose constraints are entailed among the declarations
 is total in the same sense. -/
-theorem templates_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)}
+theorem templates_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)}
     {B : Body S} (hd : Decl.func (some h) τ f ps B ∈ p.decls) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
     (hQ : EntAll p.decls [] (h.reqs.map (Constr.subst (TSubst.mk h.params σs))))
@@ -1613,26 +1906,26 @@ theorem templates_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls
         (B.subst (TSubst.mk h.params σs)) v ∧ VTy p.decls v (τ.subst (TSubst.mk h.params σs)) ∧
       ∀ v', EBody p.decls (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs)
         (B.subst (TSubst.mk h.params σs)) v' → v' = v := by
-  obtain ⟨_, hQw, _, _⟩ := wf_template (program_hyp p had hU hC).wf hd
-  have hsem := sem_of_ent p had hU hC hQ (shaped_map _ hQw)
-  exact program_total3 p had hU hC _ hd σs hlen
+  obtain ⟨_, hQw, _, _⟩ := wf_template (program_hyp p had).wf hd
+  have hsem := sem_of_ent p had hQ (shaped_map _ hQw)
+  exact program_total3 p had _ hd σs hlen
     (fun Q hQm => hsem _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) vs hvs
 
 /-- The call operator of a struct, at any values of its fields and of its
 parameters. -/
-theorem call_operators_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {O : Name} {fs : List (Ty S × Name)} {τ : Ty S}
+theorem call_operators_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {O : Name} {fs : List (Ty S × Name)} {τ : Ty S}
     {ps : List (Param S)} {B : Body S} (hd : Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ p.decls)
     (ws vs : List (Value S)) (hws : VTys p.decls ws (fs.map Prod.fst))
     (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBody p.decls (bindParams ps vs ++ bindFields fs ws) B v ∧ VTy p.decls v τ ∧
       ∀ v', EBody p.decls (bindParams ps vs ++ bindFields fs ws) B v' → v' = v :=
-  program_total3 p had hU hC _ hd ws vs hws hvs
+  program_total3 p had _ hd ws vs hws hvs
 
 /-- The call operator of the instance of a struct template at `σ̄` whose
 constraints are entailed. -/
-theorem struct_templates_total (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {h : Header S} {O : Name} {fs : List (Ty S × Name)} {τ : Ty S}
+theorem struct_templates_total (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {h : Header S} {O : Name} {fs : List (Ty S × Name)} {τ : Ty S}
     {ps : List (Param S)} {B : Body S}
     (hd : Decl.struct (some h) O fs (some ⟨τ, ps, B⟩) ∈ p.decls) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
@@ -1646,9 +1939,9 @@ theorem struct_templates_total (p : Program S) (had : p.admitted) (hU : Unique3 
       ∀ v', EBody p.decls (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs ++
           bindFields (fs.map fun f => (f.1.subst (TSubst.mk h.params σs), f.2)) ws)
         (B.subst (TSubst.mk h.params σs)) v' → v' = v := by
-  obtain ⟨_, hQw, _, _⟩ := wf_struct_t (program_hyp p had hU hC).wf hd
-  have hsem := sem_of_ent p had hU hC hQ (shaped_map _ hQw)
-  exact program_total3 p had hU hC _ hd σs hlen
+  obtain ⟨_, hQw, _, _⟩ := wf_struct_t (program_hyp p had).wf hd
+  have hsem := sem_of_ent p had hQ (shaped_map _ hQw)
+  exact program_total3 p had _ hd σs hlen
     (fun Q hQm => hsem _ (List.mem_map.2 ⟨Q, hQm, rfl⟩)) ws vs hws hvs
 
 theorem items_bool3 : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsOK pre is →
@@ -1684,13 +1977,13 @@ theorem items_bool3 : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsOK pr
     refine ⟨⟨c, hv, S.bool_cases c hcb, hu⟩, ?_⟩
     exact items_bool3 is pre hok.2 hpre hc (fun t' h => hg t' (List.mem_cons_of_mem _ h)) hU hC
 
-/-- **Corollary**: every test of an admitted program that meets clause 2b and
-declares no struct and no concept twice evaluates, among the declarations
-before it, to exactly one value, `true` or `false`. -/
-theorem tests_boolean (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ItemsBool [] p.items :=
-  items_bool3 p.items [] had.1 trivial (by simpa [Program.decls] using had.2.1) had.2.2.1
-    (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
+/-- **Corollary**: every test of an admitted program evaluates, among the
+declarations before it, to exactly one value, `true` or `false`. -/
+theorem tests_boolean (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ItemsBool [] p.items :=
+  items_bool3 p.items [] had.ok trivial (by simpa [Program.decls] using had.cond) had.guarded
+    (by simpa [Program.decls] using had.unique)
+    (Coherent.mono (fun x h => by simpa [Program.decls] using h) had.coherent)
 
 
 /-! ## The substitution lemma: an instance is typed as a function
@@ -2016,9 +2309,11 @@ theorem call_instance_typed {P P' : List (Decl S)} (hsub : ∀ d, d ∈ P → d 
 
 /-! ## The listings
 
-The hypotheses of the theorems, discharged for the programs of
-`Jlt.Featherweight.Listings`: `Unique3` by the names of the declarations,
-`Coherent` (clause 2b) by the definitions a call can reach.  In Listing 4 the
+The programs of `Jlt.Featherweight.Listings` are admitted
+(`listing1_admitted` to `listing4_admitted`, and those not printed), at the
+ranking `funFirst`: `Unique3` by the names of the declarations, `Coherent`
+(clause 2b) by the definitions a call can reach, the other rows by the
+declarations.  In Listing 4 the
 overload `times` and the instance of the template `times` at `bit_not<byte>`
 both apply to a call annotated `bit_not<byte>, byte, size_t`; they agree at
 all argument values (`over_inst`), since `~` applied `n` times is `~x` when
@@ -2026,6 +2321,402 @@ all argument values (`over_inst`), since `~` applied `n` times is `~x` when
 
 namespace Listings
 open Four
+
+/-! ### The rows of Table `tab:kernel-conditions` beyond the rules
+
+The struct-template row, the better-function row (at the ranking
+`funFirst`) and the rows of one result type, for each listing. -/
+
+/-- A ranking that puts a function before a template, as
+[over.match.best.general]/2.4 does; asymmetric. -/
+def funFirst (P : List (Decl S4)) : Ranking P where
+  better _ _ a b := (∃ τ f ps B, a.1 = .func none τ f ps B) ∧ ∃ h τ f ps B, b.1 = .func (some h) τ f ps B
+  asymm := by
+    rintro _ _ a b ⟨_, ⟨h, τ, f, ps, B, hb⟩⟩ ⟨⟨τ', f', ps', B', hb'⟩, _⟩
+    rw [hb] at hb'; cases hb'
+
+/-- **The struct-template row of the listings.**  The one struct template,
+`bit_not`, is written applied throughout. -/
+theorem structRow1 : listing1.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, litD, flipD, litOp]
+
+theorem structRow2 : listing2.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD, litOp]
+
+theorem structRow3 : listing3.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, Program.written, Item.written, Decl.written, Header.written,
+      CallOp.sig, Constr.written, Body.written, Step.written, Expr.written, Expr.writtenL,
+      Ty.Bare, litD, litOp, copyConstructibleD,
+      copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, gcdTest]
+  intros; subst_vars; decide
+
+theorem structRow4 : listing4.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, Program.written, Item.written, Decl.written, Header.written,
+      CallOp.sig, Constr.written, Body.written, Step.written, Expr.written, Expr.writtenL,
+      Ty.Bare, Ty.BareL, litD, litOp, copyConstructibleD,
+      copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, gcdTest, timesOverD,
+      timesTest, listing4Test]
+  intros; subst_vars; decide
+
+/-- Where every call has at most one viable candidate, every ranking meets
+the better-function row. -/
+theorem oneBest_of_subsingleton {P : List (Decl S4)} (R : Ranking P)
+    (h : ∀ {f ts c c'}, Viable P f ts c → Viable P f ts c' → c = c') : OneBest R :=
+  fun _ _ ⟨c, hc⟩ => ⟨c, hc, fun _ hc' hne => absurd (h hc' hc) hne⟩
+
+/-- At the ranking `funFirst`, the better-function row holds where, at each
+call, at most one function and at most one instance of a template are
+viable. -/
+theorem oneBest_funFirst {P : List (Decl S4)}
+    (hF : ∀ {f ts c c'}, Viable P f ts c → Viable P f ts c' → c.1.header = none →
+      c'.1.header = none → c = c')
+    (hT : ∀ {f ts c c'}, Viable P f ts c → Viable P f ts c' → c.1.header ≠ none →
+      c'.1.header ≠ none → c = c') :
+    OneBest (funFirst P) := by
+  intro f ts ⟨c0, hc0⟩
+  by_cases hex : ∃ c, Viable P f ts c ∧ c.1.header = none
+  · obtain ⟨c, hc, hn⟩ := hex
+    refine ⟨c, hc, fun c' hc' hne => ?_⟩
+    by_cases hn' : c'.1.header = none
+    · exact absurd (hF hc' hc hn' hn) hne
+    · refine ⟨?_, ?_⟩
+      · obtain ⟨_, ⟨τ, ps, B, he, _, _⟩ | ⟨h, τ, ps, B, he, _⟩⟩ := hc
+        · exact ⟨τ, f, ps, B, he⟩
+        · rw [he] at hn; simp [Decl.header] at hn
+      · obtain ⟨_, ⟨τ, ps, B, he, _, _⟩ | ⟨h, τ, ps, B, he, _⟩⟩ := hc'
+        · rw [he] at hn'; simp [Decl.header] at hn'
+        · exact ⟨h, τ, f, ps, B, he⟩
+  · refine ⟨c0, hc0, fun c' hc' hne => absurd ?_ hne⟩
+    exact hT hc' hc0 (fun h => hex ⟨c', hc', h⟩) (fun h => hex ⟨c0, hc0, h⟩)
+
+/-- The viable candidates among the declarations of Listing 4: the literal
+operator, `gcd`, the overload `times` at `bit_not<byte>, byte, size_t`, and
+the template `times` at `F, T`, its arguments read off `ts`. -/
+theorem viable4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) {f : Name}
+    {ts : List (Ty S4)} {c : Cand S4} (h : Viable P f ts c) :
+    (c = (litD, []) ∧ f = "operator\"\"_b") ∨ (c = (gcdD, []) ∧ f = "gcd") ∨
+    (c = (timesOverD, []) ∧ f = "times" ∧ ts = [tBitNot, tByte, tSize]) ∨
+    (∃ F T, c = (timesD, [F, T]) ∧ f = "times" ∧ ts = [F, T, tSize]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
+  · have := hsub _ hm
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
+      euclidD, gcdD, timesOverD] at this
+    rcases this with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact .inl ⟨rfl, rfl⟩
+    · exact .inr (.inl ⟨rfl, rfl⟩)
+    · exact .inr (.inr (.inl ⟨rfl, rfl, hts⟩))
+  · have := hsub _ hm
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
+      euclidD, gcdD, timesOverD] at this
+    obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := this
+    match σs, hl with
+    | [F, T], _ =>
+      refine .inr (.inr (.inr ⟨F, T, rfl, rfl, ?_⟩))
+      subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
+
+/-- **The better-function row of Listings 3 and 4**, at the ranking that puts
+a function before a template: at every call with a viable candidate, among
+any declarations of Listing 4, one is better than all others.  Of the
+listings only Listing 4 has two viable candidates at one call. -/
+theorem oneBest4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) : OneBest (funFirst P) := by
+  intro f ts ⟨c0, hc0⟩
+  by_cases hO : Viable P f ts (timesOverD, [])
+  · refine ⟨_, hO, fun c' hc' hne => ?_⟩
+    rcases viable4 hsub hO with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨_, rfl, rfl⟩ | ⟨_, _, h1, _⟩
+    · simp [timesOverD, litD, litOp] at h1
+    · simp [timesOverD, gcdD] at h1
+    · rcases viable4 hsub hc' with ⟨_, he⟩ | ⟨_, he⟩ | ⟨rfl, _, _⟩ | ⟨_, _, rfl, _, _⟩
+      · exact absurd he (by decide)
+      · exact absurd he (by decide)
+      · exact absurd rfl hne
+      · exact ⟨⟨_, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩⟩
+    · simp [timesOverD, timesD] at h1
+  · refine ⟨c0, hc0, fun c' hc' hne => absurd ?_ hne⟩
+    rcases viable4 hsub hc0 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl⟩ <;>
+      rcases viable4 hsub hc' with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he, hts⟩ | ⟨F', T', rfl, he, hts⟩
+    all_goals first
+      | rfl
+      | exact absurd hc0 hO
+      | exact absurd hc' hO
+      | exact absurd he (by decide)
+      | (simp only [List.cons.injEq, and_true] at hts
+         obtain ⟨rfl, rfl⟩ := hts
+         rfl)
+
+/-! ## Listings 3 and 4 -/
+
+/-- The result types in the declarations of Listing 4: the literal operator
+gives `byte`, `gcd` gives `unsigned`, the overload `times` gives `byte` at
+`bit_not<byte>, byte, size_t`, and the template `times` at `F, T` gives `T`. -/
+theorem returns4 {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns decls4 f ts τ) :
+    (f = "operator\"\"_b" ∧ τ = tByte) ∨ (f = "gcd" ∧ τ = tUint) ∨
+    (f = "times" ∧ ts = [tBitNot, tByte, tSize] ∧ τ = tByte) ∨
+    (∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧ τ = T) := by
+  rcases h with ⟨ps, B, hm, hts⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, hts, hτ⟩
+  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+      gcdD, timesOverD] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact .inl ⟨rfl, rfl⟩
+    · exact .inr (.inl ⟨rfl, rfl⟩)
+    · exact .inr (.inr (.inl ⟨rfl, hts, rfl⟩))
+  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+      gcdD, timesOverD] at hm
+    obtain ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := hm
+    match σs, hl with
+    | [F, T], _ =>
+      refine .inr (.inr (.inr ⟨F, T, rfl, ?_, ?_⟩))
+      · subst hts; simp [Ty.subst, TSubst.mk, List.lookup]
+      · subst hτ; rfl
+
+/-- **`OneType` for Listing 4.**  The overload `times` and the template
+`times` at `bit_not<byte>, byte` both give `byte`. -/
+theorem oneType4 : OneType decls4 := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases returns4 h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl⟩ <;>
+    rcases returns4 h2 with ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, hts, rfl⟩ | ⟨F', T', he, hts, rfl⟩
+  all_goals first
+    | rfl
+    | exact absurd he (by decide)
+    | (simp only [List.cons.injEq, and_true] at hts
+       obtain ⟨rfl, rfl⟩ := hts
+       rfl)
+
+theorem oneType3 : OneType decls3 :=
+  oneType4.mono (fun _ h => List.mem_append_left _ h)
+
+/-! ## Listings 3 and 4: the constraints of `bit_not` and `times`
+
+Each of the two headers names one `requires`, of one `same_as` requirement,
+over a parameter of a type parameter's type: `~a` over `T a`
+(`HasBitFlip<T>`), `f(a)` over `const F f, T a` (`IsEndomorphism<F, T>`).
+So `req` holds as one requirement against itself, and `un`, `obj` hold
+vacuously, as no rule for an operator or a call operator types an
+expression at a type parameter.  Stated at every `P` among the declarations
+of Listing 4, so at the declarations before each template. -/
+
+abbrev bitFlipReq : Constr S4 :=
+  .requires [val (tv "T") "a"] [⟨.un .compl (var "a"), .sameAs, tv "T"⟩]
+
+abbrev endoReq : Constr S4 :=
+  .requires [cst (tv "F") "f", val (tv "T") "a"]
+    [⟨.ocall (tv "F") (var "f") [var "a"], .sameAs, tv "T"⟩]
+
+theorem names_bitFlip {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) {Q : Constr S4}
+    (h : Names P [.concept "HasBitFlip" [tv "T"]] Q) :
+    Q ∈ [.concept "HasBitFlip" [tv "T"], .concept "copy_constructible" [tv "T"], bitFlipReq] := by
+  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
+  intro C σs αs Qs Q hL hc hq
+  have hc4 := hsub _ hc
+  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    gcdD, timesOverD] at hc4 hL
+  rcases hc4 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+    simp at hL <;> subst hL <;> simp at hq ⊢
+  rcases hq with rfl | rfl <;>
+    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
+      Expr.subst]
+
+theorem names_endo {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) {Q : Constr S4}
+    (h : Names P [.concept "IsEndomorphism" [tv "F", tv "T"]] Q) :
+    Q ∈ [.concept "IsEndomorphism" [tv "F", tv "T"], .concept "copy_constructible" [tv "F"],
+      .concept "copyable" [tv "T"], endoReq] := by
+  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
+  intro C σs αs Qs Q hL hc hq
+  have hc4 := hsub _ hc
+  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    gcdD, timesOverD] at hc4 hL
+  rcases hc4 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+    simp at hL <;> subst hL <;> simp at hq ⊢
+  rcases hq with rfl | rfl | rfl <;>
+    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
+      Expr.subst, Expr.substL]
+
+/-- **`OneReq` for the header of `bit_not`** (Listing 3), at every `P` among
+the declarations of Listing 4. -/
+theorem oneReq_bitNot {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
+    OneReq P [.concept "HasBitFlip" [tv "T"]] := by
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names P [.concept "HasBitFlip" [tv "T"]] (.requires ps rs) →
+      ps = [val (tv "T") "a"] ∧ rs = [⟨.un .compl (var "a"), .sameAs, tv "T"⟩] := fun hn => by
+    have := names_bitFlip hsub hn
+    simpa using this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    obtain ⟨rfl, rfl⟩ := key hn'
+    simp at hr hr'
+    rw [hr.2, hr'.2]
+  · intro ps rs u a τ b₁ b hn _ hty _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hty
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs f ts es τ τ' hn hr _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs σ a es τ τ' ts hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+
+/-- **`OneReq` for the header of `times`** (Listings 3 and 4), at every `P`
+among the declarations of Listing 4. -/
+theorem oneReq_times {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
+    OneReq P [.concept "IsEndomorphism" [tv "F", tv "T"]] := by
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names P [.concept "IsEndomorphism" [tv "F", tv "T"]] (.requires ps rs) →
+      ps = [cst (tv "F") "f", val (tv "T") "a"] ∧
+        rs = [⟨.ocall (tv "F") (var "f") [var "a"], .sameAs, tv "T"⟩] := fun hn => by
+    have := names_endo hsub hn
+    simpa using this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    obtain ⟨rfl, rfl⟩ := key hn'
+    simp at hr hr'
+    rw [hr.2, hr'.2]
+  · intro ps rs u a τ b₁ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs f ts es τ τ' hn hr _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs σ a es τ τ' ts hn _ hty hR
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hty
+    obtain ⟨rfl, -⟩ := hty
+    rcases hR with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ <;> cases h
+
+/-- `OneReq` at each template header of Listings 3 and 4. -/
+theorem oneReq_headers4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
+    ∀ d ∈ P, ∀ h, d.header = some h → OneReq P h.reqs := by
+  intro d hd h hh
+  have := hsub _ hd
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at this
+  rcases this with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | rfl
+  all_goals simp [Decl.header, litD, litOp, copyConstructibleD, copyableD, hasBitFlipD, bitNotD,
+    isEndoD, timesD, pairD, euclidD, gcdD, timesOverD] at hh
+  all_goals (subst hh; first | exact oneReq_bitNot hsub | exact oneReq_times hsub)
+
+theorem viable1 {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable listing1.decls f ts c) :
+    (c = (litD, []) ∧ f = "operator\"\"_b") ∨ (c = (flipD, []) ∧ f = "flip") := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, _, -, _⟩⟩ := h <;>
+    simp [Program.decls, Item.decls, litD, flipD] at hm
+  rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+  · exact .inl ⟨rfl, rfl⟩
+  · exact .inr ⟨rfl, rfl⟩
+
+theorem oneType1 : OneType listing1.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, _, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, litD, flipD] at hm1 hm2
+  rcases hm1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨h, he, _, _⟩ | ⟨h, he, _, _⟩ <;> first | exact h.symm | exact absurd he (by decide)
+
+
+theorem oneBest1 : OneBest (funFirst listing1.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    rcases viable1 h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases viable1 h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ <;> first | rfl | exact absurd he (by decide)
+
+theorem oneReq_headers1 :
+    ∀ d ∈ listing1.decls, ∀ h, d.header = some h → OneReq listing1.decls h.reqs := fun d hd h hh => by
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl <;> simp [Decl.header, litD, litOp, flipD] at hh
+
+theorem viable2 {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable listing2.decls f ts c) :
+    (c = (litD, []) ∧ f = "operator\"\"_b") ∨ (∃ σ, c = (flipTD, [σ]) ∧ f = "flip" ∧ ts = [σ]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
+  · simp [Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+    exact .inl ⟨rfl, rfl⟩
+  · simp [Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
+    match σs, hl with
+    | [σ], _ =>
+      refine .inr ⟨σ, rfl, rfl, ?_⟩
+      subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
+
+theorem oneType2 : OneType listing2.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  have key : ∀ {τ}, Returns listing2.decls f ts τ →
+      (f = "operator\"\"_b" ∧ τ = tByte) ∨ (f = "flip" ∧ ts = [τ]) := by
+    intro τ h
+    rcases h with ⟨ps, B, hm, hts⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, hts, hτ⟩
+    · simp [Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD] at hm
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+      exact .inl ⟨rfl, rfl⟩
+    · simp [Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD] at hm
+      obtain ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := hm
+      match σs, hl with
+      | [σ], _ =>
+        refine .inr ⟨rfl, ?_⟩
+        subst hts hτ; simp [Ty.subst, TSubst.mk, List.lookup]
+  rcases key h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases key h2 with ⟨he, rfl⟩ | ⟨he, hts⟩
+  · rfl
+  · exact absurd he (by decide)
+  · exact absurd he (by decide)
+  · simpa using hts
+
+theorem names_bitFlip2 {Q : Constr S4} (h : Names listing2.decls [.concept "HasBitFlip" [tv "T"]] Q) :
+    Q ∈ [.concept "HasBitFlip" [tv "T"], .concept "copy_constructible" [tv "T"], bitFlipReq] := by
+  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
+  intro C σs αs Qs Q hL hc hq
+  simp [Program.decls, Item.decls, litD, copyConstructibleD, hasBitFlipD, flipTD] at hc hL
+  rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+    simp at hL <;> subst hL <;> simp at hq ⊢
+  rcases hq with rfl | rfl <;>
+    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
+      Expr.subst]
+
+/-- `OneReq` for the header of `flip` (Listing 2), as `oneReq_bitNot`. -/
+theorem oneReq_flip2 : OneReq listing2.decls [.concept "HasBitFlip" [tv "T"]] := by
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names listing2.decls [.concept "HasBitFlip" [tv "T"]] (.requires ps rs) →
+      ps = [val (tv "T") "a"] ∧ rs = [⟨.un .compl (var "a"), .sameAs, tv "T"⟩] := fun hn => by
+    have := names_bitFlip2 hn
+    simpa using this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    obtain ⟨rfl, rfl⟩ := key hn'
+    simp at hr hr'
+    rw [hr.2, hr'.2]
+  · intro ps rs u a τ b₁ b hn _ hty _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hty
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs f ts es τ τ' hn hr _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs σ a es τ τ' ts hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+
+
+theorem oneBest2 : OneBest (funFirst listing2.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    rcases viable2 h1 with ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable2 h2 with ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩
+    · rfl
+    · exact absurd he (by decide)
+    · exact absurd he (by decide)
+    · simp at hts; subst hts; rfl
+
+theorem oneReq_headers2 :
+    ∀ d ∈ listing2.decls, ∀ h, d.header = some h → OneReq listing2.decls h.reqs := fun d hd h hh => by
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl | rfl | rfl <;>
+    simp [Decl.header, litD, litOp, copyConstructibleD, hasBitFlipD, flipTD] at hh
+  subst hh; exact oneReq_flip2
 
 theorem unique4 : Unique3 decls4 := by
   constructor
@@ -2307,12 +2998,14 @@ theorem coherent2 : Coherent decls2 := by
     subst hts
     exact absurd rfl hne
 
-theorem listing2_admitted : listing2.admitted := by
+/-- **Listing 2 is admitted**, at the ranking `funFirst`. -/
+theorem listing2_admitted : listing2.admitted (funFirst listing2.decls) := by
   have hD : ∀ d ∈ listing2.decls, d.Deducible := by
     simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, hasBitFlipD, flipTD]
   have hR : ItemsReq [] listing2.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, hasBitFlipD, flipTD]
-  refine ⟨listing2_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
+  refine ⟨listing2_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    unique2, structRow2, oneBest2, oneType2, oneReq_headers2, coherent2⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, hasBitFlipD,
       flipTD, flipTTest]
@@ -2335,12 +3028,79 @@ theorem listing2_admitted : listing2.admitted := by
     | exact fa_nil
     | simp [Decl.Cond, Body.Cond, Expr.Guarded, litD, copyConstructibleD, hasBitFlipD, flipTD, S4]
 
+/-- **Listing 3 is admitted**, at the ranking `funFirst`: the conditions of
+Table `tab:kernel-conditions` hold, the guard of `%` in `Euclid` included. -/
+theorem listing3_admitted : listing3.admitted (funFirst listing3.decls) := by
+  have hD : ∀ d ∈ listing3.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+  have hR : ItemsReq [] listing3.items := by
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+  refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    unique3, structRow3, oneBest4 (fun _ h => List.mem_append_left _ h), oneType3,
+    oneReq_headers4 (fun _ h => List.mem_append_left _ h), coherent3⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+      gcdTest]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+          timesD, pairD, euclidD, gcdD]
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, gcdTest]
+  simp only [Program.decls, Item.decls]
+  repeat' refine fa_cons ?_ ?_
+  all_goals first
+    | exact fa_nil
+    | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
+        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        S4, Four.zeroTest]
+
+/-- **Listing 4 is admitted**, at the ranking `funFirst`. -/
+theorem listing4_admitted : listing4.admitted (funFirst listing4.decls) := by
+  have hD : ∀ d ∈ listing4.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
+  have hR : ItemsReq [] listing4.items := by
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
+  refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    unique4, structRow4, oneBest4 (fun _ h => h), oneType4, oneReq_headers4 (fun _ h => h),
+    coherent4⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+      gcdTest, timesOverD, timesTest, listing4Test]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
+          timesD, pairD, euclidD, gcdD, timesOverD]
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, gcdTest, timesTest, listing4Test]
+  simp only [Program.decls, Item.decls]
+  repeat' refine fa_cons ?_ ?_
+  all_goals first
+    | exact fa_nil
+    | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
+        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        timesOverD, S4, Four.zeroTest]
+
 /-- **Listing 2**: the instance of `flip` at `byte` is total. -/
 theorem flip_byte_total (vs : List (Value S4)) (hvs : VTys decls2 vs [tByte]) :
     ∃ v, EBody decls2 (bindParams [val tByte "x"] vs) (.ret (.un .compl (var "x"))) v ∧
       VTy decls2 v tByte ∧
       ∀ v', EBody decls2 (bindParams [val tByte "x"] vs) (.ret (.un .compl (var "x"))) v' → v' = v :=
-  templates_total listing2 listing2_admitted unique2 coherent2 (hd := (by mem : flipTD ∈ decls2))
+  templates_total listing2 listing2_admitted (hd := (by mem : flipTD ∈ decls2))
     (σs := [tByte]) rfl (by ft) vs hvs
 
 /-- **Listing 4**: the instance of `times` at `bit_not<byte>` is total, the
@@ -2351,7 +3111,7 @@ theorem times_bitNot_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tBitNot
       VTy decls4 v tByte ∧
       ∀ v', EBody decls4 (bindParams [cst tBitNot "f", val tByte "x", val tSize "n"] vs)
         (.loop "i" "n" (.assign "x" (.ocall tBitNot (var "f") [var "x"])) "x") v' → v' = v :=
-  templates_total listing4 listing4_admitted unique4 coherent4 (hd := (by mem : timesD ∈ decls4))
+  templates_total listing4 listing4_admitted (hd := (by mem : timesD ∈ decls4))
     (σs := [tBitNot, tByte]) rfl (by ft) vs hvs
 
 /-- **Listing 4**: the instance of `times` at `Euclid` and `Pair` is total. -/
@@ -2361,32 +3121,32 @@ theorem times_euclid_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tEuclid
       VTy decls4 v tPair ∧
       ∀ v', EBody decls4 (bindParams [cst tEuclid "f", val tPair "x", val tSize "n"] vs)
         (.loop "i" "n" (.assign "x" (.ocall tEuclid (var "f") [var "x"])) "x") v' → v' = v :=
-  templates_total listing4 listing4_admitted unique4 coherent4 (hd := (by mem : timesD ∈ decls4))
+  templates_total listing4 listing4_admitted (hd := (by mem : timesD ∈ decls4))
     (σs := [tEuclid, tPair]) rfl (by ft) vs hvs
 
 /-- **Listing 4**: `gcd` is total. -/
 theorem gcd_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tUint, tUint]) :
     ∃ v, EBody decls4 (bindParams [val tUint "a", val tUint "b"] vs) gcdB v ∧ VTy decls4 v tUint ∧
       ∀ v', EBody decls4 (bindParams [val tUint "a", val tUint "b"] vs) gcdB v' → v' = v :=
-  functions_total listing4 listing4_admitted unique4 coherent4 (hd := (by mem : gcdD ∈ decls4)) vs hvs
+  functions_total listing4 listing4_admitted (hd := (by mem : gcdD ∈ decls4)) vs hvs
 
 /-- **Listing 4**: the overload `times` is total. -/
 theorem times_over_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tBitNot, tByte, tSize]) :
     ∃ v, EBody decls4 (bindParams overPs vs) overB v ∧ VTy decls4 v tByte ∧
       ∀ v', EBody decls4 (bindParams overPs vs) overB v' → v' = v :=
-  functions_total listing4 listing4_admitted unique4 coherent4 (hd := (by mem : timesOverD ∈ decls4))
+  functions_total listing4 listing4_admitted (hd := (by mem : timesOverD ∈ decls4))
     vs hvs
 
 /-- The tests of Listings 2, 3 and 4 each have exactly one value, `true` or
 `false`, among the declarations before them. -/
 theorem listing2_tests : ItemsBool [] listing2.items :=
-  tests_boolean listing2 listing2_admitted unique2 coherent2
+  tests_boolean listing2 listing2_admitted
 
 theorem listing3_tests : ItemsBool [] listing3.items :=
-  tests_boolean listing3 listing3_admitted unique3 coherent3
+  tests_boolean listing3 listing3_admitted
 
 theorem listing4_tests : ItemsBool [] listing4.items :=
-  tests_boolean listing4 listing4_admitted unique4 coherent4
+  tests_boolean listing4 listing4_admitted
 
 /-! ### Programs of one function -/
 
@@ -2419,14 +3179,85 @@ theorem coherent1 : Coherent listing1.decls := by
     rcases hm2 with ⟨_, he, rfl, rfl⟩ | ⟨_, he, rfl, rfl⟩ <;>
     first | exact absurd rfl hne | exact absurd he (by decide)
 
+/-- **Listing 1 is admitted**, at the ranking `funFirst`. -/
+theorem listing1_admitted : listing1.admitted (funFirst listing1.decls) := by
+  have hD : ∀ d ∈ listing1.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, litD, flipD]
+  have hR : ItemsReq [] listing1.items := by
+    simp [ItemsReq, Decl.reqCalls, Decl.fname, litD, flipD]
+  refine ⟨listing1_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    unique1, structRow1, oneBest1, oneType1, oneReq_headers1, coherent1⟩
+  · simp only [Program.decls, Item.decls]
+    refine fa_cons ?_ (fa_cons ?_ fa_nil)
+    · simp [Decl.Cond, Body.Cond, Expr.Guarded, litD]
+    · simp [Decl.Cond, Body.Cond, Expr.Guarded, flipD]
+  · simp only [Item.tests]
+    refine fa_cons ?_ fa_nil
+    simp [Expr.Guarded, Expr.GuardedL, flipTest]
+  · simp only [Program.decls, Item.decls]
+    refine fa_cons ?_ (fa_cons ?_ fa_nil)
+    · simp [Decl.Fresh, Body.Fresh, litD]
+    · simp [Decl.Fresh, Body.Fresh, flipD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, flipD, flipTest]
+
 /-- Listing 1's `flip` is total. -/
 theorem flip_total (vs : List (Value S4)) (hvs : VTys [litD, flipD] vs [tByte]) :
     ∃ v, EBody [litD, flipD] (bindParams [cref tByte "x"] vs) (.ret (.un .compl (var "x"))) v ∧
       VTy [litD, flipD] v tByte ∧
       ∀ v', EBody [litD, flipD] (bindParams [cref tByte "x"] vs) (.ret (.un .compl (var "x"))) v' →
         v' = v :=
-  functions_total listing1 listing1_admitted unique1 coherent1 (hd := (by mem : flipD ∈ listing1.decls))
+  functions_total listing1 listing1_admitted (hd := (by mem : flipD ∈ listing1.decls))
     vs hvs
+
+theorem oneType_func {τ : Ty S4} {f : Name} {ps : List (Param S4)} {B : Body S4} :
+    OneType [Decl.func none τ f ps B] := by
+  intro f' ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, _, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp at hm1 hm2
+  exact hm1.1.trans hm2.1.symm
+
+theorem structRow_sum : sumProg.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, sumBelowD]
+
+theorem oneBest_sum : OneBest (funFirst sumProg.decls) :=
+  oneBest_of_subsingleton _ fun {_ _ c c'} h1 h2 => by
+    obtain ⟨d, σs⟩ := c
+    obtain ⟨d', σs'⟩ := c'
+    rcases h1 with ⟨hm, ⟨_, _, _, rfl, rfl, _⟩ | ⟨_, _, _, _, rfl, _⟩⟩ <;>
+      rcases h2 with ⟨hm', ⟨_, _, _, rfl, rfl, _⟩ | ⟨_, _, _, _, rfl, _⟩⟩ <;>
+      simp [Program.decls, Item.decls, sumBelowD] at hm hm'
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+    obtain ⟨rfl, -, rfl, rfl⟩ := hm'
+    rfl
+
+theorem oneReq_sum :
+    ∀ d ∈ sumProg.decls, ∀ h, d.header = some h → OneReq sumProg.decls h.reqs := fun d hd h hh => by
+  simp [Program.decls, Item.decls] at hd
+  subst hd; simp [Decl.header, sumBelowD] at hh
+
+theorem sum_admitted : sumProg.admitted (funFirst sumProg.decls) := by
+  have hD : ∀ d ∈ sumProg.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, sumBelowD]
+  have hR : ItemsReq [] sumProg.items := by
+    simp [ItemsReq, Decl.reqCalls, Decl.fname, sumBelowD]
+  refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    unique3_func, structRow_sum, oneBest_sum, oneType_func, oneReq_sum, coherent_func⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    refine fa_cons ?_ fa_nil
+    simp [Decl.Fresh, Body.Fresh, sumBelowD]
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, sumTest]
+  simp only [Program.decls, Item.decls]
+  refine fa_cons ?_ fa_nil
+  simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, readOnly, sumBelowD]
 
 /-- `sum_below` is total. -/
 theorem sum_below_total (vs : List (Value S4)) (hvs : VTys [sumBelowD] vs [tSize]) :
@@ -2435,13 +3266,13 @@ theorem sum_below_total (vs : List (Value S4)) (hvs : VTys [sumBelowD] vs [tSize
       VTy [sumBelowD] v tSize ∧ ∀ v', EBody [sumBelowD] (bindParams [val tSize "n"] vs)
         (.decl tSize "x" (uz 0) (.loop "i" "n" (.assign "x" (.bin .add (var "x") (var "i"))) "x")) v' →
         v' = v :=
-  functions_total sumProg sum_admitted unique3_func coherent_func (List.Mem.head _) vs hvs
+  functions_total sumProg sum_admitted (List.Mem.head _) vs hvs
 
 theorem listing1_tests : ItemsBool [] listing1.items :=
-  tests_boolean listing1 listing1_admitted unique1 coherent1
+  tests_boolean listing1 listing1_admitted
 
 theorem sum_tests : ItemsBool [] sumProg.items :=
-  tests_boolean sumProg sum_admitted unique3_func coherent_func
+  tests_boolean sumProg sum_admitted
 
 /-! ### The predicate whose call converts to `bool` -/
 
@@ -2488,6 +3319,107 @@ theorem coherentP : Coherent predProg.decls := by
   subst hts
   exact absurd rfl hne
 
+theorem structRow_pred : predProg.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD]
+
+theorem viableP {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable predProg.decls f ts c) :
+    ∃ σ, c = (holdsD, [σ]) ∧ f = "holds" ∧ ts = [σ, tUint] := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
+  · simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at hm
+  · simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
+    match σs, hl with
+    | [σ], _ =>
+      refine ⟨σ, rfl, rfl, ?_⟩
+      subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
+
+theorem oneBest_pred : OneBest (funFirst predProg.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    obtain ⟨σ, rfl, rfl, rfl⟩ := viableP h1
+    obtain ⟨σ', rfl, -, hts⟩ := viableP h2
+    simp at hts; subst hts; rfl
+
+theorem oneType_pred : OneType predProg.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _, _, rfl⟩ <;>
+    rcases h2 with ⟨_, _, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _, _, rfl⟩ <;>
+    simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at hm1 hm2
+  obtain ⟨-, rfl, -⟩ := hm1
+  obtain ⟨-, rfl, -⟩ := hm2
+  rfl
+
+/-- Under `IsPredicate<F>`, among the declarations of the program, what is
+named is the concept, `copy_constructible<F>` and the `requires` of
+`IsPredicate`, whose one requirement is with `convertible_to`. -/
+theorem names_predProg {Q : Constr S4}
+    (h : Names predProg.decls [.concept "IsPredicate" [tv "F"]] Q) :
+    Q ∈ [.concept "IsPredicate" [tv "F"], .concept "copy_constructible" [tv "F"],
+      .requires [cst (tv "F") "p", val tUint "a"]
+        [⟨.ocall (tv "F") (var "p") [var "a"], .convertibleTo, tBool⟩]] := by
+  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
+  intro C σs αs Qs Q hL hc hq
+  simp [Program.decls, Item.decls, copyConstructibleD, isPredD, isOddD, holdsD] at hc hL
+  rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+    simp at hL <;> subst hL <;> simp at hq ⊢
+  rcases hq with rfl | rfl <;>
+    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
+      Expr.subst, Expr.substL]
+
+theorem oneReq_pred :
+    ∀ d ∈ predProg.decls, ∀ h, d.header = some h → OneReq predProg.decls h.reqs := by
+  intro d hd h hh
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl | rfl | rfl <;>
+    simp [Decl.header, copyConstructibleD, isPredD, isOddD, holdsD] at hh
+  subst hh
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names predProg.decls [.concept "IsPredicate" [tv "F"]] (.requires ps rs) →
+      rs = [⟨.ocall (tv "F") (var "p") [var "a"], .convertibleTo, tBool⟩] := fun hn => by
+    have := names_predProg hn
+    simp at this
+    exact this.2
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr _ _ _ _ _ _
+    rw [key hn] at hr; simp at hr
+  · intro ps rs u a τ b₁ b hn hr _ _
+    rw [key hn] at hr; simp at hr
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    rw [key hn] at hr; simp at hr
+  · intro ps rs f ts es τ τ' hn hr _
+    rw [key hn] at hr; simp at hr
+  · intro ps rs σ a es τ τ' ts hn hr _ _
+    rw [key hn] at hr; simp at hr
+
+theorem pred_admitted : predProg.admitted (funFirst predProg.decls) := by
+  have hD : ∀ d ∈ predProg.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, copyConstructibleD, isPredD, isOddD, holdsD]
+  have hR : ItemsReq [] predProg.items := by
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, isPredD, isOddD, holdsD]
+  refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    uniqueP, structRow_pred, oneBest_pred, oneType_pred, oneReq_pred, coherentP⟩
+  rotate_left 3
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
+      holdsD, predTest]
+  rotate_left 2
+  · simp only [Program.decls, Item.decls]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, isPredD, isOddD, holdsD]
+  rotate_left
+  · simp only [Item.tests]
+    repeat' refine fa_cons ?_ ?_
+    all_goals first
+      | exact fa_nil
+      | simp [Expr.Guarded, Expr.GuardedL, S4, predTest]
+  simp only [Program.decls, Item.decls]
+  repeat' refine fa_cons ?_ ?_
+  all_goals first
+    | exact fa_nil
+    | simp [Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, copyConstructibleD,
+        isPredD, isOddD, holdsD, S4]
+
 /-- The instance of `holds` at `IsOdd` is total. -/
 theorem holds_isOdd_total (vs : List (Value S4)) (hvs : VTys predProg.decls vs [tIsOdd, tUint]) :
     ∃ v, EBody predProg.decls (bindParams [cst tIsOdd "p", val tUint "x"] vs)
@@ -2495,11 +3427,11 @@ theorem holds_isOdd_total (vs : List (Value S4)) (hvs : VTys predProg.decls vs [
       VTy predProg.decls v tBool ∧
       ∀ v', EBody predProg.decls (bindParams [cst tIsOdd "p", val tUint "x"] vs)
         (.ret (.cast tBool (.ocall tIsOdd (var "p") [var "x"]))) v' → v' = v :=
-  templates_total predProg pred_admitted uniqueP coherentP
+  templates_total predProg pred_admitted
     (hd := (by mem : holdsD ∈ predProg.decls)) (σs := [tIsOdd]) rfl (by ft) vs hvs
 
 theorem pred_tests : ItemsBool [] predProg.items :=
-  tests_boolean predProg pred_admitted uniqueP coherentP
+  tests_boolean predProg pred_admitted
 
 /-! ### Conversions to and from `int`: no declarations -/
 
@@ -2512,8 +3444,48 @@ theorem coherentI : Coherent intProg.decls := by
   rcases h1 with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, _, _⟩ <;>
     simp [Program.decls, Item.decls] at hm
 
+theorem structRow_int : intProg.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls]
+
+theorem oneBest_int : OneBest (funFirst intProg.decls) := by
+  rintro _ _ ⟨_, hm, _⟩
+  simp [Program.decls, Item.decls] at hm
+
+theorem oneType_int : OneType intProg.decls := by
+  intro f ts τ₁ τ₂ h1 _
+  rcases h1 with ⟨_, _, hm, _⟩ | ⟨_, _, _, _, _, _, hm, _⟩ <;> simp [Program.decls, Item.decls] at hm
+
+theorem oneReq_int :
+    ∀ d ∈ intProg.decls, ∀ h, d.header = some h → OneReq intProg.decls h.reqs := fun d hd => by
+  simp [Program.decls, Item.decls] at hd
+
+theorem int_admitted : intProg.admitted (funFirst intProg.decls) := by
+  have hD : ∀ d ∈ intProg.decls, d.Deducible := by
+    simp [Program.decls, Item.decls, Decl.Deducible]
+  have hR : ItemsReq [] intProg.items := by
+    simp [ItemsReq]
+  refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
+    uniqueI, structRow_int, oneBest_int, oneType_int, oneReq_int, coherentI⟩
+  · simp [Program.decls, Item.decls]
+  · simp [Item.tests, Expr.Guarded]
+  · simp [Program.decls, Item.decls]
+  · simp [ItemsSat, Expr.Sat]
+
 theorem int_tests : ItemsBool [] intProg.items :=
-  tests_boolean intProg int_admitted uniqueI coherentI
+  tests_boolean intProg int_admitted
+
+/-! ### Programs that are not admitted -/
+
+theorem selfInit_not_admitted (R : Ranking selfInitProg.decls) : ¬ selfInitProg.admitted R := by
+  intro h
+  have := h.fresh selfInitD (List.Mem.head _)
+  simp [selfInitD, Decl.Fresh, Body.Fresh] at this
+
+/-- **The condition refuses it**: `U` occurs in no parameter type of `g`. -/
+theorem undeducible_not_admitted (R : Ranking undProg.decls) : ¬ undProg.admitted R := by
+  intro h
+  have := h.deducible gUndD (List.Mem.head _)
+  simp [gUndD, Decl.Deducible, Ty.Occurs] at this
 
 end Listings
 

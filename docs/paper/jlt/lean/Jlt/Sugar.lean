@@ -19,8 +19,8 @@ the first half of Proposition Local); a body has the same values as its
 reading (`body_unbranch`); every expression has the same values among the
 read declarations (`eval_unbranch`); the tests of the read program hold
 where those of the program hold (`holds_unbranch`); and so, by
-`tests_agreement`, if the read program is admitted and meets clause 2b
-(hypotheses here, not proved), the image of every test in the read program
+`tests_agreement`, if the read program is admitted (a hypothesis here, not
+proved), the image of every test in the read program
 evaluates to the value the test has in the program (`sugar_agreement`,
 Theorem Composition for this reading).  The steps of `Steps` for this
 reading are `unbranchSteps`; their fixed point does not branch
@@ -467,13 +467,13 @@ theorem items_sugar : ∀ (is : List (Item S)) (pre : List (Decl S)) (tds : List
     ⟨fun c hv tt htr => h.1.2 c (eval_unbranch.1 hv) tt htr, items_sugar is pre tds h.2⟩
 
 /-- **Theorem Composition, for this reading.**  If the read program is
-admitted and meets clause 2b, then every test of the program, at each value
+admitted, then every test of the program, at each value
 it has, has images in the read program that evaluate to that value and
 nothing else (`SugarAgrees`), each in the declarations before it. -/
-theorem sugar_agreement (p : Program S) (had : p.unbranch.admitted)
-    (hU : Unique3 p.unbranch.decls) (hC : Coherent p.unbranch.decls) :
+theorem sugar_agreement (p : Program S) {R : Ranking p.unbranch.decls} (had : p.unbranch.admitted R)
+     :
     ItemsWithU T [] [] p.items :=
-  items_sugar T p.items [] [] (tests_agreement T p.unbranch had hU hC)
+  items_sugar T p.items [] [] (tests_agreement T p.unbranch had)
 
 end Tests
 

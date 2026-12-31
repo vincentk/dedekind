@@ -25,8 +25,8 @@ processes ([implimits], [expr.const]).  This module measures one evaluation.
   derivation of a test has call depth at most the number of declarations, and
   the body of the `j`th declaration at most `j`.
 * `nest_depth`: with templates the depth is **not** bounded by the number of
-  declarations.  For each `k`, a program of two declarations, admitted and
-  meeting the hypotheses of the totality theorems, has a test whose every
+  declarations.  For each `k`, an admitted program of two declarations has a
+  test whose every
   derivation has call depth at least `k + 1`: the call operator of a struct
   template applied to itself `k` times calls the one of its argument.
 * `ovl_depths`: in an admitted program two derivations of one value of a test
@@ -407,12 +407,12 @@ theorem items_costed : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsBool
     obtain ⟨d, s, hn⟩ := hv.costed
     exact ⟨⟨c, d, s, hn, hc, fun v _ _ h' => hu v h'.sound⟩, items_costed is pre h⟩
 
-/-- **Each test with costs.**  Under the hypotheses of `tests_boolean`, each
-test of the program has exactly one value, `true` or `false`, and a derivation
-of it with a call depth and a number of steps. -/
-theorem tests_costed (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ItemsCosted [] p.items :=
-  items_costed p.items [] (tests_boolean p had hU hC)
+/-- **Each test with costs.**  In an admitted program, each test has exactly
+one value, `true` or `false`, and a derivation of it with a call depth and a
+number of steps. -/
+theorem tests_costed (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ItemsCosted [] p.items :=
+  items_costed p.items [] (tests_boolean p had)
 
 /-! ## A bound for a program -/
 
@@ -446,13 +446,13 @@ theorem items_within : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsCost
 and `N` steps. -/
 def Program.WithinBound (p : Program S) (D N : Nat) : Prop := ItemsWithin D N [] p.items
 
-/-- **`bound(p)` is finite.**  Under the hypotheses of the totality theorems,
-there are `D` and `N` such that every test of the program has a derivation of
-its value of call depth at most `D` with at most `N` steps.  Nothing here says
+/-- **`bound(p)` is finite.**  In an admitted program there are `D` and `N`
+such that every test of the program has a derivation of its value of call
+depth at most `D` with at most `N` steps.  Nothing here says
 how `D` relates to the program's text: see `nest_depth`. -/
-theorem bound_exists (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ∃ D N, p.WithinBound D N :=
-  items_within p.items [] (tests_costed p had hU hC)
+theorem bound_exists (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ∃ D N, p.WithinBound D N :=
+  items_within p.items [] (tests_costed p had)
 
 open Classical in
 /-- `bound(p)`: a pair `(D, N)` within which every test has a derivation of
@@ -463,9 +463,9 @@ noncomputable def Program.bound (p : Program S) : Nat × Nat :=
   else (0, 0)
 
 /-- **Every test evaluates within `p.bound`.** -/
-theorem within_bound (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : p.WithinBound p.bound.1 p.bound.2 := by
-  have h := bound_exists p had hU hC
+theorem within_bound (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    p.WithinBound p.bound.1 p.bound.2 := by
+  have h := bound_exists p had
   simp only [Program.bound, h, ↓reduceDIte]
   exact Classical.choose_spec (Classical.choose_spec h)
 
@@ -839,21 +839,6 @@ theorem nest_val_sat : ∀ k : Nat, (wVal k).Sat nestDecls
   | 0 => by simp [wVal, Expr.Sat, Expr.SatL]
   | k + 1 => by simpa [wVal, Expr.Sat, Expr.SatL] using nest_val_sat k
 
-theorem nest_admitted (k : Nat) : (nestProg k).admitted := by
-  refine ⟨nest_ok k, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl⟩
-  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, nestED,
-      nestWD]
-  · simp only [Item.tests]
-    refine fa_cons ?_ fa_nil
-    simpa [nestTest, Expr.Guarded, Expr.GuardedL] using nest_val_guarded k
-  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, nestED, nestWD]
-  · simp only [ItemsSat, List.nil_append, List.cons_append]
-    refine ⟨by simp [Decl.Sat, Body.Sat, Expr.Sat, nestED], by
-      simp [Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, nestWD], ?_, trivial⟩
-    simpa [nestTest, Expr.Sat, Expr.SatL] using nest_val_sat k
-  · simp [Program.decls, Item.decls, Decl.Deducible, nestED, nestWD]
-  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, nestED, nestWD, nestReq]
-
 theorem nest_unique : Unique3 nestDecls := by
   constructor
   · intro h h' O fs fs' c c' h1 h2
@@ -868,6 +853,90 @@ theorem nest_unique : Unique3 nestDecls := by
 theorem nest_coherent : Coherent nestDecls := by
   intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ hp
   rcases hp with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, _, _⟩ <;> simp [nestED, nestWD] at hm
+
+theorem wTy_not_bare : ∀ j : Nat, ¬ (wTy j).Bare "W"
+  | 0 => by simp [wTy, Ty.Bare]
+  | j + 1 => by simpa [wTy, Ty.Bare, Ty.BareL] using wTy_not_bare j
+
+theorem wVal_written : ∀ k : Nat, ∀ τ ∈ (wVal k).written, ¬ τ.Bare "W"
+  | 0 => by simp [wVal, Expr.written, Expr.writtenL, Ty.Bare]
+  | k + 1 => by
+    simp only [wVal, Expr.written, Expr.writtenL, List.append_nil, List.mem_cons]
+    rintro τ (rfl | h)
+    · simpa [Ty.Bare, Ty.BareL] using wTy_not_bare k
+    · exact wVal_written k τ h
+
+/-- The struct template `W` is written applied, at every `k`. -/
+theorem structRow_nest (k : Nat) : (nestProg k).StructRow := by
+  intro h O fs c hm τ hτ
+  simp [Program.decls, Item.decls, nestED, nestWD] at hm
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+  simp [Program.written, Item.written, Decl.written, Header.written, CallOp.sig, Constr.written,
+    Body.written, Expr.written, Expr.writtenL, nestED, nestWD, nestReq, nestTest] at hτ
+  rcases hτ with rfl | rfl | rfl | rfl | rfl | h
+  all_goals first
+    | exact wVal_written k _ h
+    | exact fun hb => hb
+
+/-- No function is declared: no call has a viable candidate. -/
+theorem oneBest_nest (k : Nat) : OneBest (funFirst (nestProg k).decls) := by
+  rintro _ _ ⟨⟨d, σs⟩, hm, ⟨_, _, _, rfl, _⟩ | ⟨_, _, _, _, rfl, _⟩⟩ <;>
+    simp [Program.decls, Item.decls, nestED, nestWD] at hm
+
+theorem oneType_nest : OneType nestDecls := by
+  intro f ts τ₁ τ₂ h1 _
+  rcases h1 with ⟨_, _, hm, _⟩ | ⟨_, _, _, _, _, _, hm, _⟩ <;> simp [nestED, nestWD] at hm
+
+/-- The constraint of `W` names only its `requires`, whose one requirement
+`f(x)` is at an object of a type parameter, which no call operator types. -/
+theorem oneReq_nest : ∀ d ∈ nestDecls, ∀ h, d.header = some h → OneReq nestDecls h.reqs := by
+  intro d hd h hh
+  simp only [nestDecls, List.mem_cons, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl <;> simp [Decl.header, nestED, nestWD] at hh
+  subst hh
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names nestDecls [nestReq] (.requires ps rs) →
+      ps = [val (tv "T") "f", val tUint "x"] ∧
+        rs = [⟨.ocall (tv "T") (var "f") [var "x"], .sameAs, tUint⟩] := fun hn => by
+    have := names_closed (L := [nestReq]) (fun Q hQ => hQ) (fun hL _ _ => by simp [nestReq] at hL) hn
+    simpa [nestReq] using this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    obtain ⟨rfl, rfl⟩ := key hn'
+    simp at hr hr'
+    rw [hr.2, hr'.2]
+  · intro ps rs u a τ b₁ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs f ts es τ τ' hn hr _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs σ a es τ τ' ts hn hr _ hR
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+    obtain ⟨⟨rfl, -⟩, -⟩ := hr
+    rcases hR with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ <;> cases h
+
+/-- `nestProg k` is admitted, at the ranking `funFirst`. -/
+theorem nest_admitted (k : Nat) : (nestProg k).admitted (funFirst (nestProg k).decls) := by
+  refine ⟨nest_ok k, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, nest_unique, structRow_nest k,
+    oneBest_nest k, oneType_nest, oneReq_nest, nest_coherent⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, nestED,
+      nestWD]
+  · simp only [Item.tests]
+    refine fa_cons ?_ fa_nil
+    simpa [nestTest, Expr.Guarded, Expr.GuardedL] using nest_val_guarded k
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, nestED, nestWD]
+  · simp only [ItemsSat, List.nil_append, List.cons_append]
+    refine ⟨by simp [Decl.Sat, Body.Sat, Expr.Sat, nestED], by
+      simp [Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, nestWD], ?_, trivial⟩
+    simpa [nestTest, Expr.Sat, Expr.SatL] using nest_val_sat k
+  · simp [Program.decls, Item.decls, Decl.Deducible, nestED, nestWD]
+  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, nestED, nestWD, nestReq]
 
 theorem nestW_inst (k : Nat) :
     nestWD.inst [wTy k] = some (.struct none "W" [(wTy k, "t")]
@@ -898,18 +967,15 @@ theorem nest_call_depth : ∀ (k : Nat) {η : Env S4} {e : Expr S4} {es : List (
         omega
 
 /-- **The call depth is not bounded by the number of declarations.**  For
-each `k`, the program `nestProg k` is admitted, declares no struct twice,
-meets clause 2b, and has two declarations; its test has a value, `true` or
-`false`, and every derivation of any value of it has call depth at least
+each `k`, the program `nestProg k` is admitted and has two declarations;
+its test has a value, `true` or `false`, and every derivation of any value of it has call depth at least
 `k + 1`. -/
 theorem nest_depth (k : Nat) :
-    (nestProg k).admitted ∧ Unique3 (nestProg k).decls ∧ Coherent (nestProg k).decls ∧
-      (nestProg k).decls.length = 2 ∧
+    (nestProg k).admitted (funFirst (nestProg k).decls) ∧ (nestProg k).decls.length = 2 ∧
       (∃ c d s, EvalN (nestProg k).decls [] (nestTest k) (.atom c) d s) ∧
       ∀ v d s, EvalN (nestProg k).decls [] (nestTest k) v d s → k + 1 ≤ d := by
-  refine ⟨nest_admitted k, nest_unique, nest_coherent, rfl, ?_, ?_⟩
-  · obtain ⟨⟨c, d, s, h, _⟩, _⟩ := tests_costed (nestProg k) (nest_admitted k) nest_unique
-      nest_coherent
+  refine ⟨nest_admitted k, rfl, ?_, ?_⟩
+  · obtain ⟨⟨c, d, s, h, _⟩, _⟩ := tests_costed (nestProg k) (nest_admitted k)
     exact ⟨c, d, s, h⟩
   · intro v d s h
     cases h with
@@ -929,7 +995,7 @@ static_assert(f(1u) == 1u);
 C++ calls the function `f` ([over.match.best.general]/2.4: a function
 that is no template is preferred).  E-Call and E-Use may each be taken: the
 rules derive the value of the test once with call depth `1` and once with
-call depth `2`.  The program is admitted and meets clause 2b. -/
+call depth `2`.  The program is admitted (`ovl_admitted`). -/
 
 def ovlHD : Decl S4 := .func none tUint "h" [val tUint "x"] (.ret (var "x"))
 def ovlFD : Decl S4 := .func none tUint "f" [val tUint "x"] (.ret (var "x"))
@@ -952,16 +1018,6 @@ theorem ovl_ok : ovlProg.ok := by
   · ft
   · have := ovlG_body_req; ft
   · unfold TestOK; ft
-
-theorem ovl_admitted : ovlProg.admitted := by
-  refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl⟩
-  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, ovlHD,
-      ovlFD, ovlGD]
-  · simp [Item.tests, ovlTest, Expr.Guarded, Expr.GuardedL]
-  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, ovlHD, ovlFD, ovlGD]
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, ovlHD, ovlFD, ovlGD, ovlTest]
-  · simp [Program.decls, Item.decls, Decl.Deducible, ovlHD, ovlFD, ovlGD, Ty.Occurs]
-  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, ovlHD, ovlFD, ovlGD, ovlReq]
 
 theorem ovl_unique : Unique3 ovlDecls :=
   ⟨fun h1 => by simp [ovlHD, ovlFD, ovlGD] at h1, fun h1 => by simp [ovlHD, ovlFD, ovlGD] at h1⟩
@@ -1050,15 +1106,108 @@ theorem ovl_coherent : Coherent ovlDecls := by
   rw [e₁] at e₂
   exact (List.cons.inj e₂).1
 
+theorem structRow_ovl : ovlProg.StructRow := by
+  simp [Program.StructRow, Program.decls, Item.decls, ovlHD, ovlFD, ovlGD]
+
+/-- Each definition of the program returns the type of its one parameter. -/
+theorem returns_ovl {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns ovlDecls f ts τ) :
+    ts = [τ] := by
+  rcases h with ⟨ps, B, hm, rfl⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, rfl, rfl⟩
+  · simp [ovlHD, ovlFD, ovlGD] at hm
+    rcases hm with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ <;> rfl
+  · simp [ovlHD, ovlFD, ovlGD] at hm
+    obtain ⟨⟨rfl, rfl⟩, rfl, -, rfl, -⟩ := hm
+    match σs, hl with
+    | [σ], _ => simp [Ty.subst, TSubst.mk, List.lookup]
+
+theorem oneType_ovl : OneType ovlDecls := fun h1 h2 => by
+  have := (returns_ovl h1).symm.trans (returns_ovl h2)
+  simpa using this
+
+/-- The constraint of the template `f` names only `ovlReq`, whose call `h(a)`
+at `T` no definition of `h` accepts. -/
+theorem oneReq_ovl : ∀ d ∈ ovlDecls, ∀ h, d.header = some h → OneReq ovlDecls h.reqs := by
+  intro d hd h hh
+  simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl <;> simp [Decl.header, ovlHD, ovlFD, ovlGD] at hh
+  subst hh
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names ovlDecls [ovlReq] (.requires ps rs) →
+      ps = [val (tv "T") "a"] ∧ rs = [⟨.call "h" [tv "T"] [var "a"], .sameAs, tv "T"⟩] :=
+    fun hn => by
+      have := names_closed (L := [ovlReq]) (fun Q hQ => hQ) (fun hL _ _ => by simp [ovlReq] at hL) hn
+      simpa [ovlReq] using this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    obtain ⟨rfl, rfl⟩ := key hn'
+    simp at hr hr'
+    rw [hr.2, hr'.2]
+  · intro ps rs u a τ b₁ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs f ts es τ τ' hn hr hR
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+    obtain ⟨⟨rfl, rfl, -⟩, rfl⟩ := hr
+    simpa using returns_ovl hR
+  · intro ps rs σ a es τ τ' ts hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+
+theorem viable_ovl {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable ovlDecls f ts c) :
+    (c = (ovlHD, []) ∧ f = "h") ∨ (c = (ovlFD, []) ∧ f = "f") ∨
+    (∃ σ, c = (ovlGD, [σ]) ∧ f = "f" ∧ ts = [σ]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
+  · simp [ovlHD, ovlFD, ovlGD] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact .inl ⟨rfl, rfl⟩
+    · exact .inr (.inl ⟨rfl, rfl⟩)
+  · simp [ovlHD, ovlFD, ovlGD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
+    match σs, hl with
+    | [σ], _ =>
+      refine .inr (.inr ⟨σ, rfl, rfl, ?_⟩)
+      subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
+
+/-- At a call `f(1u)` the function `f` and the instance of the template are
+viable; `funFirst` puts the function first. -/
+theorem oneBest_ovl : OneBest (funFirst ovlProg.decls) := by
+  refine oneBest_funFirst (fun h1 h2 hn1 hn2 => ?_) (fun h1 h2 hn1 hn2 => ?_)
+  · rcases viable_ovl h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable_ovl h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ <;>
+      first | rfl | exact absurd he (by decide) | simp [Decl.header, ovlGD] at hn1 hn2
+  · rcases viable_ovl h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable_ovl h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ <;>
+      first
+        | (simp at hts; subst hts; rfl)
+        | simp [Decl.header, ovlHD, ovlFD] at hn1 hn2
+
+/-- `ovlProg` is admitted, at the ranking `funFirst`, which picks the function `f`. -/
+theorem ovl_admitted : ovlProg.admitted (funFirst ovlProg.decls) := by
+  refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, ovl_unique, structRow_ovl,
+    oneBest_ovl, oneType_ovl, oneReq_ovl, ovl_coherent⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, ovlHD,
+      ovlFD, ovlGD]
+  · simp [Item.tests, ovlTest, Expr.Guarded, Expr.GuardedL]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, ovlHD, ovlFD, ovlGD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, ovlHD, ovlFD, ovlGD, ovlTest]
+  · simp [Program.decls, Item.decls, Decl.Deducible, ovlHD, ovlFD, ovlGD, Ty.Occurs]
+  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, ovlHD, ovlFD, ovlGD, ovlReq]
+
 /-- **Two derivations of one value, of different call depth.**  The program is
-admitted, declares no struct or concept twice and meets clause 2b; its test
+admitted; its test
 has a derivation of `true` of call depth `1` (by `f`) and one of call depth
 `2` (by the instance of the template, which calls `h`). -/
 theorem ovl_depths :
-    ovlProg.admitted ∧ Unique3 ovlProg.decls ∧ Coherent ovlProg.decls ∧
+    ovlProg.admitted (funFirst ovlProg.decls) ∧
       (∃ s, EvalN ovlProg.decls [] ovlTest (.atom S4.tt) 1 s) ∧
       (∃ s, EvalN ovlProg.decls [] ovlTest (.atom S4.tt) 2 s) := by
-  refine ⟨ovl_admitted, ovl_unique, ovl_coherent, ?_, ?_⟩
+  refine ⟨ovl_admitted, ?_, ?_⟩
   · exact ⟨_, EvalN.E_Op (EvalN.E_Call (τ := tUint) (ps := [val tUint "x"]) (B := .ret (var "x"))
       (List.Mem.tail _ (List.Mem.head _)) rfl (.cons .E_Const .nil) (.E_Return (.E_Var rfl)))
       .E_Const (by decide)⟩

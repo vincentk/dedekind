@@ -220,29 +220,4 @@ def ItemsBool : List (Decl S) → List (Item S) → Prop
     (∃ c, Eval pre [] t (.atom c) ∧ (c = S.tt ∨ c = S.ff) ∧
       ∀ v, Eval pre [] t v → v = .atom c) ∧ ItemsBool pre is
 
-/-! ## Listing 1 -/
-
-namespace Listings
-
-theorem listing1_admitted : listing1.admitted := by
-  have hD : ∀ d ∈ listing1.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, litD, flipD]
-  have hR : ItemsReq [] listing1.items := by
-    simp [ItemsReq, Decl.reqCalls, Decl.fname, litD, flipD]
-  refine ⟨listing1_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
-  · simp only [Program.decls, Item.decls]
-    refine fa_cons ?_ (fa_cons ?_ fa_nil)
-    · simp [Decl.Cond, Body.Cond, Expr.Guarded, litD]
-    · simp [Decl.Cond, Body.Cond, Expr.Guarded, flipD]
-  · simp only [Item.tests]
-    refine fa_cons ?_ fa_nil
-    simp [Expr.Guarded, Expr.GuardedL, flipTest]
-  · simp only [Program.decls, Item.decls]
-    refine fa_cons ?_ (fa_cons ?_ fa_nil)
-    · simp [Decl.Fresh, Body.Fresh, litD]
-    · simp [Decl.Fresh, Body.Fresh, flipD]
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, flipD, flipTest]
-
-end Listings
-
 end Jlt.Featherweight

@@ -744,8 +744,7 @@ Written in the rules: exact types (every rule asks for the type itself); a
 template's body uses a value of type `α` only through its constraints (no
 operator is typed at `α`); a template it calls requires no more (`T_Use`
 asks `Δ ⊩ Q̄[σ̄/ᾱ]`); a required expression's shape (`ReqShape`, in `QOK`);
-constraints joined by `&&` (a list); a struct template always written applied
-(`TyOK`); a definition calls only definitions before it (`ItemsOK`); the cast
+constraints joined by `&&` (a list); a definition calls only definitions before it (`ItemsOK`); the cast
 (`Casts`), which allows also a cast of any type to itself.
 
 Written below: the guard of an operator with no value at zero; a body assigns
@@ -754,10 +753,10 @@ local has a name not in scope where it is declared; the type parameters of a
 function template deducible; a function called in a required expression
 declared before, and none of its name after.
 
-Not written here: the row on a parameter of a struct, and the three rows of
-clause 2b (one better function, one result type, one value), which are
-obligations on the program.  `Program.inFJlt` (`Jlt/Admitted.lean`) is this
-predicate with those rows. -/
+The struct-template row (which `TyOK` does not give at the arguments of an
+aggregate `O<σ̄>{ē}`) and the three rows of clause 2b (one better function,
+one result type, one value) are stated in `Jlt.Instances`, with `Unique3`;
+`Program.admitted` there holds all of them. -/
 
 /-- The divisors a test makes safe in its two branches: `d == 0` in the
 `else`, `d != 0` in the `then`. -/
@@ -978,14 +977,6 @@ def Item.tests : List (Item S) → List (Test S)
   | [] => []
   | .decl _ :: is => Item.tests is
   | .test t :: is => t :: Item.tests is
-
-/-- Admitted: the rules, and the conditions written here, on the
-declarations and on the tests (the guard condition applies to a test as to
-any expression, since a typed test with an unguarded `%` has no value). -/
-def Program.admitted (p : Program S) : Prop :=
-  p.ok ∧ (∀ d ∈ p.decls, d.Cond) ∧ (∀ t ∈ Item.tests p.items, t.Guarded []) ∧
-    (∀ d ∈ p.decls, d.Fresh) ∧ ItemsSat [] p.items ∧ (∀ d ∈ p.decls, d.Deducible) ∧
-    ItemsReq [] p.items ∧ NoSelfReq p.decls
 
 /-! ### What deducibility buys -/
 
@@ -2176,38 +2167,6 @@ theorem times_before_overload :
       euclidD, gcdD] at h
 
 
-/-- The conditions of Table `tab:kernel-conditions` written here hold for
-Listing 3, the guard of `%` in `Euclid` included. -/
-theorem listing3_admitted : listing3.admitted := by
-  have hD : ∀ d ∈ listing3.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
-  have hR : ItemsReq [] listing3.items := by
-    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
-  refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
-  rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
-      gcdTest]
-  rotate_left 2
-  · simp only [Program.decls, Item.decls]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
-          timesD, pairD, euclidD, gcdD]
-  rotate_left
-  · simp only [Item.tests]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Expr.Guarded, Expr.GuardedL, S4, gcdTest]
-  simp only [Program.decls, Item.decls]
-  repeat' refine fa_cons ?_ ?_
-  all_goals first
-    | exact fa_nil
-    | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
-        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
-        S4, Four.zeroTest]
-
 /-! ### Listing 4: the case of `times` for `~` at a byte
 
 ```
@@ -2252,37 +2211,6 @@ theorem listing4_holds : listing4.holds := by
   · exact gcdTest_holds
   · unfold TestHolds; fe
   · unfold TestHolds; fe
-
-/-- The conditions hold for Listing 4. -/
-theorem listing4_admitted : listing4.admitted := by
-  have hD : ∀ d ∈ listing4.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
-  have hR : ItemsReq [] listing4.items := by
-    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
-  refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
-  rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
-      gcdTest, timesOverD, timesTest, listing4Test]
-  rotate_left 2
-  · simp only [Program.decls, Item.decls]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
-          timesD, pairD, euclidD, gcdD, timesOverD]
-  rotate_left
-  · simp only [Item.tests]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Expr.Guarded, Expr.GuardedL, S4, gcdTest, timesTest, listing4Test]
-  simp only [Program.decls, Item.decls]
-  repeat' refine fa_cons ?_ ?_
-  all_goals first
-    | exact fa_nil
-    | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
-        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
-        timesOverD, S4, Four.zeroTest]
 
 /-- Clause 2b at one point: below the overload, the use in Listing 3's test
 of `times` has two derivations, by the overload (E-Call) and by the template
@@ -2343,28 +2271,6 @@ theorem sum_holds : sumProg.holds := by
   have h10 : S4.tt = S4.binFn .eq (sumW 5) (.size 10) := by decide
   fe
 
-theorem sum_admitted : sumProg.admitted := by
-  have hD : ∀ d ∈ sumProg.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, sumBelowD]
-  have hR : ItemsReq [] sumProg.items := by
-    simp [ItemsReq, Decl.reqCalls, Decl.fname, sumBelowD]
-  refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
-  rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
-  rotate_left 2
-  · simp only [Program.decls, Item.decls]
-    refine fa_cons ?_ fa_nil
-    simp [Decl.Fresh, Body.Fresh, sumBelowD]
-  rotate_left
-  · simp only [Item.tests]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Expr.Guarded, Expr.GuardedL, S4, sumTest]
-  simp only [Program.decls, Item.decls]
-  refine fa_cons ?_ fa_nil
-  simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, readOnly, sumBelowD]
-
 /-! ### Not printed: a local named as a field
 
 ```
@@ -2382,11 +2288,6 @@ abbrev selfInitProg : Program S4 := ⟨[.decl selfInitD]⟩
 
 theorem selfInit_ok : selfInitProg.ok := by
   items; ft
-
-theorem selfInit_not_admitted : ¬ selfInitProg.admitted := by
-  intro h
-  have := h.2.2.2.1 selfInitD (List.Mem.head _)
-  simp [selfInitD, Decl.Fresh, Body.Fresh] at this
 
 /-! ### Not printed: a predicate whose call converts to `bool`
 
@@ -2470,34 +2371,6 @@ theorem pred_holds : predProg.holds := by
   apply Eval.E_Op h3 (Eval.E_Un h4 rfl)
   decide
 
-theorem pred_admitted : predProg.admitted := by
-  have hD : ∀ d ∈ predProg.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, copyConstructibleD, isPredD, isOddD, holdsD]
-  have hR : ItemsReq [] predProg.items := by
-    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, isPredD, isOddD, holdsD]
-  refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
-  rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
-      holdsD, predTest]
-  rotate_left 2
-  · simp only [Program.decls, Item.decls]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Decl.Fresh, Body.Fresh, copyConstructibleD, isPredD, isOddD, holdsD]
-  rotate_left
-  · simp only [Item.tests]
-    repeat' refine fa_cons ?_ ?_
-    all_goals first
-      | exact fa_nil
-      | simp [Expr.Guarded, Expr.GuardedL, S4, predTest]
-  simp only [Program.decls, Item.decls]
-  repeat' refine fa_cons ?_ ?_
-  all_goals first
-    | exact fa_nil
-    | simp [Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, copyConstructibleD,
-        isPredD, isOddD, holdsD, S4]
-
 /-- The body of `holds` without the cast. -/
 def holdsNoCastD : Decl S4 :=
   .func (some ⟨["F"], [.concept "IsPredicate" [tv "F"]]⟩) tBool "holds"
@@ -2577,17 +2450,6 @@ theorem int_ok : intProg.ok := by
 theorem int_holds : intProg.holds := by
   items <;> unfold TestHolds <;> fe
 
-theorem int_admitted : intProg.admitted := by
-  have hD : ∀ d ∈ intProg.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible]
-  have hR : ItemsReq [] intProg.items := by
-    simp [ItemsReq]
-  refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl⟩
-  · simp [Program.decls, Item.decls]
-  · simp [Item.tests, Expr.Guarded]
-  · simp [Program.decls, Item.decls]
-  · simp [ItemsSat, Expr.Sat]
-
 /-! ### Not printed: a type parameter that cannot be deduced
 
 ```
@@ -2615,7 +2477,7 @@ theorem undeducible_ent : Ent [gUndD, pUndD] [] (.concept "P" [tUint]) := by
     apply Typed.T_Use (σs := [tBool]) <;> ft
   ft
 
-/-- Every condition but deducibility holds. -/
+/-- Every condition read off the tree but deducibility holds. -/
 theorem undeducible_rules :
     undProg.ok ∧ (∀ d ∈ undProg.decls, d.Cond) ∧ (∀ t ∈ Item.tests undProg.items, t.Guarded []) ∧
       (∀ d ∈ undProg.decls, d.Fresh) ∧ ItemsSat [] undProg.items ∧ ItemsReq [] undProg.items ∧
@@ -2631,12 +2493,6 @@ theorem undeducible_rules :
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, gUndD, pUndD, undTest]
     exact ⟨TyOK.atom, undeducible_ent⟩
   · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, gUndD, pUndD]
-
-/-- **The condition refuses it**: `U` occurs in no parameter type of `g`. -/
-theorem undeducible_not_admitted : ¬ undProg.admitted := by
-  intro h
-  have := h.2.2.2.2.2.1 gUndD (List.Mem.head _)
-  simp [gUndD, Decl.Deducible, Ty.Occurs] at this
 
 end Listings
 

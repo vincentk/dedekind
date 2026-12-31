@@ -5,9 +5,10 @@ import Jlt.Instances
 
 `T_Call` and `T_Use` type a call `f(ē)` annotated `ts` by any function or
 template of name `f` whose parameter types (at some `σ̄`) are `ts`, at that
-definition's result type.  `Coherent` (clause 2b, `Jlt.Instances`) asks that
-two such definitions give the same value; nothing asks that they give the
-same type.  This module states that hypothesis (`OneType`) and shows:
+definition's result type.  `Coherent` (clause 2b) asks that two such
+definitions give the same value, and `OneType` that they give the same type;
+both are rows of `Program.admitted` (`Jlt.Instances`), and so is `OneReq`.
+This module shows:
 
 * `Listings.twoMk_two_types`: an ok program with two templates `mk` of equal
   parameter types, returning the structs `P` and `Q` of equal fields, in
@@ -18,7 +19,9 @@ same type.  This module states that hypothesis (`OneType`) and shows:
   an expression has at most one type.
 * `Listings.reqs_two_types`: under a constraint, T-Req alone gives one
   expression two types, whatever the declarations.
-* `Listings.oneType3`, `Listings.oneType4`: Listings 3 and 4 meet `OneType`.
+* `Listings.typed_unique_headers`: in the bodies of Listings 3 and 4 an
+  expression has at most one type (`oneType4`, `oneReq_bitNot`, `oneReq_times`,
+  in `Jlt.Instances`).
 * `typed_unique'`: under a constraint whose requirements have the shape of
   clause 2a (`Shaped`) and give one type to one expression (`OneReq`), an
   expression has at most one type.  `Listings.not_oneReq_twoReq`: the
@@ -30,31 +33,6 @@ set_option autoImplicit false
 namespace Jlt.Featherweight
 
 variable {S : Atoms}
-
-/-- A definition of `f` accepts the argument types `ts` and gives the result
-type `τ`: a function whose parameter types are `ts` and whose result type is
-`τ`, or a template at some `σ̄` (as many as its parameters) whose parameter
-types are `ts` and whose result type is `τ` there.  As `Picks`, by the
-declarations; the constraints are not asked. -/
-def Returns (P : List (Decl S)) (f : Name) (ts : List (Ty S)) (τ : Ty S) : Prop :=
-  (∃ (ps : List (Param S)) (B : Body S), Decl.func none τ f ps B ∈ P ∧ ts = ps.map Param.ty) ∨
-  (∃ (αs : List Name) (Qs : List (Constr S)) (τ₀ : Ty S) (ps : List (Param S)) (B : Body S)
-      (σs : List (Ty S)),
-    Decl.func (some ⟨αs, Qs⟩) τ₀ f ps B ∈ P ∧ σs.length = αs.length ∧
-    ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)) ∧ τ = τ₀.subst (TSubst.mk αs σs))
-
-/-- Clause 2b in translation: where two definitions of a name accept the same
-argument types, they give the same result type (Table `tab:kernel-conditions`). -/
-def OneType (P : List (Decl S)) : Prop :=
-  ∀ {f : Name} {ts : List (Ty S)} {τ₁ τ₂ : Ty S}, Returns P f ts τ₁ → Returns P f ts τ₂ → τ₁ = τ₂
-
-theorem Returns.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {f : Name}
-    {ts : List (Ty S)} {τ : Ty S} : Returns P f ts τ → Returns Q f ts τ
-  | .inl ⟨ps, B, hm, h⟩ => .inl ⟨ps, B, hs _ hm, h⟩
-  | .inr ⟨αs, Qs, τ₀, ps, B, σs, hm, h⟩ => .inr ⟨αs, Qs, τ₀, ps, B, σs, hs _ hm, h⟩
-
-theorem OneType.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) (hO : OneType Q) :
-    OneType P := fun h1 h2 => hO (h1.mono hs) (h2.mono hs)
 
 /-- A call typed by T-Call or T-Use is typed at a type its definition
 returns. -/
@@ -308,47 +286,6 @@ theorem reqs_two_types :
   · exact Typed.T_Req (ps := [val (tv "T") "a"]) (es := [var "x"]) (Names.here (List.Mem.head _))
       (List.Mem.tail _ (List.Mem.head _)) (.cons (.T_Var rfl) .nil) rfl
 
-/-! ## Listings 3 and 4 -/
-
-/-- The result types in the declarations of Listing 4: the literal operator
-gives `byte`, `gcd` gives `unsigned`, the overload `times` gives `byte` at
-`bit_not<byte>, byte, size_t`, and the template `times` at `F, T` gives `T`. -/
-theorem returns4 {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns decls4 f ts τ) :
-    (f = "operator\"\"_b" ∧ τ = tByte) ∨ (f = "gcd" ∧ τ = tUint) ∨
-    (f = "times" ∧ ts = [tBitNot, tByte, tSize] ∧ τ = tByte) ∨
-    (∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧ τ = T) := by
-  rcases h with ⟨ps, B, hm, hts⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, hts, hτ⟩
-  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
-      gcdD, timesOverD] at hm
-    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-    · exact .inl ⟨rfl, rfl⟩
-    · exact .inr (.inl ⟨rfl, rfl⟩)
-    · exact .inr (.inr (.inl ⟨rfl, hts, rfl⟩))
-  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
-      gcdD, timesOverD] at hm
-    obtain ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := hm
-    match σs, hl with
-    | [F, T], _ =>
-      refine .inr (.inr (.inr ⟨F, T, rfl, ?_, ?_⟩))
-      · subst hts; simp [Ty.subst, TSubst.mk, List.lookup]
-      · subst hτ; rfl
-
-/-- **`OneType` for Listing 4.**  The overload `times` and the template
-`times` at `bit_not<byte>, byte` both give `byte`. -/
-theorem oneType4 : OneType decls4 := by
-  intro f ts τ₁ τ₂ h1 h2
-  rcases returns4 h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl⟩ <;>
-    rcases returns4 h2 with ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, hts, rfl⟩ | ⟨F', T', he, hts, rfl⟩
-  all_goals first
-    | rfl
-    | exact absurd he (by decide)
-    | (simp only [List.cons.injEq, and_true] at hts
-       obtain ⟨rfl, rfl⟩ := hts
-       rfl)
-
-theorem oneType3 : OneType decls3 :=
-  oneType4.mono (fun _ h => List.mem_append_left _ h)
-
 end Listings
 
 end Jlt.Featherweight
@@ -391,63 +328,12 @@ theorem Expr.sizeOf_arg {a e : Expr S} (h : a ∈ e.args) : sizeOf a < sizeOf e 
        · have := List.sizeOf_lt_of_mem h; simp; omega)
     | (have := List.sizeOf_lt_of_mem h; simp; omega)
 
-/-- `ObjReturns P σ ts τ`: the call operator of the struct (or struct template
-instance) `σ` accepts the argument types `ts` and gives `τ`; as `Returns`,
-for `T_ObjCall` and `T_ObjUse`. -/
-def ObjReturns (P : List (Decl S)) (σ : Ty S) (ts : List (Ty S)) (τ : Ty S) : Prop :=
-  (∃ (O : Name) (fs : List (Ty S × Name)) (ps : List (Param S)) (B : Body S),
-    σ = .str O ∧ Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P ∧ ts = ps.map Param.ty) ∨
-  (∃ (O : Name) (σs : List (Ty S)) (αs : List Name) (Qs : List (Constr S))
-      (fs : List (Ty S × Name)) (τ₀ : Ty S) (ps : List (Param S)) (B : Body S),
-    σ = .app O σs ∧ Decl.struct (some ⟨αs, Qs⟩) O fs (some ⟨τ₀, ps, B⟩) ∈ P ∧
-    σs.length = αs.length ∧ ts = ps.map (fun p => p.ty.subst (TSubst.mk αs σs)) ∧
-    τ = τ₀.subst (TSubst.mk αs σs))
-
 /-- Clause 2a at what `Δ` names: each `requires` that `Δ` names has
 parameters of distinct names and required expressions of the shape
 `ReqShape`, as `QOK` asks of a `requires` in a header or a concept. -/
 def Shaped (P : List (Decl S)) (Δ : List (Constr S)) : Prop :=
   ∀ {ps : List (Param S)} {rs : List (Req S)}, Names P Δ (.requires ps rs) →
     (ps.map Param.name).Nodup ∧ ∀ r ∈ rs, ReqShape ps r.expr
-
-/-- **One result type for requirements**: where two `same_as` requirements
-named by `Δ`, or such a requirement and a rule for the operator, function or
-call operator it applies, accept the same argument types, they give the same
-result type.  Syntactic: no field mentions `Typed`.
-
-* `req`: two requirements over parameters of the same types whose expressions,
-  with the same arguments put for the parameters, are the same expression;
-* `un`, `bin`: a required operator at atoms where `S.unTy` / `S.binTy` give a
-  type (`ReqShape` has no `⊘`);
-* `call`: a required call `f` annotated `ts` where a definition of `f`
-  accepts `ts` (`Returns`, for `T_Call` and `T_Use`);
-* `obj`: a required call of an object of type `σ` with further arguments of
-  types `ts`, where the call operator of `σ` accepts `ts` (`ObjReturns`).
-
-`convertible_to` requirements need nothing: `T_Conv` types a cast, at its
-annotation, as `T_Cast` does. -/
-structure OneReq (P : List (Decl S)) (Δ : List (Constr S)) : Prop where
-  req : ∀ {ps ps' : List (Param S)} {rs rs' : List (Req S)} {r r' : Expr S} {τ τ' : Ty S},
-    Names P Δ (.requires ps rs) → (⟨r, .sameAs, τ⟩ : Req S) ∈ rs →
-    Names P Δ (.requires ps' rs') → (⟨r', .sameAs, τ'⟩ : Req S) ∈ rs' →
-    ps.map Param.ty = ps'.map Param.ty → ∀ es : List (Expr S), es.length = ps.length →
-    r.substVars ((ps.map Param.name).zip es) = r'.substVars ((ps'.map Param.name).zip es) →
-    τ = τ'
-  un : ∀ {ps : List (Param S)} {rs : List (Req S)} {u : S.USym} {a : Name} {τ : Ty S} {b₁ b : S.A},
-    Names P Δ (.requires ps rs) → (⟨.un u (.var a), .sameAs, τ⟩ : Req S) ∈ rs →
-    ps.map Param.ty = [.atom b₁] → S.unTy u b₁ = some b → τ = .atom b
-  bin : ∀ {ps : List (Param S)} {rs : List (Req S)} {o : S.BSym} {a a' : Name} {τ : Ty S}
-      {b₁ b₂ b : S.A},
-    Names P Δ (.requires ps rs) → (⟨.bin o (.var a) (.var a'), .sameAs, τ⟩ : Req S) ∈ rs →
-    ps.map Param.ty = [.atom b₁, .atom b₂] → S.binTy o b₁ b₂ = some b → τ = .atom b
-  call : ∀ {ps : List (Param S)} {rs : List (Req S)} {f : Name} {ts : List (Ty S)}
-      {es : List (Expr S)} {τ τ' : Ty S},
-    Names P Δ (.requires ps rs) → (⟨.call f ts es, .sameAs, τ⟩ : Req S) ∈ rs →
-    Returns P f ts τ' → τ = τ'
-  obj : ∀ {ps : List (Param S)} {rs : List (Req S)} {σ : Ty S} {a : Name} {es : List (Expr S)}
-      {τ τ' : Ty S} {ts : List (Ty S)},
-    Names P Δ (.requires ps rs) → (⟨.ocall σ (.var a) es, .sameAs, τ⟩ : Req S) ∈ rs →
-    ps.map Param.ty = σ :: ts → ObjReturns P σ ts τ' → τ = τ'
 
 theorem shaped_nil {P : List (Decl S)} : Shaped P [] := fun hn => (names_nil' hn).elim
 
@@ -751,17 +637,6 @@ example {P : List (Decl S)} (hU : Unique3 P) (hO : OneType P) {Γ : Ctx S} (e : 
     {τ τ' : Ty S} (h1 : Typed P [] Γ e τ) (h2 : Typed P [] Γ e τ') : τ = τ' :=
   typed_unique' hU hO shaped_nil oneReq_nil e h1 h2
 
-/-- What `Δ` names lies in a list `L` that holds `Δ` and is closed under
-unfolding the concepts of `P`. -/
-theorem names_closed {P : List (Decl S)} {Δ : List (Constr S)} {L : List (Constr S)}
-    (hΔ : ∀ Q ∈ Δ, Q ∈ L)
-    (hcl : ∀ {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} {Q : Constr S},
-      Constr.concept C σs ∈ L → Decl.concept αs C Qs ∈ P → Q ∈ Qs →
-      Q.subst (TSubst.mk αs σs) ∈ L) :
-    ∀ {Q : Constr S}, Names P Δ Q → Q ∈ L
-  | _, .here hm => hΔ _ hm
-  | _, .unfold hN hc hq rfl => hcl (names_closed hΔ hcl hN) hc hq
-
 /-- `Shaped` follows from admission: in well-formed declarations, if the
 constraints `Δ` have the shape (as `QOK` gives for a header), so has what
 they name. -/
@@ -777,111 +652,6 @@ requirements over `T a` put `~a` at `T` and at `U`. -/
 theorem not_oneReq_twoReq : ¬ OneReq ([] : List (Decl S4)) [twoReq] := fun hR =>
   absurd (hR.req (Names.here (List.Mem.head _)) (List.Mem.head _) (Names.here (List.Mem.head _))
     (List.Mem.tail _ (List.Mem.head _)) rfl [var "x"] rfl rfl) (by simp)
-
-/-! ## Listings 3 and 4: the constraints of `bit_not` and `times`
-
-Each of the two headers names one `requires`, of one `same_as` requirement,
-over a parameter of a type parameter's type: `~a` over `T a`
-(`HasBitFlip<T>`), `f(a)` over `const F f, T a` (`IsEndomorphism<F, T>`).
-So `req` holds as one requirement against itself, and `un`, `obj` hold
-vacuously, as no rule for an operator or a call operator types an
-expression at a type parameter.  Stated at every `P` among the declarations
-of Listing 4, so at the declarations before each template. -/
-
-abbrev bitFlipReq : Constr S4 :=
-  .requires [val (tv "T") "a"] [⟨.un .compl (var "a"), .sameAs, tv "T"⟩]
-
-abbrev endoReq : Constr S4 :=
-  .requires [cst (tv "F") "f", val (tv "T") "a"]
-    [⟨.ocall (tv "F") (var "f") [var "a"], .sameAs, tv "T"⟩]
-
-theorem names_bitFlip {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) {Q : Constr S4}
-    (h : Names P [.concept "HasBitFlip" [tv "T"]] Q) :
-    Q ∈ [.concept "HasBitFlip" [tv "T"], .concept "copy_constructible" [tv "T"], bitFlipReq] := by
-  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
-  intro C σs αs Qs Q hL hc hq
-  have hc4 := hsub _ hc
-  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
-    gcdD, timesOverD] at hc4 hL
-  rcases hc4 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    simp at hL <;> subst hL <;> simp at hq ⊢
-  rcases hq with rfl | rfl <;>
-    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
-      Expr.subst]
-
-theorem names_endo {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) {Q : Constr S4}
-    (h : Names P [.concept "IsEndomorphism" [tv "F", tv "T"]] Q) :
-    Q ∈ [.concept "IsEndomorphism" [tv "F", tv "T"], .concept "copy_constructible" [tv "F"],
-      .concept "copyable" [tv "T"], endoReq] := by
-  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
-  intro C σs αs Qs Q hL hc hq
-  have hc4 := hsub _ hc
-  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
-    gcdD, timesOverD] at hc4 hL
-  rcases hc4 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    simp at hL <;> subst hL <;> simp at hq ⊢
-  rcases hq with rfl | rfl | rfl <;>
-    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
-      Expr.subst, Expr.substL]
-
-/-- **`OneReq` for the header of `bit_not`** (Listing 3), at every `P` among
-the declarations of Listing 4. -/
-theorem oneReq_bitNot {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
-    OneReq P [.concept "HasBitFlip" [tv "T"]] := by
-  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
-      Names P [.concept "HasBitFlip" [tv "T"]] (.requires ps rs) →
-      ps = [val (tv "T") "a"] ∧ rs = [⟨.un .compl (var "a"), .sameAs, tv "T"⟩] := fun hn => by
-    have := names_bitFlip hsub hn
-    simpa using this
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
-    obtain ⟨rfl, rfl⟩ := key hn
-    obtain ⟨rfl, rfl⟩ := key hn'
-    simp at hr hr'
-    rw [hr.2, hr'.2]
-  · intro ps rs u a τ b₁ b hn _ hty _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hty
-  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hr
-  · intro ps rs f ts es τ τ' hn hr _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hr
-  · intro ps rs σ a es τ τ' ts hn hr _ _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hr
-
-/-- **`OneReq` for the header of `times`** (Listings 3 and 4), at every `P`
-among the declarations of Listing 4. -/
-theorem oneReq_times {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
-    OneReq P [.concept "IsEndomorphism" [tv "F", tv "T"]] := by
-  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
-      Names P [.concept "IsEndomorphism" [tv "F", tv "T"]] (.requires ps rs) →
-      ps = [cst (tv "F") "f", val (tv "T") "a"] ∧
-        rs = [⟨.ocall (tv "F") (var "f") [var "a"], .sameAs, tv "T"⟩] := fun hn => by
-    have := names_endo hsub hn
-    simpa using this
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
-    obtain ⟨rfl, rfl⟩ := key hn
-    obtain ⟨rfl, rfl⟩ := key hn'
-    simp at hr hr'
-    rw [hr.2, hr'.2]
-  · intro ps rs u a τ b₁ b hn hr _ _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hr
-  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hr
-  · intro ps rs f ts es τ τ' hn hr _
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hr
-  · intro ps rs σ a es τ τ' ts hn _ hty hR
-    obtain ⟨rfl, rfl⟩ := key hn
-    simp at hty
-    obtain ⟨rfl, -⟩ := hty
-    rcases hR with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ <;> cases h
 
 theorem shaped_bitNot {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
     Shaped P [.concept "HasBitFlip" [tv "T"]] := fun hn => by

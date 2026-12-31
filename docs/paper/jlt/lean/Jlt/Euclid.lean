@@ -149,7 +149,7 @@ theorem gcd_image (T : Target S4) {tds : List (Tm S4)} (hD : DTrs listing3.decls
         w = .const (.uint g) := by
   have hvs : VTys listing3.decls [.atom (.uint a), .atom (.uint b)] ([val tUint "a", val tUint "b"].map Param.ty) :=
     .cons (.atom rfl) (.cons (.atom rfl) .nil)
-  obtain ⟨v, _, hu, hev, _⟩ := call_agreement T listing3 listing3_admitted unique3 coherent3 hD
+  obtain ⟨v, _, hu, hev, _⟩ := call_agreement T listing3 listing3_admitted hD
     (i := 9) rfl hvs
   have e := hu _ (gcd_body a b)
   subst e

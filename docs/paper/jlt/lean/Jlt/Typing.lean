@@ -1287,25 +1287,25 @@ end
 /-- **A declaration's image is well typed**, at the type of the declaration,
 in the context of the types of the declarations before it; and the program's
 let chain types a term as the context of all the declarations does. -/
-theorem decls_typed (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
+theorem decls_typed (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
     {tds : List (Tm S)} (hD : DTrs p.decls tds) :
     EnvOK (ienv p.decls) p.decls ∧
     (∀ (a : TVar) (U : FTy S), (a, U) ∈ gty (ienv p.decls) p.decls → ∀ α, ¬ U.Free α) ∧
     ∀ (t : Tm S) (T : FTy S), HasTy (gty (ienv p.decls) p.decls) t T → HasTy [] (letChain 0 tds t) T := by
-  have hok := items_decls p.items [] had.1
-  have hE := env_ok hok hU
-  exact ⟨hE, ty_chain hE hU (wfin_of _ hok) hD (fun _ h => h) hok⟩
+  have hok := items_decls p.items [] had.ok
+  have hE := env_ok hok had.unique
+  exact ⟨hE, ty_chain hE had.unique (wfin_of _ hok) hD (fun _ h => h) hok⟩
 
 /-- **The image of an expression is well typed.**  An expression typed with
 no constraint in the declarations of an admitted program, in a context `Γ`:
 its image has the image of its type, in the context of the images of `Γ` and
 the declarations' types. -/
-theorem expr_typed (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
+theorem expr_typed (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr p.decls [] Γ e τ t) :
     HasTy (((Γ.map Prod.fst).map TVar.loc).zip (Γ.map (tyImg (ienv p.decls) ∘ Prod.snd)) ++
       gty (ienv p.decls) p.decls) t (tyImg (ienv p.decls) τ) := by
-  have hok := items_decls p.items [] had.1
-  have H : TyHyp p.decls (ienv p.decls) p.decls := ⟨env_ok hok hU, hU, wfin_of _ hok, fun _ h => h⟩
+  have hok := items_decls p.items [] had.ok
+  have H : TyHyp p.decls (ienv p.decls) p.decls := ⟨env_ok hok had.unique, had.unique, wfin_of _ hok, fun _ h => h⟩
   have base : CtxOK p.decls (ienv p.decls) p.decls [] [] (gty (ienv p.decls) p.decls) :=
     ⟨(fun _ _ h => by cases h), (fun _ _ h => by cases h),
      (fun i d hi => by rw [gty_lookup, hi]; rfl), (fun _ _ h => by cases h)⟩
@@ -1313,10 +1313,10 @@ theorem expr_typed (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
   exact ty_e H h hC
 
 /-- **A closed expression's image, closed by the let chain, is well typed.** -/
-theorem closed_expr_typed (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
+theorem closed_expr_typed (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
     {tds : List (Tm S)} (hD : DTrs p.decls tds) {e : Expr S} {τ : Ty S} {t : Tm S}
     (h : Tr p.decls [] [] e τ t) : HasTy [] (letChain 0 tds t) (tyImg (ienv p.decls) τ) :=
-  (decls_typed p had hU hD).2.2 _ _ (by simpa using expr_typed p had hU h)
+  (decls_typed p had hD).2.2 _ _ (by simpa using expr_typed p had h)
 
 /-- A test's image, closed by the let chain of the declarations before it,
 has type `bool`. -/
@@ -1344,9 +1344,10 @@ theorem items_typed (Pf : List (Decl S)) (hok : DeclsOK [] Pf) (hU : Unique3 Pf)
 
 /-- **The image of every test is well typed**, at `bool`, closed by the let
 chain of the declarations before it. -/
-theorem tests_typed (p : Program S) (had : p.admitted) (hU : Unique3 p.decls) :
+theorem tests_typed (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    :
     ItemsWith TestTyped [] [] p.items :=
-  items_typed p.decls (items_decls p.items [] had.1) hU p.items [] [] .nil had.1 trivial
+  items_typed p.decls (items_decls p.items [] had.ok) had.unique p.items [] [] .nil had.ok trivial
     (by simp [Program.decls])
 
 end Main
@@ -1354,22 +1355,22 @@ end Main
 namespace Listings
 
 theorem listing1_typed : ItemsWith TestTyped [] [] listing1.items :=
-  tests_typed listing1 listing1_admitted unique1
+  tests_typed listing1 listing1_admitted
 
 theorem listing2_typed : ItemsWith TestTyped [] [] listing2.items :=
-  tests_typed listing2 listing2_admitted unique2
+  tests_typed listing2 listing2_admitted
 
 theorem listing3_typed : ItemsWith TestTyped [] [] listing3.items :=
-  tests_typed listing3 listing3_admitted unique3
+  tests_typed listing3 listing3_admitted
 
 theorem listing4_typed : ItemsWith TestTyped [] [] listing4.items :=
-  tests_typed listing4 listing4_admitted unique4
+  tests_typed listing4 listing4_admitted
 
 theorem pred_typed : ItemsWith TestTyped [] [] predProg.items :=
-  tests_typed predProg pred_admitted uniqueP
+  tests_typed predProg pred_admitted
 
 theorem int_typed : ItemsWith TestTyped [] [] intProg.items :=
-  tests_typed intProg int_admitted uniqueI
+  tests_typed intProg int_admitted
 
 end Listings
 

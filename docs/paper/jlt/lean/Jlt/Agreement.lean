@@ -2006,10 +2006,11 @@ end Values
 
 /-! ## Agreement: `execute_FJlt = eval ∘ ⟦·⟧`
 
-Everything below is in an admitted program `p` with two hypotheses:
-`Unique3 p.decls` (a struct and a concept are each defined once,
-[basic.def.odr]) and clause 2b as `Coherent p.decls` (two definitions that
-both apply give the same value), as in `program_total3`. -/
+Everything below is in an admitted program `p` (`Program.admitted`), as in
+`program_total3`; the proofs use its rules and the rows they read off the
+tree, `Unique3` (a struct and a concept are each defined once,
+[basic.def.odr]) and clause 2b as `Coherent` (two definitions that both apply
+give the same value). -/
 
 section Main
 variable (T : Target S)
@@ -2021,52 +2022,52 @@ theorem constrs_nil (Qs : List (Constr S)) : Qs.map (Constr.subst []) = Qs := by
 
 /-- The definitions' images implement them, in `genv`, for an admitted
 program. -/
-theorem program_ga (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds) :
+theorem program_ga (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds) :
     GA T p.decls p.decls (genv tds) ∧ ∀ td ∈ tds, ∀ G, T.ev G td (gval G td) :=
-  ga_genv T hU hC (program_hyp p had hU hC).wf (program_total3 p had hU hC) hD (fun _ h => h)
-    (items_decls p.items [] had.1) had.2.1
+  ga_genv T had.unique had.coherent (program_hyp p had).wf (program_total3 p had) hD (fun _ h => h)
+    (items_decls p.items [] had.ok) had.cond
 
 /-- **Agreement, relational form.**  An expression typed with no constraint
 in the declarations of an admitted program, at values `η` of its variables:
 its image, in the environment of the images of `η` and of the definitions,
 evaluates to the image of every value it has. -/
-theorem agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem agreement (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr p.decls [] Γ e τ t)
     {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) {v : Value S}
     (hv : Eval p.decls η e v) : T.ev (envImg η ++ genv tds) t (vimg v) := by
-  have H := program_hyp p had hU hC
+  have H := program_hyp p had
   refine agr_e T H (Δ := []) (θ := []) (fun _ h => by cases h) (fun _ h => by cases h)
     (fun _ _ h => by cases h) (fun _ _ h => by cases h) h (fun _ _ h => by cases h)
-    (ga_envImg T (program_ga T p had hU hC hD).1 η) (by rw [substC_nil]; exact hA)
+    (ga_envImg T (program_ga T p had hD).1 η) (by rw [substC_nil]; exact hA)
     (va_envImg _ η Γ) hg (gok3_nil _ _ _) v (by rw [Expr.subst_nil]; exact hv)
 
 /-- **Agreement, equation form, for an expression.**  An expression typed
 with no constraint has exactly one value `v`; it has an image; and the
 target's evaluation of any image is `vimg v` and nothing else. -/
-theorem agreement_eq (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem agreement_eq (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {Γ : Ctx S} {e : Expr S} {τ : Ty S} (h : Typed p.decls [] Γ e τ)
     {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) :
     (∃ t, Tr p.decls [] Γ e τ t) ∧
     ∃ v, Eval p.decls η e v ∧ (∀ v', Eval p.decls η e v' → v' = v) ∧
       ∀ t, Tr p.decls [] Γ e τ t → ∀ w, T.ev (envImg η ++ genv tds) t w ↔ w = vimg v := by
-  have H := program_hyp p had hU hC
+  have H := program_hyp p had
   obtain ⟨v, hv, _, hu⟩ := prog3_e H (Δ := []) (θ := []) (fun _ h => by cases h)
     (fun _ h => by cases h) h (by rw [substC_nil]; exact hA) hg (gok3_nil _ _ _)
   rw [Expr.subst_nil] at hv hu
   refine ⟨Typed.tr (DR := []) (fun _ h => by cases h) h, v, hv, hu, fun t ht w => ⟨fun hw => ?_, ?_⟩⟩
-  · exact T.det hw (agreement T p had hU hC hD ht hA hg hv)
-  · rintro rfl; exact agreement T p had hU hC hD ht hA hg hv
+  · exact T.det hw (agreement T p had hD ht hA hg hv)
+  · rintro rfl; exact agreement T p had hD ht hA hg hv
 
 /-- **Agreement for a call of a function.**  At values `vs` of its parameter
 types, the body has exactly one value `v`, and the image of the call, the
 definition's place applied to the images of `vs`, evaluates to `vimg v` and
 nothing else: in the environment of the definitions, and as the closed term
 of the program's let chain. -/
-theorem call_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem call_agreement (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {i : Nat} {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
     (hi : p.decls[i]? = some (.func none τ f ps B))
     {vs : List (Value S)} (hvs : VTys p.decls vs (ps.map Param.ty)) :
@@ -2074,8 +2075,8 @@ theorem call_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
       (∀ v', EBody p.decls (bindParams ps vs) B v' → v' = v) ∧
       (∀ w, T.ev (genv tds) (.app (.var (.glob i)) (vs.map vtm)) w ↔ w = vimg v) ∧
       T.ev [] (letChain 0 tds (.app (.var (.glob i)) (vs.map vtm))) (vimg v) := by
-  obtain ⟨hGA, hvals⟩ := program_ga T p had hU hC hD
-  obtain ⟨v, hb, _, hu⟩ := program_total3 p had hU hC _ (List.mem_of_getElem? hi) vs hvs
+  obtain ⟨hGA, hvals⟩ := program_ga T p had hD
+  obtain ⟨v, hb, _, hu⟩ := program_total3 p had _ (List.mem_of_getElem? hi) vs hvs
   obtain ⟨g, hgl, hDg⟩ := hGA i _ hi
   obtain ⟨ρ', xs, b, rfl, hl, hb'⟩ := hDg vs hvs v hb
   have hev : T.ev (genv tds) (.app (.var (.glob i)) (vs.map vtm)) (vimg v) :=
@@ -2085,8 +2086,8 @@ theorem call_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
 
 /-- The instance's value, and the template's image applied to records and
 values. -/
-theorem instance_ev (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem instance_ev (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {i : Nat} {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S}
     (hi : p.decls[i]? = some (.func (some ⟨αs, Qs⟩) τ f ps B))
@@ -2099,8 +2100,8 @@ theorem instance_ev (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
       (∀ v', EBody p.decls (bindParams (ps.map (Param.subst (TSubst.mk αs σs))) vs)
         (B.subst (TSubst.mk αs σs)) v' → v' = v) ∧
       T.ev (genv tds) (.app (.app (.tapp (.var (.glob i))) Rs) (vs.map vtm)) (vimg v) := by
-  have H := program_hyp p had hU hC
-  obtain ⟨hGA, _⟩ := program_ga T p had hU hC hD
+  have H := program_hyp p had
+  obtain ⟨hGA, _⟩ := program_ga T p had hD
   have hm := List.mem_of_getElem? hi
   obtain ⟨_, hQw, _, _⟩ := wf_template H.wf hm
   obtain ⟨ds, hds, hRI⟩ := agr_entall T H (Δ := []) (θ := []) (fun _ h => by cases h)
@@ -2126,8 +2127,8 @@ values `vs` of the instance's parameter types: the instance's body has
 exactly one value `v`, and the template's image applied to the types (a
 marker), to the records and to the images of `vs` evaluates to `vimg v` and
 nothing else. -/
-theorem instance_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem instance_agreement (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {i : Nat} {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S}
     (hi : p.decls[i]? = some (.func (some ⟨αs, Qs⟩) τ f ps B))
@@ -2142,17 +2143,17 @@ theorem instance_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.de
       (∀ w, T.ev (genv tds) (.app (.app (.tapp (.var (.glob i))) Rs) (vs.map vtm)) w ↔
         w = vimg v) ∧
       T.ev [] (letChain 0 tds (.app (.app (.tapp (.var (.glob i))) Rs) (vs.map vtm))) (vimg v) := by
-  obtain ⟨v, hb, hu, hev⟩ := instance_ev T p had hU hC hD hi hlen hR hvs
+  obtain ⟨v, hb, hu, hev⟩ := instance_ev T p had hD hi hlen hR hvs
   exact ⟨v, hb, hu, fun w => ⟨fun hw => T.det hw hev, fun e => e ▸ hev⟩,
-    letChain_ev T tds 0 [] _ _ (program_ga T p had hU hC hD).2 hev⟩
+    letChain_ev T tds 0 [] _ _ (program_ga T p had hD).2 hev⟩
 
 /-- **The commuting lemma for E-Use.**  The instance of a template at `σ̄`,
 typed as a function by `instance_typed`, has an image; and that image, as
 a `λ` over the parameters applied to the images of values `vs`, evaluates
 exactly as the template's image applied to the types, to the records of
 the entailment and to the images of `vs`. -/
-theorem instance_commutes (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {tds : List (Tm S)} (hD : DTrs p.decls tds)
+theorem instance_commutes (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {tds : List (Tm S)} (hD : DTrs p.decls tds)
     {i : Nat} {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name}
     {ps : List (Param S)} {B : Body S}
     (hi : p.decls[i]? = some (.func (some ⟨αs, Qs⟩) τ f ps B))
@@ -2166,15 +2167,15 @@ theorem instance_commutes (p : Program S) (had : p.admitted) (hU : Unique3 p.dec
       T.ev (genv tds) (.app (.lam (locs (ps.map (Param.subst (TSubst.mk αs σs)))) ti)
           (vs.map vtm)) w ↔
         T.ev (genv tds) (.app (.app (.tapp (.var (.glob i))) Rs) (vs.map vtm)) w := by
-  have H := program_hyp p had hU hC
-  have hok := declsOK_get [] p.decls i _ (items_decls p.items [] had.1) hi
+  have H := program_hyp p had
+  have hok := declsOK_get [] p.decls i _ (items_decls p.items [] had.ok) hi
   have hsub : ∀ d, d ∈ [] ++ p.decls.take i → d ∈ p.decls :=
     fun d h => List.mem_of_mem_take (by simpa using h)
-  have hTy := instance_typed hsub hU H.wf hok (TrEntAll.ent (fun _ _ h => by cases h) hR)
+  have hTy := instance_typed hsub had.unique H.wf hok (TrEntAll.ent (fun _ _ h => by cases h) hR)
   refine ⟨TBody.tr (DR := []) (fun _ h => by cases h) hTy, fun ti hti vs hvs w => ?_⟩
-  obtain ⟨hGA, _⟩ := program_ga T p had hU hC hD
-  obtain ⟨v, hb, _, hev⟩ := instance_ev T p had hU hC hD hi hlen hR hvs
-  have hc : B.Cond (readOnly ps) := had.2.1 _ (List.mem_of_getElem? hi)
+  obtain ⟨hGA, _⟩ := program_ga T p had hD
+  obtain ⟨v, hb, _, hev⟩ := instance_ev T p had hD hi hlen hR hvs
+  have hc : B.Cond (readOnly ps) := had.cond _ (List.mem_of_getElem? hi)
   have hl : (locs (ps.map (Param.subst (TSubst.mk αs σs)))).length = (vs.map vimg).length := by
     simp [locs, hvs.length]
   have hA : Agree p.decls (bindParams (ps.map (Param.subst (TSubst.mk αs σs))) vs)
@@ -2257,12 +2258,13 @@ theorem items_agree : ∀ (is : List (Item S)) (pre : List (Decl S)) (tds : List
     exact ⟨fun w => ⟨fun hw => T.det hw hev, fun e => e ▸ hev⟩,
       letChain_ev T tds 0 [] _ _ hvals hev⟩
 
-/-- **Agreement for the tests.**  In an admitted program with clause 2b,
+/-- **Agreement for the tests.**  In an admitted program,
 every test agrees (`TestAgrees`), each in the declarations before it. -/
-theorem tests_agreement (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) : ItemsWith (TestAgrees T) [] [] p.items :=
-  items_agree T p.items [] [] .nil had.1 trivial (by simpa [Program.decls] using had.2.1) had.2.2.1
-    (by simpa [Program.decls] using hU) (hC.mono (fun x h => by simpa [Program.decls] using h))
+theorem tests_agreement (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    ItemsWith (TestAgrees T) [] [] p.items :=
+  items_agree T p.items [] [] .nil had.ok trivial (by simpa [Program.decls] using had.cond) had.guarded
+    (by simpa [Program.decls] using had.unique)
+    (Coherent.mono (fun x h => by simpa [Program.decls] using h) had.coherent)
 
 /-- A test's images evaluate to `true` and nothing else. -/
 def TestImgTrue (pre : List (Decl S)) (tds : List (Tm S)) (t : Test S) : Prop :=
@@ -2275,11 +2277,11 @@ theorem items_true : ∀ (is : List (Item S)) (pre : List (Decl S)) (tds : List 
   | .decl _ :: is, _, _, hw, hh => ⟨hw.1, fun td htd => items_true is _ _ (hw.2 td htd) hh⟩
   | .test _ :: is, _, _, hw, hh => ⟨fun tt htr => hw.1.2 _ hh.1 tt htr, items_true is _ _ hw.2 hh.2⟩
 
-/-- **Corollary**: in an admitted program with clause 2b whose tests hold,
+/-- **Corollary**: in an admitted program whose tests hold,
 the image of every test evaluates to `true` and nothing else. -/
-theorem program_tests_true (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) (hh : p.holds) : ItemsWith (TestImgTrue T) [] [] p.items :=
-  items_true T p.items [] [] (tests_agreement T p had hU hC) hh
+theorem program_tests_true (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    (hh : p.holds) : ItemsWith (TestImgTrue T) [] [] p.items :=
+  items_true T p.items [] [] (tests_agreement T p had) hh
 
 end Tests
 
@@ -2298,16 +2300,16 @@ namespace Listings
 /-- **Listing 1**: under any target, the image of its test evaluates to
 `true` and nothing else. -/
 theorem listing1_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] listing1.items :=
-  program_tests_true T listing1 listing1_admitted unique1 coherent1 listing1_holds
+  program_tests_true T listing1 listing1_admitted listing1_holds
 
 theorem listing2_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] listing2.items :=
-  program_tests_true T listing2 listing2_admitted unique2 coherent2 listing2_holds
+  program_tests_true T listing2 listing2_admitted listing2_holds
 
 theorem listing3_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] listing3.items :=
-  program_tests_true T listing3 listing3_admitted unique3 coherent3 listing3_holds
+  program_tests_true T listing3 listing3_admitted listing3_holds
 
 theorem listing4_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] listing4.items :=
-  program_tests_true T listing4 listing4_admitted unique4 coherent4 listing4_holds
+  program_tests_true T listing4 listing4_admitted listing4_holds
 
 /-- In the model, the image of each test of Listing 4 (closed by the let
 chain of the declarations before it) evaluates to `true` and not to
@@ -2327,7 +2329,7 @@ theorem listing4_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.at
 `p(a)` is the call followed by the conversion to `bool`, evaluates to
 `true`; in the model it does not evaluate to `false`. -/
 theorem pred_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] predProg.items :=
-  program_tests_true T predProg pred_admitted uniqueP coherentP pred_holds
+  program_tests_true T predProg pred_admitted pred_holds
 
 theorem pred_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S4.bool) tt →
     MEv [] (letChain 0 tds tt) (.const S4.tt) ∧ ¬ MEv [] (letChain 0 tds tt) (.const S4.ff))
@@ -2343,7 +2345,7 @@ theorem pred_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S
 /-- The tests of the conversions to and from `int`: under any target each
 image evaluates to `true`; in the model it does not evaluate to `false`. -/
 theorem int_images (T : Target S4) : ItemsWith (TestImgTrue T) [] [] intProg.items :=
-  program_tests_true T intProg int_admitted uniqueI coherentI int_holds
+  program_tests_true T intProg int_admitted int_holds
 
 theorem int_model : ItemsWith (fun pre tds t => ∀ tt, Tr pre [] [] t (.atom S4.bool) tt →
     MEv [] (letChain 0 tds tt) (.const S4.tt) ∧ ¬ MEv [] (letChain 0 tds tt) (.const S4.ff))

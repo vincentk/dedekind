@@ -1525,8 +1525,9 @@ theorem items_named : ∀ (is : List (Item S)) (pre : List (Decl S)), ItemsOK pr
   | .test _ :: is, pre, h => fun d' hd => items_named is pre h.2 d' (by simpa [Item.decls] using hd)
 
 /-- An admitted program meets both conditions. -/
-theorem admitted_conds {p : Program S} (had : p.admitted) : ∀ d ∈ p.decls, d.Cond ∧ declNamed d :=
-  fun d hd => ⟨had.2.1 d hd, items_named p.items [] had.1 d hd⟩
+theorem admitted_conds {p : Program S} {R : Ranking p.decls} (had : p.admitted R) :
+    ∀ d ∈ p.decls, d.Cond ∧ declNamed d :=
+  fun d hd => ⟨had.cond d hd, items_named p.items [] had.ok d hd⟩
 
 end Named
 
@@ -1978,7 +1979,8 @@ theorem machine_eval (C : Choice S) (hP : ∀ d ∈ P, d.Cond ∧ declNamed d) (
 
 /-- **In an admitted program**, among any of its declarations (the ones
 before a test, say). -/
-theorem machine_admitted (C : Choice S) {p : Program S} (had : p.admitted)
+theorem machine_admitted (C : Choice S) {p : Program S} {R : Ranking p.decls}
+    (had : p.admitted R)
     (hsub : ∀ d ∈ P, d ∈ p.decls) (hlt : Counter S lt) (e : Expr S) (v : Value S) :
     Eval P [] e v ↔ ∃ σ', Run C lt P [] 0 [] e v σ' :=
   machine_eval C (fun d hd => admitted_conds had d (hsub d hd)) hlt e v

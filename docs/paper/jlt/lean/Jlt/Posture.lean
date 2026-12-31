@@ -4,9 +4,9 @@ import Jlt.Objects
 # An admitted program of FJlt keeps the three rules
 
 The five clauses of the three rules of the posture (`sections/2-posture.tex`),
-each read off what the other modules prove of an admitted program, under the
-hypotheses its main theorems carry: `Unique3` (no struct and no concept
-declared twice) and `Coherent` (clause 2b).
+each read off what the other modules prove of an admitted program
+(`Program.admitted`, which holds every condition of Table
+`tab:kernel-conditions`).
 
 * 1a, `rule1a_function`, `rule1a_template`: a call at given argument values
   has one value, the same for every caller.
@@ -15,7 +15,7 @@ declared twice) and `Coherent` (clause 2b).
 * 2a, `rule2a_un`, `rule2a_bin`, `rule2a_instance`: an operator is typed at
   atoms or as the constraints name it; an instance is typed.  This is the
   typing judgement itself, not a theorem about it.
-* 2b, `rule2b_listings`: the hypothesis `Coherent`, proved of the listings.
+* 2b, `rule2b_listings`: the row `Coherent` of admission, proved of the listings.
 * 3, `rule3_function`, `rule3_template`, `rule3_loop`: every call ends, and a
   loop runs exactly as many steps as its bound had on entry.
 
@@ -74,17 +74,17 @@ the dynamic rules take (by `Coherent`, clause 2b; a call annotated with the
 parameter types of `f` may also reach the instance of a template, as in
 `listing4_both`).  That each argument has exactly one value is a hypothesis
 here (`hesu`); for a typed argument the totality theorems give it. -/
-theorem rule1a_function (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
+theorem rule1a_function (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : Decl.func none τ f ps B ∈ p.decls) (vs : List (Value S))
     (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, VTy p.decls v τ ∧
       ∀ (η : Env S) (es : List (Expr S)), EArgs p.decls η es vs →
         (∀ vs', EArgs p.decls η es vs' → vs' = vs) →
         ∀ w, Eval p.decls η (.call f (ps.map Param.ty) es) w ↔ w = v := by
-  obtain ⟨v, hb, hvt, hu⟩ := functions_total p had hU hC hd vs hvs
+  obtain ⟨v, hb, hvt, hu⟩ := functions_total p had hd vs hvs
   exact ⟨v, hvt, fun η es hes hesu =>
-    call_value hC (.inl ⟨τ, hd, rfl⟩) hvs hb hu hes hesu⟩
+    call_value had.coherent (.inl ⟨τ, hd, rfl⟩) hvs hb hu hes hesu⟩
 
 /-- The instance of a template, as `Decl.inst` gives it. -/
 theorem inst_eq {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
@@ -97,8 +97,8 @@ theorem inst_eq {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)} {B :
 /-- **Clause 1a** for a template, at types `σ̄` whose constraints are
 entailed: as `rule1a_function`, for the call annotated with the parameter
 types of the instance at `σ̄`. -/
-theorem rule1a_template (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)}
+theorem rule1a_template (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)}
     {B : Body S} (hd : Decl.func (some h) τ f ps B ∈ p.decls) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
     (hQ : EntAll p.decls [] (h.reqs.map (Constr.subst (TSubst.mk h.params σs))))
@@ -109,9 +109,9 @@ theorem rule1a_template (p : Program S) (had : p.admitted) (hU : Unique3 p.decls
         (∀ vs', EArgs p.decls η es vs' → vs' = vs) →
         ∀ w, Eval p.decls η
           (.call f ((ps.map (Param.subst (TSubst.mk h.params σs))).map Param.ty) es) w ↔ w = v := by
-  obtain ⟨v, hb, hvt, hu⟩ := templates_total p had hU hC hd hlen hQ vs hvs
+  obtain ⟨v, hb, hvt, hu⟩ := templates_total p had hd hlen hQ vs hvs
   exact ⟨v, hvt, fun η es hes hesu =>
-    call_value hC (.inr ⟨h, τ, ps, B, σs, _, hd, inst_eq hlen, rfl⟩) hvs hb hu hes hesu⟩
+    call_value had.coherent (.inr ⟨h, τ, ps, B, σs, _, hd, inst_eq hlen, rfl⟩) hvs hb hu hes hesu⟩
 
 /-! ## Rule 1b -/
 
@@ -138,8 +138,8 @@ frame and store that hold the caller's environment, an expression has a value
 by `Eval` exactly when the machine runs it to that value and leaves the
 caller's objects as they were (`Objects.run_iff`, `rule1b`). -/
 theorem rule1b_eval (C : Objects.Choice S) {lt : S.V → S.V → Bool} {p : Program S}
-    (had : p.admitted) (hlt : Objects.Counter S lt) {ρ : Objects.Frame} {cb : Nat}
-    {σ : Objects.Store S} {η : Env S} (hh : Objects.Holds ρ σ η)
+    {R : Ranking p.decls} (had : p.admitted R) (hlt : Objects.Counter S lt) {ρ : Objects.Frame}
+    {cb : Nat} {σ : Objects.Store S} {η : Env S} (hh : Objects.Holds ρ σ η)
     (hl : Objects.Live ρ σ.length) (e : Expr S) (v : Value S) :
     Eval p.decls η e v ↔
       ∃ σ', Objects.Run C lt p.decls ρ cb σ e v σ' ∧ σ'.take σ.length = σ := by
@@ -222,22 +222,22 @@ program, the instance of a template at types `σ̄` whose constraints are
 entailed is typed as a function, under no constraint
 (`Instances.instance_typed`).  The body was typed once, with its type
 parameters abstract (D-Template); the clause is that judgement. -/
-theorem rule2a_instance (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
+theorem rule2a_instance (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
     {αs : List Name} {Qs : List (Constr S)} {τ : Ty S} {f : Name} {ps : List (Param S)}
     {B : Body S} (hd : Decl.func (some ⟨αs, Qs⟩) τ f ps B ∈ p.decls) {σs : List (Ty S)}
     (hQ : EntAll p.decls [] (Qs.map (Constr.subst (TSubst.mk αs σs)))) :
     TBody p.decls [] (ctx (ps.map (Param.subst (TSubst.mk αs σs)))) (B.subst (TSubst.mk αs σs))
       (τ.subst (TSubst.mk αs σs)) := by
-  have hok := items_decls p.items [] had.1
+  have hok := items_decls p.items [] had.ok
   obtain ⟨P, hP, hdP⟩ := declsOK_mem _ [] hok _ hd
-  exact instance_typed (fun x hx => by simpa [Program.decls] using hP x hx) hU (wf_decls _ [] hok) hdP hQ
+  exact instance_typed (fun x hx => by simpa [Program.decls] using hP x hx) had.unique (wf_decls _ [] hok) hdP hQ
 
 /-! ## Rule 2b -/
 
 /-- **Clause 2b**, "At a use where two definitions of a name both apply, they
-give the same result", is not a theorem of FJlt: it is the hypothesis
-`Coherent` of the theorems above and of `Instances`, an obligation on the
-program that the rules do not check (Table `tab:kernel-conditions`).  What is
+give the same result", is not a theorem of FJlt: it is the row `coherent` of
+`Program.admitted`, an obligation on the program that the rules do not check
+(Table `tab:kernel-conditions`).  What is
 proved is that it holds of each admitted program of the listings: Listings 1
 to 4, `sum_below`, the predicate `holds` and the conversions of `int`
 (`Instances.Listings.coherent1` and the others).  Of these, Listing 4 is the
@@ -257,18 +257,18 @@ its first step", its consequence that every call ends: a function of an
 admitted program has a value at any values of its parameters
 (`Instances.functions_total`).  The grammar has no recursion (a definition
 calls only definitions before it), and its only loop is counted. -/
-theorem rule3_function (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
+theorem rule3_function (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {τ : Ty S} {f : Name} {ps : List (Param S)} {B : Body S}
     (hd : Decl.func none τ f ps B ∈ p.decls) (vs : List (Value S))
     (hvs : VTys p.decls vs (ps.map Param.ty)) :
     ∃ v, EBody p.decls (bindParams ps vs) B v := by
-  obtain ⟨v, hb, _⟩ := functions_total p had hU hC hd vs hvs
+  obtain ⟨v, hb, _⟩ := functions_total p had hd vs hvs
   exact ⟨v, hb⟩
 
 /-- **Rule 3** for a template, at types whose constraints are entailed
 (`Instances.templates_total`). -/
-theorem rule3_template (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
-    (hC : Coherent p.decls) {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)}
+theorem rule3_template (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {h : Header S} {τ : Ty S} {f : Name} {ps : List (Param S)}
     {B : Body S} (hd : Decl.func (some h) τ f ps B ∈ p.decls) {σs : List (Ty S)}
     (hlen : σs.length = h.params.length)
     (hQ : EntAll p.decls [] (h.reqs.map (Constr.subst (TSubst.mk h.params σs))))
@@ -276,7 +276,7 @@ theorem rule3_template (p : Program S) (had : p.admitted) (hU : Unique3 p.decls)
     (hvs : VTys p.decls vs ((ps.map (Param.subst (TSubst.mk h.params σs))).map Param.ty)) :
     ∃ v, EBody p.decls (bindParams (ps.map (Param.subst (TSubst.mk h.params σs))) vs)
       (B.subst (TSubst.mk h.params σs)) v := by
-  obtain ⟨v, hb, _⟩ := templates_total p had hU hC hd hlen hQ vs hvs
+  obtain ⟨v, hb, _⟩ := templates_total p had hd hlen hQ vs hvs
   exact ⟨v, hb⟩
 
 /-- **Rule 3**, the bound: by the dynamic rules a loop takes exactly
