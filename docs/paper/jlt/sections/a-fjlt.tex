@@ -240,6 +240,7 @@ branch and step, by \textsc{E-True}, \textsc{E-False} & \texttt{stmt.if}/1 & \te
 \textsc{Q-Conv} & as \textsc{Q-Req}, \texttt{concept.convertible}/1, \texttt{conv.integral}/3 & \texttt{Ent.Ent\_Req}, \texttt{ReqsOK.conv}, \texttt{Converts} & Holds only where \Cpp{} holds, not conversely. Needs the reading of Table~\ref{tab:plugs} on two definitions. \\
 \textsc{D-Fun} & \texttt{dcl.constexpr}/3, \texttt{dcl.fct}/5, \texttt{basic.def.odr}/2, \texttt{basic.scope.pdecl}/1 & \texttt{DeclOK.D\_Fun} & Calls only definitions before it. \\
 \textsc{D-Struct} & \texttt{dcl.init.aggr}/1, \texttt{class.mfct.non.static}/2, \texttt{basic.scope.pdecl}/1 & \texttt{D\_Struct}, \texttt{D\_StructTemplate}, \texttt{CallOK} & \\
+a concept, ok & \texttt{temp.concept}/1, /2, /5 & \texttt{DeclOK.D\_Concept} & No rule of the figures. Its image is the empty tuple: a concept is not instantiated. \\
 \textsc{D-Template} & \texttt{temp.inst}/17, \texttt{temp.res.general}/6.1, \texttt{temp.deduct.general}/8 & \texttt{DeclOK.D\_Template} & The second reading of Table~\ref{tab:plugs}. \\
 a test & \texttt{dcl.pre}/10, \texttt{expr.const}/5.3, /5.7, /5.8, /5.9 & \texttt{TestOK}, \texttt{TestHolds}, \texttt{ItemsOK} & $L \geq \mathit{bound}(p)$. \\
 \midrule
@@ -355,6 +356,7 @@ Where one could not, deduction would fail~\cite[{\texttt{temp.deduct.type}/4}]{c
 A program in which that difference decides a constraint at a use is refused by the condition on constraints.
 \textsc{Q-Named} has no clause: the standard does not check a body against its constraints~\cite[{\texttt{temp.inst}/17}]{cpp23standard}, and this is the second reading of Table~\ref{tab:plugs}.
 \textsc{D-Fun} and \textsc{D-Struct} check a definition among those before it, which is all an unqualified name can find there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}.
+A concept is a template that defines constraints on its template arguments, its definition declares it, and it is not instantiated~\cite[{\texttt{temp.concept}/1, /2, /5}]{cpp23standard}: it is ok where its parameters are distinct and its constraints are formed, and its declaration has the empty tuple as image.
 In a required expression the standard looks a name up at the definition and, for a struct, also at the instance~\cite[{\texttt{temp.res.general}/1, \texttt{basic.lookup.argdep}/3.1}]{cpp23standard}.
 The rules look it up at the use, so the condition that a definition calls only definitions before it is also asked of the definitions that a required expression names.
 \textsc{D-Template} is the second reading of Table~\ref{tab:plugs}.

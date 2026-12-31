@@ -146,7 +146,7 @@ At an abstract type no operator is typed, so a value of a type parameter is used
 \end{gather*}
 \caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
 $\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
-The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}, and a struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}.
+The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}, a struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}, and a concept is ok where its parameters are distinct and its constraints are formed.
 The types that a declaration without $\overline{\alpha}$ writes are formed likewise, and a struct without a call is ok where its field types are.
 A declaration is ok, and a test is typed at \tc{bool} and evaluated, among the declarations before it.
 Each required expression of a \tc{requires} is judged by \textsc{Q-Req} or by \textsc{Q-Conv}, as its result is required.}
