@@ -162,22 +162,19 @@ A program of the posture (Definition~\ref{def:posture}) is in \emph{Jlt} when it
 Its $\mathit{meaning}$ is the image of its resolved program.
 \end{definition}
 
-\begin{lemma}[Sufficiency]
+\begin{theorem}[One value, \RuleOne{}]
+\label{thm:jlt:onevalue}
+A node of a program of Jlt has at most one value at any values of its variables, so equal arguments give a call equal values (Equation~\eqref{eq:replacement}).
+\end{theorem}
+
+\begin{theorem}[Meaning, \RuleTwo{}]
 \label{thm:jlt:sufficient}
 Let $a$ be a node of a program of Jlt, and $\eta$ values of its variables at which the standard gives $a$ a value $v$.
-Then $\mathit{eval}\;\llbracket a\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$.
+Then $\mathit{eval}\;\llbracket a\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$, which is Equation~\eqref{eq:homalg} with $h$ the image of a value.
 At a test, which has no variables, this is Equation~\eqref{eq:paths}.
-\end{lemma}
-\begin{proof}
-By induction on the program as a term over its forms (Lemma~\ref{thm:compositional}): (C1) builds the image of a node from those of its parts, and (C3) is the step.
-The induction is mechanised in Lean~4 for any signature of forms and any clauses that meet (C3) (\texttt{Criteria.adequacy})~\cite{Krautler_dedekind_2026}.
-\end{proof}
+\end{theorem}
 
-\noindent The lemma is short because the criteria state its conclusion form by form: what it gives is that a form is argued once, alone, and then holds in every program.
-That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
-For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria.fjlt\_adequate}).
-
-\begin{corollary}[Defined on Jlt]
+\begin{theorem}[Defined, \RuleThree{}]
 \label{cor:stddefined}\label{prop:defined}
 Without the limits of an implementation, both sides are defined at every node $a$ of a program of Jlt and all values $\eta$ of its variables at which the standard evaluates it, at translation and at run time:
 \begin{equation}
@@ -185,12 +182,20 @@ Without the limits of an implementation, both sides are defined at every node $a
 \llbracket \mathit{std}_{\eta}\;a \rrbracket \;=\; \mathit{eval}\;\llbracket a \rrbracket[\llbracket\eta\rrbracket] .
 \end{equation}
 So no undefined behaviour of the core language arises in it.
-\end{corollary}
-\begin{proof}
-The right side is defined by Corollary~\ref{cor:meaning}.
-The left is, by induction on the program as a term over its forms, on paper: a clause is adequate only where the standard gives its form a value at any values of its parts (Definition~\ref{def:adequate}), and that is the step.
-The induction of \texttt{Criteria.adequacy} has the other direction only.
-On FJlt the statement is Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, which are mechanised, with Proposition~\ref{prop:transcription} for the standard's side.
+\end{theorem}
+\begin{proof}[Proof of Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined}]
+Each is an induction on the program as a term over its forms (Lemma~\ref{thm:compositional}), at a property that (C3) asks of each form: at most one value, agreement with the image, and a value at values of the types of its parts.
+The three inductions are mechanised in Lean~4 for any signature of forms and any clauses with the property (\texttt{Criteria.singleValued\_all}, \texttt{Criteria.adequacy}, \texttt{Criteria.defined\_all})~\cite{Krautler_dedekind_2026}.
+The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:meaning}.
 \end{proof}
+
+\begin{corollary}[Total]
+\label{cor:jlt:total}
+A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables (\texttt{Criteria.total\_all}).
+\end{corollary}
+
+\noindent The theorems hold of any grammar whose forms meet the criteria: a form is argued once, alone, and then holds in every program.
+That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
+For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria.fjlt\_adequate}).
 
 \noindent What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.

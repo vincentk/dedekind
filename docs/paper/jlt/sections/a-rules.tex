@@ -110,9 +110,9 @@ Where the result type is an atom, \cppinline{f(x) == y} is an expression of the 
 \toprule
 Rule & Theorem & Jlt & FJlt \\
 \midrule
-1 & \ref{thm:replacement}, replacement & By the criteria (Corollary~\ref{cor:stddefined}). & Mechanised: a call has one value, which depends on its arguments alone (\texttt{Posture.rule1a\_function}, \texttt{Posture.rule1a\_template}). \\
-2 & \ref{thm:homalg}, homomorphism, and \ref{thm:param}, parametricity & By the criteria (Corollary~\ref{cor:stddefined}). & The image is well typed, mechanised (Lemma~\ref{lem:fjlt:typing}), and the primitives are terms of System~F, on paper (Lemma~\ref{lem:bits}): Corollary~\ref{thm:homomorphism}. \\
-3 & \ref{thm:initial}, initiality, and \ref{thm:sn}, normalisation & By the criteria (Corollary~\ref{cor:stddefined}). & Mechanised: every call has a value (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}). On paper: decidable (Corollary~\ref{cor:decidable}). \\
+1 & \ref{thm:replacement}, replacement & Theorem~\ref{thm:jlt:onevalue}. & Mechanised: a call has one value, which depends on its arguments alone (\texttt{Posture.rule1a\_function}, \texttt{Posture.rule1a\_template}). \\
+2 & \ref{thm:homalg}, homomorphism, and \ref{thm:param}, parametricity & Theorem~\ref{thm:jlt:sufficient}, and Corollary~\ref{cor:meaning} by (C2). & The image is well typed, mechanised (Lemma~\ref{lem:fjlt:typing}), and the primitives are terms of System~F, on paper (Lemma~\ref{lem:bits}): Corollary~\ref{thm:homomorphism}. \\
+3 & \ref{thm:initial}, initiality, and \ref{thm:sn}, normalisation & Lemma~\ref{thm:compositional} and Theorem~\ref{cor:stddefined}. & Mechanised: every call has a value (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}). On paper: decidable (Corollary~\ref{cor:decidable}). \\
 \bottomrule
 \end{tabularx}
 \end{table}

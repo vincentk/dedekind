@@ -78,8 +78,8 @@ Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restri
 The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
 A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
 The four are finite and listed by clauses, $\iota$ in the rules of Section~\ref{sec:posture} and in Table~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
-Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Lemma~\ref{thm:jlt:sufficient}).
-Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Corollary~\ref{cor:stddefined}).
+Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Theorem~\ref{thm:jlt:sufficient}).
+Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Theorem~\ref{cor:stddefined}).
 On FJlt the rules give every call a value, which is mechanised (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), and that the standard gives it too is proved on paper (Proposition~\ref{prop:transcription}).
 That a form outside FJlt is admissible is argued and tested.
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
