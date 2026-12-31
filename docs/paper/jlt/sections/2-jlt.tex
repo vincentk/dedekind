@@ -194,6 +194,17 @@ The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:m
 A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables (\texttt{Criteria.total\_all}).
 \end{corollary}
 
+\begin{corollary}[Decidable]
+\label{cor:jlt:decidable}
+In a program of Jlt, the relation between the values of the variables of an expression and its value is decidable: the evaluation of its image ends, and it ends in the image of the value.
+Where the type is \cppinline{bool}, the expression decides the set of values at which it is true.
+\end{corollary}
+\begin{proof}
+The expression has exactly one value (Corollary~\ref{cor:jlt:total}), and it is the value of its image (Theorem~\ref{thm:jlt:sufficient}).
+The image is well typed, by (C2), so its reduction ends in whatever order it is done (Theorem~\ref{thm:sn}), and the image of a value determines the value (Definition~\ref{def:value}).
+That reduction is a procedure is on paper: the Lean development has no evaluator that runs.
+\end{proof}
+
 \noindent The theorems hold of any grammar whose forms meet the criteria: a form is argued once, alone, and then holds in every program.
 That a given form is admissible is argued and tested, form by form (Appendix~\ref{app:kernel}).
 For the forms of FJlt it is mechanised (Section~\ref{sec:fjlt}, \texttt{Criteria.fjlt\_adequate}).

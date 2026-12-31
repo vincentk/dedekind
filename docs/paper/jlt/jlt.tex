@@ -47,7 +47,7 @@ Featherweight Jlt is one grammar that meets the criteria, small enough for its p
 A program of Jlt is total: each of its expressions has exactly one value, and that value is the value of its image in System~F, where a template is a polymorphic function and a concept the type of a record of functions.
 This is mechanised in Lean~4 for any grammar within \Cpp{23} whose forms meet the criteria, and that Featherweight Jlt is total is mechanised as well.
 There a template is total at every type that satisfies its constraints and is checked once, at its definition.
-The image is well typed, so a template has the theorems of System~F, among them the free theorems that follow from its type alone.
+The image is well typed, so its evaluation ends and a function decides its relation, and a template has the theorems of System~F, among them the free theorems that follow from its type alone.
 % Grounding
 For Featherweight Jlt, totality, the agreement with System~F and the typing of the image are mechanised in Lean~4, with the arithmetic types of the standard added to System~F as primitives.
 That these are definable in System~F is mechanised as well, for the defining terms without their types, which are given on paper.
