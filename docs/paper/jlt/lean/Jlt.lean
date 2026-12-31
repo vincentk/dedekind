@@ -7,6 +7,7 @@ import Jlt.Typing
 import Jlt.Euclid
 import Jlt.Sugar
 import Jlt.Objects
+import Jlt.Closure
 import Jlt.Criteria
 import Jlt.Readings
 import Jlt.Posture
