@@ -41,7 +41,8 @@ This paper joins the two for generic programming with \Cpp{23} templates as ship
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 The standard computes this meaning, and so the program has these properties too, given two things: each clause of the translation gives its form the value that the standard gives, and the program is coherent, its overloads giving the values of one template.
-For one grammar, Featherweight Jlt, this is mechanised in Lean~4, together with totality, and each formalised rule is set against the clauses of the standard.
+For one grammar, Featherweight Jlt, it is mechanised in Lean~4 that each clause gives its form the value that the formalised rules give, and that every call has a value, with coherence as a hypothesis.
+Each formalised rule is set against the clauses of the standard on paper.
 
 The concepts of \Cpp{20} are structural~\cite{cardelli1996typesystems,pierce2002tapl}: whether a type satisfies a constraint is decided by the expressions that are valid on its values, and not by a name, except where a library opts a type in by a trait, as \cppinline{enable_view} does~\cite[\texttt{range.view}]{cpp23standard}.
 Hence the Juliet theme: ``a rose by any other name would smell as sweet''~\cite{shakespeare1597romeo}.
@@ -72,14 +73,15 @@ Write $\mathit{std}^{R}_{c,L}$ for the standard completed by the readings $R$ an
 Equation~\eqref{eq:restrictions} is the top row of Figure~\ref{fig:arrows}, each inclusion written by its label: the three rules, the criteria for having a $\mathit{meaning}$, and a grammar.
 Equation~\eqref{eq:transcription} is proved on paper against the clauses that Appendix~\ref{app:transcription} cites, by cases on the forms of the grammar, and that no other clause bears on it is argued and tested.
 Where the standard leaves a choice open it is mechanised in Lean~4 that the choice does not change the value.
-Equation~\eqref{eq:agreement} is mechanised in Lean~4 (Appendix~\ref{app:lean}).
+Equation~\eqref{eq:agreement} is mechanised in Lean~4, for any evaluator that meets the laws of a target and for reduction by substitution (Appendix~\ref{app:lean}).
 Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
 The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
 A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
 The four are finite and listed by clauses, $\iota$ in the rules of Section~\ref{sec:posture} and in Table~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Lemma~\ref{thm:jlt:sufficient}).
 Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Corollary~\ref{cor:stddefined}).
-On FJlt this is mechanised (Section~\ref{sec:fjlt}), and that a form outside FJlt is admissible is argued and tested.
+On FJlt the rules give every call a value, which is mechanised (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), and that the standard gives it too is proved on paper (Proposition~\ref{prop:transcription}).
+That a form outside FJlt is admissible is argued and tested.
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.
 Under~\eqref{eq:conforms}, Equation~\eqref{eq:paths} can be tested through \cppinline{static_assert}~\cite[{\texttt{expr.const}}]{cpp23standard}.

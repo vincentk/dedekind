@@ -20,16 +20,16 @@ module & what it holds & cited by \\
 \midrule
 \texttt{Featherweight} & the grammar, the conditions, the static and dynamic rules, the listings as programs & Section~\ref{sec:fjlt} \\
 \texttt{Total}, \texttt{Instances} & every call of an admitted program has a value, at every instance of a template & Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates} \\
-\texttt{Agreement}, \texttt{Typing} & the image, that the value of a test is that of its image under any target, and that the image is well typed & Theorem~\ref{thm:fjlt:agreement}, Lemma~\ref{lem:fjlt:typing} \\
-\texttt{Subst} & evaluation of the target with environments and by substitution give the same value, and the image of a test reduces to \texttt{true} & Lemma~\ref{lem:fjlt:primitive} \\
+\texttt{Agreement}, \texttt{Typing} & the image, that the value of a test is that of its image under any target that meets its laws, and that the image is well typed & Theorem~\ref{thm:fjlt:agreement}, Lemma~\ref{lem:fjlt:typing} \\
+\texttt{Subst} & evaluation of the target with environments and by substitution give the same value, and the image of a test that holds reduces to \texttt{true} & Lemma~\ref{lem:fjlt:primitive} \\
 \texttt{Bound} & the depth of calls and the number of steps of an evaluation, that every test has its value within a finite bound, and that the depth is not bounded by the number of definitions & Section~\ref{sec:intro} \\
 \texttt{Ordered} & evaluation in which a call by name finds only the definitions declared before the one that contains it, that every test has a value so and that it is the value of the rules & Appendix~\ref{app:transcription} \\
 \texttt{OneType} & that the definitions of a name may give one value and an expression two types, and that an expression has one type where they give one result type & Lemma~\ref{lem:erasure} \\
-\texttt{Pure} & the atoms, their operators, tuples, the conditional and the count as terms of abstraction and application alone, with their types erased, and that the image so written evaluates to the encoding of its value & Lemma~\ref{lem:fjlt:primitive} \\
+\texttt{Pure} & the atoms, their operators, tuples, the conditional and the count as terms of abstraction and application alone, with their types erased, at a coding of the atoms in bits of one width, and that the image so written evaluates to a term that encodes its value & Lemma~\ref{lem:fjlt:primitive} \\
 \texttt{Objects} & a machine with a store, objects and references, which gives the values of the dynamic rules & Proposition~\ref{prop:transcription} \\
 \texttt{Criteria} & that criterion (C3) at each form suffices, for any signature of forms, and that the forms of FJlt meet it & Lemma~\ref{thm:jlt:sufficient} \\
-\texttt{Posture} & the five clauses of the three rules, each as it holds of an admitted program & Section~\ref{sec:fjlt} \\
-\texttt{Readings}, \texttt{Sugar}, \texttt{Fold}, \texttt{Lambda} & readings, each typed and with the value of its form: those that the listings use, an \texttt{if} statement, \texttt{fold\_left} over the counts, a lambda that captures by copy & Appendix~\ref{app:jlt} \\
+\texttt{Posture} & the five clauses of the three rules, each as it holds of an admitted program, clause~(2b) of the listings & Section~\ref{sec:fjlt} \\
+\texttt{Readings}, \texttt{Sugar}, \texttt{Fold}, \texttt{Lambda} & readings, each typed and with the value of its form: those that the listings use, a body with a branch read as a choice, \texttt{fold\_left} over the counts, a lambda that captures by copy & Appendix~\ref{app:jlt} \\
 \texttt{Euclid} & \texttt{gcd} of Listing~\ref{lst:loop} at $32$ bits computes the greatest common divisor & Section~\ref{sec:posture} \\
 \bottomrule
 \end{tabularx}

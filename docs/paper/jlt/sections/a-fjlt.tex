@@ -24,7 +24,7 @@ A loop on a condition, a recursion without a bound & 3 & \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{The standard fixes no value for it}} \\
 Arithmetic at a signed or a floating type & & Undefined where the result cannot be represented. \\
-Division, remainder and shifts outside a guard & & Undefined at some arguments. With the guard, in the grammar. \\
+Division and remainder by a variable outside a guard, a shift by a variable & & Undefined at some arguments. Division and remainder behind the guard are in the grammar. \\
 The bits of a struct, the bytes of an atom in sequence & & Padding and byte order are the implementation's. \\
 \bottomrule
 \end{tabularx}
@@ -42,8 +42,9 @@ Taking an address that is not observed: indexing a sequence, a view & \\
 Assignment to a field & \\
 A loop over several variables, nested loops & Written today with a struct and helper functions. \\
 Recursion with a bound & \\
+Division and remainder by a constant without a guard, a shift by a constant & \\
 \texttt{if} without \texttt{else}, an early return & \\
-Implicit conversions, casts at signed and floating types and at \texttt{bool} & \\
+Implicit conversions other than of a literal, casts at floating types and from \texttt{byte} & \\
 Disjunction and negation of constraints & A disjunction has an image, a choice between two records. \\
 Type members of a struct & Its image is one more type variable. \\
 Private members, a specialisation with other fields & Has a meaning as an abstract type. \\
@@ -85,7 +86,7 @@ Boundary & Member access reads the member subobject~\cite[{\texttt{expr.ref}}]{c
 Boundary & Assignment at a class type is member by member~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and the formalisation replaces the whole value. & The same for a struct of the grammar, under clause~1b. \\
 Reading supplied & \texttt{byte\{c\}} is the list-initialisation of an enumeration, and \texttt{0\_b} a call of a literal operator~\cite[{\texttt{dcl.init.list}, \texttt{lex.ext}}]{cpp23standard}. & Each is read as a constant of \texttt{byte}, which is mechanised for the literal operator (\texttt{Readings.udl\_iff}). \\
 Reading supplied & The standard asks agreement of no two definitions, and selects among the viable ones, whose constraints hold~\cite[{\texttt{over.match.viable}}]{cpp23standard}. & Clause~2b is asked of every two definitions that accept the arguments by number and by type (\texttt{Instances.Coherent}). \\
-Choice left open & The widths of the atoms and the signedness of \texttt{char} are the implementation's~\cite[{\texttt{basic.fundamental}}]{cpp23standard}. & The atoms are a parameter of the formalisation, and each result holds at every signature that meets its laws. \\
+Choice left open & The widths of the atoms and the signedness of \texttt{char} are the implementation's~\cite[{\texttt{basic.fundamental}}]{cpp23standard}. & The atoms are a parameter of the formalisation, and each result holds at every signature that meets its laws. The signature of the listings takes \texttt{size\_t} as an unsigned type of $64$ bits other than \texttt{unsigned} and \texttt{unsigned long long}, as where it is \texttt{unsigned long}~\cite[{\texttt{support.types.layout}}]{cpp23standard}. \\
 \end{longtable}
 
 {\small
@@ -190,7 +191,7 @@ Both are mechanised (\texttt{OneType.\allowbreak twoMk\_two\_types}, \texttt{One
 Let the program be admitted, so that its definitions are typed by the rules.
 The proposition says two things of it.
 Where the rules derive $\Delta;\Gamma \vdash e : \tau$, the standard's translation gives $e$ the type $\tau$, at every instance of the enclosing template that satisfies $\Delta$.
-Where the rules derive $\eta \vdash e \ev v$, the standard's execution gives $e$ the value $v$, at every choice of Table~\ref{tab:plugs} and at limits no smaller than $\mathit{bound}(p)$.
+Where the rules derive $\eta \vdash e \ev v$, the standard's execution gives $e$ the value $v$, at every choice of Table~\ref{tab:plugs} and, for a test of $p$, at limits no smaller than $\mathit{bound}(p)$.
 Both are shown by induction on the derivation, one rule at a time, by inspection of the clauses that Table~\ref{tab:transcription} lists for it.
 For each rule the inspection either finds that the clauses say what the rule says, or names the gap and what closes it.
 
@@ -211,7 +212,7 @@ A constant of \texttt{byte} is written \texttt{byte\{c\}}, which is list-initial
 \textsc{T-Un} and \textsc{T-Op} type an operator by its signature.
 The signature is read off the clauses of the operators, with their promotions and their usual arithmetic conversions~\cite[{\texttt{expr.unary.op}/8--10, \texttt{expr.add}/1, \texttt{expr.eq}/7, \texttt{expr.rel}/3, \texttt{expr.bit.and}/1, \texttt{expr.arith.conv}/1}]{cpp23standard}, so the rule is the clause by construction.
 At \texttt{byte} the operators are functions of the library~\cite[{\texttt{support.types.byteops}/12, /15}]{cpp23standard}, and \texttt{==} is built in~\cite[{\texttt{over.built}/15}]{cpp23standard}.
-Each returns a \texttt{byte} by value, so it is typed as an operator of the atom.
+Those of the library return a \texttt{byte} by value, and \texttt{==} a \texttt{bool}, so each is typed as an operator of the atoms.
 The comma is not among them: its result has the value category of its right operand~\cite[{\texttt{expr.comma}/1}]{cpp23standard}, which a required result would see.
 \textsc{T-Cast} types a cast where the standard has an implicit conversion sequence or a conversion to an enumeration~\cite[{\texttt{expr.static.cast}/4, /10}]{cpp23standard}, and the cast condition admits no other.
 \textsc{T-Choice} asks a condition of type \texttt{bool}, which the contextual conversion leaves as it is~\cite[{\texttt{expr.cond}/1}]{cpp23standard}.

@@ -66,7 +66,8 @@ Of the types that a reading changes, only the closure type of a lambda can reach
 The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e) above.
 
 \paragraph{Gaps.}
-That a reading has its form's value is mechanised for the user-defined literal, where its operator is a cast (\texttt{Readings.udl\_iff})~\cite{Krautler_dedekind_2026}, and is stated with its condition and tested for the others.
+That a reading is typed and has its form's value is mechanised for the user-defined literal, where its operator is a cast (\texttt{Readings.udl\_iff}), for template arguments written at a call (\texttt{Readings.explicit\_eval}), for the lambda (\texttt{Lambda.lambda\_call\_eval}, \texttt{Lambda.lambda\_call\_inv}) and for \texttt{fold\_left} over the counts, which Table~\ref{tab:sugar} does not list (\texttt{Fold.fold\_eval}, \texttt{Fold.fold\_unroll})~\cite{Krautler_dedekind_2026}.
+For the others it is stated with its condition and tested.
 
 \paragraph{A trait is taken at its word.}
 \phantomsection\label{app:trait}

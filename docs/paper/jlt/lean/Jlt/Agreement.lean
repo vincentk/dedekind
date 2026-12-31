@@ -2006,10 +2006,10 @@ end Values
 
 /-! ## Agreement: `execute_FJlt = eval ∘ ⟦·⟧`
 
-Everything below is in an admitted program `p` with clause 2b as the two
-hypotheses `Unique3 p.decls` (one definition for each name and types of
-parameters) and `Coherent p.decls` (two definitions that both apply give the
-same value), as in `program_total3`. -/
+Everything below is in an admitted program `p` with two hypotheses:
+`Unique3 p.decls` (a struct and a concept are each defined once,
+[basic.def.odr]) and clause 2b as `Coherent p.decls` (two definitions that
+both apply give the same value), as in `program_total3`. -/
 
 section Main
 variable (T : Target S)

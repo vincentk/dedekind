@@ -190,7 +190,7 @@ So no undefined behaviour of the core language arises in it.
 The right side is defined by Corollary~\ref{cor:meaning}.
 The left is, by induction on the program as a term over its forms, on paper: a clause is adequate only where the standard gives its form a value at any values of its parts (Definition~\ref{def:adequate}), and that is the step.
 The induction of \texttt{Criteria.adequacy} has the other direction only.
-On FJlt the statement is Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, which are mechanised.
+On FJlt the statement is Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, which are mechanised, with Proposition~\ref{prop:transcription} for the standard's side.
 \end{proof}
 
 \noindent What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.

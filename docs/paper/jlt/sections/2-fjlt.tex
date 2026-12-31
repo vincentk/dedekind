@@ -9,7 +9,9 @@
 \label{sec:fjlt}
 
 \noindent FJlt is a subset of Jlt given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
-That it lies in Jlt is mechanised in two parts: its rules keep the five clauses of the posture (\texttt{Posture}, Appendix~\ref{app:lean}), clause~(2b) as the hypotheses that the definitions of a name agree in type and in value, and its forms meet the criteria (\texttt{Criteria.fjlt\_adequate}, Lemma~\ref{lem:fjlt:typing}), by rules that are the standard's as Proposition~\ref{prop:transcription} says.
+That it lies in Jlt is mechanised in two parts.
+Its rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is the hypothesis that two definitions of a name that both apply give one value, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
+Its forms meet the criteria (\texttt{Criteria.fjlt\_adequate}, Lemma~\ref{lem:fjlt:typing}), by rules that are the standard's as Proposition~\ref{prop:transcription} says.
 
 \subsection{Syntax}
 \label{sec:fjlt:syntax}
@@ -49,8 +51,8 @@ $}
 $n$ are names of namespaces, and the name of a function, a struct or a concept may be written qualified, $n\texttt{::}f$.
 Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
 The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
-$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the operators of the atoms, other than the comma, that assign nothing and have a value at every argument.
-$\oslash$ are those that assign nothing and have no value only at a zero divisor.
+$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the unary and binary operators of Table~\ref{tab:bits} that have a value at every argument and an atom as result, at the atoms listed there.
+$\oslash$ are \texttt{/} and \texttt{\%} at the atoms it lists behind a guard, which have no value only at a zero divisor.
 In a step, the three $x$ are one variable, that of the \texttt{return}.}
 \label{fig:kernel-syntax}
 \end{figure}
@@ -63,15 +65,15 @@ In a step, the three $x$ are one variable, that of the \texttt{return}.}
 Condition & Clause \\
 \midrule
 An initialiser, an assignment, an argument and a returned value have exactly the type asked for. & \\
-An integer literal of type \texttt{int} may stand where the standard converts it to another arithmetic type, if its value fits there. & \\
+An integer literal of type \texttt{int} may stand where the standard converts it to another integral type, if its value fits there. & \\
 A local has a name that is not in scope where it is declared. & \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
 A function called at an argument whose type depends on a type parameter is named by a qualified name~\cite[{\texttt{temp.dep}, \texttt{basic.lookup.argdep}}]{cpp23standard}. & 2a \\
 A required expression of a template does not call that template, which is not declared there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}. & 2a \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
-A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
-A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
+A required expression is one operator $\ominus$ or $\oplus$ or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
+A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. & \\
 Of two definitions of a name that accept the same argument types, one is the better function~\cite[{\texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b \\
 Where two definitions of a name, or two requirements of a declaration, accept the same argument types, they give the same result type. & 2b \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
@@ -276,7 +278,7 @@ Checked in Lean (\texttt{Instances.instance\_typed}, \texttt{Instances.templates
 \label{prop:transcription}
 Let $p$ be an admitted program, and read the standard with Table~\ref{tab:plugs} (Appendix~\ref{app:transcription}).
 Where the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl} derive a type for an expression of $p$, the standard's translation gives it that type.
-Where the rules of Figure~\ref{fig:fjlt-dynamic} derive a value for it, the standard's execution gives it that value, at limits no smaller than $\mathit{bound}(p)$.
+Where the rules of Figure~\ref{fig:fjlt-dynamic} derive a value for a test of $p$, the standard's execution gives it that value, at limits no smaller than $\mathit{bound}(p)$.
 The rules derive a value for every test of $p$ (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), so there the two agree (Equation~\eqref{eq:transcription}).
 \end{proposition}
 \begin{proof}
@@ -359,14 +361,14 @@ Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
 \label{lem:fjlt:primitive}
 Let $e$ be an expression as in Theorem~\ref{thm:fjlt:agreement}, with value $v$.
 In System~F with primitive types, the atoms are types, their values are constants, and their operators and the count are constants that reduce by their functions~\cite[Section~3]{plotkin1975callbyname}.
-There the image of $e$, with the images of the values of its variables and of the definitions of the program substituted in, is a closed term that reduces to $\llbracket v\rrbracket$ and has no other value.
-With the atoms, their operators and the count replaced by the terms of Figure~\ref{fig:fiter}, the image is a term of System~F without primitives.
-It evaluates to the encoding of $v$ and to no other value, and that encoding is its normal form.
+There the image of $e$, with the images of the values of its variables and of the definitions of the program substituted in, is a closed term that reduces to $\llbracket v\rrbracket$, and evaluation by value gives it no other value.
+With each atom coded in bits of one width, and its operators and the count replaced by the terms of Lemma~\ref{lem:bits} and Figure~\ref{fig:fiter} at that coding, the image with its types erased is a term of abstraction and application alone.
+Evaluated by value, it gives a term that encodes $v$, the encoding of $v$ itself where $v$ is a constant, and no other value.
 \end{lemma}
 \begin{proof}
 The statement with primitive types is checked in Lean (\texttt{Subst.agreement\_subst} and \texttt{Subst.EvS.reds}, and \texttt{Subst.program\_tests\_reduce} for the tests of a program)~\cite{Krautler_dedekind_2026}.
 It rests on Theorem~\ref{thm:fjlt:agreement} and on evaluation with environments and evaluation by substitution giving the same value, which is Plotkin's Theorem~1~\cite[p.~131]{plotkin1975callbyname} for a calculus with abstractions of several arguments, abstraction over types, tuples, a conditional, operators and the count.
-The statement without primitives is checked in Lean for the terms with their types erased, at any coding of the atoms in bits (\texttt{Pure.pur\_pure}, \texttt{Pure.pur\_sim}, and \texttt{Pure.program\_tests\_pure} for the tests of a program), and the atoms of the listings are so coded (\texttt{Pure.s4\_operators\_pure}).
+The statement without primitives is checked in Lean for the terms with their types erased, at any coding of the atoms in bits of one width (\texttt{Pure.pur\_pure}, \texttt{Pure.pur\_sim}, \texttt{Pure.pur\_const}, and \texttt{Pure.program\_tests\_pure} for the tests of a program), and the atoms of the listings are so coded (\texttt{Pure.s4\_operators\_pure}).
 The Lean evaluates by value, and so delays the branches of its conditional, which the conditional of Figure~\ref{fig:fiter} need not.
 That the terms have the types of Figure~\ref{fig:fiter} is on paper (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}).
 A typed term has one normal form, whatever the order of reduction (Theorem~\ref{thm:sn}), so the value is that normal form.
@@ -384,7 +386,7 @@ At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}
 \begin{lemma}[Typing of the image]
 \label{lem:fjlt:typing}
 Let $d$ be a definition of an admitted program.
-Its image is well typed, at the type that Definition~\ref{def:dictionary} gives it, in the context of the types of the definitions before it, and that type is closed.
+Its image, with its binders left without types, is well typed in System~F with primitive types, at the type that Definition~\ref{def:dictionary} gives it, in the context of the types of the definitions before it, and that type is closed.
 Bound to the images of those definitions, the image is a closed term.
 \end{lemma}
 \begin{proof}
@@ -394,9 +396,9 @@ That a struct and a concept are each defined once is the standard's~\cite[\textt
 
 \begin{corollary}[Homomorphism]
 \label{thm:homomorphism}
-The image $t$ of a template of FJlt is a closed term of System~F, at the type of Definition~\ref{def:dictionary}.
+That the image of a template of FJlt is well typed, with the atoms as primitive types and its binders without types, is mechanised (Lemma~\ref{lem:fjlt:typing}).
+With its binders typed as the derivation gives them, and each primitive replaced by its term (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}, Figure~\ref{fig:fiter}), the image $t$ is a closed term of System~F at the type of Definition~\ref{def:dictionary}, which is proved on paper.
 So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and arguments to related results (Equation~\eqref{eq:signature}), and commutes with functions (Equation~\eqref{eq:homomorphism}, Theorem~\ref{thm:homalg}).
-That the image is well typed, with the atoms as primitive types, is mechanised (Lemma~\ref{lem:fjlt:typing}), and that each primitive is a term of System~F at its type is proved on paper (Lemma~\ref{lem:bits}).
 \end{corollary}
 
 \noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the corollary gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).

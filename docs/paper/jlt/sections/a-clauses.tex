@@ -83,7 +83,7 @@ It is adequate because its term is the standard's function.
 Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
 The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as the paper reads it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
-An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int}, where a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppinline{int} where that represents all its values, and there a product can overflow~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant of the form's tree, and so no part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and FJlt reads the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
@@ -95,7 +95,7 @@ The result of \cppinline{std::strong_order} at a floating type is a \cppinline{s
 \toprule
 atoms & operators & the standard \\
 \midrule
-integer and character types, \texttt{bool} & \texttt{== != < <= > >= <=>} & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{expr.spaceship} \\
+integer and character types, \texttt{bool}, \texttt{byte} & \texttt{== != < <= > >= <=>} & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{expr.spaceship} \\
 integer and character types & unary \texttt{+}, \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{expr.unary.op}, \texttt{expr.bit.and}, \texttt{expr.xor}, \texttt{expr.or} \\
 integer types & \texttt{/ \%} by a constant other than $0$ and, at a signed type, other than $-1$; \texttt{<\kern0pt< >\kern0pt>} by a constant from $0$ to below the width of the promoted operand & \texttt{expr.mul}, \texttt{expr.shift} \\
 \texttt{byte} & \texttt{\textasciitilde{} \& | \textasciicircum} & \texttt{support.types.byteops} \\
@@ -111,7 +111,7 @@ integer types & \texttt{/ \%} and \texttt{<\kern0pt< >\kern0pt>} by a value; \te
 floating types & \texttt{+ - * /}; a conversion to an integer or character type; a conversion to a floating type of lesser range, or from an integer type with values beyond its range & \texttt{expr.pre}, \texttt{conv.fpint}, \texttt{conv.double} \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{not in FJlt}} \\
-floating types & \texttt{== != < <= > >=}; a literal; a conversion to \texttt{bool}, to a floating type of no lesser range, or from an integer type within its range & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{lex.fcon}, \texttt{conv.fpint}, \texttt{conv.double} \\
+floating types & \texttt{== != < <= > >=}; a conversion to \texttt{bool}, to a floating type of no lesser range, or from an integer type within its range & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{conv.fpint}, \texttt{conv.double} \\
 \bottomrule
 \end{tabularx}
 \caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom, and \texttt{bool} and the character types are named apart from the integer types.
