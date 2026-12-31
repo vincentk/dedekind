@@ -176,6 +176,14 @@ cast & \texttt{expr.static.cast}/4, /10, \texttt{concept.convertible}/1 & \textt
 \end{longtable}
 }
 
+\begin{lemma}[Erasure]
+\label{lem:erasure}
+The values of FJlt carry no types (Section~\ref{sec:fjlt:dynamic}).
+So that the definitions of a name give one value does not make them give one type: there is a program, each declaration of which is ok, in which they give one value and an expression has two types.
+Where the definitions of a name and the requirements of a declaration also give one result type (Table~\ref{tab:kernel-conditions}), an expression has at most one type.
+Both are mechanised (\texttt{OneType.\allowbreak twoMk\_two\_types}, \texttt{OneType.\allowbreak typed\_unique'})~\cite{Krautler_dedekind_2026}.
+\end{lemma}
+
 \begin{proof}[Proof of Proposition~\ref{prop:transcription}]
 Let the program be admitted, so that its definitions are typed by the rules.
 The proposition says two things of it.
@@ -217,8 +225,7 @@ Of the viable definitions the standard selects one: a function before a template
 The condition on two templates of a name (Table~\ref{tab:kernel-conditions}) asks that there is one, so no use of a template at types that satisfy its constraints is ambiguous.
 Clause~2b (\texttt{Instances.Coherent}) gives the two the same value by the rules at every argument, and by induction that value is the standard's for each.
 The condition can be tested with a compiler: where the rules refuse a constraint $C$ at types $\overline{\sigma}$, the declaration \texttt{static\_assert(!C<$\overline{\sigma}$>)} is well-formed.
-A value of an atom carries its atom, so the two also have one type there.
-At a struct the annotation of the enclosing member access or call fixes the type.
+The two also have one type, by the condition on result types (Lemma~\ref{lem:erasure}), so the type that the definition check gave the call in the body of a template is its type at each instance.
 In \textsc{T-Use} the types $\overline{\sigma}$ are those of deduction: every $\alpha$ can be deduced (Table~\ref{tab:kernel-conditions}), so it occurs in a parameter type, and comparing $P$ with $A$ fixes it~\cite[{\texttt{temp.deduct.call}/1, /3}]{cpp23standard}.
 \textsc{T-Cid} types a concept at closed types as a \texttt{bool}~\cite[{\texttt{temp.names}/9}]{cpp23standard}.
 The constraints of the callee are checked at the caller's arguments, as the standard checks them at deduction~\cite[{\texttt{temp.deduct.general}/5, \texttt{temp.inst}/17}]{cpp23standard}.

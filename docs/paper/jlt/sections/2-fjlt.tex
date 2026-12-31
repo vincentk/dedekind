@@ -72,7 +72,7 @@ A required expression of a template does not call that template, which is not de
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
 A required expression is one operator or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
 A parameter of a struct occurs only as the type of a field or in the signature of its call, and the struct is always written applied. A specialisation keeps the fields. & \\
-Where two definitions of a name accept the same argument types, they give the same result type. & 2b \\
+Where two definitions of a name, or two requirements of a declaration, accept the same argument types, they give the same result type. & 2b \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
 Of two templates of a name that accept the same arguments by number and by type, one is more specialised than the other~\cite[{\texttt{temp.func.order}}]{cpp23standard}. & 2b \\
 The constraints of a declaration are stated as if by conjunction. & 2b \\
@@ -187,15 +187,17 @@ The \emph{instance} of a template at types $\overline{\sigma}$ is its declaratio
 Where several definitions of a name apply, any of them is taken (clause~2b).
 
 \textsc{D-Template} is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}.
-A stock compiler can be made to run it, by instantiating the template at an archetype of its constraints~\cite{siek2000concept} (Appendix~\ref{sec:check}).
-Järvi et al.\ name the hazard that remains where dispatch is kept: a generic body that was checked against its constraints is resolved again where it is instantiated, and may meet there an ambiguity or a missing member that the check did not see~\cite[Section~3.2]{jarvi2006specialization}.
-Clause~(2b) and the conditions on the templates of one name (Table~\ref{tab:kernel-conditions}) exclude it: one definition is chosen at an instance, and it agrees with the one the body was checked against.
+The standard resolves a call in the body again at each instance~\cite[{\texttt{temp.res.general}/1}]{cpp23standard}, where it may reach a more specialised definition than the check saw.
+Three conditions of Table~\ref{tab:kernel-conditions} make the second resolution agree with the first, as Equation~\eqref{eq:coherent} asks.
+One definition is the most specialised, so the choice is not ambiguous.
+The definitions give one type, so an expression has one type (Lemma~\ref{lem:erasure}).
+They give one value.
 
 \subsection{Execution: values}
 \label{sec:fjlt:dynamic}
 
-A value is a constant of an atom or a tuple of values, $v ::= c \mid \tc{(}\overline{v}\tc{)}$.
-It carries no name of a struct.
+Translation ends in the resolved program, where every expression has a type.
+Execution erases the types: a value is a constant of an atom or a tuple of values, $v ::= c \mid \tc{(}\overline{v}\tc{)}$, and a tuple does not say of which struct it is.
 The judgement $\eta \vdash e \ev v$ gives an expression its value under the values $\eta$ of the variables in scope, and $\eta \vdash B \ev v$ a body (Figure~\ref{fig:fjlt-dynamic}).
 
 \begin{figure}[htbp]
@@ -279,7 +281,7 @@ The rules derive a value for every test of $p$ (Theorems~\ref{thm:fjlt:functions
 \end{proposition}
 \begin{proof}
 By induction on the derivation, rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
-That no other clause bears on a rule is argued, and tested with programs written to break it (\texttt{docs/paper/jlt/hostile})~\cite{Krautler_dedekind_2026}.
+That no other clause bears on a rule is argued, and tested with programs written to break it (\texttt{docs/paper/jlt/adversarial})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \subsection{Meaning}

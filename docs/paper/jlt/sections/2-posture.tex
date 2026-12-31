@@ -129,7 +129,10 @@ Passing a value on, copying or moving it and returning it write no name, so ther
 A copy that equals its original is what \cppinline{std::copy_constructible} requires of a type~\cite[{\texttt{concept.copyconstructible}}]{cpp23standard}, whether or not a constraint includes it (Appendix~\ref{app:clause:copy}).
 A \mbox{\cppinline{concept}} is a predicate on types that the compiler decides~\cite[{\texttt{temp.concept}}]{cpp23standard}\cite[Section~6.3]{stroustrup2020thriving}.
 The standard does not check a template's body against its constraints (Section~\ref{sec:intro}).
-A definition of a name is an overload, a function beside a template, or a specialisation.
+The definitions of a name are its overloads~\cite[{\texttt{over.pre}/1}]{cpp23standard}, functions and templates, and here also what a constraint requires.
+Overload resolution selects one of them by the arguments~\cite[{\texttt{over.match.general}/1}]{cpp23standard}, and its result is a value at a type.
+Two functions with the same parameter types are one entity, of one type~\cite[{\texttt{basic.link}/8, /11.1}]{cpp23standard}.
+Two templates are two overloads, and their instances are distinct functions, of any types~\cite[{\texttt{temp.over.link}/2}]{cpp23standard}.
 The rule gives \emph{parametricity}~\cite[Sections~7 and~8]{reynolds1983types}\cite{wadler1989theorems}: choose any relation between two types, such that what the constraints name at the one is related to what they name at the other; then the template takes related arguments to related results.
 Where the relation is a function it is a homomorphism, and the template commutes with it: an equation that follows from the signature alone.
 Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to what the constraints name, as in a type class~\cite{wadler1989adhoc}, or changes no value, and that is what keeps the theorem~\cite[Section~3.4]{wadler1989theorems}.
