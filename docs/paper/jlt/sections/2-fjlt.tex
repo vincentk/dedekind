@@ -392,24 +392,14 @@ Checked in Lean (\texttt{Typing.ty\_decl}, \texttt{Typing.dImg\_closed} and \tex
 That a struct and a concept are each defined once is the standard's~\cite[\texttt{basic.def.odr}/2]{cpp23standard}.
 \end{proof}
 
-\begin{theorem}[Homomorphism]
+\begin{corollary}[Homomorphism]
 \label{thm:homomorphism}
-Let $d$ be a template of a program of FJlt (Definition~\ref{def:dictionary}), with image $t$, and let $r_j$ and $r'_j$ be closed records of its concepts at closed types $\bar A$ and $\bar B$.
-Under relations between the $A_i$ and the $B_i$ that are closed under $\beta\eta$-conversion,
-\begin{equation}
-\label{eq:related}
-r_j \sim r'_j \ \text{for each $j$} \quad\Longrightarrow\quad t\,\bar A\,\bar r \;\sim\; t\,\bar B\,\bar r' ,
-\end{equation}
-with $\sim$ the logical relation at the type in question (Appendix~\ref{app:fiter}).
-Where the relations are graphs of functions $h_i$, the template commutes with them (Lemma~\ref{cor:signature}).
-\end{theorem}
-\begin{proof}
-The image is closed and well typed, with the atoms as primitive types (Lemma~\ref{lem:fjlt:typing}, mechanised).
-Each primitive is a term of System~F at its type (Lemma~\ref{lem:bits}, on paper), so the image is a term of System~F, at the type of Definition~\ref{def:dictionary}.
-Theorem~\ref{thm:param}, which is cited, applies to it, and Lemma~\ref{cor:signature} reads that theorem at the graphs of functions.
-\end{proof}
+The image $t$ of a template of FJlt is a closed term of System~F, at the type of Definition~\ref{def:dictionary}.
+So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and arguments to related results (Equation~\eqref{eq:signature}), and commutes with functions (Equation~\eqref{eq:homomorphism}, Theorem~\ref{thm:homalg}).
+That the image is well typed, with the atoms as primitive types, is mechanised (Lemma~\ref{lem:fjlt:typing}), and that each primitive is a term of System~F at its type is proved on paper (Lemma~\ref{lem:bits}).
+\end{corollary}
 
-\noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the theorem gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).
+\noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the corollary gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).
 All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
 
 \noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
