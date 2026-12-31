@@ -1,0 +1,66 @@
+"""The hand-typed part of the extraction.  Everything here is a phrase of the
+paper's prose that names something without an identifier; each entry is
+reported in the report as typed by hand.
+"""
+
+STOP = set('''the and that its with for not any are has have where which there their this
+from into only one each other than through what them they all but may can own every
+such when whose does done his her both how who why under over itself
+'''.split())
+
+# Needs column of tab:transcription: phrase (regex) -> condition id of Table 1
+# (None: the phrase names a condition that Table 1 does not have).
+NEEDS_PHRASES = [
+    (r"[Aa] local's name not in scope|a local's fresh name", 'C03'),
+    (r"assigns only its own locals", 'C04'),
+    (r"[Tt]he literal condition", 'C02'),
+    (r"[Tt]he guard condition", 'C16'),
+    (r"[Tt]he cast condition", 'C17'),
+    (r"[Ee]xact types", 'C01'),
+    (r"[Tt]he required-expression condition", 'C09'),
+    (r"[Tt]he struct condition", None),
+    (r"condition on a concept as an expression", 'C18'),
+    (r"[Tt]he loop condition", 'C14'),
+    (r"[Tt]he conjunction condition", 'C13'),
+    (r"[Ee]very type parameter can be deduced", 'C08'),
+    (r"[Cc]alls only definitions before it", 'C15'),
+]
+
+# Needs phrases that name a row of tab:plugs by its content: (words its Place contains, phrase regex)
+PLUG_PHRASES = [
+    (['widths of the atoms'], r"[Tt]he widths of the atoms"),
+    (['order in which the arguments'], r"the order of the arguments"),
+    (['lifetime of a parameter'], r"the end of a parameter's lifetime"),
+]
+BOUNDARY_WORDS = {
+    'member access': ['Member access'],
+    'assignment at a class type': ['Assignment at a class type'],
+}
+
+# C++ names written in \texttt that are not Lean names (besides those inside \cppinline and listings)
+CPP_STOPLIST = '''byte bool int char unsigned size_t void const true false if else for while return
+static_cast static_assert constexpr template typename requires concept struct namespace using
+same_as convertible_to copy_constructible copyable bit_not fold_left strong_order bit_cast
+is_iec559 strong_ordering mutable this auto expected gcd operator enable_if'''.split()
+
+# Overrides of the fuzzy matcher: doc-comment fragment (first 40 characters) -> condition id
+FRAGMENT_OVERRIDES = {
+    'the constraints joined as if by `&&` (2b': 'C13',
+    'the guard row, for the tests (`Expr.Guar': 'C16',
+}
+# Overrides: short name of a condition row of tab:transcription -> condition id (None: no row of Table 1)
+NICK_OVERRIDES = {
+    'fresh local': 'C03',
+    'one result type': 'C11',
+    'one value': 'C12',
+    'guard': 'C16',
+    'shape of a required expression': 'C09',
+    'no call of its own template': 'C07',
+    'namespace': None,
+    'struct template, written with its arguments': None,
+}
+# the same, for a name used twice, by (name, line)
+NICK_LINE_OVERRIDES = {
+    ('required expression', 167): 'C09',     # ReqShape
+    ('required expression', 176): 'C07',     # Featherweight.NoSelfReq
+}

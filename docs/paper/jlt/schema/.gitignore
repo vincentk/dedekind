@@ -1,0 +1,6 @@
+ext/
+leancopy/
+jlt.db
+__pycache__/
+lean/*.tsv
+lean/*.err
