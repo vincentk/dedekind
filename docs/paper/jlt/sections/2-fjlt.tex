@@ -176,6 +176,7 @@ At an abstract type no operator is typed, so a value of a type parameter is used
 \caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
 $\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
 The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}, and a struct template is ok as \textsc{D-Struct} under its constraints, as \textsc{D-Template}.
+The types that a declaration without $\overline{\alpha}$ writes are formed likewise, and a struct without a call is ok where its field types are.
 A declaration is ok, and a test is typed at \tc{bool} and evaluated, among the declarations before it.
 Each required expression of a \tc{requires} is judged by \textsc{Q-Req} or by \textsc{Q-Conv}, as its result is required.}
 \label{fig:fjlt-static-decl}
@@ -242,7 +243,7 @@ The judgement $\eta \vdash e \ev v$ gives an expression its value under the valu
 $|c|$ is the number that a constant $c$ of \tc{size\_t} stands for, and $\underline{k}$ the constant that stands for $k$.
 An operator $\oslash$ is evaluated as $\oplus$, where it has a value.
 The body with a branch and the step with a branch are evaluated as the choice is, by \textsc{E-True} and \textsc{E-False}.
-At a struct template, \textsc{E-Obj} and \textsc{E-Mem} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and take the instance of its declaration, and \textsc{E-Use} takes an instance at any types.
+At a struct template, \textsc{E-Obj} and \textsc{E-Mem} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$, \textsc{E-Obj} takes the instance of its declaration, and \textsc{E-Use} takes an instance at any types.
 No rule writes a variable of the caller.}
 \label{fig:fjlt-dynamic}
 \end{figure}
