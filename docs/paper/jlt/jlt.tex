@@ -40,7 +40,7 @@ It is a complex language whose type system is unsound.
 % Inquiry
 On which programs of standard \Cpp{23} is a function a function in the mathematical sense, total and with a meaning that can be stated and checked, so that the guarantees of a sound typed calculus apply to them?
 % Approach
-Three rules delimit a subset of \Cpp{23}, the posture: functions are pure, a template uses its type parameters only through its constraints, and every loop has a bound stated before its first step.
+The posture is a way of writing \Cpp{23} that aims at totality: functions are pure, a template uses its type parameters only through its constraints, and every loop has a bound stated before its first step.
 Within the posture, Jlt is defined by criteria and not by a grammar: a program belongs to it when each of its forms has a translation into System~F that agrees with the standard.
 Featherweight Jlt is one grammar that meets the criteria, small enough for its proofs to be mechanised.
 % Knowledge
