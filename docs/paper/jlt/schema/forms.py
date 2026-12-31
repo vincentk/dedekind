@@ -124,27 +124,28 @@ MEANING_ALSO = {'mean:unit': ['D.struct'], 'mean:program': ['t.test']}
 
 # conditions of Table 1 -> forms their text names, with the words (judgement, not computed)
 COND_MENTION = {
-    'C01': [('B.decl', 'An initialiser'), ('s.assign', 'an assignment'), ('e.call', 'an argument'), ('B.return', 'a returned value')],
-    'C02': [('e.const', 'An integer literal')],
-    'C03': [('B.decl', 'A local has a name')],
-    'C04': [('s.assign', 'assigns only to'), ('p.value', 'parameters passed by value')],
-    'C05': [('D.template', "A template's body"), ('e.call', 'a template it calls')],
-    'C06': [('e.call', 'A function called at an argument'), ('N.namespace', 'a qualified name')],
-    'C07': [('Q.requires', 'A required expression of a template'), ('D.template', 'that template')],
-    'C08': [('D.template', 'a function template')],
-    'C09': [('Q.requires', 'A required expression'), ('e.unop', 'one operator $\\ominus$'), ('e.binop', 'or $\\oplus$'), ('e.call', 'or one function, applied')],
-    'C10': [],   # "the definitions of a name": a relation among declarations, no one form
-    'C11a': [],  # "two definitions of a name"
-    'C11b': [('Q.requires', 'two requirements of a declaration')],
-    'C12': [],   # "Two definitions of a name"
-    'C13': [('Q.concept-id', 'The constraints of a declaration'), ('Q.requires', 'The constraints of a declaration')],
-    'C14': [('B.loop', 'In a loop')],
-    'C15a': [('e.call', 'A definition calls')],
-    'C15b': [('Q.requires', 'A required expression calls')],
-    'C16': [('e.pop', 'An operator that has no value at a zero divisor'), ('e.choice', 'the branch of a choice')],
-    'C17': [('e.cast', 'A cast is from a type')],
-    'C18a': [('e.cid', 'A concept that stands as an expression')],
-    'C18b': [('e.call', 'at each use of a name')],
+    'C11': [('B.decl', 'An initialiser'), ('s.assign', 'an assignment'), ('e.call', 'an argument'), ('B.return', 'a returned value')],
+    'C12': [('e.const', 'An integer literal')],
+    'C13': [('B.decl', 'A local has a name')],
+    'C01': [('s.assign', 'assigns only to'), ('p.value', 'parameters passed by value')],
+    'C02': [('D.template', "A template's body"), ('e.call', 'a template it calls')],
+    'C03': [('e.call', 'A function called at an argument'), ('N.namespace', 'a qualified name')],
+    'C04': [('Q.requires', 'A required expression of a template'), ('D.template', 'that template')],
+    'C14': [('D.template', 'a function template')],
+    'C05': [('Q.requires', 'A required expression'), ('e.unop', 'one operator $\\ominus$'), ('e.binop', 'or $\\oplus$'), ('e.call', 'or one function, applied')],
+    'C20': [],   # "the definitions of a name": a relation among declarations, no one form
+    'C21': [],  # "two definitions of a name"
+    'C06': [('Q.requires', 'two requirements of a declaration')],
+    'C22': [],   # "Two definitions of a name"
+    'C07': [('Q.concept-id', 'The constraints of a declaration'), ('Q.requires', 'The constraints of a declaration')],
+    'C08': [('B.loop', 'In a loop')],
+    'C09': [('e.call', 'A definition calls')],
+    'C10': [('Q.requires', 'A required expression calls')],
+    'C15': [('e.pop', 'An operator that has no value at a zero divisor'), ('e.choice', 'the branch of a choice')],
+    'C16': [('e.cast', 'A cast is from a type')],
+    'C17': [('e.cid', 'A concept that stands as an expression')],
+    'C18': [('e.call', 'at each use of a name')],
+    'C19': [('D.struct', 'A struct'), ('D.concept', 'a concept are each defined once')],
 }
 
 # rows of tab:plugs, tab:kernel-absent, tab:kernel-notyet: does the row speak of a form of the grammar
@@ -181,7 +182,7 @@ NOTYET_SPEAK = {   # tab:kernel-notyet, by order of its rows
 
 # aims (tab:aims, column FJlt) <- conditions and rules, where the paper says so
 AIM_EDGES = [
-    ('aim:2:FJlt', 'cond:C12', 'prose', 'sections/2-fjlt.tex', 'and clause~(2b) is a condition of admission (Table~\\ref{tab:kernel-conditions})', 'clause 2b is the condition on the value'),
+    ('aim:2:FJlt', 'cond:C22', 'prose', 'sections/2-fjlt.tex', 'and clause~(2b) is a condition of admission, which is proved of the listings', 'clause 2b is the condition on the value'),
     ('aim:2:FJlt', 'rule:D-Template|plain', 'prose', 'sections/2-fjlt.tex', 'clause~(2a) is the typing judgement', 'clause 2a is the typing judgement (D-Template, 2-fjlt: "D-Template checks a body once ... (clause~2a)")'),
 ]
 
@@ -229,20 +230,21 @@ HYPS = [
 DISCHARGES = [
     ('hyp:replacement:operation', 'FJlt', 'lean:Jlt.Featherweight.Posture.rule1a_function', 'said', R_, 'Mechanised: a call has one value, which depends on its arguments alone', 'tab:aims row 1'),
     ('hyp:replacement:operation', 'FJlt', 'lean:Jlt.Featherweight.Posture.rule1a_template', 'said', R_, 'Mechanised: a call has one value, which depends on its arguments alone', 'tab:aims row 1'),
-    ('hyp:replacement:operation', 'Jlt', 'cor:stddefined', 'said', R_, '1 & \\ref{thm:replacement}, replacement & By the criteria', 'tab:aims row 1, for the theorem as a whole; the corollary does not state the hypothesis'),
+    ('hyp:replacement:operation', 'Jlt', 'thm:jlt:onevalue', 'said', R_, '1 & \\ref{thm:replacement}, replacement & Theorem~\\ref{thm:jlt:onevalue}', 'tab:aims row 1 (since 93908737c); the theorem does not state the hypothesis'),
     ('hyp:homalg:term', 'FJlt', 'thm:homomorphism', 'said', S_, 'the image $t$ is a closed term of System~F at the type of Definition', 'the image of a template, a term of System F (not a term over a first-order signature)'),
     ('hyp:homalg:term', 'FJlt', 'lem:fjlt:typing', 'said', R_, 'The image is well typed, mechanised (Lemma~\\ref{lem:fjlt:typing})', 'tab:aims row 2'),
-    ('hyp:homalg:term', 'Jlt', 'cor:stddefined', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2, for the theorem as a whole'),
+    ('hyp:homalg:term', 'Jlt', 'thm:jlt:sufficient', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2: Theorem thm:jlt:sufficient, and Corollary cor:meaning by (C2)'),
     ('hyp:homalg:hom', 'FJlt', 'cor:signature', 'said', S_, 'So Lemma~\\ref{cor:signature} holds of it', 'kept as a hypothesis of the conclusion: h the graph of a closed term (Equation eq:homomorphism)'),
-    ('hyp:homalg:hom', 'Jlt', 'cor:stddefined', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2, for the theorem as a whole'),
+    ('hyp:homalg:hom', 'Jlt', 'thm:jlt:sufficient', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2; the theorem says "with h the image of a value"'),
     ('hyp:param:closed', 'FJlt', 'thm:homomorphism', 'said', S_, 'the image $t$ is a closed term of System~F at the type of Definition', ''),
-    ('hyp:param:closed', 'Jlt', 'cor:stddefined', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2, for the theorem as a whole'),
+    ('hyp:param:closed', 'Jlt', 'cor:meaning', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2: Corollary cor:meaning by (C2)'),
     ('hyp:param:closed', 'Jlt', 'def:check', 'inferred', M_, None, 'check keeps a term only where it is closed (2-jlt.tex, def:check); no sentence says it for Theorem param'),
     ('hyp:param:betaeta', 'FJlt', 'cor:signature', 'said', F_, 'restricted to terms $\\beta\\eta$-equal to closed ones', 'in the Lemma, at graphs of closed terms'),
     ('hyp:param:betaeta', 'Jlt', None, 'none', None, None, ''),
     ('hyp:initial:algebra', 'FJlt', 'thm:fjlt:functions', 'said', R_, 'Mechanised: every call has a value (Theorems', 'tab:aims row 3: the operations are defined'),
     ('hyp:initial:algebra', 'FJlt', 'thm:fjlt:templates', 'said', R_, 'Mechanised: every call has a value (Theorems', 'tab:aims row 3'),
-    ('hyp:initial:algebra', 'Jlt', 'cor:stddefined', 'said', R_, '3 & \\ref{thm:initial}, initiality, and', 'tab:aims row 3, for the theorem as a whole'),
+    ('hyp:initial:algebra', 'Jlt', 'thm:compositional', 'said', R_, '3 & \\ref{thm:initial}, initiality, and', 'tab:aims row 3: Lemma thm:compositional and Theorem cor:stddefined'),
+    ('hyp:initial:algebra', 'Jlt', 'cor:stddefined', 'said', R_, '3 & \\ref{thm:initial}, initiality, and', 'tab:aims row 3'),
     ('hyp:sn:typed', 'FJlt', 'lem:fjlt:primitive', 'said', S_, 'That the terms have the types of Figure~\\ref{fig:fiter} is on paper', 'with Lemma bits; used at 2-fjlt.tex "A typed term has one normal form"'),
     ('hyp:sn:typed', 'FJlt', 'lem:bits', 'said', S_, 'That the terms have the types of Figure~\\ref{fig:fiter} is on paper', ''),
     ('hyp:sn:typed', 'FJlt', 'lem:fjlt:typing', 'inferred', S_, None, 'cor:decidable uses Theorem sn (a-rules.tex) without naming Lemma typing'),

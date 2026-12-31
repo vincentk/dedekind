@@ -53,7 +53,7 @@ The theorems, at every choice (`Choice`) and for every `lt` that counts as
 * `run_prefix`: an expression leaves the objects it found as they were.
 * `Machine.run_store`: at the earliest choices it leaves the store exactly as
   it found it.
-* `run_sound`, `run_complete`, `machine_eval`: the machine and `Eval` give the
+* `run_sound`, `eval_complete`, `machine_eval`: the machine and `Eval` give the
   same values, in programs whose bodies meet the conditions of the table
   (`Decl.Cond`) and the caption (`Decl.Named`); `machine_admitted` for an
   admitted program.

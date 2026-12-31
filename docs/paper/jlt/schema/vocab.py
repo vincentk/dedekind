@@ -11,19 +11,19 @@ such when whose does done his her both how who why under over itself
 # Needs column of tab:transcription: phrase (regex) -> condition id of Table 1
 # (None: the phrase names a condition that Table 1 does not have).
 NEEDS_PHRASES = [
-    (r"[Aa] local's name not in scope|a local's fresh name", 'C03'),
-    (r"assigns only its own locals", 'C04'),
-    (r"[Tt]he literal condition", 'C02'),
-    (r"[Tt]he guard condition", 'C16'),
-    (r"[Tt]he cast condition", 'C17'),
-    (r"[Ee]xact types", 'C01'),
-    (r"[Tt]he required-expression condition", 'C09'),
+    (r"[Aa] local's name not in scope|a local's fresh name", 'C13'),
+    (r"assigns only its own locals", 'C01'),
+    (r"[Tt]he literal condition", 'C12'),
+    (r"[Tt]he guard condition", 'C15'),
+    (r"[Tt]he cast condition", 'C16'),
+    (r"[Ee]xact types", 'C11'),
+    (r"[Tt]he required-expression condition", 'C05'),
     (r"[Tt]he struct condition", None),
-    (r"condition on a concept as an expression", 'C18'),
-    (r"[Tt]he loop condition", 'C14'),
-    (r"[Tt]he conjunction condition", 'C13'),
-    (r"[Ee]very type parameter can be deduced", 'C08'),
-    (r"[Cc]alls only definitions before it", 'C15'),
+    (r"condition on a concept as an expression", ['C17', 'C18']),
+    (r"[Tt]he loop condition", 'C08'),
+    (r"[Tt]he conjunction condition", 'C07'),
+    (r"[Ee]very type parameter can be deduced", 'C14'),
+    (r"[Cc]alls only definitions before it", 'C09'),
 ]
 
 # Needs phrases that name a row of tab:plugs by its content: (words its Place contains, phrase regex)
@@ -41,26 +41,29 @@ BOUNDARY_WORDS = {
 CPP_STOPLIST = '''byte bool int char unsigned size_t void const true false if else for while return
 static_cast static_assert constexpr template typename requires concept struct namespace using
 same_as convertible_to copy_constructible copyable bit_not fold_left strong_order bit_cast
-is_iec559 strong_ordering mutable this auto expected gcd operator enable_if'''.split()
+is_iec559 strong_ordering mutable this auto expected gcd operator enable_if
+S X'''.split()   # S, X: the struct of registers (tab:loop) and the leaf of Tree (Appendix D)
+
+# \\texttt names that illustrate the citation convention (a-lean.tex), no citation
+LEAN_PLACEHOLDERS = {'M.x'}
 
 # Overrides of the fuzzy matcher: doc-comment fragment (first 40 characters) -> condition id
 FRAGMENT_OVERRIDES = {
-    'the constraints joined as if by `&&` (2b': 'C13',
-    'the guard row, for the tests (`Expr.Guar': 'C16',
+    'the constraints joined as if by `&&` (2b': 'C07',
+    'the guard row, for the tests (`Expr.Guar': 'C15',
 }
 # Overrides: short name of a condition row of tab:transcription -> condition id (None: no row of Table 1)
 NICK_OVERRIDES = {
-    'fresh local': 'C03',
-    'one result type': 'C11',
-    'one value': 'C12',
-    'guard': 'C16',
-    'shape of a required expression': 'C09',
-    'no call of its own template': 'C07',
+    'fresh local': 'C13',
+    'one result type': ['C21', 'C06'],
+    'one value': 'C22',
+    'definitions before': ['C09', 'C10'],
+    'guard': 'C15',
+    'shape of a required expression': 'C05',
+    'no call of its own template': 'C04',
     'namespace': None,
     'struct template, written with its arguments': None,
 }
 # the same, for a name used twice, by (name, line)
 NICK_LINE_OVERRIDES = {
-    ('required expression', 167): 'C09',     # ReqShape
-    ('required expression', 176): 'C07',     # Featherweight.NoSelfReq
 }

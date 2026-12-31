@@ -42,11 +42,13 @@ CREATE TABLE posture_clause (
 
 -- ---------------------------------------------------------------- Table 1
 CREATE TABLE condition (
-  id            TEXT PRIMARY KEY NOT NULL,          -- C01..C18, by order of Table 1
+  id            TEXT PRIMARY KEY NOT NULL,          -- C01..C22, by order of the rows of tab:kernel-conditions (Appendix D)
   tier          TEXT NOT NULL CHECK (tier IN ('Jlt','FJlt')),
   kind          TEXT NOT NULL CHECK (kind IN ('asked','consequence','reading','choice','boundary')),
   statement     TEXT NOT NULL UNIQUE,
   posture_clause TEXT REFERENCES posture_clause(id),  -- at most one: a column, not a relation
+  grp           TEXT NOT NULL,                      -- the \multicolumn group heading the row
+  lean_col      TEXT NOT NULL,                      -- the Lean column as written
   file          TEXT NOT NULL,
   line          INTEGER NOT NULL
 );
@@ -74,11 +76,12 @@ CREATE TABLE admitted_field (
   doc         TEXT NOT NULL                           -- its bullet of the doc comment
 );
 -- (3) each field maps to >= 1 condition; each condition of kind 'asked' to exactly one field
-CREATE TABLE condition_field (
-  condition   TEXT NOT NULL UNIQUE REFERENCES condition(id),
+CREATE TABLE condition_field (                        -- from the Lean column of tab:kernel-conditions
+  condition   TEXT NOT NULL REFERENCES condition(id),
   field       TEXT NOT NULL REFERENCES admitted_field(field),
-  fragment    TEXT NOT NULL,                          -- the part of the doc comment that says it
-  how         TEXT NOT NULL
+  fragment    TEXT NOT NULL,                          -- the part of the doc comment that agrees ('' if none)
+  how         TEXT NOT NULL,
+  PRIMARY KEY (condition, field)
 );
 CREATE TABLE condition_field_violations (condition TEXT, field TEXT, fragment TEXT, reason TEXT);
 
@@ -241,4 +244,149 @@ CREATE TABLE check_result (                           -- one line per check, wit
 );
 CREATE TABLE violation (                              -- every violation found, by check
   check_id TEXT NOT NULL, location TEXT, detail TEXT NOT NULL
+);
+
+-- ================================================================ catalogues (catalogue.py)
+-- Forms of FJlt: the constructors of `FForm` (lean/Jlt/Criteria.lean), read from the Lean source.
+-- Foreign keys into statement(id) are declared in catalogue.py (statement is made by graph.py).
+CREATE TABLE form (
+  form        TEXT PRIMARY KEY,                       -- FForm constructor, e.g. var, call, psnoc
+  sort        TEXT NOT NULL CHECK (sort IN ('expr','args','ent','ents','reqs','step','body','dcl','prog')),
+  arity       INTEGER NOT NULL,                       -- FForm.arity
+  val_unit    INTEGER NOT NULL,                       -- 1 if FSort.Val of its sort is Unit (no value of its own)
+  lean_ctor   TEXT NOT NULL REFERENCES lean_decl(name),
+  line        INTEGER NOT NULL                        -- Criteria.lean
+);
+CREATE TABLE form_part (                              -- FForm.part
+  form TEXT NOT NULL REFERENCES form(form), position INTEGER NOT NULL, sort TEXT NOT NULL,
+  PRIMARY KEY (form, position)
+);
+CREATE TABLE form_image (                             -- FForm.cl, and the clause of the paper's meaning
+  form   TEXT NOT NULL REFERENCES form(form),
+  lean_rhs TEXT NOT NULL, line INTEGER NOT NULL,      -- the case of FForm.cl as written
+  clause TEXT,                                        -- statement id mean:* (NULL: no clause of its own)
+  reason TEXT,                                        -- why NULL
+  CHECK (clause IS NOT NULL OR reason IS NOT NULL)
+);
+CREATE TABLE production_noform (                      -- alternatives of fig:kernel-syntax with no form, and why
+  production TEXT PRIMARY KEY, reason TEXT NOT NULL
+);
+CREATE TABLE form_production (                        -- form -> alternative of fig:kernel-syntax (statement form:*)
+  form TEXT NOT NULL REFERENCES form(form),
+  production TEXT,                                    -- NULL: none, with a reason
+  reason TEXT,
+  CHECK (production IS NOT NULL OR reason IS NOT NULL)
+);
+CREATE TABLE form_rule (                              -- the judgements the form transcribes
+  form      TEXT NOT NULL REFERENCES form(form),
+  judgement TEXT NOT NULL CHECK (judgement IN ('typing','value')),
+  ctor      TEXT REFERENCES lean_decl(name),          -- NULL: none, with a reason
+  rule      TEXT, variant TEXT,                       -- (rule, variant) of rule_key; NULL: the constructor has no rule of the figures
+  reason    TEXT,
+  FOREIGN KEY (rule, variant) REFERENCES rule_key(rule, variant),
+  CHECK (ctor IS NOT NULL OR reason IS NOT NULL)
+);
+CREATE TABLE form_lemma (                             -- what proves a criterion at the form
+  form      TEXT NOT NULL REFERENCES form(form),
+  criterion TEXT NOT NULL CHECK (criterion IN ('C1','C2','C3_one','C3_value','C4')),
+  lean_name TEXT NOT NULL REFERENCES lean_decl(name), -- the lemma, or the theorem of which it is a case
+  how       TEXT NOT NULL CHECK (how IN ('own lemma','case of a theorem','catch-all','whole-program lemma')),
+  via       TEXT,                                     -- a helper lemma the case applies (strict_sv, cond_sv, ...)
+  line      INTEGER,                                  -- line of the case or lemma
+  note      TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (form, criterion)
+);
+CREATE TABLE form_needs (
+  form      TEXT NOT NULL REFERENCES form(form),
+  need_kind TEXT NOT NULL CHECK (need_kind IN ('part','definition','condition','guard','reading','side')),
+  need      TEXT NOT NULL,                            -- as named (a Lean name, a condition, a phrase)
+  condition TEXT REFERENCES condition(id),
+  plug      INTEGER REFERENCES plug(id),
+  posture_clause TEXT REFERENCES posture_clause(id),
+  lean_name TEXT REFERENCES lean_decl(name),
+  source    TEXT NOT NULL                             -- tab:transcription row <id> | catalogue
+);
+
+-- Kinds of entity in the sense of [basic.pre]/3
+CREATE TABLE entity_kind (
+  kind TEXT PRIMARY KEY,
+  standard_term TEXT NOT NULL,                        -- the word of [basic.pre]/3 (or of the clause given)
+  clause TEXT NOT NULL REFERENCES std_clause(name), para TEXT NOT NULL DEFAULT '',
+  term_found INTEGER NOT NULL                         -- 1 if the term is in the text of that paragraph
+);
+CREATE TABLE entity_noform (kind TEXT NOT NULL REFERENCES entity_kind(kind), reason TEXT NOT NULL);
+CREATE TABLE entity_form (
+  kind TEXT NOT NULL REFERENCES entity_kind(kind), form TEXT NOT NULL REFERENCES form(form),
+  role TEXT NOT NULL CHECK (role IN ('declares','uses')),
+  PRIMARY KEY (kind, form, role)
+);
+CREATE TABLE entity_clause (                          -- the image of the kind; image = 'none' if it has none
+  kind TEXT NOT NULL REFERENCES entity_kind(kind),
+  image TEXT NOT NULL,
+  clause TEXT,                                        -- statement id (mean:* or def:*)
+  lean_name TEXT REFERENCES lean_decl(name)
+);
+CREATE TABLE entity_condition (                       -- the "subject to" column
+  kind TEXT NOT NULL REFERENCES entity_kind(kind),
+  condition TEXT REFERENCES condition(id),            -- NULL: not a condition of admission (phrase says what)
+  phrase TEXT NOT NULL
+);
+CREATE TABLE entity_fixes (                           -- what fixes the meaning of the kind
+  kind TEXT NOT NULL REFERENCES entity_kind(kind),
+  by   TEXT NOT NULL CHECK (by IN ('standard','reading','restriction')),
+  plug INTEGER REFERENCES plug(id),                   -- a row of tab:plugs
+  posture_clause TEXT REFERENCES posture_clause(id),
+  std_clause TEXT REFERENCES std_clause(name),
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE entity_result (                          -- what is proved of the kind in general
+  kind TEXT NOT NULL REFERENCES entity_kind(kind),
+  statement TEXT,                                     -- a result of the paper (statement id)
+  lean_name TEXT REFERENCES lean_decl(name),
+  what TEXT NOT NULL,
+  CHECK (statement IS NOT NULL OR lean_name IS NOT NULL)
+);
+CREATE TABLE entity_gap (kind TEXT NOT NULL REFERENCES entity_kind(kind), gap TEXT NOT NULL);
+CREATE TABLE entity_equivalence (
+  kind TEXT NOT NULL REFERENCES entity_kind(kind),
+  equivalence TEXT NOT NULL,
+  source_clause TEXT,                                 -- clause of N4950 (checked against std_clause by check K7)
+  para TEXT NOT NULL DEFAULT '',
+  source_statement TEXT,                              -- a statement of the paper, where the paper states it
+  quote TEXT,                                         -- words of the clause, checked against its text
+  quote_found INTEGER,
+  lean_invariance TEXT REFERENCES lean_decl(name),    -- NULL: no Lean statement of invariance
+  note TEXT NOT NULL DEFAULT ''
+);
+
+-- Uses that matter on their own
+CREATE TABLE use_site (
+  use  TEXT PRIMARY KEY,
+  form TEXT NOT NULL REFERENCES form(form),           -- the form of the use
+  is_call INTEGER NOT NULL
+);
+CREATE TABLE use_form (use TEXT NOT NULL REFERENCES use_site(use), form TEXT NOT NULL REFERENCES form(form),
+  PRIMARY KEY (use, form));
+CREATE TABLE lean_models (                            -- a theorem of Objects.lean and the sentence of the standard it models
+  lean_name TEXT NOT NULL REFERENCES lean_decl(name),
+  std_clause TEXT NOT NULL REFERENCES std_clause(name), para TEXT NOT NULL DEFAULT '',
+  in_header INTEGER NOT NULL,                         -- 1 if the header of Objects.lean cites the clause so
+  sentence TEXT NOT NULL
+);
+CREATE TABLE use_support (
+  use TEXT NOT NULL REFERENCES use_site(use),
+  lean_name TEXT NOT NULL REFERENCES lean_decl(name),
+  what TEXT NOT NULL,
+  PRIMARY KEY (use, lean_name)
+);
+CREATE VIEW use_support_cited AS                      -- the rows of tab:plugs and tab:transcription that cite a supporting theorem
+  SELECT u.use, u.lean_name, 'tab:plugs' AS tab, CAST(pl.plug AS TEXT) AS row FROM use_support u JOIN plug_lean pl ON pl.lean_decl = u.lean_name
+  UNION ALL
+  SELECT u.use, u.lean_name, 'tab:transcription', CAST(rl.row AS TEXT) FROM use_support u JOIN row_lean rl ON rl.lean_decl = u.lean_name;
+
+-- What the catalogues (forms.tsv, entities.tsv) claim, verified against the sources
+CREATE TABLE catalogue_claim (
+  tsv TEXT NOT NULL, row TEXT NOT NULL, col TEXT NOT NULL,
+  name TEXT, file TEXT, line INTEGER,
+  status TEXT NOT NULL                                -- ok | line-only | not-at-line | no-file | no-decl | mismatch
 );

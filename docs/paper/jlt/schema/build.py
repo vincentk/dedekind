@@ -134,9 +134,9 @@ def table_rows(tex, label):
     body = t[j:end]
     off = j
     if env == 'longtable':
-        k = body.index('\\endfoot')
-        off += k + len('\\endfoot')
-        body = body[k + len('\\endfoot'):]
+        mm = list(re.finditer(r'\\end(?:last)?foot\b', body))[-1]
+        off += mm.end()
+        body = body[mm.end():]
     else:
         k = body.index('\\midrule')
         off += k + len('\\midrule')
@@ -363,6 +363,7 @@ for rel, tx in TEX.items():
 # the Lean column of tab:transcription, to accept bare lowercase names there
 trans_tex = TEX['sections/a-fjlt.tex']
 trans_rows = table_rows(trans_tex, 'tab:transcription')
+cond_col_lines = {line for line, cells, group in table_rows(trans_tex, 'tab:kernel-conditions')}
 lean_col_lines = set()
 for line, cells, group in trans_rows:
     if len(cells) >= 3:
@@ -381,7 +382,14 @@ for rel, line, pos, w in texttt_all:
     if re.fullmatch(NAME_RE, w) and '.' in w:      # lowercase dotted: a clause (checked in check 4)
         other_tt.append((rel, line, w))
         continue
+    if w in vocab.LEAN_PLACEHOLDERS:            # the convention's own example, not a citation
+        other_tt.append((rel, line, w))
+        continue
     res, how = resolve_lean(w)
+    if rel == 'sections/a-fjlt.tex' and line in cond_col_lines and '.' not in w:
+        # the Lean column of tab:kernel-conditions names fields of Program.admitted
+        res, how = resolve_lean('Program.admitted.' + w)
+        how = 'field:' + how
     dotted = '.' in w
     lean_like = dotted or '_' in w or any(c.isupper() for c in w) or "'" in w
     if how in ('module', 'core'):
@@ -473,14 +481,25 @@ m3 = re.search(r'\\paragraph\{Rule 3[^}]*\}\s*\\phantomsection\\label\{def:rule3
 db.execute('INSERT INTO posture_clause VALUES (?,?,?,?,?)',
            ('3', 3, plain(m3.group(1)), post.rel, post.line(m3.start(1))))
 
-# ---------------------------------------------------------------- Table 1
+# ---------------------------------------------------------------- Table 1 (tab:kernel-conditions, Appendix D)
 fj = TEX['sections/2-fjlt.tex']
-t1 = table_rows(fj, 'tab:kernel-conditions')
+ct = TEX['sections/a-fjlt.tex']          # the table of conditions is in Appendix D since 93908737c
+t1 = table_rows(ct, 'tab:kernel-conditions')
 conds = []   # (id, statement, clause, line, raw)
+cond_group = {}
+cond_leancol = {}
+table_fields = {}
 for i, (line, cells, group) in enumerate(t1, 1):
     cid = 'C%02d' % i
-    clause = plain(cells[1]) if len(cells) > 1 else ''
+    while len(cells) < 3:
+        cells.append('')
+    clause = plain(cells[1])
     conds.append((cid, plain(cells[0]), clause or None, line, cells[0]))
+    cond_group[cid] = group
+    cond_leancol[cid] = plain(cells[2])
+    table_fields[cid] = [w.replace('\\_', '_') for w in re.findall(r'\\texttt\{([^{}]*)\}', cells[2])]
+    if not table_fields[cid] and cond_leancol[cid] not in ('in the resolved program', 'in the source'):
+        viol('3', '%s:%d' % (ct.rel, line), '%s: Lean column "%s" names no field and is no reading' % (cid, cond_leancol[cid]))
 
 
 def stems(s):
@@ -488,7 +507,7 @@ def stems(s):
     return {w[:4] for w in words if len(w) >= 3 and w not in vocab.STOP}
 
 
-def best_condition(text, want_clause=None):
+def best_condition(text, want_clause=None, want_fields=None):
     st = stems(text)
     if not st:
         return None, 0.0
@@ -501,8 +520,20 @@ def best_condition(text, want_clause=None):
         scored.append((sc, cid))
     scored.sort(reverse=True)
     if len(scored) > 1 and scored[0][0] - scored[1][0] < 0.05:
+        # a tie of wordings (C06 and C21 differ in one word): the row whose Lean column gives the field
+        tied = [c for sc, c in scored if scored[0][0] - sc < 0.05]
+        if want_fields:
+            byf = [c for c in tied if set(want_fields) & set(table_fields.get(c, []))]
+            if len(byf) == 1:
+                return byf[0], scored[0][0]
         return None, scored[0][0]
     return scored[0][1], scored[0][0]
+
+
+def cover(cid, text):
+    """share of the condition's word stems that occur in text"""
+    cs = stems(next(c[1] for c in conds if c[0] == cid))
+    return len(cs & stems(text)) / len(cs) if cs else 0.0
 
 
 # ---------------------------------------------------------------- Program.admitted doc comment
@@ -541,12 +572,10 @@ for fl, txt, line in bullets:
         cm = re.search(r'\((1a|1b|2a|2b|3)\b', frag)
         frag_rows.append((fl, frag, cm.group(1) if cm else None, line))
 
-kind_of = {c[0]: 'asked' for c in conds}
-reading_rows = []
-for phrase in re.findall(r'The ([a-z-]+) row', tail_text):
-    reading_rows.append(phrase)
+# kind: by the Lean column (a field: asked; "in the resolved program" / "in the source": a reading)
+kind_of = {c[0]: ('asked' if table_fields[c[0]] else 'reading') for c in conds}
 
-cond_field = defaultdict(list)   # cid -> [(field, fragment, how, clause)]
+cond_field = defaultdict(list)   # the doc comment's reading: cid -> [(field, fragment, how, clause, line)]
 for fl, frag, clause, line in frag_rows:
     if frag.startswith('no row of the table'):
         continue
@@ -554,24 +583,39 @@ for fl, frag, clause, line in frag_rows:
     if override is not None:
         cid, how = override, 'hand'
     else:
-        cid, sc = best_condition(frag, clause)
+        cid, sc = best_condition(frag, clause, fl)
         how = 'auto:%.2f' % sc
         if sc < 0.5:
             cid = None
+    if cid is None and len(fl) > 1:
+        # a fragment for several fields: each field reads as the row of the table whose words it covers best
+        per = {}
+        for f in fl:
+            cands = [c for c in table_fields if f in table_fields[c]]
+            if cands:
+                c = max(cands, key=lambda c: cover(c, frag))
+                if cover(c, frag) >= 0.5:
+                    per[f] = c
+        if len(per) == len(fl):
+            for f, c in per.items():
+                cond_field[c].append((f, frag, 'per-field:%.2f' % cover(c, frag), clause, line))
+            continue
     if cid is None:
         viol('3', 'lean/Jlt/Instances.lean:%d' % line,
              'doc fragment of %s matches no row of Table 1: "%s"' % ('/'.join(fl), frag))
         continue
     for f in fl:
         cond_field[cid].append((f, frag, how, clause, line))
+    if not set(fl) & set(table_fields[cid]):
+        viol('3', 'lean/Jlt/Instances.lean:%d' % line,
+             'doc fragment of `%s` reads as %s ("%s..."), whose Lean column in tab:kernel-conditions is "%s"' % (
+                 '`, `'.join(fl), cid, conds[int(cid[1:]) - 1][1][:50], cond_leancol[cid]))
 
 # the tail paragraph: readings and consequences
 tail_map = {}
 for m in re.finditer(r'The ([a-z-]+) row and the ([a-z-]+) row are readings', tail_text):
     tail_map[m.group(1)] = 'reading'
     tail_map[m.group(2)] = 'reading'
-for m in re.finditer(r'The ([a-z-]+) row follows from', tail_text):
-    tail_map[m.group(1)] = 'consequence'
 for nick, k in tail_map.items():
     cid, sc = best_condition(nick.replace('-', ' '))
     if nick in vocab.NICK_OVERRIDES:
@@ -580,42 +624,51 @@ for nick, k in tail_map.items():
         viol('3', 'lean/Jlt/Instances.lean (doc comment, last paragraph)',
              'the doc comment calls "the %s row" a %s; Table 1 has no such row' % (nick, k))
         continue
-    kind_of[cid] = k
+    if kind_of[cid] != k:
+        viol('3', 'lean/Jlt/Instances.lean (doc comment, last paragraph)',
+             'the doc comment calls "the %s row" (%s) a %s; its Lean column says "%s"' % (nick, cid, k, cond_leancol[cid]))
 
 for cid, stmt, clause, line, raw in conds:
-    try_insert('INSERT INTO condition VALUES (?,?,?,?,?,?,?)',
-               (cid, 'FJlt', kind_of[cid], stmt, clause, fj.rel, line), cid='2-cond', loc='%s:%d' % (fj.rel, line))
+    try_insert('INSERT INTO condition VALUES (?,?,?,?,?,?,?,?,?)',
+               (cid, 'FJlt', kind_of[cid], stmt, clause, cond_group[cid], cond_leancol[cid], ct.rel, line),
+               cid='2-cond', loc='%s:%d' % (ct.rel, line))
     for pos, name, paras in std_cites_in(raw, 0):
         for p in (paras or ['']):
             try_insert('INSERT INTO condition_cites VALUES (?,?,?,?,?,?)',
-                       (cid, name, p, 'table1', fj.rel, line), cid='4', loc='%s:%d' % (fj.rel, line))
+                       (cid, name, p, 'table1', ct.rel, line), cid='4', loc='%s:%d' % (ct.rel, line))
 
-# condition_field with its constraints
+# condition_field: the Lean column, checked against the doc comment of Program.admitted
 for cid, stmt, clause, line, raw in conds:
-    maps = cond_field.get(cid, [])
-    flds = sorted({m[0] for m in maps})
-    if kind_of[cid] == 'asked' and len(flds) != 1:
-        reason = 'no field' if not flds else 'several fields: ' + ','.join(flds)
-        db.execute('INSERT INTO condition_field_violations VALUES (?,?,?,?)',
-                   (cid, ','.join(flds), '; '.join(m[1] for m in maps), reason))
-        viol('3', '%s:%d' % (fj.rel, line), '%s ("%s...") of kind asked: %s' % (cid, stmt[:60], reason))
-    if kind_of[cid] != 'asked' and flds:
-        viol('3', '%s:%d' % (fj.rel, line), '%s of kind %s is also a field (%s)' % (cid, kind_of[cid], ','.join(flds)))
-    for f in flds[:1] if len(flds) == 1 else []:
-        m = next(x for x in maps if x[0] == f)
-        db.execute('INSERT INTO condition_field VALUES (?,?,?,?)', (cid, f, m[1], m[2]))
-    for f, frag, how, fclause, fline in maps:
-        if fclause and fclause != clause:
-            viol('7', 'lean/Jlt/Instances.lean:%d vs %s:%d' % (fline, fj.rel, line),
-                 '%s: doc comment gives clause %s, Table 1 gives %s' % (cid, fclause, clause or 'none'))
-for f in fields:
-    if not any(f == m[0] for ms in cond_field.values() for m in ms):
+    for f in table_fields[cid]:
+        if f not in fields:
+            viol('3', '%s:%d' % (ct.rel, line), '%s: Lean column names `%s`, which is no field of Program.admitted' % (cid, f))
+            continue
         b = next((b for b in bullets if f in b[0]), None)
-        explained = b and b[1].startswith('no row of the table')
-        db.execute('INSERT INTO condition_field_violations VALUES (?,?,?,?)',
-                   (None, f, b[1] if b else '', 'field maps to no condition' + (' (explained in its doc)' if explained else '')))
-        viol('3', 'lean/Jlt/Instances.lean', 'field `%s` maps to no row of Table 1%s' % (
-            f, ' (its doc says: "%s")' % b[1][:90] if explained else ''))
+        frags = [fr for fl, fr, _, _ in frag_rows if f in fl]
+        best = max(frags, key=lambda fr: cover(cid, fr), default='')
+        docread = [m for m in cond_field.get(cid, []) if m[0] == f]
+        if docread:
+            best = docread[0][1]
+        ok = bool(docread) or (best and cover(cid, best) >= 0.5 and not best.startswith('no row of the table'))
+        db.execute('INSERT INTO condition_field VALUES (?,?,?,?)',
+                   (cid, f, best if ok else '', ('table; doc agrees (%s)' % (docread[0][2] if docread else 'cover %.2f' % cover(cid, best))) if ok else 'table; doc silent'))
+        if not ok:
+            loc = 'lean/Jlt/Instances.lean:%d vs %s:%d' % (b[2] if b else 0, ct.rel, line)
+            if best.startswith('no row of the table'):
+                viol('3', loc, '%s ("%s...") gives field `%s`; the doc comment of `%s` says "%s"' % (
+                    cid, stmt[:50], f, f, best[:80]))
+            else:
+                viol('3', loc, '%s ("%s...") gives field `%s`; no fragment of the doc of `%s` says it (best cover %.2f: "%s")' % (
+                    cid, stmt[:50], f, f, cover(cid, best) if best else 0, best[:60]))
+        for fl, frag, how, fclause, fline in cond_field.get(cid, []):
+            if fclause and fclause != clause:
+                viol('7', 'lean/Jlt/Instances.lean:%d vs %s:%d' % (fline, ct.rel, line),
+                     '%s: doc comment gives clause %s, Table 1 gives %s' % (cid, fclause, clause or 'none'))
+    if len(table_fields[cid]) > 1:
+        viol('3-multi', '%s:%d' % (ct.rel, line), '%s: Lean column gives several fields: %s' % (cid, ', '.join(table_fields[cid])))
+for f in fields:
+    if not any(f in table_fields[c] for c in table_fields):
+        viol('3', 'lean/Jlt/Instances.lean', 'field `%s` is in the Lean column of no row of tab:kernel-conditions' % f)
 
 # ---------------------------------------------------------------- tab:plugs
 fa = TEX['sections/a-fjlt.tex']
@@ -737,14 +790,15 @@ for rid, (line, cells, group) in enumerate(trans_rows, 1):
             how = 'auto:%.2f' % sc
             if sc < 0.5:
                 cid = None
-        alias_rows.append((nick, cid, cm.group(1) if cm else None, rid, line, how))
-        db.execute('INSERT INTO condition_alias VALUES (?,?,?,?,?,?,?)',
-                   (nick, cid, cm.group(1) if cm else None, 'transcription', how, fa.rel, line))
-        if cid:
-            for pos, name, paras in std_cites_in(cl, 0):
-                for p in (paras or ['']):
-                    try_insert('INSERT OR IGNORE INTO condition_cites VALUES (?,?,?,?,?,?)',
-                               (cid, name, p, 'transcription', fa.rel, line))
+        for c1 in (cid if isinstance(cid, list) else [cid]):
+            alias_rows.append((nick, c1, cm.group(1) if cm else None, rid, line, how))
+            db.execute('INSERT INTO condition_alias VALUES (?,?,?,?,?,?,?)',
+                       (nick, c1, cm.group(1) if cm else None, 'transcription', how, fa.rel, line))
+            if c1:
+                for pos, name, paras in std_cites_in(cl, 0):
+                    for p in (paras or ['']):
+                        try_insert('INSERT OR IGNORE INTO condition_cites VALUES (?,?,?,?,?,?)',
+                                   (c1, name, p, 'transcription', fa.rel, line))
 
 # Needs column -> conditions / plugs / clauses (vocabulary of vocab.py)
 for rid, ri in row_info.items():
@@ -761,7 +815,8 @@ for rid, ri in row_info.items():
                 db.execute('INSERT INTO condition_alias VALUES (?,?,?,?,?,?,?)',
                            (m.group(0), None, None, 'needs', 'hand', fa.rel, ri['line']))
                 continue
-            db.execute('INSERT INTO row_needs VALUES (?,?,?,?,?)', (rid, target, None, None, m.group(0)))
+            for t1_ in (target if isinstance(target, list) else [target]):
+                db.execute('INSERT INTO row_needs VALUES (?,?,?,?,?)', (rid, t1_, None, None, m.group(0)))
     for m in re.finditer(r'[Cc]lause\s*~?(1a|1b|2a|2b|3)\b', nd):
         found = True
         db.execute('INSERT INTO row_needs VALUES (?,?,?,?,?)', (rid, None, None, m.group(1), m.group(0)))
@@ -896,11 +951,19 @@ for i, ln in enumerate(fw_lines, 1):
 ENV = r'theorem|lemma|proposition|corollary|definition|citedtheorem|assumption|conjecture|hypothesis|claim'
 results = []
 proof_of = {}
+proof_ranges = []
 for rel, tx in TEX.items():
     t = tx.text
-    for m in re.finditer(r'\\begin\{proof\}\[Proof of [^\]]*?\\ref\{([^}]+)\}\]', t):
+    for m in re.finditer(r'\\begin\{proof\}\[Proof of [^\]]*?\\ref\{([^}]+)\}([^\]]*)\]', t):
         e = t.index('\\end{proof}', m.end())
-        proof_of.setdefault(m.group(1), []).append((rel, m.start(), e))
+        m_start = m.end()            # the body, not the title "Proof of ..." (its \refs are no premises)
+        proof_of.setdefault(m.group(1), []).append((rel, m_start, e))
+        # "Proof of Theorems~\ref{a} to~\ref{b}" / "and~\ref{b}": the proof serves every result from a to b
+        for lab2 in re.findall(r'\\ref\{([^}]+)\}', m.group(2)):
+            proof_of.setdefault(lab2, []).append((rel, m_start, e))
+        rm = re.match(r'\s*to~?\\ref\{([^}]+)\}', m.group(2))
+        if rm:
+            proof_ranges.append((rel, m.group(1), rm.group(1), m_start, e))
 for rel, tx in TEX.items():
     t = tx.text
     for m in re.finditer(r'\\begin\{(' + ENV + r')\}', t):
@@ -925,6 +988,14 @@ for rel, tx in TEX.items():
             spans.append((rel, ps, t.index('\\end{proof}', ps)))
         spans += proof_of.get(lab, [])
         results.append((lab, env, title, rel, tx.line(m.start()), spans))
+# results strictly between the two ends of a proof range get the proof too
+for rel, a_, b_, ps, pe in proof_ranges:
+    labs = [r[0] for r in results if r[3] == rel]
+    if a_ in labs and b_ in labs:
+        for lab in labs[labs.index(a_) + 1:labs.index(b_)]:
+            for r in results:
+                if r[0] == lab and (rel, ps, pe) not in r[5]:
+                    r[5].append((rel, ps, pe))
 
 support_worded = {}
 for lab, env, title, rel, line, spans in results:
@@ -937,14 +1008,14 @@ for lab, env, title, rel, line, spans in results:
         support = 'definition'
     elif env == 'citedtheorem':
         support = 'cited'
-    elif 'Checked in Lean' in txt or leans or re.search(r'\bmechanised\b', txt):
+    elif 'Checked in Lean' in txt or leans or re.search(r'\b[Mm]echanised\b', txt):
         support = 'mechanised'
     elif len(spans) > 1:
         support = 'paper'
     else:
         support = 'cited'
     worded = []
-    if re.search(r'Checked in Lean|\bmechanised\b', txt):
+    if re.search(r'Checked in Lean|\b[Mm]echanised\b', txt):
         worded.append('mechanised')
     if re.search(r'on paper', txt):
         worded.append('paper')
@@ -973,12 +1044,14 @@ for lab, env, title, rel, line, spans in results:
         tx = TEX[r]
         for m in re.finditer(r'\\(?:eq)?ref\{([^}]+)\}', tx.text[a:b]):
             tgt = m.group(1)
-            if tgt in result_labels and tgt != lab and tgt not in rr_edges[lab]:
+            joint = (r, a, b) != spans[0] and any(x[0] == tgt and (r, a, b) in x[5] for x in results)
+            if tgt in result_labels and tgt != lab and tgt not in rr_edges[lab] and not joint:
                 rr_edges[lab].add(tgt)
                 db.execute('INSERT INTO result_cites_result VALUES (?,?,?,?)', (lab, tgt, r, tx.line(a + m.start())))
-for cid, ms in cond_field.items():
-    for f in {m[0] for m in ms}:
-        db.execute('INSERT INTO condition_field_all VALUES (?,?)', (cid, f))
+for cid, fl in table_fields.items():
+    for f in fl:
+        if f in fields:
+            db.execute('INSERT INTO condition_field_all VALUES (?,?)', (cid, f))
 for r, cs in rule_ctors.items():
     for c in cs:
         db.execute('INSERT INTO rule_ctor_all VALUES (?,?)', (r, c))
@@ -1052,12 +1125,14 @@ named_conds = {r[0] for r in q('SELECT condition FROM condition_alias WHERE cond
               {r[0] for r in q('SELECT condition FROM row_needs WHERE condition IS NOT NULL')}
 for cid, stmt, clause, line, raw in conds:
     if cid not in named_conds:
-        viol('3', '%s:%d' % (fj.rel, line), '%s ("%s...") is named by no row of tab:transcription' % (cid, stmt[:70]))
+        viol('3', '%s:%d' % (ct.rel, line), '%s ("%s...") is named by no row of tab:transcription' % (cid, stmt[:70]))
 for nick, cid, cl, rid, line, how in alias_rows:
     if cid is None:
         viol('3', '%s:%d' % (fa.rel, line), 'tab:transcription condition row "%s" matches no row of Table 1' % nick)
 dup = defaultdict(list)
 for nick, cid, cl, rid, line, how in alias_rows:
+    if isinstance(vocab.NICK_OVERRIDES.get(nick), list):
+        continue                     # one row of tab:transcription for two rows of Table 1, typed so in vocab.py
     dup[nick].append((cid, line))
 for nick, xs in dup.items():
     if len(xs) > 1:
@@ -1171,6 +1246,12 @@ for c, (bold, add, like, line) in sorted(ctor_doc.items()):
 # (reported in the report, not a violation)
 
 graph.checks(globals())
+
+# ---------------------------------------------------------------- catalogues of forms and entities (catalogue.py)
+import catalogue  # noqa: E402
+stdcheck = stdindex.check
+catalogue.build(globals())
+catalogue.checks(globals())
 # superseded by G-ctor over the (rule, variant) keys: a rule may have several constructors, one per variant
 violations.pop('1-rule', None)
 violations.pop('7-leandoc', None)
@@ -1183,6 +1264,7 @@ checks = [
     ('2-ctor', 'constructors of the rule inductives that no row names'),
     ('2-cond', 'constraint (2): condition id/statement'),
     ('3', 'conditions of Table 1 vs Program.admitted and tab:transcription'),
+    ('3-multi', 'a condition whose Lean column gives several fields (listed, not judged)'),
     ('4', 'clauses of the standard cited in the paper resolve in N4950'),
     ('4-lean', 'clauses cited in the Lean comments resolve in N4950'),
     ('4-result', 'constraint (4): results, labels and mechanised support'),
@@ -1217,6 +1299,7 @@ checks = [
     ('G-site', 'arrow or cell of Figure 1 with no statement'),
     ('G-nosite', 'statement with no site (Lean theorems not cited in the paper left out)'),
 ]
+checks += catalogue.CHECKS
 hard = {'1', '2', '3', '4', '4-result', '6', '7', '2-cond', '1-tab:lean', 'G-key', 'G-ctor', 'G-orphan', 'G-support', 'G-prop1', 'G-cycle', 'G-forms', 'G-posture'}
 known = {c for c, _ in checks}
 for c in violations:
@@ -1231,7 +1314,7 @@ db.commit()
 # ====================================================================== report
 out = []
 out.append('Jlt tables as a relational database: report')
-out.append('paper: %s' % PAPER)
+out.append('paper: the repository\'s docs/paper/jlt (%s)' % os.path.basename(os.path.normpath(PAPER)))
 out.append('')
 out.append('ROW COUNTS')
 for (tname,) in q("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
@@ -1251,6 +1334,7 @@ for cid, title in checks:
     out.append('')
 
 graph.report(globals(), out)
+catalogue.report(globals(), out)
 out.append('FLOW (distinct edges per type, from the views over premise)')
 for t, sql in [
     ('std_clause -> condition', 'SELECT count(*) FROM (SELECT DISTINCT condition, std_clause FROM condition_cites)'),
@@ -1305,11 +1389,15 @@ for t in thms:
 nouse = sorted({r[0] for r in q("SELECT resolved FROM paper_lean_ref WHERE resolved IS NOT NULL")} &
                {n for n, (m, k, p, i) in decls.items() if k == 'theorem'} - set(ufull))
 out.append('')
-out.append('CONDITION -> FIELD (as the doc comment of Program.admitted gives it)')
+out.append('CONDITIONS of tab:kernel-conditions (Appendix D): id clause kind | Lean column | doc comment reads as | statement')
+lastg = None
 for cid, stmt, clause, line, raw in conds:
+    if cond_group[cid] != lastg:
+        lastg = cond_group[cid]
+        out.append('  [%s]' % lastg)
     ms = cond_field.get(cid, [])
-    out.append('  %s %-4s %-12s %-28s %s' % (cid, clause or '', kind_of[cid], ','.join(sorted({m[0] for m in ms})) or '-',
-                                           stmt[:70]))
+    out.append('  %s %-4s %-8s %-24s %-18s %s' % (cid, clause or '', kind_of[cid], cond_leancol[cid][:24],
+                                              ','.join(sorted({m[0] for m in ms})) or '-', stmt[:60]))
 out.append('')
 out.append('CONDITION ALIASES of tab:transcription')
 for nick, cid, cl, rid, line, how in alias_rows:

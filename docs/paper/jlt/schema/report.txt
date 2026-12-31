@@ -1,70 +1,93 @@
 Jlt tables as a relational database: report
-paper: docs/paper/jlt
+paper: the repository's docs/paper/jlt (jlt)
 
 ROW COUNTS
   admitted_field                       13
-  check_result                         40
-  condition                            18
-  condition_alias                      19
-  condition_cites                      57
-  condition_field_violations            4
+  catalogue_claim                     552
+  check_result                         53
+  condition                            22
+  condition_alias                      21
+  condition_cites                      65
+  condition_field_violations            0
   ctor_mark                            62
-  discharges                           22
+  discharges                           23
+  entity_clause                        17
+  entity_condition                     26
+  entity_equivalence                   14
+  entity_fixes                         29
+  entity_form                          49
+  entity_gap                            9
+  entity_kind                          12
+  entity_noform                         6
+  entity_result                        29
+  form                                 40
+  form_image                           43
+  form_lemma                          200
+  form_needs                          149
+  form_part                            49
+  form_production                      40
+  form_rule                            87
   hypothesis                            8
-  label                               167
+  label                               176
   label_violations                      0
   lean_ctor_doc                        88
-  lean_decl                          7896
-  lean_module_row                      19
-  lean_std_ref                        107
+  lean_decl                          8672
+  lean_models                          18
+  lean_module_row                      23
+  lean_std_ref                        105
   meaning                              30
   meaning_violations                    4
-  other_texttt                        254
-  paper_lean_ref                      188
-  paper_ref                           314
-  paper_std_ref                       476
+  other_texttt                        277
+  paper_lean_ref                      236
+  paper_ref                           348
+  paper_std_ref                       483
   plug                                 10
   plug_cites                           11
   plug_lean                             8
   posture_clause                        5
-  premise                            1124
-  premise_also                         43
-  provenance                           87
-  reach                              1006
+  premise                            1339
+  premise_also                         45
+  production_noform                    13
+  provenance                           91
+  reach                              1116
   record_of                             3
-  result                               51
+  result                               56
   result_violations                     1
-  row_cites                           215
+  row_cites                           218
   row_cites_as                          2
   row_key                              59
-  row_lean                             97
+  row_lean                             98
   row_rule                             48
   rule                                 37
   rule_ctor_all                        51
   rule_key                             56
   rule_violations                       7
   site                                 27
-  statement                           530
-  statement_site                      549
+  statement                           599
+  statement_site                      630
   std_clause                         3065
   std_item                           4657
-  transcription_row                    64
+  transcription_row                    65
   transcription_row_violations          0
-  violation                           193
+  use_form                              7
+  use_site                              6
+  use_support                          33
+  violation                           269
 
 CHECKS
-  1               1  Lean names cited in the paper resolve (module convention)
+  1               0  Lean names cited in the paper resolve (module convention)
   1-ambiguous     0  Lean names that resolve to several declarations (first taken)
   1-tab:lean      0  modules of the Lean development vs tab:lean
   2               0  rules of the figures vs rows of tab:transcription
-  2-ctor          5  constructors of the rule inductives that no row names
+  2-ctor          4  constructors of the rule inductives that no row names
   2-cond          0  constraint (2): condition id/statement
-  3               6  conditions of Table 1 vs Program.admitted and tab:transcription
+  3               3  conditions of Table 1 vs Program.admitted and tab:transcription
+  3-multi         1  a condition whose Lean column gives several fields (listed, not judged)
   4               0  clauses of the standard cited in the paper resolve in N4950
   4-lean          0  clauses cited in the Lean comments resolve in N4950
   4-result        1  constraint (4): results, labels and mechanised support
   5a              2  drift: proof of prop:transcription cites for a rule a clause its row does not list
-  5b             38  drift: a clause cited without a paragraph where elsewhere with one
+  5b             39  drift: a clause cited without a paragraph where elsewhere with one
   5c             30  weak: a clause cited once, without a paragraph
   5d              1  drift: Lean comment and paper cite one clause at disjoint paragraphs
   5e              1  drift: Table 1 cites a clause for a condition that its tab:transcription row does not
@@ -75,8 +98,8 @@ CHECKS
   G-split         0  two-fact rows of Table 1 split as expected
   G-orphan        2  condition or field with no edge to a Lean theorem and none (said) to a rule row of Proposition 1
   G-orphan-lean    4  field used by no Lean theorem that the paper cites
-  G-support      10  support grows along an arrow (conclusion stronger than an antecedent)
-  G-uncited       1  result that is the premise of no statement
+  G-support      15  support grows along an arrow (conclusion stronger than an antecedent)
+  G-uncited       3  result that is the premise of no statement
   G-cycle         0  cycles in premise restricted to results
   G-cycle-rows    1  cycles in premise among rows of tab:transcription (listed)
   G-ctor          0  (rule, variant) <-> constructor
@@ -86,82 +109,91 @@ CHECKS
   G-forms-gap    29  forms without a typing rule, an evaluation rule or a clause of meaning; undetermined forms
   G-posture       0  a posture clause as the conclusion of an edge
   D-noprov        2  definition that cites nothing and refers to nothing
-  D-unused       12  definition that no result and no later definition uses
+  D-unused       11  definition that no result and no later definition uses
   D-key           0  provenance source that does not resolve
   D-cited-unused    0  cited theorem that no statement uses
-  D-hyp           5  rests on a cited theorem of System F without the statement that puts the image in System F (System F tier exempt)
-  D-unanchored   34  source statement (no antecedent) of no input kind
+  D-hyp           9  rests on a cited theorem of System F without the statement that puts the image in System F (System F tier exempt)
+  D-unanchored   49  source statement (no antecedent) of no input kind
   G-site          3  arrow or cell of Figure 1 with no statement
   G-nosite        0  statement with no site (Lean theorems not cited in the paper left out)
+  K0              0  catalogues: TSV claims and hand data that do not resolve in the sources
+  K1              0  forms: typing rule, value rule (or reason), image, and a lemma for C2, C3 (one), C3 (value), C4
+  K1-catchall    16  forms whose criterion is met by a catch-all case (listed)
+  K2              8  rules of tab:transcription reached by no form; rules of a form with no row there
+  K3              0  productions of fig:kernel-syntax with no form (and no reason); forms with no production and no reason
+  K4              2  needs of a form that name no condition of admission; conditions "at a form" needed by no form
+  K5              1  kinds of entity: a declaring form or a reason, an image or none, a result or a gap
+  K6              2  entity conditions and readings that do not resolve
+  K7              3  equivalences with no source clause in N4950 or a quote not found there
+  K7-nolean      10  equivalences with no Lean invariance (listed)
+  K8              1  calls without machine support; theorems of Objects.lean cited by the paper attached to no use
+  K9             11  per kind of entity: conditions of its forms vs its "subject to" column
 
-== 1: Lean names cited in the paper resolve (module convention) (1)
-  sections/a-lean.tex:10  M.x (unresolved)
-
-== 2-ctor: constructors of the rule inductives that no row names (5)
-  Featherweight  constructor DeclOK.D_Concept of DeclOK is named by no row of tab:transcription
+== 2-ctor: constructors of the rule inductives that no row names (4)
   Featherweight  constructor ReqsOK.nil of ReqsOK is named by no row of tab:transcription
   Featherweight  constructor TyOK.atom of TyOK is named by no row of tab:transcription
   Featherweight  constructor TyOK.str of TyOK is named by no row of tab:transcription
   Featherweight  constructor TyOK.var of TyOK is named by no row of tab:transcription
 
-== 3: conditions of Table 1 vs Program.admitted and tab:transcription (6)
-  sections/2-fjlt.tex:77  C11 ("Where two definitions of a name, or two requirements of a de...") of kind asked: several fields: oneReq,oneType
-  sections/2-fjlt.tex:81  C15 ("A definition calls only definitions before it. A required ex...") of kind asked: several fields: ok,req
-  sections/2-fjlt.tex:82  C16 ("An operator that has no value at a zero divisor occurs only ...") of kind asked: several fields: cond,guarded
-  lean/Jlt/Instances.lean  field `unique` maps to no row of Table 1 (its doc says: "no row of the table, the standard's [basic.def.odr]/2: a struct and a concept are each def")
-  sections/a-fjlt.tex:168  tab:transcription condition row "struct template, written with its arguments" matches no row of Table 1
-  sections/a-fjlt.tex:177  tab:transcription condition row "namespace" matches no row of Table 1
+== 3: conditions of Table 1 vs Program.admitted and tab:transcription (3)
+  sections/a-fjlt.tex:100  C19 ("A struct and a concept are each defined once, which the standard asks ...") is named by no row of tab:transcription
+  sections/a-fjlt.tex:255  tab:transcription condition row "struct template, written with its arguments" matches no row of Table 1
+  sections/a-fjlt.tex:264  tab:transcription condition row "namespace" matches no row of Table 1
+
+== 3-multi: a condition whose Lean column gives several fields (listed, not judged) (1)
+  sections/a-fjlt.tex:96  C15: Lean column gives several fields: cond, guarded
 
 == 4-result: constraint (4): results, labels and mechanised support (1)
-  sections/2-fjlt.tex:396  corollary thm:homomorphism (Homomorphism): says mechanised, cites no Lean declaration that resolves
+  sections/2-fjlt.tex:381  corollary thm:homomorphism (Homomorphism): says mechanised, cites no Lean declaration that resolves
 
 == 5a: drift: proof of prop:transcription cites for a rule a clause its row does not list (2)
-  sections/a-fjlt.tex:266  T-Use cites temp.deduct.type/4, which the row of T-Use does not list
-  sections/a-fjlt.tex:266  T-Use cites expr.prim.req.general/5, which the row of T-Use does not list
+  sections/a-fjlt.tex:353  T-Use cites temp.deduct.type/4, which the row of T-Use does not list
+  sections/a-fjlt.tex:353  T-Use cites expr.prim.req.general/5, which the row of T-Use does not list
 
-== 5b: drift: a clause cited without a paragraph where elsewhere with one (38)
-  sections/a-clauses.tex:4; sections/a-clauses.tex:102; sections/a-fjlt.tex:90; sections/a-meaning.tex:9; sections/a-meaning.tex:11  basic.fundamental cited without a paragraph here, elsewhere at /2, /4
-  sections/2-fjlt.tex:72; sections/a-clauses.tex:175  basic.lookup.argdep cited without a paragraph here, elsewhere at /1, /3.1, /4
+== 5b: drift: a clause cited without a paragraph where elsewhere with one (39)
+  sections/a-clauses.tex:4; sections/a-clauses.tex:102; sections/a-fjlt.tex:176; sections/a-meaning.tex:9; sections/a-meaning.tex:11  basic.fundamental cited without a paragraph here, elsewhere at /2, /4
+  sections/a-clauses.tex:175; sections/a-fjlt.tex:82  basic.lookup.argdep cited without a paragraph here, elsewhere at /1, /3.1, /4
   sections/2-jlt.tex:14  basic.scope.pdecl cited without a paragraph here, elsewhere at /1
-  sections/a-clauses.tex:60; sections/a-fjlt.tex:87  class.copy.assign cited without a paragraph here, elsewhere at /12
-  sections/a-fjlt.tex:85  class.temporary cited without a paragraph here, elsewhere at /2, /6.9
-  sections/2-fjlt.tex:102; sections/2-posture.tex:140; sections/a-clauses.tex:106  conv.bool cited without a paragraph here, elsewhere at /1
-  sections/2-fjlt.tex:96; sections/2-fjlt.tex:102; sections/a-clauses.tex:131; sections/a-clauses.tex:105; sections/a-clauses.tex:106  conv.integral cited without a paragraph here, elsewhere at /2, /3
-  sections/2-fjlt.tex:102; sections/2-posture.tex:140; sections/a-clauses.tex:86; sections/a-clauses.tex:130  conv.prom cited without a paragraph here, elsewhere at /6
-  sections/2-posture.tex:74; sections/a-meaning.tex:118; sections/a-meaning.tex:123  dcl.constexpr cited without a paragraph here, elsewhere at /3
-  sections/a-fjlt.tex:88; sections/a-jlt.tex:30  dcl.init.list cited without a paragraph here, elsewhere at /3.4, /3.8, /4, /7.4.2
+  sections/a-clauses.tex:60; sections/a-fjlt.tex:173  class.copy.assign cited without a paragraph here, elsewhere at /12
+  sections/a-fjlt.tex:171  class.temporary cited without a paragraph here, elsewhere at /2, /6.9
+  sections/2-fjlt.tex:73; sections/2-posture.tex:140; sections/a-clauses.tex:106  conv.bool cited without a paragraph here, elsewhere at /1
+  sections/2-fjlt.tex:67; sections/2-fjlt.tex:73; sections/a-clauses.tex:131; sections/a-clauses.tex:105; sections/a-clauses.tex:106  conv.integral cited without a paragraph here, elsewhere at /2, /3
+  sections/2-fjlt.tex:73; sections/2-posture.tex:140; sections/a-clauses.tex:86; sections/a-clauses.tex:130  conv.prom cited without a paragraph here, elsewhere at /6
+  sections/2-posture.tex:74; sections/a-meaning.tex:121; sections/a-meaning.tex:126  dcl.constexpr cited without a paragraph here, elsewhere at /3
+  sections/a-fjlt.tex:174; sections/a-jlt.tex:30  dcl.init.list cited without a paragraph here, elsewhere at /3.4, /3.8, /4, /7.4.2
   sections/a-clauses.tex:27  dcl.init.ref cited without a paragraph here, elsewhere at /5.1
-  sections/2-fjlt.tex:96; sections/a-clauses.tex:135  expr.arith.conv cited without a paragraph here, elsewhere at /1, /1.3
+  sections/2-fjlt.tex:67; sections/a-clauses.tex:135  expr.arith.conv cited without a paragraph here, elsewhere at /1, /1.3
   sections/a-clauses.tex:99  expr.bit.and cited without a paragraph here, elsewhere at /1
-  sections/a-clauses.tex:40; sections/a-fjlt.tex:83  expr.call cited without a paragraph here, elsewhere at /13, /6, /7
+  sections/a-clauses.tex:40; sections/a-fjlt.tex:169  expr.call cited without a paragraph here, elsewhere at /13, /6, /7
   sections/a-clauses.tex:103; sections/a-clauses.tex:104  expr.cond cited without a paragraph here, elsewhere at /1, /5, /7.1
-  sections/1-introduction.tex:63; sections/1-introduction.tex:87; sections/2-posture.tex:69; sections/a-meaning.tex:93; sections/a-meaning.tex:123  expr.const cited without a paragraph here, elsewhere at /5.3, /5.7, /5.8, /5.9
+  sections/1-introduction.tex:64; sections/1-introduction.tex:88; sections/2-posture.tex:69; sections/a-meaning.tex:96; sections/a-meaning.tex:126  expr.const cited without a paragraph here, elsewhere at /5.3, /5.7, /5.8, /5.9
   sections/a-clauses.tex:135; sections/a-clauses.tex:98; sections/a-clauses.tex:114  expr.eq cited without a paragraph here, elsewhere at /2, /7
   sections/a-clauses.tex:104  expr.log.and cited without a paragraph here, elsewhere at /1, /2
   sections/a-clauses.tex:87; sections/a-clauses.tex:100; sections/a-clauses.tex:103; sections/a-clauses.tex:110  expr.mul cited without a paragraph here, elsewhere at /4
   sections/a-clauses.tex:85; sections/a-clauses.tex:110; sections/a-clauses.tex:111  expr.pre cited without a paragraph here, elsewhere at /4
-  sections/a-fjlt.tex:86  expr.ref cited without a paragraph here, elsewhere at /6.2
+  sections/a-fjlt.tex:172  expr.ref cited without a paragraph here, elsewhere at /6.2
   sections/a-clauses.tex:98; sections/a-clauses.tex:114  expr.rel cited without a paragraph here, elsewhere at /2, /3
-  sections/2-fjlt.tex:103; sections/a-clauses.tex:131; sections/a-clauses.tex:105; sections/a-clauses.tex:106  expr.static.cast cited without a paragraph here, elsewhere at /10, /4
+  sections/2-fjlt.tex:74; sections/a-clauses.tex:131; sections/a-clauses.tex:105; sections/a-clauses.tex:106  expr.static.cast cited without a paragraph here, elsewhere at /10, /4
   sections/2-posture.tex:140; sections/a-clauses.tex:130; sections/a-clauses.tex:99; sections/a-clauses.tex:102; sections/a-clauses.tex:104  expr.unary.op cited without a paragraph here, elsewhere at /10, /8, /9
-  sections/1-introduction.tex:63  implimits cited without a paragraph here, elsewhere at /2
+  sections/1-introduction.tex:64  implimits cited without a paragraph here, elsewhere at /2
   sections/a-fjlt.tex:55  namespace.def.general cited without a paragraph here, elsewhere at /1, /3
   sections/a-meaning.tex:52  over.match.general cited without a paragraph here, elsewhere at /1
-  sections/a-fjlt.tex:89; sections/a-fjlt.tex:227  over.match.viable cited without a paragraph here, elsewhere at /3
+  sections/a-fjlt.tex:175; sections/a-fjlt.tex:314  over.match.viable cited without a paragraph here, elsewhere at /3
   sections/a-clauses.tex:40  stmt.return cited without a paragraph here, elsewhere at /2
   sections/a-clauses.tex:131; sections/a-clauses.tex:101  support.types.byteops cited without a paragraph here, elsewhere at /12, /15
+  sections/2-posture.tex:132; sections/a-clauses.tex:61  temp.concept cited without a paragraph here, elsewhere at /1, /2, /5
   sections/a-clauses.tex:176  temp.constr.op cited without a paragraph here, elsewhere at /2
-  sections/2-fjlt.tex:74  temp.deduct.type cited without a paragraph here, elsewhere at /4, /5, /8
-  sections/2-fjlt.tex:76  temp.func.order cited without a paragraph here, elsewhere at /6.4
-  sections/a-fjlt.tex:81; sections/a-meaning.tex:44  temp.inst cited without a paragraph here, elsewhere at /17
-  sections/2-fjlt.tex:140  temp.names cited without a paragraph here, elsewhere at /8, /9
+  sections/a-fjlt.tex:95  temp.deduct.type cited without a paragraph here, elsewhere at /4, /5, /8
+  sections/a-fjlt.tex:103  temp.func.order cited without a paragraph here, elsewhere at /6.4
+  sections/a-fjlt.tex:167; sections/a-meaning.tex:44  temp.inst cited without a paragraph here, elsewhere at /17
+  sections/2-fjlt.tex:111  temp.names cited without a paragraph here, elsewhere at /8, /9
   sections/a-meaning.tex:52  temp.over cited without a paragraph here, elsewhere at /2
   sections/a-clauses.tex:175  temp.res.general cited without a paragraph here, elsewhere at /1, /6.1
-  sections/a-fjlt.tex:81  temp.spec.general cited without a paragraph here, elsewhere at /1
+  sections/a-fjlt.tex:167  temp.spec.general cited without a paragraph here, elsewhere at /1
 
 == 5c: weak: a clause cited once, without a paragraph (30)
   sections/2-jlt.tex:14  basic.def cited once, without a paragraph
-  sections/1-introduction.tex:54  basic.exec cited once, without a paragraph
+  sections/1-introduction.tex:55  basic.exec cited once, without a paragraph
   sections/a-clauses.tex:30  basic.start.static cited once, without a paragraph
   sections/a-clauses.tex:31  basic.stc.static cited once, without a paragraph
   sections/a-meaning.tex:10  basic.types.general cited once, without a paragraph
@@ -179,54 +211,61 @@ CHECKS
   sections/a-jlt.tex:31  expr.prim.lambda.closure cited once, without a paragraph
   sections/a-clauses.tex:98  expr.spaceship cited once, without a paragraph
   sections/a-clauses.tex:99  expr.xor cited once, without a paragraph
-  sections/1-introduction.tex:54  intro.abstract cited once, without a paragraph
+  sections/1-introduction.tex:55  intro.abstract cited once, without a paragraph
   sections/a-clauses.tex:4  intro.memory cited once, without a paragraph
-  sections/1-introduction.tex:54  lex.phases cited once, without a paragraph
+  sections/1-introduction.tex:55  lex.phases cited once, without a paragraph
   sections/2-jlt.tex:14  module.import cited once, without a paragraph
   sections/a-fjlt.tex:55  namespace.udir cited once, without a paragraph
-  sections/1-introduction.tex:47  range.view cited once, without a paragraph
+  sections/1-introduction.tex:48  range.view cited once, without a paragraph
   sections/a-jlt.tex:74  res.on.requirements cited once, without a paragraph
-  sections/a-fjlt.tex:90  support.types.layout cited once, without a paragraph
+  sections/a-fjlt.tex:176  support.types.layout cited once, without a paragraph
   sections/a-clauses.tex:176  temp.constr.order cited once, without a paragraph
-  sections/2-fjlt.tex:72  temp.dep cited once, without a paragraph
+  sections/a-fjlt.tex:82  temp.dep cited once, without a paragraph
   sections/a-meaning.tex:52  temp.spec.partial.match cited once, without a paragraph
 
 == 5d: drift: Lean comment and paper cite one clause at disjoint paragraphs (1)
-  lean/Jlt/Bound.lean:42, lean/Jlt/Bound.lean:47  [implimits] at /2.38, /2.39 in the Lean, at /2 in the paper
+  lean/Jlt/Bound.lean:38, lean/Jlt/Bound.lean:43  [implimits] at /2.38, /2.39 in the Lean, at /2 in the paper
 
 == 5e: drift: Table 1 cites a clause for a condition that its tab:transcription row does not (1)
-  C06  Table 1 cites temp.dep, its row in tab:transcription does not
+  C03  Table 1 cites temp.dep, its row in tab:transcription does not
 
 == naming: label prefix vs environment (4)
-  sections/2-fjlt.tex:396  corollary labelled thm:homomorphism
+  sections/2-fjlt.tex:381  corollary labelled thm:homomorphism
   sections/2-jlt.tex:96  lemma labelled thm:compositional
-  sections/2-jlt.tex:165  lemma labelled thm:jlt:sufficient
+  sections/2-jlt.tex:179  theorem labelled cor:stddefined
   sections/a-fiter.tex:82  lemma labelled cor:signature
 
 == G-orphan: condition or field with no edge to a Lean theorem and none (said) to a rule row of Proposition 1 (2)
-  sections/2-fjlt.tex:72  cond:C06: no edge to a Lean theorem (nor through its field) and none to a rule row as said
-  sections/2-fjlt.tex:77  cond:C11b: no edge to a Lean theorem (nor through its field) and none to a rule row as said; 1 edge(s) to a result
+  sections/a-fjlt.tex:82  cond:C03: no edge to a Lean theorem (nor through its field) and none to a rule row as said
+  sections/a-fjlt.tex:85  cond:C06: no edge to a Lean theorem (nor through its field) and none to a rule row as said; 1 edge(s) to a result
 
 == G-orphan-lean: field used by no Lean theorem that the paper cites (4)
-  lean/Jlt/Instances.lean:770  field:fresh: used by no Lean theorem the paper cites (0 uncited); its condition is a premise of 3 rule row(s) of Proposition 1
-  lean/Jlt/Instances.lean:776  field:oneBest: used by no Lean theorem the paper cites (1 uncited); its condition is a premise of 2 rule row(s) of Proposition 1
-  lean/Jlt/Instances.lean:778  field:oneReq: used by no Lean theorem the paper cites (1 uncited)
-  lean/Jlt/Instances.lean:777  field:oneType: used by no Lean theorem the paper cites (2 uncited); its condition is a premise of 2 rule row(s) of Proposition 1
+  lean/Jlt/Instances.lean:788  field:fresh: used by no Lean theorem the paper cites (0 uncited); its condition is a premise of 3 rule row(s) of Proposition 1
+  lean/Jlt/Instances.lean:794  field:oneBest: used by no Lean theorem the paper cites (1 uncited); its condition is a premise of 2 rule row(s) of Proposition 1
+  lean/Jlt/Instances.lean:796  field:oneReq: used by no Lean theorem the paper cites (1 uncited)
+  lean/Jlt/Instances.lean:795  field:oneType: used by no Lean theorem the paper cites (2 uncited); its condition is a premise of 2 rule row(s) of Proposition 1
 
-== G-support: support grows along an arrow (conclusion stronger than an antecedent) (10)
-  sections/a-rules.tex:100  cor:decidable (paper) <- prop:transcription (argued) [ref-in-proof]
-  sections/2-jlt.tex:193  cor:stddefined (paper) <- prop:transcription (argued) [ref-in-proof]
-  sections/a-fjlt.tex:146  row:E-Assign (paper) <- plug:P07 (argued) [table-needs]
-  sections/a-fjlt.tex:120  row:E-Cast (paper) <- plug:P10 (argued) [table-needs]
-  sections/a-fjlt.tex:113  row:E-Const (paper) <- plug:P10 (argued) [table-needs]
-  sections/a-fjlt.tex:134  row:E-Mem (paper) <- plug:P06 (argued) [table-needs]
-  sections/a-fjlt.tex:128  row:E-Obj (paper) <- plug:P06 (argued) [table-needs]
-  sections/a-fjlt.tex:282  row:E-Op (paper) <- plug:P10 (argued) [inferred]
-  sections/a-fjlt.tex:282  row:E-Un (paper) <- plug:P10 (argued) [inferred]
-  sections/2-jlt.tex:172  thm:jlt:sufficient (mechanised) <- thm:compositional (paper) [ref-in-proof]
+== G-support: support grows along an arrow (conclusion stronger than an antecedent) (15)
+  sections/a-rules.tex:102  cor:decidable (mechanised) <- cor:jlt:decidable (paper) [ref-in-statement]
+  sections/2-jlt.tex:191  cor:stddefined (mechanised) <- cor:meaning (paper) [ref-in-proof]
+  sections/2-jlt.tex:189  cor:stddefined (mechanised) <- thm:compositional (paper) [ref-in-proof]
+  sections/a-fjlt.tex:232  row:E-Assign (paper) <- plug:P07 (argued) [table-needs]
+  sections/a-fjlt.tex:206  row:E-Cast (paper) <- plug:P10 (argued) [table-needs]
+  sections/a-fjlt.tex:199  row:E-Const (paper) <- plug:P10 (argued) [table-needs]
+  sections/a-fjlt.tex:220  row:E-Mem (paper) <- plug:P06 (argued) [table-needs]
+  sections/a-fjlt.tex:214  row:E-Obj (paper) <- plug:P06 (argued) [table-needs]
+  sections/a-fjlt.tex:370  row:E-Op (paper) <- plug:P10 (argued) [inferred]
+  sections/a-fjlt.tex:370  row:E-Un (paper) <- plug:P10 (argued) [inferred]
+  sections/2-fjlt.tex:369  thm:fjlt:member (mechanised) <- prop:transcription (argued) [ref-in-statement]
+  sections/2-jlt.tex:191  thm:jlt:onevalue (mechanised) <- cor:meaning (paper) [ref-in-proof]
+  sections/2-jlt.tex:189  thm:jlt:onevalue (mechanised) <- thm:compositional (paper) [ref-in-proof]
+  sections/2-jlt.tex:191  thm:jlt:sufficient (mechanised) <- cor:meaning (paper) [ref-in-proof]
+  sections/2-jlt.tex:189  thm:jlt:sufficient (mechanised) <- thm:compositional (paper) [ref-in-proof]
 
-== G-uncited: result that is the premise of no statement (1)
-  sections/a-meaning.tex:116  cor:functions is the premise of no statement, and \ref'd nowhere
+== G-uncited: result that is the premise of no statement (3)
+  sections/2-fjlt.tex:330  lem:fjlt:primitive is the premise of no statement
+  sections/a-fjlt.tex:112  prop:lower is the premise of no statement
+  sections/a-meaning.tex:119  cor:functions is the premise of no statement, and \ref'd nowhere
 
 == G-cycle-rows: cycles in premise among rows of tab:transcription (listed) (1)
     rows (mutual induction, listed not judged): row:Q-Req <- row:T-Call <- row:Q-Req
@@ -261,68 +300,86 @@ CHECKS
   rule:Q-Named|plain  rule whose form is not determined (no one form)
   mean:rec-named  clause of meaning whose form is not determined
   mean:required  clause of meaning whose form is not determined
-  cond:C10  condition whose text names no form (judgement)
-  cond:C11a  condition whose text names no form (judgement)
-  cond:C12  condition whose text names no form (judgement)
+  cond:C20  condition whose text names no form (judgement)
+  cond:C21  condition whose text names no form (judgement)
+  cond:C22  condition whose text names no form (judgement)
 
 == D-noprov: definition that cites nothing and refers to nothing (2)
   sections/2-jlt.tex:73  def:check cites nothing and refers to nothing
   sections/2-jlt.tex:111  def:formvalue cites nothing and refers to nothing
 
-== D-unused: definition that no result and no later definition uses (12)
+== D-unused: definition that no result and no later definition uses (11)
   sections/2-jlt.tex:10  def:program: no result and no definition uses it
   sections/2-jlt.tex:50  def:parse: no result and no definition uses it
   sections/2-jlt.tex:73  def:check: no result and no definition uses it
-  sections/2-jlt.tex:105  def:value: no result and no definition uses it
-  sections/2-jlt.tex:159  def:jlt:criteria: no result and no definition uses it
+  sections/2-jlt.tex:122  def:adequate: no result and no definition uses it
+  sections/2-jlt.tex:161  def:jlt:criteria: no result and no definition uses it
   sections/a-fiter.tex:40  def:fiter: no result and no definition uses it
   sections/a-fiter.tex:137  def:eval: no result and no definition uses it
   sections/a-meaning.tex:57  def:agreement: no result and no definition uses it
   sections/a-meaning.tex:63  def:coherent: no result and no definition uses it
   sections/a-meaning.tex:80  def:desugar: no result and no definition uses it
-  sections/a-meaning.tex:91  def:adequatereading: no result and no definition uses it
-  sections/a-rules.tex:16  def:total: no result and no definition uses it
+  sections/a-meaning.tex:94  def:adequatereading: no result and no definition uses it
 
-== D-hyp: rests on a cited theorem of System F without the statement that puts the image in System F (System F tier exempt) (5)
-  sections/a-rules.tex:113  aim:1:Jlt rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
-  sections/a-rules.tex:114  aim:2:Jlt rests on thm:canonical,thm:param,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
-  sections/a-rules.tex:115  aim:3:Jlt rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
-  sections/a-meaning.tex:105  cor:meaning rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
-  sections/2-jlt.tex:180  cor:stddefined rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+== D-hyp: rests on a cited theorem of System F without the statement that puts the image in System F (System F tier exempt) (9)
+  sections/a-rules.tex:118  aim:1:Jlt rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/a-rules.tex:119  aim:2:Jlt rests on thm:canonical,thm:param,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/a-rules.tex:120  aim:3:Jlt rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/a-meaning.tex:119  cor:functions rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/2-jlt.tex:199  cor:jlt:decidable rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/a-meaning.tex:108  cor:meaning rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/2-jlt.tex:179  cor:stddefined rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/2-jlt.tex:167  thm:jlt:onevalue rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
+  sections/2-jlt.tex:172  thm:jlt:sufficient rests on thm:canonical,thm:sn, and none of lem:fjlt:typing/lem:fjlt:primitive/lem:bits/def:translation is among its antecedents
 
-== D-unanchored: source statement (no antecedent) of no input kind (34)
-  lean/Jlt/Criteria.lean:115  lean:Jlt.Criteria.adequacy (lean): no antecedent and no input kind
-  lean/Jlt/Criteria.lean:746  lean:Jlt.Criteria.fjlt_adequate (lean): no antecedent and no input kind
+== D-unanchored: source statement (no antecedent) of no input kind (49)
+  lean/Jlt/Closure.lean:123  lean:Jlt.Closure.adequacy (lean): no antecedent and no input kind
+  lean/Jlt/Closure.lean:188  lean:Jlt.Closure.defined_all (lean): no antecedent and no input kind
+  lean/Jlt/Closure.lean:195  lean:Jlt.Closure.singleValued_all (lean): no antecedent and no input kind
+  lean/Jlt/Closure.lean:201  lean:Jlt.Closure.total_all (lean): no antecedent and no input kind
+  lean/Jlt/Criteria.lean:665  lean:Jlt.Criteria.fjlt_adequate (lean): no antecedent and no input kind
+  lean/Jlt/Criteria.lean:1865  lean:Jlt.Criteria.fjlt_singleValued (lean): no antecedent and no input kind
+  lean/Jlt/Defined.lean:1243  lean:Jlt.Defined.tjlt_defined (lean): no antecedent and no input kind
   lean/Jlt/Pure.lean:1593  lean:Jlt.Featherweight.BitCoded.pur_const (lean): no antecedent and no input kind
   lean/Jlt/Pure.lean:1147  lean:Jlt.Featherweight.BitCoded.pur_pure (lean): no antecedent and no input kind
   lean/Jlt/Pure.lean:1588  lean:Jlt.Featherweight.BitCoded.pur_sim (lean): no antecedent and no input kind
   lean/Jlt/Subst.lean:1729  lean:Jlt.Featherweight.EvS.reds (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:3687  lean:Jlt.Featherweight.Listings.coherent4 (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:3705  lean:Jlt.Featherweight.Listings.coherent4 (lean): no antecedent and no input kind
   lean/Jlt/Euclid.lean:116  lean:Jlt.Featherweight.Listings.gcd_eq (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:3935  lean:Jlt.Featherweight.Listings.listing1_admitted (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:3754  lean:Jlt.Featherweight.Listings.listing2_admitted (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:3785  lean:Jlt.Featherweight.Listings.listing3_admitted (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:3818  lean:Jlt.Featherweight.Listings.listing4_admitted (lean): no antecedent and no input kind
-  lean/Jlt/Featherweight.lean:2253  lean:Jlt.Featherweight.Listings.listing4_both (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:3953  lean:Jlt.Featherweight.Listings.listing1_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:3772  lean:Jlt.Featherweight.Listings.listing2_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:3803  lean:Jlt.Featherweight.Listings.listing3_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:3836  lean:Jlt.Featherweight.Listings.listing4_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Featherweight.lean:2255  lean:Jlt.Featherweight.Listings.listing4_both (lean): no antecedent and no input kind
+  lean/Jlt/Tree.lean:283  lean:Jlt.Featherweight.Listings.tree_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Tree.lean:361  lean:Jlt.Featherweight.Listings.tree_agreement (lean): no antecedent and no input kind
+  lean/Jlt/Tree.lean:498  lean:Jlt.Featherweight.Listings.tree_depth (lean): no antecedent and no input kind
+  lean/Jlt/Tree.lean:340  lean:Jlt.Featherweight.Listings.tree_eval (lean): no antecedent and no input kind
   lean/Jlt/OneType.lean:255  lean:Jlt.Featherweight.Listings.twoMk_two_types (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:4228  lean:Jlt.Featherweight.Listings.undeducible_not_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:4246  lean:Jlt.Featherweight.Listings.undeducible_not_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Loop.lean:659  lean:Jlt.Featherweight.Loop.loop_admitted (lean): no antecedent and no input kind
+  lean/Jlt/Loop.lean:828  lean:Jlt.Featherweight.Loop.loop_agreement (lean): no antecedent and no input kind
+  lean/Jlt/Loop.lean:775  lean:Jlt.Featherweight.Loop.loop_eval (lean): no antecedent and no input kind
+  lean/Jlt/Loop.lean:133  lean:Jlt.Featherweight.Loop.runW_wrap (lean): no antecedent and no input kind
   lean/Jlt/Objects.lean:1995  lean:Jlt.Featherweight.Objects.Machine.args_any_order (lean): no antecedent and no input kind
   lean/Jlt/Objects.lean:2028  lean:Jlt.Featherweight.Objects.Record.field_read (lean): no antecedent and no input kind
   lean/Jlt/Objects.lean:2009  lean:Jlt.Featherweight.Objects.Temp.full_iff (lean): no antecedent and no input kind
+  lean/Jlt/Sugar.lean:102  lean:Jlt.Featherweight.Steps.fix_kernel (lean): no antecedent and no input kind
+  lean/Jlt/Sugar.lean:77  lean:Jlt.Featherweight.Steps.fixed_point (lean): no antecedent and no input kind
   lean/Jlt/Typing.lean:815  lean:Jlt.Featherweight.dImg_closed (lean): no antecedent and no input kind
   lean/Jlt/Readings.lean:160  lean:Jlt.Featherweight.explicit_eval (lean): no antecedent and no input kind
   lean/Jlt/Fold.lean:142  lean:Jlt.Featherweight.fold_eval (lean): no antecedent and no input kind
   lean/Jlt/Fold.lean:168  lean:Jlt.Featherweight.fold_unroll (lean): no antecedent and no input kind
-  lean/Jlt/Instances.lean:3055  lean:Jlt.Featherweight.instance_typed (lean): no antecedent and no input kind
+  lean/Jlt/Instances.lean:3073  lean:Jlt.Featherweight.instance_typed (lean): no antecedent and no input kind
   lean/Jlt/Lambda.lean:138  lean:Jlt.Featherweight.lambda_call_eval (lean): no antecedent and no input kind
   lean/Jlt/Lambda.lean:147  lean:Jlt.Featherweight.lambda_call_inv (lean): no antecedent and no input kind
   lean/Jlt/Pure.lean:718  lean:Jlt.Featherweight.s4_operators_pure (lean): no antecedent and no input kind
   lean/Jlt/Typing.lean:863  lean:Jlt.Featherweight.ty_decl (lean): no antecedent and no input kind
   lean/Jlt/OneType.lean:628  lean:Jlt.Featherweight.typed_unique' (lean): no antecedent and no input kind
   lean/Jlt/Readings.lean:60  lean:Jlt.Featherweight.udl_iff (lean): no antecedent and no input kind
-  lean/Jlt/Featherweight.lean:1099  lean:Jlt.Featherweight.use_unique (lean): no antecedent and no input kind
-  sections/2-fjlt.tex:304  mean:rec-named (meaning): no antecedent and no input kind
-  sections/2-fjlt.tex:323  mean:required (meaning): no antecedent and no input kind
+  lean/Jlt/Featherweight.lean:1101  lean:Jlt.Featherweight.use_unique (lean): no antecedent and no input kind
+  sections/2-fjlt.tex:275  mean:rec-named (meaning): no antecedent and no input kind
+  sections/2-fjlt.tex:294  mean:required (meaning): no antecedent and no input kind
   lean/Jlt/Featherweight.lean:626  rule:Q-Named|plain (rule): no antecedent and no input kind
   lean/Jlt/Featherweight.lean:556  rule:T-Req|plain (rule): no antecedent and no input kind
 
@@ -331,54 +388,126 @@ CHECKS
     arrow run (run) has no statement
     cell assumed (assumed) has no statement
 
+== K1-catchall: forms whose criterion is met by a catch-all case (listed) (16)
+  concept  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  dconcept  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  econs  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  enil  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  ereq  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  fn  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  named  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  pnil  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  psnoc  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  rcons  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  rconv  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  rnil  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  strct  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  strctT  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  struct0  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+  tmpl  C3_one by the catch-all of fjlt_singleValued (vacuous: FSort.Val is Unit)
+
+== K2: rules of tab:transcription reached by no form; rules of a form with no row there (8)
+  acons  constructor TArgs.cons has no row in tab:transcription
+  acons  constructor EArgs.cons has no row in tab:transcription
+  anil  constructor TArgs.nil has no row in tab:transcription
+  anil  constructor EArgs.nil has no row in tab:transcription
+  econs  constructor EntAll.cons has no row in tab:transcription
+  enil  constructor EntAll.nil has no row in tab:transcription
+  rnil  constructor ReqsOK.nil has no row in tab:transcription
+  dconcept  constructor DeclOK.D_Concept has a row in tab:transcription but no rule of the figures
+
+== K4: needs of a form that name no condition of admission; conditions "at a form" needed by no form (2)
+  agg  needs "a struct template is written with its arguments (written_applied)" (catalogue), which is no row of tab:kernel-conditions
+  C03  condition of the first group needed by no form: "A function called at an argument whose type depends on a type paramete..."
+
+== K5: kinds of entity: a declaring form or a reason, an image or none, a result or a gap (1)
+  namespace  no result in general; listed as a gap: no form, no Lean: a reading of the source
+
+== K6: entity conditions and readings that do not resolve (2)
+  struct template and its instances  condition "written_applied (T-Agg formed arguments)" is no row of tab:kernel-conditions
+  namespace  reading - (a reading of the source (the resolved program), no row of tab:plugs) is no "Reading supplied" row of tab:plugs
+
+== K7: equivalences with no source clause in N4950 or a quote not found there (3)
+  function  "coherence: two definitions of a name give the same result where both accept the arguments": no source clause of the standard (the paper's: def:coherent)
+  function template  "coherence at an annotated call (instances among the picks)": no source clause of the standard (the paper's: def:coherent)
+  value  "equal values: replacement": no source clause of the standard (the paper's: thm:replacement)
+
+== K7-nolean: equivalences with no Lean invariance (listed) (10)
+  function  "two declarations declare the same entity" [basic.link/8]
+  function  "two declarations correspond (same parameter-type-list)" [basic.scope.scope/4]
+  function  "two declarations of an entity: of the same type" [basic.link/11]
+  function template  "functionally equivalent but not equivalent: ill-formed, no diagnostic required" [temp.over.link/7]
+  function template  "corresponding signatures and equivalent template-heads" [basic.scope.scope/4]
+  template specialization (instance of a function template)  "same template-id, same entity" [temp.type/1]
+  struct (class type)  "one definition" [basic.def.odr/2]
+  struct template and its instances  "same template-id, same class" [temp.type/1]
+  concept  "equivalent template-heads, with equivalent constraint-expressions" [temp.over.link/6]
+  concept  "normal form of a constraint" [temp.constr.normal/1]
+
+== K8: calls without machine support; theorems of Objects.lean cited by the paper attached to no use (1)
+  lean/Jlt/Objects.lean header  lists run_complete as a theorem; no such declaration
+
+== K9: per kind of entity: conditions of its forms vs its "subject to" column (11)
+  function  needed by its forms, not in its "subject to": C10 C18
+  function template  needed by its forms, not in its "subject to": C11 C18 C20 C21
+  template specialization (instance of a function template)  needed by its forms, not in its "subject to": C06 C11 C14 C18 C20 C21 C22
+  struct (class type)  needed by its forms, not in its "subject to": C09 C10 C12
+  struct template and its instances  needed by its forms, not in its "subject to": C09 C10 C11 C12
+  field (non-static data member)  needed by its forms, not in its "subject to": C11 C12 C19
+  concept  needed by its forms, not in its "subject to": C12
+  value  needed by its forms, not in its "subject to": C01 C04 C05 C06 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22
+  parameter or local (object or reference)  needed by its forms, not in its "subject to": C08 C11
+  namespace  in its "subject to", needed by none of its forms: C03
+  atom (fundamental type)  needed by its forms, not in its "subject to": C17 C18
+
 STATEMENTS by kind
   aim             6
-  condition      21
-  criterion       3
-  criterion-at-form  120
+  condition      22
+  criterion       4
+  criterion-at-form  160
   definition     29
   field          13
   form           40
   hypothesis      8
-  lean           47
-  lean-aux       51
+  lean           67
+  lean-aux       52
   meaning        35
   plug           10
   posture         5
-  result         22
-  row            64
+  result         27
+  row            65
   rule           56
 PREMISE edges by how
-  evidence              416
+  evidence              554
   inferred               11
-  lean-doc               20
-  lean-in-proof          32
-  lean-in-statement       2
-  lean-uses             255
-  mention                30
-  mention-in-proof        7
+  lean-doc               21
+  lean-in-proof          52
+  lean-in-statement       3
+  lean-uses             280
+  mention                32
+  mention-in-proof       18
   prose                  31
-  ref-in-proof           24
-  ref-in-statement       26
+  ref-in-proof           30
+  ref-in-statement       34
   row-rule               59
   rule-form              89
-  table-cell             21
+  table-cell             23
   table-clause           13
   table-needs            43
-  table-proof            45
-  (second readings of an edge, premise_also: 43)
+  table-proof            46
+  (second readings of an edge, premise_also: 45)
 
-SITES with no single site: 118 statements NULL in statement.site (59 of them with several sites, 51 with none)
-  with none, by kind: lean-aux 51
+SITES with no single site: 128 statements NULL in statement.site (68 of them with several sites, 52 with none)
+  with none, by kind: lean-aux 52
 
 EDGES by (site of antecedent -> site of conclusion), each site of a several-site statement counted
-   149  criteria        -> criteria
-   120  admitted        -> criteria
-    92  readings        -> readings
-    61  admitted        -> admitted
-    61  admitted        -> execute_FJlt
-    56  clauses         -> criteria
-    56  tree_term       -> criteria
+   258  criteria        -> criteria
+   181  admitted        -> criteria
+    93  readings        -> readings
+    68  admitted        -> admitted
+    65  admitted        -> execute_FJlt
+    59  clauses         -> criteria
+    57  tree_term       -> criteria
     46  admitted        -> readings
     45  translate_FJlt  -> readings
     41  admitted        -> translate_FJlt
@@ -387,179 +516,196 @@ EDGES by (site of antecedent -> site of conclusion), each site of a several-site
     33  execute_FJlt    -> readings
     31  translate_FJlt  -> criteria
     24  admitted        -> Lean
-    19  readings        -> criteria
+    23  clauses         -> clauses
+    20  readings        -> criteria
+    19  admitted        -> rules
     18  Lean            -> criteria
-    17  clauses         -> clauses
-    14  admitted        -> rules
-    13  execute_FJlt    -> execute_FJlt
+    18  execute_FJlt    -> execute_FJlt
+    16  clauses         -> execute
+    13  eval            -> clauses
+    13  eval            -> execute
+    13  jlt_term        -> execute
     13  rules           -> admitted
-    12  rules           -> rules
+    13  rules           -> rules
     11  Lean            -> Lean
-    10  execute_FJlt    -> rules
+    11  execute         -> execute
+    11  execute_FJlt    -> rules
+    10  jlt_term        -> clauses
+     9  eval            -> eval
+     9  execute         -> clauses
      9  rules           -> readings
+     8  clauses         -> rules
      8  clauses         -> tree_term
-     7  eval            -> clauses
-     6  clauses         -> execute
-     6  clauses         -> rules
+     7  clauses         -> eval
+     7  criteria        -> clauses
+     7  eval            -> jlt_term
+     6  clauses         -> jlt_term
+     6  criteria        -> execute
+     6  execute         -> eval
      6  execute_FJlt    -> translate_FJlt
+     6  jlt_term        -> eval
+     6  rules           -> execute
      6  translate_FJlt  -> execute_FJlt
-     5  eval            -> execute
+     5  criteria        -> eval
+     5  eval            -> rules
+     5  jlt_term        -> jlt_term
+     5  rules           -> execute_FJlt
      5  translate_FJlt  -> translate_FJlt
      5  tree_term       -> clauses
      5  tree_term       -> tree_term
-     4  criteria        -> clauses
-     4  criteria        -> eval
      4  criteria        -> jlt_term
-     4  eval            -> eval
-     4  eval            -> jlt_term
-     4  execute         -> clauses
-     4  execute         -> execute
-     4  jlt_term        -> clauses
-     4  jlt_term        -> execute
-     4  rules           -> execute_FJlt
-     3  clauses         -> eval
-     3  clauses         -> jlt_term
-     3  eval            -> rules
+     4  execute         -> criteria
+     4  execute         -> jlt_term
+     4  execute_FJlt    -> admitted
+     4  rules           -> clauses
      3  execute         -> rules
-     3  readings        -> execute_FJlt
+     3  rules           -> criteria
      3  translate_FJlt  -> rules
-     2  Lean            -> execute_FJlt
-     2  Lean            -> rules
      2  SystemF         -> clauses
      2  SystemF         -> rules
-     2  criteria        -> execute
-     2  execute         -> eval
-     2  execute         -> jlt_term
-     2  execute_FJlt    -> clauses
-     2  execute_FJlt    -> execute
-     2  jlt_term        -> eval
-     2  jlt_term        -> jlt_term
-     2  parse           -> clauses
+     2  jlt_term        -> rules
+     2  readings        -> execute_FJlt
      2  readings        -> translate_FJlt
+     2  rules           -> eval
+     2  rules           -> jlt_term
      2  tree_term       -> rules
      1  SystemF         -> SystemF
      1  SystemF         -> tree_term
      1  clauses         -> Lean
+     1  clauses         -> execute_FJlt
+     1  criteria        -> execute_FJlt
+     1  criteria        -> rules
      1  eval            -> Lean
+     1  eval            -> criteria
      1  eval            -> execute_FJlt
      1  execute_FJlt    -> Lean
-     1  parse           -> execute
-     1  readings        -> clauses
-     1  readings        -> execute
-     1  readings        -> rules
+     1  jlt_term        -> criteria
+     1  parse           -> clauses
      1  rules           -> Lean
-     1  rules           -> clauses
      1  rules           -> tree_term
-     1  translate_FJlt  -> clauses
-     1  translate_FJlt  -> execute
-  edges with an end without site: 206
+     1  value           -> clauses
+     1  value           -> eval
+  edges with an end without site: 210
 
 REACH: declared tier x input kinds among the antecedents (s=standard p=posture c=criterion f=form d=definition x=cited theorem)
-  tier          -     c    cd   cdx    cf     d     f     p     s   scd    sd    sf    sp  spcf spcfd spcfdx   spf  spfd spfdx  spfx     x
+  tier          -     c   cdx    cf     d    dx     f     p     s  scdx    sd    sf    sp  spcf spcfd spcfdx   spf  spfd spfdx  spfx     x
   C++23         1     .     .     .     .     .     .     .     8     .     .     .     .     .     .     .     1     .     .     .     .
-  Posture       .     .     .     .     .     2     .     5     .     .     .     .     .     .     .     .     .     .     1     .     7
-  Jlt           .     3     1     1     .    20     .     .     .     1     5     .     .     .     .     4     .     .     .     .     .
-  FJlt         42     .     .     .    79     .   130     .    19     .     .    39     7    18    23     .    95     1     4     1     .
-  System F      .     .     .     .     .     4     .     .     .     .     .     .     .     .     .     .     .     .     .     .     8
+  Posture       .     .     .     .     2     .     .     5     .     .     .     .     .     .     .     1     .     .     .     .     7
+  Jlt           .     4     8     .    20     1     .     .     .     1     5     .     .     .     .     .     .     .     .     .     .
+  FJlt         58     .     .   119     .     .   130     .    19     .     .    41     6    18    23     2   102     1     3     1     .
+  System F      .     .     .     .     4     .     .     .     .     .     .     .     .     .     .     .     .     .     .     .     8
   declared FJlt, no form reaches it (lean-aux left out):
-    cond:C10                                 condition sp    sections/2-fjlt.tex:76
-    cond:C11a                                condition sp    sections/2-fjlt.tex:77
-    cond:C12                                 condition sp    sections/2-fjlt.tex:78
-    field:coherent                           field     sp    lean/Jlt/Instances.lean:779
-    field:oneBest                            field     sp    lean/Jlt/Instances.lean:776
-    field:oneType                            field     sp    lean/Jlt/Instances.lean:777
-    field:unique                             field     s     lean/Jlt/Instances.lean:775
-    lean:Jlt.Criteria.adequacy               lean      -     lean/Jlt/Criteria.lean:115
-    lean:Jlt.Criteria.fjlt_adequate          lean      -     lean/Jlt/Criteria.lean:746
+    cond:C20                                 condition sp    sections/a-fjlt.tex:103
+    cond:C21                                 condition sp    sections/a-fjlt.tex:104
+    cond:C22                                 condition sp    sections/a-fjlt.tex:105
+    field:coherent                           field     sp    lean/Jlt/Instances.lean:797
+    field:oneBest                            field     sp    lean/Jlt/Instances.lean:794
+    field:oneType                            field     sp    lean/Jlt/Instances.lean:795
+    lean:Jlt.Closure.adequacy                lean      -     lean/Jlt/Closure.lean:123
+    lean:Jlt.Closure.defined_all             lean      -     lean/Jlt/Closure.lean:188
+    lean:Jlt.Closure.singleValued_all        lean      -     lean/Jlt/Closure.lean:195
+    lean:Jlt.Closure.total_all               lean      -     lean/Jlt/Closure.lean:201
+    lean:Jlt.Criteria.fjlt_adequate          lean      -     lean/Jlt/Criteria.lean:665
+    lean:Jlt.Criteria.fjlt_singleValued      lean      -     lean/Jlt/Criteria.lean:1865
+    lean:Jlt.Defined.tjlt_defined            lean      -     lean/Jlt/Defined.lean:1243
     lean:Jlt.Featherweight.BitCoded.pur_cons lean      -     lean/Jlt/Pure.lean:1593
     lean:Jlt.Featherweight.BitCoded.pur_pure lean      -     lean/Jlt/Pure.lean:1147
     lean:Jlt.Featherweight.BitCoded.pur_sim  lean      -     lean/Jlt/Pure.lean:1588
     lean:Jlt.Featherweight.EvS.reds          lean      -     lean/Jlt/Subst.lean:1729
-    lean:Jlt.Featherweight.Listings.coherent lean      -     lean/Jlt/Instances.lean:3687
+    lean:Jlt.Featherweight.Listings.coherent lean      -     lean/Jlt/Instances.lean:3705
     lean:Jlt.Featherweight.Listings.gcd_eq   lean      -     lean/Jlt/Euclid.lean:116
-    lean:Jlt.Featherweight.Listings.listing1 lean      -     lean/Jlt/Instances.lean:3935
-    lean:Jlt.Featherweight.Listings.listing2 lean      -     lean/Jlt/Instances.lean:3754
-    lean:Jlt.Featherweight.Listings.listing3 lean      -     lean/Jlt/Instances.lean:3785
-    lean:Jlt.Featherweight.Listings.listing4 lean      -     lean/Jlt/Instances.lean:3818
-    lean:Jlt.Featherweight.Listings.listing4 lean      -     lean/Jlt/Featherweight.lean:2253
+    lean:Jlt.Featherweight.Listings.listing1 lean      -     lean/Jlt/Instances.lean:3953
+    lean:Jlt.Featherweight.Listings.listing2 lean      -     lean/Jlt/Instances.lean:3772
+    lean:Jlt.Featherweight.Listings.listing3 lean      -     lean/Jlt/Instances.lean:3803
+    lean:Jlt.Featherweight.Listings.listing4 lean      -     lean/Jlt/Instances.lean:3836
+    lean:Jlt.Featherweight.Listings.listing4 lean      -     lean/Jlt/Featherweight.lean:2255
+    lean:Jlt.Featherweight.Listings.tree_adm lean      -     lean/Jlt/Tree.lean:283
+    lean:Jlt.Featherweight.Listings.tree_agr lean      -     lean/Jlt/Tree.lean:361
+    lean:Jlt.Featherweight.Listings.tree_dep lean      -     lean/Jlt/Tree.lean:498
+    lean:Jlt.Featherweight.Listings.tree_eva lean      -     lean/Jlt/Tree.lean:340
     lean:Jlt.Featherweight.Listings.twoMk_tw lean      -     lean/Jlt/OneType.lean:255
-    lean:Jlt.Featherweight.Listings.undeduci lean      -     lean/Jlt/Instances.lean:4228
+    lean:Jlt.Featherweight.Listings.undeduci lean      -     lean/Jlt/Instances.lean:4246
+    lean:Jlt.Featherweight.Loop.loop_admitte lean      -     lean/Jlt/Loop.lean:659
+    lean:Jlt.Featherweight.Loop.loop_agreeme lean      -     lean/Jlt/Loop.lean:828
+    lean:Jlt.Featherweight.Loop.loop_eval    lean      -     lean/Jlt/Loop.lean:775
+    lean:Jlt.Featherweight.Loop.runW_wrap    lean      -     lean/Jlt/Loop.lean:133
     lean:Jlt.Featherweight.Objects.Machine.a lean      -     lean/Jlt/Objects.lean:1995
     lean:Jlt.Featherweight.Objects.Record.fi lean      -     lean/Jlt/Objects.lean:2028
     lean:Jlt.Featherweight.Objects.Temp.full lean      -     lean/Jlt/Objects.lean:2009
+    lean:Jlt.Featherweight.Steps.fix_kernel  lean      -     lean/Jlt/Sugar.lean:102
+    lean:Jlt.Featherweight.Steps.fixed_point lean      -     lean/Jlt/Sugar.lean:77
     lean:Jlt.Featherweight.dImg_closed       lean      -     lean/Jlt/Typing.lean:815
     lean:Jlt.Featherweight.explicit_eval     lean      -     lean/Jlt/Readings.lean:160
     lean:Jlt.Featherweight.fold_eval         lean      -     lean/Jlt/Fold.lean:142
     lean:Jlt.Featherweight.fold_unroll       lean      -     lean/Jlt/Fold.lean:168
-    lean:Jlt.Featherweight.instance_typed    lean      -     lean/Jlt/Instances.lean:3055
+    lean:Jlt.Featherweight.instance_typed    lean      -     lean/Jlt/Instances.lean:3073
     lean:Jlt.Featherweight.lambda_call_eval  lean      -     lean/Jlt/Lambda.lean:138
     lean:Jlt.Featherweight.lambda_call_inv   lean      -     lean/Jlt/Lambda.lean:147
     lean:Jlt.Featherweight.s4_operators_pure lean      -     lean/Jlt/Pure.lean:718
     lean:Jlt.Featherweight.ty_decl           lean      -     lean/Jlt/Typing.lean:863
     lean:Jlt.Featherweight.typed_unique'     lean      -     lean/Jlt/OneType.lean:628
     lean:Jlt.Featherweight.udl_iff           lean      -     lean/Jlt/Readings.lean:60
-    lean:Jlt.Featherweight.use_unique        lean      -     lean/Jlt/Featherweight.lean:1099
-    mean:rec-named                           meaning   -     sections/2-fjlt.tex:304
-    mean:required                            meaning   -     sections/2-fjlt.tex:323
-    row:cond:assigns own locals (1b)         row       s     sections/a-fjlt.tex:164
-    row:cond:cast                            row       s     sections/a-fjlt.tex:179
-    row:cond:conjunction (2b)                row       s     sections/a-fjlt.tex:172
-    row:cond:deducible type parameters       row       s     sections/a-fjlt.tex:166
-    row:cond:definitions before (3)          row       s     sections/a-fjlt.tex:174
-    row:cond:exact types                     row       s     sections/a-fjlt.tex:161
-    row:cond:fresh local                     row       s     sections/a-fjlt.tex:163
-    row:cond:guard                           row       s     sections/a-fjlt.tex:178
-    row:cond:integer literal                 row       s     sections/a-fjlt.tex:162
-    row:cond:loop variables (3)              row       s     sections/a-fjlt.tex:173
-    row:cond:namespace                       row       s     sections/a-fjlt.tex:177
-    row:cond:no call of its own template (2a row       s     sections/a-fjlt.tex:176
-    row:cond:one better function (2b)        row       s     sections/a-fjlt.tex:169
-    row:cond:one result type (2b)            row       s     sections/a-fjlt.tex:170
-    row:cond:one value (2b)                  row       s     sections/a-fjlt.tex:171
-    row:cond:qualified call (2a)             row       s     sections/a-fjlt.tex:175
-    row:cond:shape of a required expression  row       s     sections/a-fjlt.tex:167
-    row:cond:struct template, written with i row       s     sections/a-fjlt.tex:168
+    lean:Jlt.Featherweight.use_unique        lean      -     lean/Jlt/Featherweight.lean:1101
+    mean:rec-named                           meaning   -     sections/2-fjlt.tex:275
+    mean:required                            meaning   -     sections/2-fjlt.tex:294
+    prop:lower                               result    -     sections/a-fjlt.tex:112
+    row:a concept, ok                        row       s     sections/a-fjlt.tex:243
+    row:cond:assigns own locals (1b)         row       s     sections/a-fjlt.tex:251
+    row:cond:cast                            row       s     sections/a-fjlt.tex:266
+    row:cond:conjunction (2b)                row       s     sections/a-fjlt.tex:259
+    row:cond:deducible type parameters       row       s     sections/a-fjlt.tex:253
+    row:cond:definitions before (3)          row       s     sections/a-fjlt.tex:261
+    row:cond:exact types                     row       s     sections/a-fjlt.tex:248
+    row:cond:fresh local                     row       s     sections/a-fjlt.tex:250
+    row:cond:guard                           row       s     sections/a-fjlt.tex:265
+    row:cond:integer literal                 row       s     sections/a-fjlt.tex:249
+    row:cond:loop variables (3)              row       s     sections/a-fjlt.tex:260
+    row:cond:namespace                       row       s     sections/a-fjlt.tex:264
+    row:cond:no call of its own template (2a row       s     sections/a-fjlt.tex:263
+    row:cond:one better function (2b)        row       s     sections/a-fjlt.tex:256
+    row:cond:one result type (2b)            row       s     sections/a-fjlt.tex:257
+    row:cond:one value (2b)                  row       s     sections/a-fjlt.tex:258
+    row:cond:qualified call (2a)             row       s     sections/a-fjlt.tex:262
+    row:cond:shape of a required expression  row       s     sections/a-fjlt.tex:254
+    row:cond:struct template, written with i row       s     sections/a-fjlt.tex:255
     rule:Q-Named|plain                       rule      -     lean/Jlt/Featherweight.lean:626
     rule:T-Req|plain                         rule      -     lean/Jlt/Featherweight.lean:556
   declared Jlt or Posture, a form reaches it:
-    aim:1:Jlt                                aim       spcfdx sections/a-rules.tex:113
-    aim:2:Jlt                                aim       spcfdx sections/a-rules.tex:114
-    aim:3:Jlt                                aim       spcfdx sections/a-rules.tex:115
-    cor:decidable                            result    spfdx sections/a-rules.tex:92
-    cor:stddefined                           result    spcfdx sections/2-jlt.tex:180
+    cor:decidable                            result    spcfdx sections/a-rules.tex:99
 
 TABLE ROWS and forms (computed reach; "speaks of" is judgement, forms.py)
-  T1 C01    l.67   reach sf    speaks: B.decl "An initialiser"; B.return "a returned value"; e.call "an argument"; s.assign "an assignment"
-  T1 C02    l.68   reach sf    speaks: e.const "An integer literal"
-  T1 C03    l.69   reach sf    speaks: B.decl "A local has a name"
-  T1 C04    l.70   reach spf   speaks: p.value "parameters passed by value"; s.assign "assigns only to"
-  T1 C05    l.71   reach spf   speaks: D.template "A template's body"; e.call "a template it calls"
-  T1 C06    l.72   reach spf   speaks: N.namespace "a qualified name"; e.call "A function called at an argument"
-  T1 C07    l.73   reach spf   speaks: D.template "that template"; Q.requires "A required expression of a template"
-  T1 C08    l.74   reach sf    speaks: D.template "a function template"
-  T1 C09    l.75   reach spf   speaks: Q.requires "A required expression"; e.binop "or $\oplus$"; e.call "or one function, applied"; e.unop "one operator $\ominus$"
-  T1 C10    l.76   reach sp    speaks: no
-  T1 C11a   l.77   reach sp    speaks: no
-  T1 C11b   l.77   reach spf   speaks: Q.requires "two requirements of a declaration"
-  T1 C12    l.78   reach sp    speaks: no
-  T1 C13    l.79   reach spf   speaks: Q.concept-id "The constraints of a declaration"; Q.requires "The constraints of a declaration"
-  T1 C14    l.80   reach spf   speaks: B.loop "In a loop"
-  T1 C15a   l.81   reach spf   speaks: e.call "A definition calls"
-  T1 C15b   l.81   reach spf   speaks: Q.requires "A required expression calls"
-  T1 C16    l.82   reach sf    speaks: e.choice "the branch of a choice"; e.pop "An operator that has no value at a zero divisor"
-  T1 C17    l.83   reach sf    speaks: e.cast "A cast is from a type"
-  T1 C18a   l.84   reach f     speaks: e.cid "A concept that stands as an expression"
-  T1 C18b   l.84   reach f     speaks: e.call "at each use of a name"
-  plugs 1   l.81   reach s     speaks: D.template,e.call "the instantiation of a template"
-  plugs 2   l.82   reach spf   speaks: D.template "a template's body against its constraints"
-  plugs 3   l.83   reach s     speaks: e.call "the arguments of a call"
-  plugs 4   l.84   reach -     speaks: p.value,p.const-value,p.const-ref "the lifetime of a parameter"
-  plugs 5   l.85   reach s     speaks: p.const-ref "A temporary bound to a reference parameter"
-  plugs 6   l.86   reach s     speaks: e.mem "Member access"
-  plugs 7   l.87   reach s     speaks: s.assign,ty.struct "Assignment at a class type"
-  plugs 8   l.88   reach s     speaks: e.const,b.byte "\texttt{byte\{c\}} ... \texttt{0\_b}"
-  plugs 9   l.89   reach s     speaks: D.function,D.template "agreement of no two definitions"
-  plugs 10  l.90   reach s     speaks: b.fundamental "The widths of the atoms and the signedness of char"
+  T1 C01    l.80   reach spf   speaks: p.value "parameters passed by value"; s.assign "assigns only to"
+  T1 C02    l.81   reach spf   speaks: D.template "A template's body"; e.call "a template it calls"
+  T1 C03    l.82   reach spf   speaks: N.namespace "a qualified name"; e.call "A function called at an argument"
+  T1 C04    l.83   reach spf   speaks: D.template "that template"; Q.requires "A required expression of a template"
+  T1 C05    l.84   reach spf   speaks: Q.requires "A required expression"; e.binop "or $\oplus$"; e.call "or one function, applied"; e.unop "one operator $\ominus$"
+  T1 C06    l.85   reach spf   speaks: Q.requires "two requirements of a declaration"
+  T1 C07    l.86   reach spf   speaks: Q.concept-id "The constraints of a declaration"; Q.requires "The constraints of a declaration"
+  T1 C08    l.87   reach spf   speaks: B.loop "In a loop"
+  T1 C09    l.88   reach spf   speaks: e.call "A definition calls"
+  T1 C10    l.89   reach spf   speaks: Q.requires "A required expression calls"
+  T1 C11    l.92   reach sf    speaks: B.decl "An initialiser"; B.return "a returned value"; e.call "an argument"; s.assign "an assignment"
+  T1 C12    l.93   reach sf    speaks: e.const "An integer literal"
+  T1 C13    l.94   reach sf    speaks: B.decl "A local has a name"
+  T1 C14    l.95   reach sf    speaks: D.template "a function template"
+  T1 C15    l.96   reach sf    speaks: e.choice "the branch of a choice"; e.pop "An operator that has no value at a zero divisor"
+  T1 C16    l.97   reach sf    speaks: e.cast "A cast is from a type"
+  T1 C17    l.98   reach f     speaks: e.cid "A concept that stands as an expression"
+  T1 C18    l.99   reach f     speaks: e.call "at each use of a name"
+  T1 C19    l.100  reach sf    speaks: D.concept "a concept are each defined once"; D.struct "A struct"
+  T1 C20    l.103  reach sp    speaks: no
+  T1 C21    l.104  reach sp    speaks: no
+  T1 C22    l.105  reach sp    speaks: no
+  plugs 1   l.167  reach s     speaks: D.template,e.call "the instantiation of a template"
+  plugs 2   l.168  reach spf   speaks: D.template "a template's body against its constraints"
+  plugs 3   l.169  reach s     speaks: e.call "the arguments of a call"
+  plugs 4   l.170  reach -     speaks: p.value,p.const-value,p.const-ref "the lifetime of a parameter"
+  plugs 5   l.171  reach s     speaks: p.const-ref "A temporary bound to a reference parameter"
+  plugs 6   l.172  reach s     speaks: e.mem "Member access"
+  plugs 7   l.173  reach s     speaks: s.assign,ty.struct "Assignment at a class type"
+  plugs 8   l.174  reach s     speaks: e.const,b.byte "\texttt{byte\{c\}} ... \texttt{0\_b}"
+  plugs 9   l.175  reach s     speaks: D.function,D.template "agreement of no two definitions"
+  plugs 10  l.176  reach s     speaks: b.fundamental "The widths of the atoms and the signedness of char"
   absent 1  l.16   (not a statement)  speaks: no "comparing addresses"
   absent 2  l.17   (not a statement)  speaks: no "a mutable global"
   absent 3  l.18   (not a statement)  speaks: p.value,p.const-ref "Writing through a parameter: a reference not to const (the grammar has only the other parameter forms)"
@@ -597,46 +743,46 @@ MEANING: form -> clause (a function, injective); violations and forms without a 
   record_of: None->mean:rec-named, form:Q.concept-id->mean:rec-concept-id, form:Q.requires->mean:rec-requires
 
 CRITERIA x FORMS (evidence keys; EMPTY = none found)
-  P.program          C1: mean:program | C2: EMPTY | C3: L.fjlt_adequate
-  N.namespace        C1: EMPTY | C2: EMPTY | C3: EMPTY
-  D.concept          C1: mean:unit | C2: EMPTY | C3: L.fjlt_adequate
-  D.function         C1: mean:function | C2: D-Fun|plain, lem:fjlt:typing, L.ty_decl | C3: L.fjlt_adequate
-  D.template         C1: mean:template | C2: D-Template|plain, lem:fjlt:typing, L.ty_decl | C3: L.fjlt_adequate
-  D.struct           C1: EMPTY | C2: D-Struct|plain | C3: L.fjlt_adequate
-  D.struct-template  C1: mean:struct-template | C2: D-Struct|at a struct template, lem:fjlt:typing, L.ty_decl | C3: L.fjlt_adequate
-  D.call-operator    C1: mean:call-operator | C2: EMPTY | C3: L.fjlt_adequate
-  Q.concept-id       C1: mean:concept-id | C2: Q-Concept|plain, lem:fjlt:typing, L.ty_ent | C3: L.fjlt_adequate
-  Q.requires         C1: mean:requires | C2: Q-Req|with **Q-Conv** for its `convertible_to` requirements, lem:fjlt: | C3: L.fjlt_adequate
-  R.same_as          C1: EMPTY | C2: Q-Req|one requirement | C3: L.fjlt_adequate
-  R.convertible_to   C1: EMPTY | C2: Q-Conv|plain | C3: L.fjlt_adequate
-  p.value            C1: EMPTY | C2: EMPTY | C3: EMPTY
-  p.const-value      C1: EMPTY | C2: EMPTY | C3: EMPTY
-  p.const-ref        C1: EMPTY | C2: EMPTY | C3: EMPTY
-  B.decl             C1: mean:decl | C2: T-Decl|plain, lem:fjlt:typing, L.ty_body | C3: row E-Decl, L.fjlt_adequate, thm:fjlt:agreement
-  B.return           C1: mean:return | C2: T-Return|plain, lem:fjlt:typing, L.ty_body | C3: row E-Return, L.fjlt_adequate, thm:fjlt:agreement
-  B.branch           C1: mean:branch | C2: T-Branch|plain, lem:fjlt:typing, L.ty_body | C3: row branch and step, by E-True, E-False, L.fjlt_adequate, thm:fjlt:agreement
-  B.loop             C1: mean:loop | C2: T-Loop|for both forms of the step, lem:fjlt:typing, L.ty_body | C3: row E-Loop, L.fjlt_adequate, thm:fjlt:agreement
-  s.assign           C1: mean:assign | C2: T-Assign|plain, lem:fjlt:typing, L.ty_step | C3: row E-Assign, L.fjlt_adequate, thm:fjlt:agreement
-  s.branch           C1: mean:step-branch | C2: T-Step|plain, lem:fjlt:typing, L.ty_step | C3: row branch and step, by E-True, E-False, L.fjlt_adequate, thm:fjlt:agreement
-  e.var              C1: mean:var | C2: T-Var|plain, lem:fjlt:typing, L.ty_e | C3: row E-Var, L.fjlt_adequate, thm:fjlt:agreement
-  e.const            C1: mean:const | C2: T-Const|plain, lem:fjlt:typing, L.ty_e | C3: row E-Const, L.fjlt_adequate, thm:fjlt:agreement
-  e.unop             C1: mean:unop | C2: T-Un|plain, lem:fjlt:typing, L.ty_e | C3: row E-Un, L.fjlt_adequate, L.un_adequate, thm:fjlt:agreement
-  e.binop            C1: mean:binop | C2: T-Op|plain, lem:fjlt:typing, L.ty_e | C3: row E-Op, L.fjlt_adequate, L.bin_adequate, thm:fjlt:agreement
-  e.pop              C1: mean:pop | C2: T-Op|at an operator `⊘` with no value at a zero divisor, which is type | C3: row by T-Op, E-Op, L.fjlt_adequate, L.pbin_adequate, thm:fjlt:agreement
-  e.choice           C1: mean:choice | C2: T-Choice|plain, lem:fjlt:typing, L.ty_e | C3: row E-True, E-False, L.fjlt_adequate, thm:fjlt:agreement
-  e.call             C1: mean:call | C2: T-Call|plain, T-Use|plain, lem:fjlt:typing, L.ty_e | C3: row E-Call, row E-Use, L.fjlt_adequate, thm:fjlt:agreement
-  e.ocall            C1: mean:ocall | C2: T-Obj|plain, T-Obj|at a struct template, lem:fjlt:typing, L.ty_e | C3: row E-Obj, L.fjlt_adequate, thm:fjlt:agreement
-  e.agg              C1: mean:agg | C2: T-Agg|plain, T-Agg|at a struct template, lem:fjlt:typing, L.ty_e | C3: row E-Agg, L.fjlt_adequate, thm:fjlt:agreement
-  e.mem              C1: mean:mem | C2: T-Mem|plain, T-Mem|at a struct template, lem:fjlt:typing, L.ty_e | C3: row E-Mem, L.fjlt_adequate, thm:fjlt:agreement
-  e.cast             C1: mean:cast | C2: T-Cast|plain, T-Conv|plain, lem:fjlt:typing, L.ty_e | C3: row E-Cast, L.fjlt_adequate, thm:fjlt:agreement
-  e.cid              C1: mean:cid | C2: T-Cid|plain, lem:fjlt:typing, L.ty_e | C3: row T-Cid, E-Cid, L.fjlt_adequate, thm:fjlt:agreement
-  t.test             C1: EMPTY | C2: EMPTY | C3: EMPTY
-  ty.var             C1: mean:tyvar | C2: EMPTY | C3: EMPTY
-  ty.atom            C1: mean:atom | C2: EMPTY | C3: EMPTY
-  ty.struct          C1: mean:struct | C2: EMPTY | C3: EMPTY
-  ty.app             C1: mean:tyapp | C2: EMPTY | C3: EMPTY
-  b.byte             C1: EMPTY | C2: EMPTY | C3: EMPTY
-  b.fundamental      C1: EMPTY | C2: EMPTY | C3: EMPTY
+  P.program          C1: mean:program | C2: EMPTY | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  N.namespace        C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  D.concept          C1: mean:unit | C2: EMPTY | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  D.function         C1: mean:function | C2: D-Fun|plain, lem:fjlt:typing, L.ty_decl | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  D.template         C1: mean:template | C2: D-Template|plain, lem:fjlt:typing, L.ty_decl | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  D.struct           C1: EMPTY | C2: D-Struct|plain | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  D.struct-template  C1: mean:struct-template | C2: D-Struct|at a struct template, lem:fjlt:typing, L.ty_decl | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  D.call-operator    C1: mean:call-operator | C2: EMPTY | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  Q.concept-id       C1: mean:concept-id | C2: Q-Concept|plain, lem:fjlt:typing, L.ty_ent | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  Q.requires         C1: mean:requires | C2: Q-Req|with **Q-Conv** for its `convertible_to` requirements, lem:fjlt: | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  R.same_as          C1: EMPTY | C2: Q-Req|one requirement | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  R.convertible_to   C1: EMPTY | C2: Q-Conv|plain | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: L.fjlt_adequate
+  p.value            C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  p.const-value      C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  p.const-ref        C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  B.decl             C1: mean:decl | C2: T-Decl|plain, lem:fjlt:typing, L.ty_body | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Decl, L.fjlt_adequate, thm:fjlt:agreement
+  B.return           C1: mean:return | C2: T-Return|plain, lem:fjlt:typing, L.ty_body | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Return, L.fjlt_adequate, thm:fjlt:agreement
+  B.branch           C1: mean:branch | C2: T-Branch|plain, lem:fjlt:typing, L.ty_body | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row branch and step, by E-True, E-False, L.fjlt_adequate, thm:fjlt:agreement
+  B.loop             C1: mean:loop | C2: T-Loop|for both forms of the step, lem:fjlt:typing, L.ty_body | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Loop, L.fjlt_adequate, thm:fjlt:agreement
+  s.assign           C1: mean:assign | C2: T-Assign|plain, lem:fjlt:typing, L.ty_step | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Assign, L.fjlt_adequate, thm:fjlt:agreement
+  s.branch           C1: mean:step-branch | C2: T-Step|plain, lem:fjlt:typing, L.ty_step | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row branch and step, by E-True, E-False, L.fjlt_adequate, thm:fjlt:agreement
+  e.var              C1: mean:var | C2: T-Var|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Var, L.fjlt_adequate, thm:fjlt:agreement
+  e.const            C1: mean:const | C2: T-Const|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Const, L.fjlt_adequate, thm:fjlt:agreement
+  e.unop             C1: mean:unop | C2: T-Un|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Un, L.fjlt_adequate, L.un_adequate, thm:fjlt:agreement
+  e.binop            C1: mean:binop | C2: T-Op|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Op, L.fjlt_adequate, L.bin_adequate, thm:fjlt:agreement
+  e.pop              C1: mean:pop | C2: T-Op|at an operator `⊘` with no value at a zero divisor, which is type | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row by T-Op, E-Op, L.fjlt_adequate, L.pbin_adequate, thm:fjlt:agreement
+  e.choice           C1: mean:choice | C2: T-Choice|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-True, E-False, L.fjlt_adequate, thm:fjlt:agreement
+  e.call             C1: mean:call | C2: T-Call|plain, T-Use|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Call, row E-Use, L.fjlt_adequate, thm:fjlt:agreement
+  e.ocall            C1: mean:ocall | C2: T-Obj|plain, T-Obj|at a struct template, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Obj, L.fjlt_adequate, thm:fjlt:agreement
+  e.agg              C1: mean:agg | C2: T-Agg|plain, T-Agg|at a struct template, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Agg, L.fjlt_adequate, thm:fjlt:agreement
+  e.mem              C1: mean:mem | C2: T-Mem|plain, T-Mem|at a struct template, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Mem, L.fjlt_adequate, thm:fjlt:agreement
+  e.cast             C1: mean:cast | C2: T-Cast|plain, T-Conv|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row E-Cast, L.fjlt_adequate, thm:fjlt:agreement
+  e.cid              C1: mean:cid | C2: T-Cid|plain, lem:fjlt:typing, L.ty_e | C3: L.fjlt_singleValued, lean:Jlt.Defined.tjlt_defined | C4: row T-Cid, E-Cid, L.fjlt_adequate, thm:fjlt:agreement
+  t.test             C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  ty.var             C1: mean:tyvar | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  ty.atom            C1: mean:atom | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  ty.struct          C1: mean:struct | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  ty.app             C1: mean:tyapp | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  b.byte             C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
+  b.fundamental      C1: EMPTY | C2: EMPTY | C3: EMPTY | C4: EMPTY
 
 DEFINITIONS: provenance (source kinds)
   def:program          std-clause:std:defns.well.formed cite:bib:clangast cite:bib:brick2026 cite:bib:milner1997definition std-clause:std:basic.def std-clause:std:basic.scop
@@ -649,7 +795,7 @@ DEFINITIONS: provenance (source kinds)
   def:value            ref:def:atom ref-other:label:app:adequate
   def:adequate         ref:def:formvalue ref-other:label:app:adequate
   def:sugar            cite:bib:felleisen1991expressive ref-other:label:tab:derived
-  def:admissible       ref-other:label:fig:arrows
+  def:admissible       ref-other:label:fig:arrows ref:def:total
   def:jlt:criteria     ref:def:posture
   def:posture          ref-other:label:fig:arrows
   def:fiter            cite:bib:girard1989proofs cite:bib:girard1989proofs ref-other:label:fig:fiter ref:def:named
@@ -670,147 +816,154 @@ DEFINITIONS: provenance (source kinds)
 CITED THEOREMS: provenance
   thm:canonical    bib:bohm1985automatic bib:girard1989proofs label:app:fiter label:fig:fiter
   thm:homalg       bib:burris1981universalalgebra bib:goguen1977initial rule:Two
-  thm:initial      bib:goguen1977initial bib:goguen1977initial bib:lambek1968fixpoint rule:Three
+  thm:initial      bib:goguen1977initial bib:goguen1977initial bib:lambek1968fixpoint bib:burris1981universalalgebra bib:dedekind1888zahlen bib:burstall1969proving rule:
   thm:param        bib:reynolds1983types bib:czajka2022parametricity bib:plotkin1993logic bib:wadler2007girard bib:harper2016practical label:app:fiter
   thm:replacement  bib:birkhoff1935structure bib:burris1981universalalgebra rule:One
   thm:sn           bib:girard1989proofs bib:girard1972interpretation bib:gallier1990girard
 
 HYPOTHESES of cited theorems and what discharges them (FJlt | Jlt)
-  thm:replacement f is an operation of an algebra               FJlt: lean:Jlt.Featherweight.Posture.rule1a_function(said:113), lean:Jlt.Featherweight.Posture.rule1a_template(said:113) | Jlt: cor:stddefined(said:113)
-  thm:homalg     p is a term over a signature                  FJlt: lem:fjlt:typing(said:114), thm:homomorphism(said:399) | Jlt: cor:stddefined(said:114)
-  thm:homalg     h : A -> B is a homomorphism between two alge FJlt: cor:signature(said:400) | Jlt: cor:stddefined(said:114)
-  thm:initial    A is an algebra of the signature (the terms o FJlt: thm:fjlt:functions(said:115), thm:fjlt:templates(said:115) | Jlt: cor:stddefined(said:115)
-  thm:sn         a well-typed term of System F                 FJlt: lem:bits(said:372), lem:fjlt:primitive(said:372), lem:fjlt:typing(inferred) | Jlt: def:admissible(said:112)
-  thm:canonical  a closed normal term of a data type           FJlt: EMPTY(none) | Jlt: cor:meaning(said:113)
-  thm:param      a closed term of System F                     FJlt: thm:homomorphism(said:399) | Jlt: cor:stddefined(said:114), def:check(inferred)
+  thm:replacement f is an operation of an algebra               FJlt: lean:Jlt.Featherweight.Posture.rule1a_function(said:118), lean:Jlt.Featherweight.Posture.rule1a_template(said:118) | Jlt: thm:jlt:onevalue(said:118)
+  thm:homalg     p is a term over a signature                  FJlt: lem:fjlt:typing(said:119), thm:homomorphism(said:384) | Jlt: thm:jlt:sufficient(said:119)
+  thm:homalg     h : A -> B is a homomorphism between two alge FJlt: cor:signature(said:385) | Jlt: thm:jlt:sufficient(said:119)
+  thm:initial    A is an algebra of the signature (the terms o FJlt: thm:fjlt:functions(said:120), thm:fjlt:templates(said:120) | Jlt: cor:stddefined(said:120), thm:compositional(said:120)
+  thm:sn         a well-typed term of System F                 FJlt: lem:bits(said:343), lem:fjlt:primitive(said:343), lem:fjlt:typing(inferred) | Jlt: def:admissible(said:115)
+  thm:canonical  a closed normal term of a data type           FJlt: EMPTY(none) | Jlt: cor:meaning(said:116)
+  thm:param      a closed term of System F                     FJlt: thm:homomorphism(said:384) | Jlt: cor:meaning(said:119), def:check(inferred)
   thm:param      relations closed under beta-eta-conversion    FJlt: cor:signature(said:90) | Jlt: EMPTY(none)
 
 SINKS (antecedent of nothing) by kind
   aim                   6
   condition             1
-  criterion-at-form   120
-  definition           22
+  criterion-at-form   160
+  definition           21
   field                 1
   hypothesis            8
-  lean                 16
-  lean-aux             44
+  lean                 21
+  lean-aux             45
   meaning               5
-  posture               1
-  result                1
+  result                3
   row                  19
   sinks that are a result, row, rule or condition:
-    cond:C06                       condition sections/2-fjlt.tex:72
-    cor:functions                  result    sections/a-meaning.tex:116
-    row:cond:assigns own locals (1b) row       sections/a-fjlt.tex:164
-    row:cond:body through constraints (2a) row       sections/a-fjlt.tex:165
-    row:cond:cast                  row       sections/a-fjlt.tex:179
-    row:cond:conjunction (2b)      row       sections/a-fjlt.tex:172
-    row:cond:deducible type parameters row       sections/a-fjlt.tex:166
-    row:cond:definitions before (3) row       sections/a-fjlt.tex:174
-    row:cond:exact types           row       sections/a-fjlt.tex:161
-    row:cond:fresh local           row       sections/a-fjlt.tex:163
-    row:cond:guard                 row       sections/a-fjlt.tex:178
-    row:cond:integer literal       row       sections/a-fjlt.tex:162
-    row:cond:loop variables (3)    row       sections/a-fjlt.tex:173
-    row:cond:namespace             row       sections/a-fjlt.tex:177
-    row:cond:no call of its own template (2a) row       sections/a-fjlt.tex:176
-    row:cond:one better function (2b) row       sections/a-fjlt.tex:169
-    row:cond:one result type (2b)  row       sections/a-fjlt.tex:170
-    row:cond:one value (2b)        row       sections/a-fjlt.tex:171
-    row:cond:qualified call (2a)   row       sections/a-fjlt.tex:175
-    row:cond:shape of a required expression (2a) row       sections/a-fjlt.tex:167
-    row:cond:struct template, written with its arguments row       sections/a-fjlt.tex:168
+    cond:C03                       condition sections/a-fjlt.tex:82
+    cor:functions                  result    sections/a-meaning.tex:119
+    lem:fjlt:primitive             result    sections/2-fjlt.tex:330
+    prop:lower                     result    sections/a-fjlt.tex:112
+    row:cond:assigns own locals (1b) row       sections/a-fjlt.tex:251
+    row:cond:body through constraints (2a) row       sections/a-fjlt.tex:252
+    row:cond:cast                  row       sections/a-fjlt.tex:266
+    row:cond:conjunction (2b)      row       sections/a-fjlt.tex:259
+    row:cond:deducible type parameters row       sections/a-fjlt.tex:253
+    row:cond:definitions before (3) row       sections/a-fjlt.tex:261
+    row:cond:exact types           row       sections/a-fjlt.tex:248
+    row:cond:fresh local           row       sections/a-fjlt.tex:250
+    row:cond:guard                 row       sections/a-fjlt.tex:265
+    row:cond:integer literal       row       sections/a-fjlt.tex:249
+    row:cond:loop variables (3)    row       sections/a-fjlt.tex:260
+    row:cond:namespace             row       sections/a-fjlt.tex:264
+    row:cond:no call of its own template (2a) row       sections/a-fjlt.tex:263
+    row:cond:one better function (2b) row       sections/a-fjlt.tex:256
+    row:cond:one result type (2b)  row       sections/a-fjlt.tex:257
+    row:cond:one value (2b)        row       sections/a-fjlt.tex:258
+    row:cond:qualified call (2a)   row       sections/a-fjlt.tex:262
+    row:cond:shape of a required expression (2a) row       sections/a-fjlt.tex:254
+    row:cond:struct template, written with its arguments row       sections/a-fjlt.tex:255
 
 AIMS: input kinds that reach each cell
   aim:1:FJlt   spfx
-  aim:1:Jlt    spcfdx
+  aim:1:Jlt    cdx
   aim:2:FJlt   spfdx
-  aim:2:Jlt    spcfdx
-  aim:3:FJlt   spfdx
-  aim:3:Jlt    spcfdx
-  named inputs reaching no aim: crit:C1, crit:C3, post:1a
+  aim:2:Jlt    cdx
+  aim:3:FJlt   spcfdx
+  aim:3:Jlt    cdx
+  named inputs reaching no aim: crit:C1
 
 PROPOSITION 1: conditions used per rule row (said = table-needs/prose; inferred kept apart)
-  T-Var                  said: C03[T110,P206]; T-Var|plain[P110]
-  E-Var                  said: 1b[T111,P280]; C04[T111]; E-Var|plain[P111]
-  T-Const                said: C02[T112,P209]; P08[T112,P211]; T-Const|plain[P112]
-  E-Const                said: E-Const|plain[P113]; P10[T113]
-  T-Un                   said: T-Un|plain[P114]
-  E-Un                   said: E-Un|plain[P115]
-                         inferred: P10(a-fjlt.tex:282)
-  T-Op                   said: T-Op|plain[P116]
-  E-Op                   said: E-Op|plain[P117]
-                         inferred: P10(a-fjlt.tex:282)
-  by T-Op, E-Op          said: C16[T118,P286]; E-Op|at an operator `⊘` with no value at a zero divisor, which is evaluated as `⊕` where it has a value[P118]; T-Op|at an operator `⊘` with no value at a zero divisor, which is typed as `⊕`[P118]
-  T-Cast                 said: C17[T119,P218]; T-Cast|plain[P119]
-  E-Cast                 said: E-Cast|plain[P120]; P10[T120,P290]
-  T-Choice               said: C01[T121]; T-Choice|plain[P121]
-  E-True, E-False        said: E-False|plain[P122]; E-True|plain[P122]
-  T-Call                 said: 2b[T123,P233]; C01[P223]; C10[P229]; C11a[P235]; C12[P233]; C18b[P226]; Q-Req[P225]; T-Call|plain[P123]; erasure[P235]
-  E-Call                 said: E-Call|plain[P124]; Jlt.Featherweight.Objects.Machine.args_any_order[T124]; P03[T124,P295]; P04[T124,P295]
-                         inferred: P05(a-fjlt.tex:293)
-  T-Use                  said: 2b[T125,P233]; C01[P223]; C08[P236]; C10[P229]; C11a[P235]; C12[P233]; C18b[P226]; P01[T125]; Q-Req[P225]; T-Use|plain[P125]; erasure[P235]
-  E-Use                  said: 2b[T126,P297]; E-Use|plain[P126]; P01[T126,P296]; P03[P295]; P04[P295]
-                         inferred: P05(a-fjlt.tex:293)
-  T-Obj                  said: T-Obj|at a struct template[P127]; T-Obj|plain[P127]
-  E-Obj                  said: E-Obj|at a struct template[P128]; E-Obj|plain[P128]; P03[P295]; P04[P295]; P06[T128]
-                         inferred: P05(a-fjlt.tex:293); P06(a-fjlt.tex:294)
-  T-Req                  said: C09[T129,P247]; P02[T129,P245]; T-Req|plain[P129]; fjlt:templates[P248]
-  T-Conv                 said: C09[T130,P247]; P02[T130,P245]; T-Conv|plain[P130]; fjlt:templates[P248]
-  T-Agg                  said: C01[P241]; C02[P241]; Jlt.Featherweight.Program.admitted.written_applied[T131]; T-Agg|at a struct template[P131]; T-Agg|plain[P131]
-  E-Agg                  said: E-Agg|with a tuple for `O{v̄}`[P132]
-  T-Mem                  said: T-Mem|at a struct template[P133]; T-Mem|plain[P133]
-  E-Mem                  said: E-Mem|plain[P134]; P06[T134,P299]
-  T-Cid, E-Cid           said: C18a[T135,P237]; C18b[T135,P281]; E-Cid|plain[P135]; T-Cid|plain[P135]
-  T-Decl                 said: C01[T138,P253]; C03[T138,P254]; T-Decl|plain[P138]
-  E-Decl                 said: C01[T139]; C03[T139]; E-Decl|plain[P139]
-  T-Return               said: C01[T140,P253]; T-Return|plain[P140]
-  E-Return               said: E-Return|plain[P141]
-  T-Branch               said: T-Branch|plain[P142]
-  T-Loop                 said: C14[T143]; T-Loop|for both forms of the step[P143]
-                         inferred: C14(a-fjlt.tex:256)
-  E-Loop                 said: 1b[T144]; C14[T144,P305]; E-Loop|plain[P144]
-  T-Assign               said: 1b[T145,P258]; C01[T145]; T-Assign|plain[P145]
-  E-Assign               said: E-Assign|plain[P146]; P07[T146,P302]
-  T-Step                 said: T-Step|plain[P147]
-  branch and step, by E-True, E-False said: E-False|at a body with a branch[P148]; E-False|at a step with a branch[P148]; E-True|at a body with a branch[P148]; E-True|at a step with a branch[P148]
-  Q-Named                said: P02[T151,P270]; Q-Named|plain[P151]
-  Q-Concept              said: C13[T152]; Q-Concept|plain[P152]
-                         inferred: C13(a-fjlt.tex:261)
-  Q-Req                  said: C08[T153,P265]; Q-Req|one requirement[P153]; Q-Req|with **Q-Conv** for its `convertible_to` requirements[P153]; T-Call[P264]; T-Op[P264]
-                         inferred: C09(a-fjlt.tex:263)
-  Q-Conv                 said: C18b[P269]; Q-Conv|plain[P154]; Q-Req|with **Q-Conv** for its `convertible_to` requirements[P154]
-                         inferred: P09(a-fjlt.tex:154)
-  D-Fun                  said: C15a[T155,P271]; C15b[P273]; D-Fun|plain[P155]
-  D-Struct               said: C15a[P271]; C15b[P273]; D-Struct|at a struct template[P156]; D-Struct|plain[P156]
-  D-Template             said: D-Template|plain[P157]; P02[T157,P274]
-                         inferred: C05(a-fjlt.tex:275); 2a(2-fjlt.tex:186); fjlt:templates(a-fjlt.tex:275)
+  T-Var                  said: C13[T196,P293]; T-Var|plain[P196]
+  E-Var                  said: 1b[T197,P368]; C01[T197]; E-Var|plain[P197]
+  T-Const                said: C12[T198,P296]; P08[T198,P298]; T-Const|plain[P198]
+  E-Const                said: E-Const|plain[P199]; P10[T199]
+  T-Un                   said: T-Un|plain[P200]
+  E-Un                   said: E-Un|plain[P201]
+                         inferred: P10(a-fjlt.tex:370)
+  T-Op                   said: T-Op|plain[P202]
+  E-Op                   said: E-Op|plain[P203]
+                         inferred: P10(a-fjlt.tex:370)
+  by T-Op, E-Op          said: C15[T204,P374]; E-Op|at an operator `⊘` with no value at a zero divisor, which is evaluated as `⊕` where it has a value[P204]; T-Op|at an operator `⊘` with no value at a zero divisor, which is typed as `⊕`[P204]
+  T-Cast                 said: C16[T205,P305]; T-Cast|plain[P205]
+  E-Cast                 said: E-Cast|plain[P206]; P10[T206,P378]
+  T-Choice               said: C11[T207]; T-Choice|plain[P207]
+  E-True, E-False        said: E-False|plain[P208]; E-True|plain[P208]
+  T-Call                 said: 2b[T209,P320]; C11[P310]; C18[P313]; C20[P316]; C21[P322]; C22[P320]; Q-Req[P312]; T-Call|plain[P209]; erasure[P322]
+  E-Call                 said: E-Call|plain[P210]; Jlt.Featherweight.Objects.Machine.args_any_order[T210]; P03[T210,P383]; P04[T210,P383]
+                         inferred: P05(a-fjlt.tex:381)
+  T-Use                  said: 2b[T211,P320]; C11[P310]; C14[P323]; C18[P313]; C20[P316]; C21[P322]; C22[P320]; P01[T211]; Q-Req[P312]; T-Use|plain[P211]; erasure[P322]
+  E-Use                  said: 2b[T212,P385]; E-Use|plain[P212]; P01[T212,P384]; P03[P383]; P04[P383]
+                         inferred: P05(a-fjlt.tex:381)
+  T-Obj                  said: T-Obj|at a struct template[P213]; T-Obj|plain[P213]
+  E-Obj                  said: E-Obj|at a struct template[P214]; E-Obj|plain[P214]; P03[P383]; P04[P383]; P06[T214]
+                         inferred: P05(a-fjlt.tex:381); P06(a-fjlt.tex:382)
+  T-Req                  said: C05[T215,P334]; P02[T215,P332]; T-Req|plain[P215]; fjlt:templates[P335]
+  T-Conv                 said: C05[T216,P334]; P02[T216,P332]; T-Conv|plain[P216]; fjlt:templates[P335]
+  T-Agg                  said: C11[P328]; C12[P328]; Jlt.Featherweight.Program.admitted.written_applied[T217]; T-Agg|at a struct template[P217]; T-Agg|plain[P217]
+  E-Agg                  said: E-Agg|with a tuple for `O{v̄}`[P218]
+  T-Mem                  said: T-Mem|at a struct template[P219]; T-Mem|plain[P219]
+  E-Mem                  said: E-Mem|plain[P220]; P06[T220,P387]
+  T-Cid, E-Cid           said: C17[T221,P324]; C18[T221,P369]; E-Cid|plain[P221]; T-Cid|plain[P221]
+  T-Decl                 said: C11[T224,P340]; C13[T224,P341]; T-Decl|plain[P224]
+  E-Decl                 said: C11[T225]; C13[T225]; E-Decl|plain[P225]
+  T-Return               said: C11[T226,P340]; T-Return|plain[P226]
+  E-Return               said: E-Return|plain[P227]
+  T-Branch               said: T-Branch|plain[P228]
+  T-Loop                 said: C08[T229]; T-Loop|for both forms of the step[P229]
+                         inferred: C08(a-fjlt.tex:343)
+  E-Loop                 said: 1b[T230]; C08[T230,P393]; E-Loop|plain[P230]
+  T-Assign               said: 1b[T231,P345]; C11[T231]; T-Assign|plain[P231]
+  E-Assign               said: E-Assign|plain[P232]; P07[T232,P390]
+  T-Step                 said: T-Step|plain[P233]
+  branch and step, by E-True, E-False said: E-False|at a body with a branch[P234]; E-False|at a step with a branch[P234]; E-True|at a body with a branch[P234]; E-True|at a step with a branch[P234]
+  Q-Named                said: P02[T237,P357]; Q-Named|plain[P237]
+  Q-Concept              said: C07[T238]; Q-Concept|plain[P238]
+                         inferred: C07(a-fjlt.tex:348)
+  Q-Req                  said: C14[T239,P352]; Q-Req|one requirement[P239]; Q-Req|with **Q-Conv** for its `convertible_to` requirements[P239]; T-Call[P351]; T-Op[P351]
+                         inferred: C05(a-fjlt.tex:350)
+  Q-Conv                 said: C18[P356]; Q-Conv|plain[P240]; Q-Req|with **Q-Conv** for its `convertible_to` requirements[P240]
+                         inferred: P09(a-fjlt.tex:240)
+  D-Fun                  said: C09[T241,P358]; C10[P361]; D-Fun|plain[P241]
+  D-Struct               said: C09[P358]; C10[P361]; D-Struct|at a struct template[P242]; D-Struct|plain[P242]
+  a concept, ok          said: -
+  D-Template             said: D-Template|plain[P244]; P02[T244,P362]
+                         inferred: C02(a-fjlt.tex:363); 2a(2-fjlt.tex:157); fjlt:templates(a-fjlt.tex:363)
   a test                 said: -
-                         inferred: C16(a-fjlt.tex:310)
+                         inferred: C15(a-fjlt.tex:398)
 
 RESULT SUPPORT (statement.support; where read)
-  thm:fjlt:functions     mechanised sections/2-fjlt.tex:260 "Checked in Lean"
-  thm:fjlt:templates     mechanised sections/2-fjlt.tex:271 "Checked in Lean"
-  prop:transcription     argued     sections/2-fjlt.tex:286 "argued" | sections/1-introduction.tex:74 "is proved on paper against the clauses" (outside the proof, the introduction says "proved on paper" and "argued and tested")
-  thm:fjlt:agreement     mechanised sections/2-fjlt.tex:355 "Checked in Lean"
-  lem:fjlt:primitive     paper      mixed (mechanised+paper), weakest taken: sections/2-fjlt.tex:368 "checked in Lean"; sections/2-fjlt.tex:370 "checked in Lean"; sections/2-fjlt.tex:372 "on paper"
-  lem:fjlt:typing        mechanised sections/2-fjlt.tex:392 "Checked in Lean"
-  thm:homomorphism       paper      mixed (mechanised+paper), weakest taken: sections/2-fjlt.tex:398 "is mechanised"; sections/2-fjlt.tex:399 "on paper"
+  thm:fjlt:functions     mechanised sections/2-fjlt.tex:231 "Checked in Lean"
+  thm:fjlt:templates     mechanised sections/2-fjlt.tex:242 "Checked in Lean"
+  prop:transcription     argued     sections/2-fjlt.tex:257 "argued" | sections/1-introduction.tex:75 "is proved on paper against the clauses" (outside the proof, the introduction says "proved on paper" and "argued and tested")
+  thm:fjlt:agreement     mechanised sections/2-fjlt.tex:326 "Checked in Lean"
+  lem:fjlt:primitive     paper      mixed (mechanised+paper), weakest taken: sections/2-fjlt.tex:339 "checked in Lean"; sections/2-fjlt.tex:341 "checked in Lean"; sections/2-fjlt.tex:343 "on paper"
+  lem:fjlt:typing        mechanised sections/2-fjlt.tex:363 "Checked in Lean"
+  thm:fjlt:member        mechanised sections/2-fjlt.tex:373 "Mechanised in Lean"
+  thm:homomorphism       paper      mixed (mechanised+paper), weakest taken: sections/2-fjlt.tex:383 "is mechanised"; sections/2-fjlt.tex:384 "on paper"
   thm:compositional      paper      not stated; it has a proof in the paper
-  thm:jlt:sufficient     mechanised sections/2-jlt.tex:173 "is mechanised"
-  cor:stddefined         paper      mixed (mechanised+paper), weakest taken: sections/2-jlt.tex:191 "on paper"; sections/2-jlt.tex:193 "are mechanised"
+  thm:jlt:onevalue       mechanised sections/2-jlt.tex:190 "are mechanised"
+  thm:jlt:sufficient     mechanised sections/2-jlt.tex:190 "are mechanised"
+  cor:stddefined         mechanised sections/2-jlt.tex:190 "are mechanised"
+  cor:jlt:total          cited      not stated; no proof, only citations in its statement
+  cor:jlt:decidable      paper      sections/2-jlt.tex:207 "on paper"
   lem:bits               paper      not stated; it has a proof in the paper
   cor:signature          paper      not stated; it has a proof in the paper
   thm:sn                 cited      a cited theorem (citedtheorem)
   thm:canonical          cited      a cited theorem (citedtheorem)
   thm:param              cited      a cited theorem (citedtheorem)
-  lem:erasure            mechanised sections/a-fjlt.tex:188 "are mechanised"
+  prop:lower             mechanised sections/a-fjlt.tex:120 "Mechanised"; sections/a-fjlt.tex:121 "is mechanised"
+  lem:erasure            mechanised sections/a-fjlt.tex:275 "are mechanised"
   cor:meaning            paper      not stated; it has a proof in the paper
   cor:functions          paper      not stated; it has a proof in the paper
   thm:replacement        cited      a cited theorem (citedtheorem)
   thm:homalg             cited      a cited theorem (citedtheorem)
   thm:initial            cited      a cited theorem (citedtheorem)
-  cor:decidable          paper      mixed (mechanised+paper), weakest taken: sections/a-rules.tex:102 "on paper"; sections/a-rules.tex:99 "is mechanised"
+  cor:decidable          mechanised sections/a-rules.tex:106 "mechanised"
 
 (RULE, VARIANT) KEYS
   D-Fun      plain                                            DeclOK.D_Fun
@@ -873,37 +1026,172 @@ RESULT SUPPORT (statement.support; where read)
   judgement inductives: DeclOK, EBody, EStep, Ent, Eval, ReqsOK, TBody, TStep, TyOK, Typed
   other inductives of Featherweight.lean with constructors, not judged: A, B, Body, CallOK, Casts, Constr, Converts, Decl, EArgs, EntAll, Expr, Item, Mode, Names, Pt, QOK, RRes, Step, TArgs, Ty, U, V, Value
 
+CATALOGUES (catalogue.py): forms of FJlt and kinds of entity
+  catalogue TSVs read from: ../catalogue
+  form                   40
+  form_part              49
+  form_image             43
+  form_production        40
+  production_noform      13
+  form_rule              87
+  form_lemma            200
+  form_needs            149
+  entity_kind            12
+  entity_form            49
+  entity_clause          17
+  entity_condition       26
+  entity_fixes           29
+  entity_result          29
+  entity_gap              9
+  entity_equivalence     14
+  use_site                6
+  use_form                7
+  use_support            33
+  lean_models            18
+  catalogue_claim       552
+  TSV claims by status: line-only 201, ok 350, unknown-name 1
+
+FORMS: form sort arity | typing / value | C3 one / C3 value / C4 (o = own lemma, c = case, * = catch-all) | production | needs
+  var      expr 0 | T-Var                  / E-Var                        | o/o/c | e.var            | Agree C01 C13 clause 1b
+  const    expr 0 | T-Cid,T-Const          / E-Cid,E-Const                | o/o/c | e.const          | C12 C17 C18 P08 P10
+  un       expr 1 | T-Un                   / E-Un                         | c/o/o | e.unop           | P10
+  bin      expr 2 | T-Op                   / E-Op                         | c/o/o | e.binop          | P10
+  pbin     expr 2 | T-Op                   / E-Op                         | c/o/o | e.pop            | C15 GOK3
+  cond     expr 3 | T-Choice               / E-False,E-True               | o/o/c | e.choice         | C11 GOK3
+  cast     expr 1 | T-Cast                 / E-Cast                       | o/o/c | e.cast           | C16 Casts P10
+  call     expr 1 | T-Call                 / E-Call                       | o/o/c | e.call           | C11 C18 C20 C21 C22 GA P03 P04 P05 clause 2b total wf
+  use      expr 2 | T-Use                  / E-Use                        | o/o/c | e.call           | C06 C11 C14 C18 C20 C21 C22 GA P01 P03 P04 P05 Sem clause 2b total wf
+  req      expr 1 | T-Req                  / -                            | o/o/c | -                | C04 C05 C06 C10 C19 P02 names_sem
+  conv     expr 1 | T-Conv                 / -                            | o/o/c | -                | C04 C05 C06 C10 C19 P02 names_sem
+  ocall    expr 2 | T-Obj                  / E-Obj                        | o/o/c | e.ocall          | C19 GA P03 P04 P05 P06 total wf
+  ouse     expr 3 | T-Obj                  / E-Obj                        | o/o/c | e.ocall          | C19 GA P01 P03 P04 P05 P06 Sem total wf
+  agg      expr 1 | T-Agg                  / E-Agg                        | c/o/c | e.agg            | C11 C12 WF written_applied
+  mem      expr 1 | T-Mem                  / E-Mem                        | c/o/c | e.mem            | C19 P06
+  memUse   expr 1 | T-Mem                  / E-Mem                        | c/o/c | e.mem            | C19 P06
+  anil     args 0 | nil                    / nil                          | c/o/c | -                | 
+  acons    args 2 | cons                   / cons                         | c/o/c | -                | 
+  named    ent  0 | Q-Named                / -                            | */o/c | -                | C19 P02 names_sem
+  concept  ent  1 | Q-Concept              / -                            | */o/c | Q.concept-id     | C07 WF
+  ereq     ent  1 | Q-Req                  / -                            | */o/c | Q.requires       | C05 C14 C18 P09
+  enil     ents 0 | nil                    / -                            | */o/c | -                | 
+  econs    ents 2 | cons                   / -                            | */o/c | -                | 
+  rnil     reqs 0 | nil                    / -                            | */o/c | -                | 
+  rcons    reqs 2 | Q-Req                  / -                            | */o/c | R.same_as        | C05 C14
+  rconv    reqs 2 | Q-Conv                 / -                            | */o/c | R.convertible_to | C18 Converts P09
+  assign   step 1 | T-Assign               / E-Assign                     | c/o/c | s.assign         | C11 P07 clause 1b
+  sIte     step 3 | T-Step                 / E-False,E-True               | c/o/c | s.branch         | GOK3
+  decl     body 2 | T-Decl                 / E-Decl                       | o/o/c | B.decl           | C11 C13
+  ret      body 1 | T-Return               / E-Return                     | c/o/c | B.return         | C11
+  branch   body 3 | T-Branch               / E-False,E-True               | c/o/c | B.branch         | GOK3
+  loop     body 1 | T-Loop                 / E-Loop                       | o/o/c | B.loop           | Agree C08 clause 1b
+  fn       dcl  1 | D-Fun                  / -                            | */o/c | D.function       | C09 C10 hyp_prefix
+  tmpl     dcl  1 | D-Template             / -                            | */o/c | D.template       | C02 C04 C06 C10 C14 P02 Shaped clause 2a hyp_prefix
+  strct    dcl  1 | D-Struct               / -                            | */o/c | D.struct         | C09 C10 hyp_prefix
+  strctT   dcl  1 | D-Struct               / -                            | */o/c | D.struct-template | C09 C10 Shaped hyp_prefix
+  dconcept dcl  0 | D_Concept              / -                            | */o/c | D.concept        | 
+  struct0  dcl  0 | D-Struct               / -                            | */o/c | D.struct         | C09 C10
+  pnil     prog 0 | -                      / -                            | */o/c | P.program        | 
+  psnoc    prog 2 | -                      / -                            | */o/c | P.program        | C19 C22 program_hyp_closure
+
+ENTITIES: kind | declares / uses | image | results | conditions (subject to)
+  function                     | fn / call | mean:function | thm:fjlt:functions,rule1a_function,rule3_function,call_value | C11 C09 C22 C20 C21
+  function template            | tmpl / use | mean:template | thm:fjlt:templates,instance_typed,rule1a_template,rule2a_instance,rule | C14 C04 C10 C06 C02 C22
+  template specialization (ins | - / use | mean:use | inst_eq,templates_total | -
+  struct (class type)          | strct,struct0 / agg,mem,ocall | mean:struct,mean:call-operator,mean:unit | call_operators_total,ty_value,field_read | C19 C11
+  struct template and its inst | strctT,struct0 / agg,memUse,ouse | mean:tyapp,mean:struct-template | struct_templates_total | (written_applied (T-Agg formed arguments)) C19
+  call operator (member functi | - / ocall,ouse | mean:call-operator | call_operators_total,struct_templates_total | C19
+  field (non-static data membe | - / agg,mem,memUse | mean:mem | field_read | -
+  concept                      | dconcept / concept,const,named | mean:concept-id,mean:unit | sem_of_ent,names_sem | C07 C17 C18 C19
+  value                        | - / agg,bin,call,cast,cond,const,conv,mem,me | def:value | thm:jlt:onevalue,cor:stddefined,cor:jlt:total | -
+  parameter or local (object o | decl,loop / assign,var | mean:var,mean:decl | args_any_order,full_iff,machine_eval,rule1b_eval | C13 C01
+  namespace                    | - / - | none | GAP | C03
+  atom (fundamental type)      | - / bin,cast,const,pbin,un | mean:atom | lem:fjlt:primitive,lem:bits | C12 C15 C16
+
+K9 per entity: missing (needed by its forms, not said) / extra (said, needed by none)
+  function                     missing: C10 C18                        extra: -
+  function template            missing: C11 C18 C20 C21                extra: -
+  template specialization (ins missing: C06 C11 C14 C18 C20 C21 C22    extra: -
+  struct (class type)          missing: C09 C10 C12                    extra: -
+  struct template and its inst missing: C09 C10 C11 C12                extra: -
+  call operator (member functi missing: -                              extra: -
+  field (non-static data membe missing: C11 C12 C19                    extra: -
+  concept                      missing: C12                            extra: -
+  value                        missing: C01 C04 C05 C06 C10 C11 C12 C13 C14 C15 C16 C17 C18 C19 C20 C21 C22 extra: -
+  parameter or local (object o missing: C08 C11                        extra: -
+  namespace                    missing: -                              extra: C03
+  atom (fundamental type)      missing: C17 C18                        extra: -
+
+USES and the machine of objects: use | theorem | cited in | models
+  call of a function                 Machine.args_any_order           tab:plugs:3,tab:plugs:4,tab:transcription:15 [expr.call]/7,[expr.call]/6
+  call of a function                 Machine.run_store                -                            [basic.stc.auto]/1,[class.temporary]/4
+  call of a function                 Temp.full_iff                    tab:plugs:5                  [class.temporary]/6.9,[class.temporary]/4
+  call of a function                 eval_complete                    -                            [expr.call]/6,[dcl.init.ref]/5.3,[dcl.init.ref]/5.4.2
+  call of a function                 machine_admitted                 -                            [expr.call]/6
+  call of a function                 machine_eval                     -                            [expr.call]/6,[dcl.init.ref]/5.1,[conv.lval]/3.4
+  call of a function                 run_prefix                       -                            [basic.stc.auto]/1
+  call of a function                 run_sound                        -                            [expr.call]/6,[conv.lval]/3.4
+  call of a function object          Machine.args_any_order           tab:plugs:3,tab:plugs:4,tab:transcription:15 [expr.call]/7,[expr.call]/6
+  call of a function object          Machine.run_store                -                            [basic.stc.auto]/1,[class.temporary]/4
+  call of a function object          Temp.full_iff                    tab:plugs:5                  [class.temporary]/6.9,[class.temporary]/4
+  call of a function object          eval_complete                    -                            [expr.call]/6,[dcl.init.ref]/5.3,[dcl.init.ref]/5.4.2
+  call of a function object          machine_admitted                 -                            [expr.call]/6
+  call of a function object          machine_eval                     -                            [expr.call]/6,[dcl.init.ref]/5.1,[conv.lval]/3.4
+  call of a function object          run_prefix                       -                            [basic.stc.auto]/1
+  call of a function object          run_sound                        -                            [expr.call]/6,[conv.lval]/3.4
+  call of an instance of a function  Machine.args_any_order           tab:plugs:3,tab:plugs:4,tab:transcription:15 [expr.call]/7,[expr.call]/6
+  call of an instance of a function  Machine.run_store                -                            [basic.stc.auto]/1,[class.temporary]/4
+  call of an instance of a function  Temp.full_iff                    tab:plugs:5                  [class.temporary]/6.9,[class.temporary]/4
+  call of an instance of a function  eval_complete                    -                            [expr.call]/6,[dcl.init.ref]/5.3,[dcl.init.ref]/5.4.2
+  call of an instance of a function  machine_admitted                 -                            [expr.call]/6
+  call of an instance of a function  machine_eval                     -                            [expr.call]/6,[dcl.init.ref]/5.1,[conv.lval]/3.4
+  call of an instance of a function  run_prefix                       -                            [basic.stc.auto]/1
+  call of an instance of a function  run_sound                        -                            [expr.call]/6,[conv.lval]/3.4
+  call of an instance of a struct te Machine.args_any_order           tab:plugs:3,tab:plugs:4,tab:transcription:15 [expr.call]/7,[expr.call]/6
+  call of an instance of a struct te Machine.run_store                -                            [basic.stc.auto]/1,[class.temporary]/4
+  call of an instance of a struct te Temp.full_iff                    tab:plugs:5                  [class.temporary]/6.9,[class.temporary]/4
+  call of an instance of a struct te eval_complete                    -                            [expr.call]/6,[dcl.init.ref]/5.3,[dcl.init.ref]/5.4.2
+  call of an instance of a struct te machine_admitted                 -                            [expr.call]/6
+  call of an instance of a struct te machine_eval                     -                            [expr.call]/6,[dcl.init.ref]/5.1,[conv.lval]/3.4
+  call of an instance of a struct te run_prefix                       -                            [basic.stc.auto]/1
+  call of an instance of a struct te run_sound                        -                            [expr.call]/6,[conv.lval]/3.4
+  member access                      Record.field_read                tab:plugs:6                  [conv.lval]/3.4,[intro.object]/2
+
 FLOW (distinct edges per type, from the views over premise)
-     43  std_clause -> condition
+     50  std_clause -> condition
     124  std_clause -> rule
-     39  condition -> rule
+     43  condition -> rule
      24  plug (reading/choice/boundary) -> rule
       7  posture clause -> rule
-     19  condition -> Lean field
-    255  Lean field -> Lean theorem (uses, all)
-     72  Lean field -> Lean theorem (uses, theorems the paper cites)
+     21  condition -> Lean field
+    280  Lean field -> Lean theorem (uses, all)
+     93  Lean field -> Lean theorem (uses, theorems the paper cites)
      51  rule -> Lean constructor
-     34  Lean declaration -> paper result
-     34  Lean theorem -> paper result
-     27  result -> result
-     27  result -> result (cited is not a definition)
+     55  Lean declaration -> paper result
+     55  Lean theorem -> paper result
+     40  result -> result
+     40  result -> result (cited is not a definition)
 
 STRICT CONSTRAINTS (as written in schema.sql; violators in the *_violations tables)
      0  (1) rule.name PK NOT NULL
      7  (1) rule.lean_ctor NOT NULL: exactly one constructor
      0  (1) rule.lean_ctor UNIQUE: a constructor serves one rule
      0  (2) condition.id PK NOT NULL, statement NOT NULL UNIQUE, one posture clause
-     3  (3) condition_field: each asked condition exactly one field
-     1  (3) condition_field: each field at least one condition
+     0  (3) condition_field: each asked condition exactly one field
+     0  (3) condition_field: each field at least one condition
      0  (4) result.label PK NOT NULL (each result has a label)
      1  (4) mechanised result cites >= 1 resolving Lean declaration
      0  (5) transcription_row.clauses and .lean non-empty
-     0  (6) \ref/\eqref inside tables resolve (of 50)
-     0  (6) \ref/\eqref anywhere resolve (of 314)
+     0  (6) \ref/\eqref inside tables resolve (of 61)
+     0  (6) \ref/\eqref anywhere resolve (of 348)
      0      labels unique
 
 USES (fields of Program.admitted reached by the proof term, transitively; over-approximation)
   theorem                                      ok        cond      guarded   fresh     sat       deducible req       noSelf    unique    oneBest   oneType   oneReq    coherent 
+  Jlt.Criteria.agreement_criteria              x         x         .         .         .         .         .         .         x         .         .         .         x        
+  Jlt.Criteria.fjlt_sv_admitted                x         x         .         .         .         .         .         .         x         .         .         .         x        
+  Jlt.Defined.program_hyp_closure              x         x         .         .         .         .         .         .         x         .         .         .         x        
+  Jlt.Defined.tests_value                      x         x         x         .         .         .         .         .         x         .         .         .         x        
+  Jlt.Defined.typed_value                      x         x         .         .         .         .         .         .         x         .         .         .         x        
   Posture.rule1a_function                      x         x         .         .         .         .         .         .         x         .         .         .         x        
   Posture.rule1a_template                      x         x         .         .         .         .         .         .         x         .         .         .         x        
   Program.admitted.written_applied             x         .         .         .         x         x         .         .         x         .         .         .         .        
@@ -922,49 +1210,58 @@ USES (fields of Program.admitted reached by the proof term, transitively; over-a
   tests_ordered                                x         x         x         .         .         .         x         x         x         .         .         .         x        
   within_bound                                 x         x         x         .         .         .         .         .         x         .         .         .         x        
 
-CONDITION -> FIELD (as the doc comment of Program.admitted gives it)
-  C01      asked        ok                           An initialiser, an assignment, an argument and a returned value have e
-  C02      reading      -                            An integer literal of type int may stand where the standard converts i
-  C03      asked        fresh                        A local has a name that is not in scope where it is declared.
-  C04 1b   asked        cond                         A body assigns only to its own locals and to its parameters passed by 
-  C05 2a   asked        ok                           A template's body uses a value of type only through what its constrain
-  C06 2a   reading      -                            A function called at an argument whose type depends on a type paramete
-  C07 2a   asked        noSelf                       A required expression of a template does not call that template, which
-  C08      asked        deducible                    Every type parameter of a function template can be deduced from the ty
-  C09 2a   asked        ok                           A required expression is one operator or or one function, applied to t
-  C10 2b   asked        oneBest                      Among the definitions of a name that accept the same argument types an
-  C11 2b   asked        oneReq,oneType               Where two definitions of a name, or two requirements of a declaration,
-  C12 2b   asked        coherent                     Two definitions of a name give the same result at any arguments that b
-  C13 2b   asked        ok                           The constraints of a declaration are stated as if by conjunction.
-  C14 3    asked        cond                         In a loop, n is a variable of type size_t other than x and i, and i is
-  C15 3    asked        ok,req                       A definition calls only definitions before it. A required expression c
-  C16      asked        cond,guarded                 An operator that has no value at a zero divisor occurs only in the bra
-  C17      asked        ok                           A cast is from a type to itself, from an integral atom to an integral 
-  C18      asked        sat                          A concept that stands as an expression has closed types as its argumen
+CONDITIONS of tab:kernel-conditions (Appendix D): id clause kind | Lean column | doc comment reads as | statement
+  [What a clause of the posture asks at a form of the grammar]
+  C01 1b   asked    cond                     cond               A body assigns only to its own locals and to its parameters 
+  C02 2a   asked    ok                       ok                 A template's body uses a value of type only through what its
+  C03 2a   reading  in the resolved program  -                  A function called at an argument whose type depends on a typ
+  C04 2a   asked    noSelf                   noSelf             A required expression of a template does not call that templ
+  C05 2a   asked    ok                       ok                 A required expression is one operator or or one function, ap
+  C06 2b   asked    oneReq                   oneReq             Where two requirements of a declaration accept the same argu
+  C07 2b   asked    ok                       ok                 The constraints of a declaration are stated as if by conjunc
+  C08 3    asked    cond                     cond               In a loop, n is a variable of type size_t other than x and i
+  C09 3    asked    ok                       ok                 A definition calls only definitions before it.
+  C10 3    asked    req                      req                A required expression calls only functions declared before i
+  [What the rules need to be the standard's]
+  C11      asked    ok                       ok                 An initialiser, an assignment, an argument and a returned va
+  C12      reading  in the source            -                  An integer literal of type int may stand where the standard 
+  C13      asked    fresh                    fresh              A local has a name that is not in scope where it is declared
+  C14      asked    deducible                deducible          Every type parameter of a function template can be deduced f
+  C15      asked    cond, guarded            cond,guarded       An operator that has no value at a zero divisor occurs only 
+  C16      asked    ok                       ok                 A cast is from a type to itself, from an integral atom to an
+  C17      asked    sat                      -                  A concept that stands as an expression has closed types as i
+  C18      asked    sat                      sat                There, and at each use of a name for the constraints of ever
+  C19      asked    unique                   unique             A struct and a concept are each defined once, which the stan
+  [Coherence, asked of the names of a program (Definition def:coherent)]
+  C20 2b   asked    oneBest                  oneBest            Among the definitions of a name that accept the same argumen
+  C21 2b   asked    oneType                  oneType            Where two definitions of a name accept the same argument typ
+  C22 2b   asked    coherent                 coherent           Two definitions of a name give the same result at any argume
 
 CONDITION ALIASES of tab:transcription
-  exact types                                   -> C01       auto:1.00 (a-fjlt.tex:161)
-  integer literal                               -> C02       auto:1.00 (a-fjlt.tex:162)
-  fresh local                                   -> C03       hand (a-fjlt.tex:163)
-  assigns own locals                            -> C04  1b   auto:1.15 (a-fjlt.tex:164)
-  body through constraints                      -> C05  2a   auto:1.15 (a-fjlt.tex:165)
-  deducible type parameters                     -> C08       auto:1.00 (a-fjlt.tex:166)
-  shape of a required expression                -> C09  2a   hand (a-fjlt.tex:167)
-  struct template, written with its arguments   -> -         hand (a-fjlt.tex:168)
-  one better function                           -> C10  2b   auto:0.65 (a-fjlt.tex:169)
-  one result type                               -> C11  2b   hand (a-fjlt.tex:170)
-  one value                                     -> C12  2b   hand (a-fjlt.tex:171)
-  conjunction                                   -> C13  2b   auto:1.15 (a-fjlt.tex:172)
-  loop variables                                -> C14  3    auto:1.15 (a-fjlt.tex:173)
-  definitions before                            -> C15  3    auto:1.15 (a-fjlt.tex:174)
-  qualified call                                -> C06  2a   auto:1.15 (a-fjlt.tex:175)
-  no call of its own template                   -> C07  2a   hand (a-fjlt.tex:176)
-  namespace                                     -> -         hand (a-fjlt.tex:177)
-  guard                                         -> C16       hand (a-fjlt.tex:178)
-  cast                                          -> C17       auto:1.00 (a-fjlt.tex:179)
+  exact types                                   -> C11       auto:1.00 (a-fjlt.tex:248)
+  integer literal                               -> C12       auto:1.00 (a-fjlt.tex:249)
+  fresh local                                   -> C13       hand (a-fjlt.tex:250)
+  assigns own locals                            -> C01  1b   auto:1.15 (a-fjlt.tex:251)
+  body through constraints                      -> C02  2a   auto:1.15 (a-fjlt.tex:252)
+  deducible type parameters                     -> C14       auto:1.00 (a-fjlt.tex:253)
+  shape of a required expression                -> C05  2a   hand (a-fjlt.tex:254)
+  struct template, written with its arguments   -> -         hand (a-fjlt.tex:255)
+  one better function                           -> C20  2b   auto:0.65 (a-fjlt.tex:256)
+  one result type                               -> C21  2b   hand (a-fjlt.tex:257)
+  one result type                               -> C06  2b   hand (a-fjlt.tex:257)
+  one value                                     -> C22  2b   hand (a-fjlt.tex:258)
+  conjunction                                   -> C07  2b   auto:1.15 (a-fjlt.tex:259)
+  loop variables                                -> C08  3    auto:1.15 (a-fjlt.tex:260)
+  definitions before                            -> C09  3    hand (a-fjlt.tex:261)
+  definitions before                            -> C10  3    hand (a-fjlt.tex:261)
+  qualified call                                -> C03  2a   auto:1.15 (a-fjlt.tex:262)
+  no call of its own template                   -> C04  2a   hand (a-fjlt.tex:263)
+  namespace                                     -> -         hand (a-fjlt.tex:264)
+  guard                                         -> C15       hand (a-fjlt.tex:265)
+  cast                                          -> C16       auto:1.00 (a-fjlt.tex:266)
 
 OTHER \texttt (not classified as Lean or as a clause; audit list, distinct)
-  !\&\&|| | #1 | ( | (*this).y | ) | ); | )\\{ | )\{ | )const\{ | )return | + | +-* | +-*/ | , | - | -O2 | . | / | /\% | 0_b | : | :: | ; | ;++ | ;else | ;elsereturn | < | <\kern0pt<>\kern0pt> | = | =0; | == | ==!=<<=>>= | ==!=<<=>>=<=> | > | >( | >; | >concept | ? | C<T> | Jlt/M.lean | T | [=](Ua)\{returne;\} | \% | \& | \&\& | \textasciitilde{}\&|\textasciicircum | \{ | \} | \}-> | \}; | __ranges/ | auto | b::c | b==0u?\c:\a\%b | bool | byte | byte\{0\} | byte\{c\} | char | clang++ | clang-query | const | constexpr | convertible_to | copy_constructible | decltype((E)) | docs/paper/jlt/adversarial | e | else | enable_if | f( | false | flip | flip(x) | flip<byte>(x) | fold_left | for | for(size_t | gcd | if | if( | int | is_iec559 | jlt-lint | mutable | namespace | namespacea=b::c; | operator()( | requires | requires( | return | same_as | size_t | size_tm=k; | sorry | static_assert( | static_assert(!C<$\overline{\sigma}$>) | static_cast< | static_cast<byte>(n) | static_cast<size_t>(k) | std:: | std::bit_cast | std::expected | std::strong_order | struct | template< | template<CT> | template<typename | template<typenameT>requiresC<T> | this | times | tools/jlt-lint/scope | true | unsigned | unsignedchar | unsignedint | unsignedlong | unsignedlonglong | using | usingS=T; | void | while | x
+  !\&\&|| | #1 | ( | (*this).y | ) | ); | )\\{ | )\{ | )const\{ | )return | + | +-* | +-*/ | , | - | -O2 | . | / | /\% | 0_b | : | :: | ; | ;++ | ;else | ;elsereturn | < | <\kern0pt<>\kern0pt> | = | =0; | == | ==!=<<=>>= | ==!=<<=>>=<=> | > | >( | >; | >concept | ? | C<T> | Jlt/M.lean | Join<A,B> | M.x | Meet<A,B> | Not<T> | S | T | X | [=](Ua)\{returne;\} | \% | \& | \&\& | \textasciitilde{} | \textasciitilde{}\&|\textasciicircum | \{ | \} | \}-> | \}; | __ranges/ | auto | b::c | b==0u?\c:\a\%b | bool | byte | byte\{0\} | byte\{c\} | char | clang++ | clang-query | const | constexpr | constexprSl(Ss)\{size_tn=s.y;St=s;for(size_ti=0;i<n;++i)t=p(t);returnt;\} | constexprSp(Ss)\{returnS\{s.x+size_t\{1\},s.y,s.z\};\} | constexprSr(Ss)\{returnq(p(s));\} | convertible_to | copy_constructible | decltype((E)) | docs/paper/jlt/adversarial | e | else | enable_if | f( | false | flip | flip(x) | flip<byte>(x) | fold_left | for | for(size_t | gcd | if | if( | int | is_iec559 | jlt-lint | mutable | namespace | namespacea=b::c; | operator()( | requires | requires( | return | same_as | size_t | size_tm=k; | sorry | static_assert( | static_assert(!C<$\overline{\sigma}$>) | static_cast< | static_cast<byte>(n) | static_cast<size_t>(k) | std:: | std::bit_cast | std::expected | std::strong_order | struct | template< | template<CT> | template<typename | template<typenameT>requiresC<T> | this | times | tools/jlt-lint/scope | true | unsigned | unsignedchar | unsignedint | unsignedlong | unsignedlonglong | using | usingS=T; | void | while | x | y | z
 
 HAND-TYPED DATA (vocab.py)
-  NEEDS_PHRASES: 13 patterns; PLUG_PHRASES: 3; BOUNDARY_WORDS: 2; CPP_STOPLIST: 42 words; FRAGMENT_OVERRIDES: 2; NICK_OVERRIDES: 8; NICK_LINE_OVERRIDES: 2
+  NEEDS_PHRASES: 13 patterns; PLUG_PHRASES: 3; BOUNDARY_WORDS: 2; CPP_STOPLIST: 44 words; FRAGMENT_OVERRIDES: 2; NICK_OVERRIDES: 9; NICK_LINE_OVERRIDES: 0

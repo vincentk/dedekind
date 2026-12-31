@@ -1874,14 +1874,15 @@ theorem tests_value (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
   obtain ⟨c, rfl, hc⟩ := vty_atom hvt
   exact ⟨c, S.bool_cases c hc, hv, hu⟩
 
-/-! ## Criterion (C3) at FJlt, all three properties at `tsig`
+/-! ## Criteria (C3) and (C4) at FJlt, all three properties at `tsig`
 
 Agreement and one value are proved at `fsig`, definedness at `tsig`; the
 first two transport to `tsig` along the refinement (`Adequate.refine`,
 `PreservesSrc.refine`), where the three are one `FormOK`. -/
 
-/-- **Every form of `tsig` meets (C3)**: one value on `svDom` at the sort
-refined, a value in `rng` on `dom`, and agreement in the reading of `T`. -/
+/-- **Every form of `tsig` meets (C3) and (C4)**: one value on `svDom` at the
+sort refined and a value in `rng` on `dom`, which are (C3), and agreement in
+the reading of `T`, which is (C4). -/
 theorem tjlt_formOK (T : Target S) : ∀ {sa : (tsig S).Srt} (φ : (tsig S).Form sa),
     FormOK ((frd T Pf).refine Ann Ok) (fun sa => svDom Pf sa.1) (dom Pf) (rng Pf) φ :=
   fun {sa} φ => match sa, φ with

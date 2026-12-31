@@ -239,39 +239,19 @@ def build(g):
         stmt('post:' + cid, 'posture', 'Posture', 'definition', '%s:%d (a clause of Definition def:posture)' % (file, line),
              cid, ['rules'], file, line, text)
     jt = TEX['sections/2-jlt.tex']
-    for m in re.finditer(r'\(C([123])\)~(.*)', jt.text):
+    for m in re.finditer(r'\(C([1-4])\)~(.*)', jt.text):
         stmt('crit:C' + m.group(1), 'criterion', 'Jlt', 'definition', '%s:%d (in Definition def:admissible)' % (jt.rel, jt.line(m.start())),
              'C' + m.group(1), ['criteria'], jt.rel, jt.line(m.start()), g['plain'](m.group(2)))
 
-    # ---------------------------------------------------------------- conditions (Table 1), split where two facts
-    SPLIT = {'C11': [('a', 'two definitions of a name'), ('b', 'two requirements of a declaration')],
-             'C15': [('a', 'sentence 1'), ('b', 'sentence 2')],
-             'C18': [('a', 'sentence 1'), ('b', 'sentence 2')]}
-    cond_ids = {}   # Table-1 id -> [statement ids]
+    # ---------------------------------------------------------------- conditions (Table 1, in Appendix D; one fact per row)
     fj = g['fj']
+    ct = g['ct']
     for cid, text, clause, line, raw in g['conds']:
         kind = g['kind_of'][cid]
-        parts = SPLIT.get(cid)
-        sents = re.split(r'(?<=\.) (?=[A-Z])', text)
-        if not parts:
-            stmt('cond:' + cid, 'condition', 'FJlt', 'asked', '%s:%d (Table 1, kind %s)' % (fj.rel, line, kind),
-                 cid, ['admitted'], fj.rel, line, text)
-            cond_ids[cid] = ['cond:' + cid]
-            continue
-        cond_ids[cid] = []
-        for k, (suf, what) in enumerate(parts):
-            t = sents[k] if what.startswith('sentence') and len(sents) == len(parts) else '%s [%s]' % (text, what)
-            stmt('cond:' + cid + suf, 'condition', 'FJlt', 'asked', '%s:%d (Table 1, kind %s, part %s)' % (fj.rel, line, kind, suf),
-                 cid, ['admitted'], fj.rel, line, t)
-            cond_ids[cid].append('cond:' + cid + suf)
-        if what.startswith('sentence') and len(sents) != len(parts):
-            viol('G-split', '%s:%d' % (fj.rel, line), '%s has %d sentences, split expects %d' % (cid, len(sents), len(parts)))
+        stmt('cond:' + cid, 'condition', 'FJlt', 'asked', '%s:%d (tab:kernel-conditions, group "%s", kind %s)' % (
+            ct.rel, line, g['cond_group'][cid], kind), cid, ['admitted'], ct.rel, line, text)
         if clause:
-            pass
-    for cid, text, clause, line, raw in g['conds']:
-        if clause:
-            for sid in cond_ids[cid]:
-                edge(sid, 'post:' + clause, 'table-clause', fj.rel, line, 'Table 1, column Clause: the condition is what the clause asks at the grammar')
+            edge('cond:' + cid, 'post:' + clause, 'table-clause', ct.rel, line, 'Table 1, column Clause: the condition is what the clause asks at the grammar')
 
     # ---------------------------------------------------------------- fields of Program.admitted
     inst_rel = 'lean/Jlt/Instances.lean'
@@ -281,17 +261,9 @@ def build(g):
         ln = next((i + 1 for i in range(s0, len(inst_lines)) if re.match(r'\s+%s\s*:' % re.escape(f), inst_lines[i])), None)
         stmt('field:' + f, 'field', 'FJlt', 'asked', '%s:%s (a field of Program.admitted, a hypothesis)' % (inst_rel, ln),
              f, ['admitted'], inst_rel, ln, doc or '(no bullet)')
-    FIELD_PART = {('C11', 'oneType'): ['C11a'], ('C11', 'oneReq'): ['C11b'],
-                  ('C15', 'ok'): ['C15a'], ('C15', 'req'): ['C15b'],
-                  ('C18', 'sat'): ['C18a', 'C18b']}
     for cid, f in old_cf:
-        parts = FIELD_PART.get((cid, f), [cid] if cid not in SPLIT else None)
-        if parts is None:
-            viol('G-split', inst_rel, 'condition %s maps to field %s, which no part takes' % (cid, f))
-            continue
-        bl = next((b[2] for b in g['bullets'] if f in b[0]), None)
-        for p in parts:
-            edge('field:' + f, 'cond:' + p, 'lean-doc', inst_rel, bl, 'the doc comment of Program.admitted')
+        line = next(c[3] for c in g['conds'] if c[0] == cid)
+        edge('field:' + f, 'cond:' + cid, 'lean-doc', ct.rel, line, 'the Lean column of tab:kernel-conditions')
 
     # ---------------------------------------------------------------- tab:plugs
     fa = g['fa']
@@ -386,7 +358,7 @@ def build(g):
                 db.execute('INSERT OR IGNORE INTO row_key VALUES (?,?,?)', (rid, r, v))
 
     # ---------------------------------------------------------------- results
-    sup_words = [('mechanised', r'[Cc]hecked in Lean|\b(?:is|are|it is) mechanised\b|mechanised in Lean|\bmechanised\b'),
+    sup_words = [('mechanised', r'[Cc]hecked in Lean|\b(?:is|are|it is) mechanised\b|[Mm]echanised in Lean|\b[Mm]echanised\b'),
                  ('paper', r'[Oo]n paper'),
                  ('argued', r'\bargued\b')]
     res_spans = {}
@@ -518,10 +490,12 @@ def build(g):
             seg = tx.text[a:b]
             for m in re.finditer(r'\\(?:eq)?ref\{([^}]+)\}', seg):
                 if m.group(1) in alias and alias[m.group(1)] != lab:
+                    if k > 0 and (r, a, b) in res_spans.get(alias[m.group(1)], (None, None, []))[2]:
+                        continue    # a joint proof ("Proof of Theorems a to b") naming the results it proves
                     edge(lab, alias[m.group(1)], 'ref-in-statement' if k == 0 else 'ref-in-proof', r, tx.line(a + m.start()))
             for m in re.finditer(r'[Cc]lause[s]?~?\(?(1a|1b|2a|2b)\)?', seg):
                 edge(lab, 'post:' + m.group(1), 'mention-in-statement' if k == 0 else 'mention-in-proof', r, tx.line(a + m.start()))
-            for m in re.finditer(r'\(C([123])\)', seg):
+            for m in re.finditer(r'\(C([1-4])\)', seg):
                 edge(lab, 'crit:C' + m.group(1), 'mention-in-statement' if k == 0 else 'mention-in-proof', r, tx.line(a + m.start()))
     for i, lean in db.execute('SELECT plug, lean_decl FROM plug_lean').fetchall():
         if db.execute('SELECT 1 FROM statement WHERE id=?', ('lean:' + lean,)).fetchone():
@@ -659,9 +633,9 @@ def build(g):
         sid = 'cond:' + cid
         line = db.execute('SELECT source_line FROM statement WHERE id=?', (sid,)).fetchone()
         for f, words in ms:
-            if words.replace('\\', '\\') and not any(words in l for l in lines_of(fj.rel)[line[0] - 1:line[0]]):
-                viol('G-forms', '%s:%d' % (fj.rel, line[0]), '%s: the words "%s" are not on its line' % (cid, words))
-            edge(sid, 'form:' + f, 'mention', fj.rel, line[0], words)
+            if words.replace('\\', '\\') and not any(words in l for l in lines_of(ct.rel)[line[0] - 1:line[0]]):
+                viol('G-forms', '%s:%d' % (ct.rel, line[0]), '%s: the words "%s" are not on its line' % (cid, words))
+            edge(sid, 'form:' + f, 'mention', ct.rel, line[0], words)
     g['graph_cond_noform'] = [c for c, ms in forms.COND_MENTION.items() if not ms]
     # a row of tab:transcription is about the rules whose constructors it lists
     for rid, r, v in db.execute('SELECT row, rule, variant FROM row_key').fetchall():
@@ -694,14 +668,15 @@ def build(g):
                  n + ' (not cited in the paper; a case of a cited theorem)')
     grid = {}
     CR = {'1': 'C1: the image is built from the images of the parts', '2': 'C2: a well-typed form has a well-typed image',
-          '3': 'C3: execution of the form gives the value of its image'}
+          '3': 'C3: the form has no effect and is total on the values of its parts',
+          '4': 'C4: where each part has the value of its image, the form has the value of its image'}
     for key, prod, alt, frag in forms.FORMS:
         fid = 'form:' + key
         mrow = db.execute('SELECT clause FROM meaning WHERE form=?', (fid,)).fetchone()
         trules = [r for (r,) in db.execute("SELECT p.conclusion FROM premise p WHERE p.antecedent=? AND p.how='rule-form' AND p.conclusion LIKE 'rule:%' AND substr(p.conclusion,6,1) IN ('T','Q','D')", (fid,))]
         erules = [r for (r,) in db.execute("SELECT p.conclusion FROM premise p WHERE p.antecedent=? AND p.how='rule-form' AND p.conclusion LIKE 'rule:E-%'", (fid,))]
         erows = sorted({r for e in erules for (r,) in db.execute("SELECT conclusion FROM premise WHERE antecedent=? AND how='row-rule'", (e,))})
-        ev = {'1': [], '2': [], '3': []}
+        ev = {'1': [], '2': [], '3': [], '4': []}
         if mrow:
             ev['1'].append((mrow[0], 'the clause of the form (table meaning)'))
         if trules:
@@ -711,17 +686,21 @@ def build(g):
                 ev['2'].append(('lem:fjlt:typing', 'a case of the lemma'))
                 if case and db.execute('SELECT 1 FROM statement WHERE id=?', ('lean:' + case,)).fetchone():
                     ev['2'].append(('lean:' + case, 'a case of this theorem, not a lemma of its own'))
-        ev['3'] += [(r, 'row of the evaluation rule (Proposition 1)') for r in erows]
+        ev['4'] += [(r, 'row of the evaluation rule (Proposition 1)') for r in erows]
         ff = forms.FFORM.get(key)
         if ff:
-            ev['3'].append(('lean:Jlt.Criteria.fjlt_adequate', 'a case of it: FForm.' + ', FForm.'.join(ff)))
+            # (C3): one value (Criteria.fjlt_singleValued) and a value (Defined.tjlt_defined), by cases on FForm
+            for n3, what in (('Jlt.Criteria.fjlt_singleValued', 'one half of (C3)'), ('Jlt.Defined.tjlt_defined', 'the other half of (C3)')):
+                if db.execute('SELECT 1 FROM statement WHERE id=?', ('lean:' + n3,)).fetchone():
+                    ev['3'].append(('lean:' + n3, '%s, a case of it: FForm.%s' % (what, ', FForm.'.join(ff))))
+            ev['4'].append(('lean:Jlt.Criteria.fjlt_adequate', 'a case of it: FForm.' + ', FForm.'.join(ff)))
             if forms.NAMED_ADEQUATE.get(key):
-                ev['3'].append(('lean:' + forms.NAMED_ADEQUATE[key], 'a named lemma for this form'))
+                ev['4'].append(('lean:' + forms.NAMED_ADEQUATE[key], 'a named lemma for this form'))
             if erules:
-                ev['3'].append(('thm:fjlt:agreement', 'a case of the theorem'))
-        for c in '123':
+                ev['4'].append(('thm:fjlt:agreement', 'a case of the theorem'))
+        for c in '1234':
             sid = 'C%s@%s' % (c, key)
-            sup = {'1': 'paper', '2': 'mechanised', '3': 'paper'}[c] if ev[c] else 'argued'
+            sup = {'1': 'paper', '2': 'mechanised', '3': 'mechanised', '4': 'paper'}[c] if ev[c] else 'argued'
             stmt(sid, 'criterion-at-form', 'FJlt', sup, 'evidence: %d edge(s)%s' % (len(ev[c]), '' if ev[c] else ' (EMPTY)'),
                  key, ['criteria'], S2, None, '%s, at the form %s' % (CR[c], key))
             edge(sid, 'crit:C' + c, 'evidence', jt.rel, None, 'the criterion')
@@ -1027,10 +1006,10 @@ def report(g, out):
     short = lambda k: k.replace('lean:Jlt.Criteria.', 'L.').replace('lean:Jlt.Featherweight.', 'L.').replace('rule:', '').replace('row:', 'row ')
     for key, prod, alt, frag in forms.FORMS:
         cells = []
-        for c in '123':
+        for c in '1234':
             ev = grid[(key, c)]
             cells.append(', '.join(short(a) for a, n in ev) if ev else 'EMPTY')
-        out.append('  %-18s C1: %s | C2: %s | C3: %s' % (key, cells[0][:40], cells[1][:70], cells[2][:110]))
+        out.append('  %-18s C1: %s | C2: %s | C3: %s | C4: %s' % (key, cells[0][:40], cells[1][:70], cells[2][:60], cells[3][:110]))
     out.append('')
     out.append('DEFINITIONS: provenance (source kinds)')
     for sid, srcs in q("SELECT statement, group_concat(how || ':' || source, ' ') FROM provenance p JOIN statement s ON s.id=p.statement WHERE s.kind='definition' GROUP BY statement ORDER BY s.source_file, s.source_line"):

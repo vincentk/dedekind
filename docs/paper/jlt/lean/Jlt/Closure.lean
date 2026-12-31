@@ -324,7 +324,7 @@ theorem defined_select {Src : Source Sg} (D : (s : Sg.Srt) → Src.Env → Prop)
 
 end Select
 
-/-! ### What criterion (C3) asks of one form
+/-! ### What criteria (C3) and (C4) ask of one form
 
 At most one value on the domain `D₁`, a value in the range `Rg` on the domain
 `D₂`, and agreement with the clause.  Two domains, since a binder may need
@@ -333,7 +333,7 @@ less of an environment for one value than for a value. -/
 section FormOK
 variable {Src : Source Sg} {C : Clauses Sg} {TE : Type}
 
-/-- The three per-form properties of criterion (C3) at the form `φ`. -/
+/-- The three per-form properties of criteria (C3) and (C4) at the form `φ`. -/
 structure FormOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
     (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) {s : Sg.Srt} (φ : Sg.Form s) : Prop where
   one : PreservesSrc (SingleValued D₁) φ
@@ -357,7 +357,7 @@ theorem termOK_of {R : Reading Src C TE} {D₁ D₂ : (s : Sg.Srt) → Src.Env �
   ⟨h1, h2, fun η hη => let ⟨v, hv, _⟩ := h2 η hη; ⟨v, hv, fun v' hv' => h1 η (hD s η hη) v' v hv' hv⟩,
     h3⟩
 
-/-- **Criterion (C3), form by form, gives every term**: if every form is
+/-- **Criteria (C3) and (C4), form by form, give every term**: if every form is
 `FormOK`, every term has at most one value, a value, exactly one, and agrees
 with its translation. -/
 theorem formOK_all (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
