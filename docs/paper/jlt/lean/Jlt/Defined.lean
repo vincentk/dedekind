@@ -1390,29 +1390,6 @@ theorem dom_of {sa : (tsig S).Srt} {E : FEnv S} (H : Hyp Pf sa.1.decls) (h : Env
   | dcl => exact H
   | prog => exact H
 
-/-- **Totality from admission, form by form.**  In an admitted program, a
-term of the typed signature at a sort whose declarations are among the
-program's has exactly one value at an environment that `EnvOK` admits: its
-erasure, a term of `fsig`, evaluates there to one value, which is moreover
-of the annotated type and the standard's value of the annotated expression
-(`rng`).  The totality of the declarations that `dom` asks (`Hyp`) is
-discharged by `program_hyp`. -/
-theorem fjlt_total_admitted (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
-    {s : FSort S} (hs : ∀ d, d ∈ s.decls → d ∈ p.decls) {a : Ann s} (t : Term (tsig S) ⟨s, a⟩)
-    (E : FEnv S) (hE : EnvOK p.decls ⟨s, a⟩ E) :
-    (∃ v, (fsrc p.decls).eval (Term.erase Ann Ok t) E v ∧ rng p.decls ⟨s, a⟩ E v) ∧
-    ∃ v, (fsrc p.decls).eval (Term.erase Ann Ok t) E v ∧
-      ∀ v', (fsrc p.decls).eval (Term.erase Ann Ok t) E v' → v' = v := by
-  have H := program_hyp p had
-  have hD : dom p.decls ⟨s, a⟩ E :=
-    dom_of ⟨hs, H.uniq, H.coh, H.wf, fun d h => H.total d (hs d h)⟩ hE
-  have hd := tjlt_defined_all (Pf := p.decls) t E hD
-  have ht := tjlt_total_all (Pf := p.decls) t E hD
-  rw [show (tsrc p.decls).eval t = (fsrc p.decls).eval (Term.erase Ann Ok t) from
-    eval_erase Ann Ok (fsrc p.decls) t] at hd ht
-  exact ⟨hd, ht⟩
-
-
 /-! ## Coverage: every typed phrase is a term of `tsig`
 
 The analogue of `cover_e` and its companions, by induction over the typing
@@ -1730,6 +1707,110 @@ theorem decl_total_closure {Pf P : List (Decl S)} (H : Hyp Pf P) {d : Decl S} (h
   obtain ⟨_, _, hT⟩ := tjlt_defined_all (Pf := Pf) t ([], []) H
   exact hT
 
+/-! ## The totality of the declarations, through Theorem `closure`
+
+At a program, the property says that its declarations are total, where they
+are the program's and the conditions of admission on the program hold; at a
+declaration, `DF` says that it is total where those before it are (`dom` is
+`Hyp`, `rng` is `TotalT`).  The form that appends a declaration preserves the
+first from the two, so Theorem `closure` at a term of the program's sort
+gives the totality that `Hyp` asks, and only uniqueness, coherence and
+well-formedness are taken from admission. -/
+
+/-- The declarations `P` are total, where they are among `Pf` and `Pf` meets
+the conditions of admission that `Hyp` asks besides totality. -/
+def ProgTotal (Pf P : List (Decl S)) : Prop :=
+  (∀ d, d ∈ P → d ∈ Pf) → Unique3 Pf → Coherent Pf → WF Pf → ∀ d ∈ P, TotalT Pf d
+
+/-- `ProgTotal` at a program, nothing elsewhere. -/
+def PT (Pf : List (Decl S)) : (tsig S).Srt → Prop
+  | ⟨.prog P, _⟩ => ProgTotal Pf P
+  | _ => True
+
+/-- Defined, and at a program its declarations total. -/
+abbrev DT (Pf : List (Decl S)) (sa : (tsig S).Srt) (m : FEnv S → (tsrc Pf).Val sa → Prop) : Prop :=
+  DF Pf sa m ∧ PT Pf sa
+
+/-- **Every form of `tsig` preserves `DT`**: `DF` by `tjlt_defined`; `PT` at
+the empty program trivially, and at `psnoc P d` from `PT` at `P` and the
+totality of `d` that `DF` gives at `dcl P d` among the total `P`. -/
+theorem tjlt_defined_total : ∀ {sa : (tsig S).Srt} (φ : (tsig S).Form sa),
+    PreservesSrc (Src := tsrc Pf) (DT Pf) φ := by
+  intro ⟨s, a⟩ φ ms hms
+  refine ⟨tjlt_defined φ ms (fun j => (hms j).1), ?_⟩
+  obtain ⟨⟨φ, as⟩, h⟩ := φ
+  cases φ with
+  | pnil => intro _ _ _ _ d hd; exact nomatch hd
+  | psnoc P d =>
+    intro hs hU hC hW e he
+    have h0 : ProgTotal Pf P := (hms ⟨0, lt0⟩).2
+    have h1 : DF Pf ⟨.dcl P d, as ⟨1, lt1⟩⟩ (ms ⟨1, lt1⟩) := (hms ⟨1, lt1⟩).1
+    have hsP : ∀ x, x ∈ P → x ∈ Pf := fun x hx => hs x (List.mem_append_left _ hx)
+    have hT : ∀ x ∈ P, TotalT Pf x := h0 hsP hU hC hW
+    rcases List.mem_append.1 he with he | he
+    · exact hT e he
+    · rw [List.mem_singleton] at he
+      subst he
+      obtain ⟨_, _, hd⟩ := h1 ([], []) ⟨hsP, hU, hC, hW, hT⟩
+      exact hd
+  | _ => trivial
+
+/-- **Coverage of a program**: declarations each ok in those before them and
+meeting the conditions extend a term of a program's sort. -/
+theorem cov_prog : ∀ (ds pre : List (Decl S)), WF (pre ++ ds) → DeclsOK pre ds →
+    (∀ d ∈ ds, d.Cond) → Nonempty (Term (tsig S) ⟨.prog pre, ()⟩) →
+    Nonempty (Term (tsig S) ⟨.prog (pre ++ ds), ()⟩)
+  | [], pre, _, _, _, t => by rw [List.append_nil]; exact t
+  | d :: ds, pre, hW, hok, hc, t => by
+    have hWp : WF pre := fun e he => hW e (List.mem_append_left _ he)
+    have td := cov_dcl hWp hok.1 (hc d (List.mem_cons_self ..))
+    have t' : Nonempty (Term (tsig S) ⟨.prog (pre ++ [d]), ()⟩) :=
+      cov (.psnoc pre d) (dpair () ()) trivial (fin2_dall t td)
+    have e : pre ++ d :: ds = pre ++ [d] ++ ds := by simp
+    rw [e]
+    exact cov_prog ds (pre ++ [d]) (by rw [← e]; exact hW) hok.2
+      (fun x hx => hc x (List.mem_cons_of_mem _ hx)) t'
+
+/-- **The declarations of an admitted program are total, through Theorem
+`closure`** (`closure_src` at `DT`, over the term of the program's sort that
+`cov_prog` gives): the statement of `program_hyp`, whose totality is not
+taken from `decls_total3`.  Uniqueness, coherence and well-formedness are
+conditions of admission. -/
+theorem program_hyp_closure (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    Hyp p.decls p.decls := by
+  have hok := items_decls p.items [] had.ok
+  have hW : WF p.decls := wf_decls _ [] hok
+  have ht := cov_prog p.decls [] (by rw [List.nil_append]; exact hW) hok had.cond
+    (cov (.pnil (S := S)) (fun j => j.elim0) trivial (fun j => j.elim0))
+  rw [List.nil_append] at ht
+  obtain ⟨t⟩ := ht
+  have h : ProgTotal p.decls p.decls :=
+    (closure_src (Src := tsrc p.decls) (DT p.decls) tjlt_defined_total t).2
+  exact ⟨fun _ h => h, had.unique, had.coherent, hW, h (fun _ h => h) had.unique had.coherent hW⟩
+
+/-- **Totality from admission, form by form.**  In an admitted program, a
+term of the typed signature at a sort whose declarations are among the
+program's has exactly one value at an environment that `EnvOK` admits: its
+erasure, a term of `fsig`, evaluates there to one value, which is moreover
+of the annotated type and the standard's value of the annotated expression
+(`rng`).  The totality of the declarations that `dom` asks (`Hyp`) is
+discharged through Theorem `closure` (`program_hyp_closure`). -/
+theorem fjlt_total_admitted (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
+    {s : FSort S} (hs : ∀ d, d ∈ s.decls → d ∈ p.decls) {a : Ann s} (t : Term (tsig S) ⟨s, a⟩)
+    (E : FEnv S) (hE : EnvOK p.decls ⟨s, a⟩ E) :
+    (∃ v, (fsrc p.decls).eval (Term.erase Ann Ok t) E v ∧ rng p.decls ⟨s, a⟩ E v) ∧
+    ∃ v, (fsrc p.decls).eval (Term.erase Ann Ok t) E v ∧
+      ∀ v', (fsrc p.decls).eval (Term.erase Ann Ok t) E v' → v' = v := by
+  have H := program_hyp_closure p had
+  have hD : dom p.decls ⟨s, a⟩ E :=
+    dom_of ⟨hs, H.uniq, H.coh, H.wf, fun d h => H.total d (hs d h)⟩ hE
+  have hd := tjlt_defined_all (Pf := p.decls) t E hD
+  have ht := tjlt_total_all (Pf := p.decls) t E hD
+  rw [show (tsrc p.decls).eval t = (fsrc p.decls).eval (Term.erase Ann Ok t) from
+    eval_erase Ann Ok (fsrc p.decls) t] at hd ht
+  exact ⟨hd, ht⟩
+
+
 /-! ## Totality of a typed expression, with no term of `tsig` in the statement -/
 
 /-- **A typed expression of an admitted program has exactly one value**, at
@@ -1745,7 +1826,7 @@ theorem typed_value (p : Program S) {R : Ranking p.decls} (had : p.admitted R) {
     ∃ v, Eval p.decls η (e.subst θ) v ∧ VTy p.decls v (τ.subst θ) ∧
       (∀ v', Eval p.decls η (e.subst θ) v' → v' = v) ∧
       ∃ u : Term (fsig S) (.expr P DR Γ), ∀ w, (fsrc p.decls).eval u (θ, η) w ↔ w = v := by
-  have hW : WF P := fun d hd => (program_hyp p had).wf d (hs d hd)
+  have hW : WF P := fun d hd => (program_hyp_closure p had).wf d (hs d hd)
   obtain ⟨t⟩ := cov_e hW hΔs hDR h hg
   obtain ⟨⟨v, hv, hvt, hev, hu⟩, ⟨w, _, hwu⟩⟩ := fjlt_total_admitted p had (s := .expr P DR Γ) hs t (θ, η) hE
   refine ⟨v, hev, hvt, hu, Term.erase (Sg := fsig S) Ann Ok t, fun w' => ⟨fun h => ?_, fun h => ?_⟩⟩
@@ -1792,5 +1873,27 @@ theorem tests_value (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
   simp only [Ty.subst] at hvt
   obtain ⟨c, rfl, hc⟩ := vty_atom hvt
   exact ⟨c, S.bool_cases c hc, hv, hu⟩
+
+/-! ## Criterion (C3) at FJlt, all three properties at `tsig`
+
+Agreement and one value are proved at `fsig`, definedness at `tsig`; the
+first two transport to `tsig` along the refinement (`Adequate.refine`,
+`PreservesSrc.refine`), where the three are one `FormOK`. -/
+
+/-- **Every form of `tsig` meets (C3)**: one value on `svDom` at the sort
+refined, a value in `rng` on `dom`, and agreement in the reading of `T`. -/
+theorem tjlt_formOK (T : Target S) : ∀ {sa : (tsig S).Srt} (φ : (tsig S).Form sa),
+    FormOK ((frd T Pf).refine Ann Ok) (fun sa => svDom Pf sa.1) (dom Pf) (rng Pf) φ :=
+  fun {sa} φ => match sa, φ with
+  | ⟨_, _⟩, φ =>
+    ⟨PreservesSrc.refine (fjlt_singleValued (Pf := Pf) φ.1.1) φ rfl, tjlt_defined φ,
+      Adequate.refine (fjlt_adequate T φ.1.1) φ rfl⟩
+
+/-- Every term of `tsig` has at most one value, a value, exactly one, and
+agrees with its translation, by `formOK_all`. -/
+theorem tjlt_termOK (T : Target S) {sa : (tsig S).Srt} (t : Term (tsig S) sa) :
+    TermOK ((frd T Pf).refine Ann Ok) (fun sa => svDom Pf sa.1) (dom Pf) (rng Pf) sa
+      ((tsrc Pf).eval t) ((fcl S).refine Ann Ok |>.tr t) :=
+  formOK_all _ _ _ _ (fun _ _ h => dom_sv h) (tjlt_formOK T) t
 
 end Jlt.Defined

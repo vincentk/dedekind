@@ -375,7 +375,7 @@ The rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a
 The image is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
 Each form has at most one value and agrees with its image, which are one half of (C3) and (C4) (\texttt{Criteria.fjlt\_singleValued}, \texttt{Criteria.fjlt\_adequate}), and Theorems~\ref{thm:jlt:onevalue} and~\ref{thm:jlt:sufficient} follow for it by their inductions (\texttt{Criteria.fjlt\_sv\_admitted}, \texttt{Criteria.agreement\_criteria}).
 Each form has a value at values of the types of its parts, the other half of (C3), given that the declarations before it are total (\texttt{Defined.tjlt\_defined}), and Theorem~\ref{cor:stddefined} follows for it by its induction (\texttt{Defined.typed\_value}, \texttt{Defined.tests\_value}).
-That the declarations before a call are total is Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, by induction along the order of declarations.
+That the declarations before a call are total is the same induction, on the program as a sequence of declarations (\texttt{Defined.program\_hyp\_closure}).
 \end{proof}
 
 \begin{corollary}[Homomorphism]

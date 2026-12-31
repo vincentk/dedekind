@@ -243,4 +243,182 @@ theorem eval_erase (Src : Source Sg) :
 
 end Refine
 
+/-! ### A selection of forms
+
+A grammar as a selection of the forms of a signature: the same sorts, the
+forms that `keep` admits.  A term over the selection is a term over the
+signature (`Term.embed`), with the same evaluation and translation; so each
+instance of `closure` holds of the terms over the selection where every
+selected form has the property, whatever the forms left out. -/
+
+section Select
+variable (keep : {s : Sg.Srt} → Sg.Form s → Prop)
+
+/-- The signature of the forms that `keep` selects. -/
+def Sig.select : Sig where
+  Srt := Sg.Srt
+  Form := fun s => {φ : Sg.Form s // keep φ}
+  arity := fun φ => Sg.arity φ.1
+  part := fun φ j => Sg.part φ.1 j
+
+/-- The source on the selection: the rules of the selected forms. -/
+def Source.select (Src : Source Sg) : Source (Sig.select keep) :=
+  ⟨Src.Env, Src.Val, fun φ ms => Src.rule φ.1 ms⟩
+
+/-- The clauses of the selected forms. -/
+def Clauses.select (C : Clauses Sg) : Clauses (Sig.select keep) :=
+  ⟨C.Out, fun φ ts => C.cl φ.1 ts⟩
+
+/-- The reading of the selection: that of the signature. -/
+def Reading.select {Src : Source Sg} {C : Clauses Sg} {TE : Type} (R : Reading Src C TE) :
+    Reading (Src.select keep) (C.select keep) TE :=
+  ⟨R.env, R.out⟩
+
+/-- A term over the selection, as a term over the signature. -/
+def Term.embed : {s : Sg.Srt} → Term (Sig.select keep) s → Term Sg s
+  | _, .node φ args => .node φ.1 (fun j => Term.embed (args j))
+
+theorem eval_embed (Src : Source Sg) :
+    ∀ {s : Sg.Srt} (t : Term (Sig.select keep) s), (Src.select keep).eval t = Src.eval (t.embed keep)
+  | _, .node φ args => by
+    simp only [Source.eval, Term.embed]
+    exact congrArg (Src.rule φ.1) (funext fun j => eval_embed Src (args j))
+
+theorem tr_embed (C : Clauses Sg) :
+    ∀ {s : Sg.Srt} (t : Term (Sig.select keep) s), (C.select keep).tr t = C.tr (t.embed keep)
+  | _, .node φ args => by
+    simp only [Clauses.tr, Term.embed]
+    exact congrArg (C.cl φ.1) (funext fun j => tr_embed C (args j))
+
+variable {keep}
+
+/-- **Closure over a selection**: a property that every selected form
+preserves holds of every term over the selection. -/
+theorem closure_select {Src : Source Sg} {C : Clauses Sg}
+    (P : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → C.Out s → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → Preserves P φ)
+    {s : Sg.Srt} (t : Term (Sig.select keep) s) : P s (Src.eval (t.embed keep)) (C.tr (t.embed keep)) := by
+  rw [← eval_embed keep Src t, ← tr_embed keep C t]
+  exact closure (Src := Src.select keep) (C := C.select keep) P (fun φ => h φ.1 φ.2) t
+
+theorem closure_src_select {Src : Source Sg} (Q : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → PreservesSrc Q φ) {s : Sg.Srt}
+    (t : Term (Sig.select keep) s) : Q s (Src.eval (t.embed keep)) :=
+  closure_select (C := Clauses.unit Sg) (fun s m _ => Q s m) (fun φ hk ms _ hj => h φ hk ms hj) t
+
+theorem adequacy_select {Src : Source Sg} {C : Clauses Sg} {TE : Type} (R : Reading Src C TE)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → Adequate R φ) {s : Sg.Srt}
+    (t : Term (Sig.select keep) s) : Agrees R s (Src.eval (t.embed keep)) (C.tr (t.embed keep)) :=
+  closure_select (Agrees R) h t
+
+theorem singleValued_select {Src : Source Sg} (D : (s : Sg.Srt) → Src.Env → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → PreservesSrc (SingleValued D) φ) {s : Sg.Srt}
+    (t : Term (Sig.select keep) s) : SingleValued D s (Src.eval (t.embed keep)) :=
+  closure_src_select _ h t
+
+theorem defined_select {Src : Source Sg} (D : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → PreservesSrc (Defined D Rg) φ) {s : Sg.Srt}
+    (t : Term (Sig.select keep) s) : Defined D Rg s (Src.eval (t.embed keep)) :=
+  closure_src_select _ h t
+
+end Select
+
+/-! ### What criterion (C3) asks of one form
+
+At most one value on the domain `D₁`, a value in the range `Rg` on the domain
+`D₂`, and agreement with the clause.  Two domains, since a binder may need
+less of an environment for one value than for a value. -/
+
+section FormOK
+variable {Src : Source Sg} {C : Clauses Sg} {TE : Type}
+
+/-- The three per-form properties of criterion (C3) at the form `φ`. -/
+structure FormOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) {s : Sg.Srt} (φ : Sg.Form s) : Prop where
+  one : PreservesSrc (SingleValued D₁) φ
+  val : PreservesSrc (Defined D₂ Rg) φ
+  agree : Adequate R φ
+
+/-- What the three give a term: at most one value, a value, so exactly one
+where the domain of a value is in that of one value, and agreement. -/
+structure TermOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (s : Sg.Srt)
+    (m : Src.Env → Src.Val s → Prop) (o : C.Out s) : Prop where
+  one : SingleValued D₁ s m
+  val : Defined D₂ Rg s m
+  total : Total D₂ s m
+  agree : Agrees R s m o
+
+theorem termOK_of {R : Reading Src C TE} {D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop}
+    {Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop} (hD : ∀ s η, D₂ s η → D₁ s η) {s : Sg.Srt}
+    {m : Src.Env → Src.Val s → Prop} {o : C.Out s} (h1 : SingleValued D₁ s m)
+    (h2 : Defined D₂ Rg s m) (h3 : Agrees R s m o) : TermOK R D₁ D₂ Rg s m o :=
+  ⟨h1, h2, fun η hη => let ⟨v, hv, _⟩ := h2 η hη; ⟨v, hv, fun v' hv' => h1 η (hD s η hη) v' v hv' hv⟩,
+    h3⟩
+
+/-- **Criterion (C3), form by form, gives every term**: if every form is
+`FormOK`, every term has at most one value, a value, exactly one, and agrees
+with its translation. -/
+theorem formOK_all (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (hD : ∀ s η, D₂ s η → D₁ s η)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), FormOK R D₁ D₂ Rg φ) {s : Sg.Srt} (t : Term Sg s) :
+    TermOK R D₁ D₂ Rg s (Src.eval t) (C.tr t) :=
+  termOK_of hD (singleValued_all D₁ (fun φ => (h φ).one) t) (defined_all D₂ Rg (fun φ => (h φ).val) t)
+    (adequacy R (fun φ => (h φ).agree) t)
+
+/-- The same over a selection: `FormOK` asked only of the selected forms. -/
+theorem formOK_select {keep : {s : Sg.Srt} → Sg.Form s → Prop} (R : Reading Src C TE)
+    (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop) (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop)
+    (hD : ∀ s η, D₂ s η → D₁ s η) (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → FormOK R D₁ D₂ Rg φ)
+    {s : Sg.Srt} (t : Term (Sig.select keep) s) :
+    TermOK R D₁ D₂ Rg s (Src.eval (t.embed keep)) (C.tr (t.embed keep)) :=
+  termOK_of hD (singleValued_select D₁ (fun φ hk => (h φ hk).one) t)
+    (defined_select D₂ Rg (fun φ hk => (h φ hk).val) t) (adequacy_select R (fun φ hk => (h φ hk).agree) t)
+
+end FormOK
+
+/-! ### Clauses and readings on a refinement
+
+The clause and the reading of a refined form are those of the form it
+refines, so a per-form property of the form transports to its refinements. -/
+
+section RefineCl
+variable (Ann : Sg.Srt → Type)
+  (Ok : {s : Sg.Srt} → (φ : Sg.Form s) → Ann s → ((j : Fin (Sg.arity φ)) → Ann (Sg.part φ j)) → Prop)
+
+/-- The clauses on the refinement: those of the forms refined. -/
+def Clauses.refine (C : Clauses Sg) : Clauses (Sig.refine Ann Ok) :=
+  ⟨fun sa => C.Out sa.1, fun φ ts => C.cl φ.1.1 ts⟩
+
+/-- The reading on the refinement: that of the sorts refined. -/
+def Reading.refine {Src : Source Sg} {C : Clauses Sg} {TE : Type} (R : Reading Src C TE) :
+    Reading (Src.refine Ann Ok) (C.refine Ann Ok) TE :=
+  ⟨fun sa => R.env sa.1, fun sa => R.out sa.1⟩
+
+theorem tr_erase (C : Clauses Sg) :
+    ∀ {sa : (Sig.refine Ann Ok).Srt} (t : Term (Sig.refine Ann Ok) sa),
+      (C.refine Ann Ok).tr t = C.tr (Term.erase Ann Ok t)
+  | _, .node φ args => by
+    simp only [Clauses.tr, Term.erase]
+    exact congrArg (C.cl φ.1.1) (funext fun j => tr_erase C (args j))
+
+variable {Ann Ok}
+
+/-- A property of evaluations preserved by a form is preserved by each of its
+refinements, read at the sort refined. -/
+theorem PreservesSrc.refine {Src : Source Sg} {Q : (s : Sg.Srt) → (Src.Env → Src.Val s → Prop) → Prop}
+    {s : Sg.Srt} {φ : Sg.Form s} (h : PreservesSrc Q φ) {a : Ann s}
+    (φ' : (Sig.refine Ann Ok).Form ⟨s, a⟩) (e : φ'.1.1 = φ) :
+    PreservesSrc (Src := Src.refine Ann Ok) (fun sa m => Q sa.1 m) φ' := by
+  subst e; exact h
+
+/-- An adequate form has adequate refinements. -/
+theorem Adequate.refine {Src : Source Sg} {C : Clauses Sg} {TE : Type} {R : Reading Src C TE}
+    {s : Sg.Srt} {φ : Sg.Form s} (h : Adequate R φ) {a : Ann s}
+    (φ' : (Sig.refine Ann Ok).Form ⟨s, a⟩) (e : φ'.1.1 = φ) : Adequate (R.refine Ann Ok) φ' := by
+  subst e; exact h
+
+end RefineCl
+
 end Jlt.Closure
