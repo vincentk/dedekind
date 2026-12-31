@@ -196,8 +196,8 @@ They give one value.
 \subsection{Execution: values}
 \label{sec:fjlt:dynamic}
 
-Translation ends in the resolved program, where every expression has a type.
-Execution erases the types: a value is a constant of an atom or a tuple of values, $v ::= c \mid \tc{(}\overline{v}\tc{)}$, and a tuple does not say of which struct it is.
+$\mathit{translate}_{\mathrm{FJlt}}$ ends in the tree of a resolved program (Definition~\ref{def:program}), where every expression has a type.
+$\mathit{execute}_{\mathrm{FJlt}}$ erases the types: a value is a constant of an atom or a tuple of values, $v ::= c \mid \tc{(}\overline{v}\tc{)}$, and a tuple does not say of which struct it is.
 The judgement $\eta \vdash e \ev v$ gives an expression its value under the values $\eta$ of the variables in scope, and $\eta \vdash B \ev v$ a body (Figure~\ref{fig:fjlt-dynamic}).
 
 \begin{figure}[htbp]

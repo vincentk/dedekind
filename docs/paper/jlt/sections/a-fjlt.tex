@@ -178,9 +178,9 @@ cast & \texttt{expr.static.cast}/4, /10, \texttt{concept.convertible}/1 & \textt
 
 \begin{lemma}[Erasure]
 \label{lem:erasure}
-The values of FJlt carry no types (Section~\ref{sec:fjlt:dynamic}).
-So that the definitions of a name give one value does not make them give one type: there is a program, each declaration of which is ok, in which they give one value and an expression has two types.
-Where the definitions of a name and the requirements of a declaration also give one result type (Table~\ref{tab:kernel-conditions}), an expression has at most one type.
+$\mathit{execute}_{\mathrm{FJlt}}$ erases the types of the tree (Section~\ref{sec:fjlt:dynamic}).
+There is a program, each declaration of which is ok, in which the definitions of a name give one value and an expression has two types.
+Where the definitions of a name and the requirements of a declaration give one result type (Table~\ref{tab:kernel-conditions}), $\mathit{translate}_{\mathrm{FJlt}}$ gives an expression at most one type.
 Both are mechanised (\texttt{OneType.\allowbreak twoMk\_two\_types}, \texttt{OneType.\allowbreak typed\_unique'})~\cite{Krautler_dedekind_2026}.
 \end{lemma}
 
