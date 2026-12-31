@@ -500,8 +500,8 @@ inductive TyOK (P : List (Decl S)) (αs : List Name) : Ty S → Prop
   /-- **Not in the figures**: a struct declared before. -/
   | str {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       Decl.struct none O fs c ∈ P → TyOK P αs (.str O)
-  /-- A struct template declared before, applied to as many formed types as it
-  has parameters: the row "struct template, written with its arguments" of
+  /-- **Not in the figures**: a struct template declared before, applied to as
+  many formed types as it has parameters: the row "struct template, written with its arguments" of
   Table `tab:transcription`. -/
   | app {O : Name} {σs : List (Ty S)} {h : Header S} {fs : List (Ty S × Name)}
       {c : Option (CallOp S)} :

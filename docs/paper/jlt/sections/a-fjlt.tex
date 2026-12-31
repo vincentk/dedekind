@@ -151,9 +151,9 @@ branch and step, by \textsc{E-True}, \textsc{E-False} & \texttt{stmt.if}/1 & \te
 \textsc{Q-Named} & \texttt{temp.inst}/17, \texttt{temp.res.general}/6.1 & \texttt{Ent.Ent\_Named}, \texttt{Names} & The second reading of Table~\ref{tab:plugs}. \\
 \textsc{Q-Concept} & \texttt{temp.names}/9, \texttt{temp.constr.normal}/1.3, /1.4, \texttt{temp.constr.op}/2, \texttt{temp.constr.decl}/3 & \texttt{Ent.Ent\_Concept} & The conjunction condition. \\
 \textsc{Q-Req} & \texttt{expr.prim.req.general}/5, \texttt{expr.prim.req.compound}/1.1, /1.3.2, \texttt{temp.constr.atomic}/3, \texttt{concept.same}, \texttt{dcl.type.decltype}/1.6, \texttt{expr.type}/2, \texttt{temp.deduct.type}/4 & \texttt{Ent.Ent\_Req}, \texttt{ReqsOK.cons} & Every type parameter can be deduced. Without that condition a required call of a template could hold by the rule and not in \Cpp{}. \\
-\textsc{Q-Conv} & as \textsc{Q-Req}, \texttt{concept.convertible}/1, \texttt{conv.integral}/3 & \texttt{Ent.Ent\_Req}, \texttt{ReqsOK.conv}, \texttt{Converts} & Holds only where \Cpp{} holds, not conversely. Needs clause 2b read over every definition with the call's parameter types. \\
-\textsc{D-Fun} & \texttt{dcl.constexpr}/3, \texttt{dcl.fct}/5, \texttt{basic.def.odr}/2 & \texttt{DeclOK.D\_Fun} & Calls only definitions before it. \\
-\textsc{D-Struct} & \texttt{dcl.init.aggr}/1, \texttt{class.mfct.non.static}/2 & \texttt{D\_Struct}, \texttt{D\_StructTemplate}, \texttt{CallOK} & \\
+\textsc{Q-Conv} & as \textsc{Q-Req}, \texttt{concept.convertible}/1, \texttt{conv.integral}/3 & \texttt{Ent.Ent\_Req}, \texttt{ReqsOK.conv}, \texttt{Converts} & Holds only where \Cpp{} holds, not conversely. Needs the reading of Table~\ref{tab:plugs} on two definitions. \\
+\textsc{D-Fun} & \texttt{dcl.constexpr}/3, \texttt{dcl.fct}/5, \texttt{basic.def.odr}/2, \texttt{basic.scope.pdecl}/1 & \texttt{DeclOK.D\_Fun} & Calls only definitions before it. \\
+\textsc{D-Struct} & \texttt{dcl.init.aggr}/1, \texttt{class.mfct.non.static}/2, \texttt{basic.scope.pdecl}/1 & \texttt{D\_Struct}, \texttt{D\_StructTemplate}, \texttt{CallOK} & \\
 \textsc{D-Template} & \texttt{temp.inst}/17, \texttt{temp.res.general}/6.1, \texttt{temp.deduct.general}/8 & \texttt{DeclOK.D\_Template} & The second reading of Table~\ref{tab:plugs}. \\
 a test & \texttt{dcl.pre}/10, \texttt{expr.const}/5.3, /5.7, /5.8, /5.9 & \texttt{TestOK}, \texttt{TestHolds}, \texttt{ItemsOK} & $L \geq \mathit{bound}(p)$. \\
 \midrule
@@ -277,8 +277,8 @@ A test is typed at \texttt{bool}, which the contextual conversion leaves as it i
 
 \paragraph{Evaluation.}
 \textsc{E-Var} gives the value of the object, which is what an lvalue-to-rvalue conversion reads~\cite[{\texttt{conv.lval}/3.2, /3.4}]{cpp23standard}.
-\textsc{E-Cid} gives a concept the truth value of the rules, which by its condition is the standard's.
 By clause~1b nothing writes it while a callee runs, so a parameter by reference to \texttt{const} reads the value of its argument.
+\textsc{E-Cid} gives a concept the truth value of the rules, which by its condition is the standard's.
 \textsc{E-Un} and \textsc{E-Op} apply the operator's function, which is the standard's value, modulo $2^N$ at an unsigned atom~\cite[{\texttt{basic.fundamental}/2}]{cpp23standard}.
 $\ominus$ and $\oplus$ have a value at every argument, so no operation has undefined behaviour~\cite[{\texttt{expr.pre}/4}]{cpp23standard}.
 \textsc{E-Op} evaluates the second operand of \texttt{\&\&}, where \Cpp{} may not~\cite[{\texttt{expr.log.and}/1}]{cpp23standard}.
