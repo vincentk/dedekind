@@ -3,11 +3,13 @@
 
 One calculus, written to be read beside Section 2 of the paper
 (`sections/2-fjlt.tex`): the grammar of Figure `fig:kernel-syntax`, the
-conditions of Table `tab:kernel-conditions`, the static rules of Figure
-`fig:fjlt-static` and the dynamic rules of Figure `fig:fjlt-dynamic`.  Each
-constructor of a relation carries the name of the paper's rule it writes; a
-constructor whose name the paper does not have is marked **Addition** and is a
-rule the figures leave to "are like".
+conditions of Table `tab:kernel-conditions`, the static rules of Figures
+`fig:fjlt-static` and `fig:fjlt-static-decl` and the dynamic rules of Figure
+`fig:fjlt-dynamic`.  Each constructor of a relation carries the name of the
+paper's rule it writes, as Table `tab:transcription` of `sections/a-fjlt.tex`
+pairs them; a constructor that writes a rule at a struct template, or at an
+operator `⊘`, says so; a constructor that writes no rule of the figures is
+marked **Not in the figures**.
 
 Stage 1 of the formalisation: definitions and the listings as examples.  No
 theorem about the calculus is stated here.
@@ -185,8 +187,8 @@ inductive Expr (S : Atoms) where
   | un : S.USym → Expr S → Expr S
   /-- `e ⊕ e` -/
   | bin : S.BSym → Expr S → Expr S → Expr S
-  /-- `e ⊘ e`, an operator with no value at a zero divisor (`%`).  **Addition**:
-  the grammar's `⊕` excludes it, Table `tab:kernel-conditions` conditions it. -/
+  /-- `e ⊘ e`, an operator with no value at a zero divisor (`%`): the
+  grammar's `⊕` excludes it, Table `tab:kernel-conditions` conditions it. -/
   | pbin : S.PSym → Expr S → Expr S → Expr S
   /-- `e ? e : e` -/
   | cond : Expr S → Expr S → Expr S → Expr S
@@ -469,29 +471,38 @@ theorem Casts.subst (θ : TSubst S) {τ' τ : Ty S} : Casts τ' τ → Casts (τ
   | .str O => .str O
   | .app O σs => .app O _
 
-/-! ## Static rules (Figure `fig:fjlt-static`)
+/-! ## Static rules (Figures `fig:fjlt-static` and `fig:fjlt-static-decl`)
 
 `Typed P Δ Γ e τ` is `Δ;Γ ⊢ e : τ`, and `Ent P Δ Q` is `Δ ⊩ Q`.  `P` is the
 list of declarations before the one being checked, so that a definition calls
 only definitions before it (Table `tab:kernel-conditions`, clause 3). -/
 
-/-- **Addition.**  `Δ` names `Q`: `Q` is one of the constraints `Δ`, or one of
-those of a concept that `Δ` names, at its arguments.  The paper says "named
-by `Δ`" in `T-Req` and in the prose on `⊩` without a rule. -/
+/-- `Δ` names `Q`: `Q` is one of the constraints `Δ`, or one of those of a
+concept that `Δ` names, at its arguments.  The paper defines "names" in the
+prose of Section 2, without a rule, and uses it in T-Req, T-Conv and Q-Named;
+Table `tab:transcription` lists `Names` in the row of Q-Named. -/
 inductive Names (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
   | here {Q : Constr S} : Q ∈ Δ → Names P Δ Q
   | unfold {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} {Q Q' : Constr S} :
       Names P Δ (.concept C σs) → Decl.concept αs C Qs ∈ P → Q ∈ Qs →
       Q' = Q.subst (TSubst.mk αs σs) → Names P Δ Q'
 
-/-- **Addition.**  A type is formed: its type parameters among `αs`, its
-structs declared before, a struct template applied to as many types as it has
-parameters.  The paper has no rule for it. -/
+/-- A type is formed: its type parameters among `αs`, its structs declared
+before, a struct template applied to as many types as it has parameters.  The
+paper has no rule for it; the caption of Figure `fig:fjlt-static-decl` says
+"formed" in "`ᾱ` abstract", and Table `tab:transcription` lists `TyOK.app` in
+the row "struct template, written with its arguments". -/
 inductive TyOK (P : List (Decl S)) (αs : List Name) : Ty S → Prop
+  /-- **Not in the figures**: a type parameter in scope. -/
   | var {α : Name} : α ∈ αs → TyOK P αs (.var α)
+  /-- **Not in the figures**: an atom. -/
   | atom {b : S.A} : TyOK P αs (.atom b)
+  /-- **Not in the figures**: a struct declared before. -/
   | str {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       Decl.struct none O fs c ∈ P → TyOK P αs (.str O)
+  /-- A struct template declared before, applied to as many formed types as it
+  has parameters: the row "struct template, written with its arguments" of
+  Table `tab:transcription`. -/
   | app {O : Name} {σs : List (Ty S)} {h : Header S} {fs : List (Ty S × Name)}
       {c : Option (CallOp S)} :
       Decl.struct (some h) O fs c ∈ P → σs.length = h.params.length →
@@ -506,15 +517,16 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
   /-- **T-Const**: `c` a constant of `b`. -/
   | T_Const {Γ : Ctx S} {c : S.V} {b : S.A} :
       S.atomOf c = b → Typed P Δ Γ (.const c) (.atom b)
-  /-- **Addition**, `⊖ e`, like T-Op. -/
+  /-- **T-Un**: `⊖ : b₁ → b`. -/
   | T_Un {Γ : Ctx S} {u : S.USym} {e : Expr S} {b₁ b : S.A} :
       S.unTy u b₁ = some b → Typed P Δ Γ e (.atom b₁) → Typed P Δ Γ (.un u e) (.atom b)
   /-- **T-Op**: `⊕ : b₁ × b₂ → b`. -/
   | T_Op {Γ : Ctx S} {o : S.BSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
       S.binTy o b₁ b₂ = some b → Typed P Δ Γ e₁ (.atom b₁) → Typed P Δ Γ e₂ (.atom b₂) →
       Typed P Δ Γ (.bin o e₁ e₂) (.atom b)
-  /-- **Addition**, an operator with no value at a zero divisor, like T-Op.
-  That it occurs only under a guard is the condition `Expr.Guarded`. -/
+  /-- **T-Op**, at an operator `⊘` with no value at a zero divisor, which is
+  typed as `⊕`.  That it occurs only under a guard is the condition
+  `Expr.Guarded`. -/
   | T_POp {Γ : Ctx S} {o : S.PSym} {e₁ e₂ : Expr S} {b₁ b₂ b : S.A} :
       S.pbinTy o b₁ b₂ = some b → Typed P Δ Γ e₁ (.atom b₁) → Typed P Δ Γ e₂ (.atom b₂) →
       Typed P Δ Γ (.pbin o e₁ e₂) (.atom b)
@@ -531,8 +543,7 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       Decl.func none τ f ps B ∈ P → ts = ps.map Param.ty → TArgs P Δ Γ es ts →
       Typed P Δ Γ (.call f ts es) τ
   /-- **T-Use**: `template<ᾱ> requires Q̄ τ f(τ̄ x̄)`, `Δ ⊩ Q̄[σ̄/ᾱ]`,
-  `Δ;Γ ⊢ eᵢ : τᵢ[σ̄/ᾱ]`; the annotation is `τ̄[σ̄/ᾱ]`.  The number of `σ̄`
-  is that of `ᾱ` (added). -/
+  `|σ̄| = |ᾱ|`, `Δ;Γ ⊢ eᵢ : τᵢ[σ̄/ᾱ]`; the annotation is `τ̄[σ̄/ᾱ]`. -/
   | T_Use {Γ : Ctx S} {f : Name} {ts : List (Ty S)} {es : List (Expr S)} {τ' τ : Ty S}
       {αs : List Name} {Qs : List (Constr S)} {ps : List (Param S)} {B : Body S}
       {σs : List (Ty S)} :
@@ -553,13 +564,13 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       Names P Δ (.requires ps rs) → (⟨r, .convertibleTo, τ⟩ : Req S) ∈ rs →
       TArgs P Δ Γ es (ps.map Param.ty) →
       e = .cast τ (r.substVars ((ps.map Param.name).zip es)) → Typed P Δ Γ e τ
-  /-- **Addition**, `e(ē)` at a struct `O`, like T-Call: the call of its call
-  operator. -/
+  /-- **T-Obj**: `e(ē)` at a struct `O`, the call of its call operator. -/
   | T_ObjCall {Γ : Ctx S} {O : Name} {e : Expr S} {es : List (Expr S)}
       {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S} :
       Typed P Δ Γ e (.str O) → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
       TArgs P Δ Γ es (ps.map Param.ty) → Typed P Δ Γ (.ocall (.str O) e es) τ
-  /-- **Addition**, `e(ē)` at a struct template `O<σ̄>`, like T-Use. -/
+  /-- **T-Obj**, at a struct template: `e(ē)` at `O<σ̄>`, with the
+  constraints of `O` as in T-Use. -/
   | T_ObjUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
       {αs : List Name} {Qs : List (Constr S)} {fs : List (Ty S × Name)} {τ τ' : Ty S}
       {ps : List (Param S)} {B : Body S} :
@@ -572,8 +583,8 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       {c : Option (CallOp S)} :
       Decl.struct none O fs c ∈ P → TArgs P Δ Γ es (fs.map Prod.fst) →
       Typed P Δ Γ (.agg (.str O) es) (.str O)
-  /-- **Addition**, `O<σ̄>{ē}`, like T-Agg with the constraints of `O` as in
-  T-Use.  The arguments `σ̄` are written, so each is a formed type (`TyOK`):
+  /-- **T-Agg**, at a struct template: `O<σ̄>{ē}`, with the constraints of
+  `O` as in T-Use.  The arguments `σ̄` are written, so each is a formed type (`TyOK`):
   its structs declared before, each struct template in it applied to as many
   types as it has parameters.  The judgement carries no list of the type
   parameters in scope, so the type parameters of `σ̄` are any (`∃ βs`). -/
@@ -588,74 +599,83 @@ inductive Typed (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Expr S �
       {c : Option (CallOp S)} {τ : Ty S} :
       Typed P Δ Γ e (.str O) → Decl.struct none O fs c ∈ P → fieldTy fs y = some τ →
       Typed P Δ Γ (.mem (.str O) e y) τ
-  /-- **Addition**, `e.y` at `O<σ̄>`, like T-Mem; as many `σ̄` as `O` has
-  parameters, as in T-AggUse (added in stage 3). -/
+  /-- **T-Mem**, at a struct template: `e.y` at `O<σ̄>`; as many `σ̄` as `O`
+  has parameters, as in `T_AggUse` (added in stage 3). -/
   | T_MemUse {Γ : Ctx S} {O : Name} {σs : List (Ty S)} {e : Expr S} {y : Name}
       {h : Header S} {fs : List (Ty S × Name)} {c : Option (CallOp S)} {τ τ' : Ty S} :
       Typed P Δ Γ e (.app O σs) → Decl.struct (some h) O fs c ∈ P →
       σs.length = h.params.length → fieldTy fs y = some τ →
       τ' = τ.subst (TSubst.mk h.params σs) → Typed P Δ Γ (.mem (.app O σs) e y) τ'
-  /-- **Addition**, `C<σ̄>` at `bool`: a concept declared before, at as many
+  /-- **T-Cid**: `C<σ̄>` at `bool`, a concept declared before, at as many
   types as it has parameters.  Its annotation is asked by `Expr.Sat`. -/
   | T_Cid {Γ : Ctx S} {C : Name} {σs : List (Ty S)} {b : Bool} {αs : List Name}
       {Qs : List (Constr S)} :
       Decl.concept αs C Qs ∈ P → σs.length = αs.length → Typed P Δ Γ (.cid C σs b) (.atom S.bool)
 
-/-- `Δ;Γ ⊢ eᵢ : τᵢ` for each `i`. -/
+/-- `Δ;Γ ⊢ eᵢ : τᵢ` for each `i`, the premises that the rules write with a
+bar. -/
 inductive TArgs (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Expr S) → List (Ty S) → Prop
   | nil {Γ : Ctx S} : TArgs P Δ Γ [] []
   | cons {Γ : Ctx S} {e : Expr S} {es : List (Expr S)} {τ : Ty S} {τs : List (Ty S)} :
       Typed P Δ Γ e τ → TArgs P Δ Γ es τs → TArgs P Δ Γ (e :: es) (τ :: τs)
 
-/-- `Δ ⊩ Q`.  **Addition**: the paper states `⊩` in prose only. -/
+/-- `Δ ⊩ Q`, the rules Q-Named, Q-Concept, Q-Req and Q-Conv of Figure
+`fig:fjlt-static-decl`. -/
 inductive Ent (P : List (Decl S)) (Δ : List (Constr S)) : Constr S → Prop
-  /-- At type parameters, because `Δ` names it. -/
+  /-- **Q-Named**: at type parameters, because `Δ` names it. -/
   | Ent_Named {Q : Constr S} : Names P Δ Q → Ent P Δ Q
-  /-- A concept holds where its constraints hold at its arguments. -/
+  /-- **Q-Concept**: a concept holds where its constraints hold at its
+  arguments. -/
   | Ent_Concept {C : Name} {σs : List (Ty S)} {αs : List Name} {Qs : List (Constr S)} :
       Decl.concept αs C Qs ∈ P → σs.length = αs.length →
       EntAll P Δ (Qs.map (Constr.subst (TSubst.mk αs σs))) → Ent P Δ (.concept C σs)
-  /-- **Q-Req**, **Q-Conv**: a `requires` holds where each required
-  expression is typed over its parameters, at the type it states (`same_as`)
-  or at a type that converts to it (`convertible_to`). -/
+  /-- **Q-Req**, with **Q-Conv** for its `convertible_to` requirements: a
+  `requires` holds where each required expression is typed over its
+  parameters, at the type it states (`same_as`, `ReqsOK.cons`) or at a type
+  that converts to it (`convertible_to`, `ReqsOK.conv`). -/
   | Ent_Req {ps : List (Param S)} {rs : List (Req S)} :
       ReqsOK P Δ (ctx ps) rs → Ent P Δ (.requires ps rs)
 
-/-- `Δ ⊩ Q̄`, each of them. -/
+/-- `Δ ⊩ Q̄`, each of them, the premise of T-Use and Q-Concept written with
+a bar. -/
 inductive EntAll (P : List (Decl S)) (Δ : List (Constr S)) : List (Constr S) → Prop
   | nil : EntAll P Δ []
   | cons {Q : Constr S} {Qs : List (Constr S)} : Ent P Δ Q → EntAll P Δ Qs → EntAll P Δ (Q :: Qs)
 
-/-- Each required expression typed as its required result asks. -/
+/-- Each required expression typed as its required result asks, the premises
+of Q-Req and Q-Conv, one requirement at a time. -/
 inductive ReqsOK (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Req S) → Prop
+  /-- **Not in the figures**: no requirement left. -/
   | nil {Γ : Ctx S} : ReqsOK P Δ Γ []
-  /-- `{ r } -> same_as<τ>;`: `r` at `τ`. -/
+  /-- **Q-Req**, one requirement: `{ r } -> same_as<τ>;`, `r` at `τ`. -/
   | cons {Γ : Ctx S} {r : Expr S} {τ : Ty S} {rs : List (Req S)} :
       Typed P Δ Γ r τ → ReqsOK P Δ Γ rs → ReqsOK P Δ Γ (⟨r, .sameAs, τ⟩ :: rs)
-  /-- `{ r } -> convertible_to<τ>;`: `r` at a `τ'` that converts to `τ`. -/
+  /-- **Q-Conv**: `{ r } -> convertible_to<τ>;`, `r` at a `τ'` that converts
+  to `τ`. -/
   | conv {Γ : Ctx S} {r : Expr S} {τ τ' : Ty S} {rs : List (Req S)} :
       Typed P Δ Γ r τ' → Converts τ' τ → ReqsOK P Δ Γ rs →
       ReqsOK P Δ Γ (⟨r, .convertibleTo, τ⟩ :: rs)
 end
 
-/-- **Addition**, the step of a loop that assigns `x`, like T-Var and
-T-Choice. -/
+/-- `Δ;Γ ⊢ s : τ`, the step of a loop that assigns `x`. -/
 inductive TStep (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Name → Step S → Ty S → Prop
+  /-- **T-Assign**: `x = e;`. -/
   | T_Assign {Γ : Ctx S} {x : Name} {e : Expr S} {τ : Ty S} :
       Typed P Δ Γ e τ → TStep P Δ Γ x (.assign x e) τ
+  /-- **T-Step**: `if (e) x = e; else x = e;`. -/
   | T_StepIf {Γ : Ctx S} {x : Name} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
       Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
       TStep P Δ Γ x (.ite e₀ x e₁ x e₂) τ
 
-/-- `Δ;Γ ⊢ B : τ`, used by D-Fun and D-Template. -/
+/-- `Δ;Γ ⊢ B : τ`, used by D-Fun, D-Struct and D-Template. -/
 inductive TBody (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Body S → Ty S → Prop
-  /-- **Addition**, `σ x = e;`: the initialiser has exactly the type declared. -/
+  /-- **T-Decl**: `σ x = e;`, the initialiser has exactly the type declared. -/
   | T_Decl {Γ : Ctx S} {σ : Ty S} {x : Name} {e : Expr S} {B : Body S} {τ : Ty S} :
       Typed P Δ Γ e σ → TBody P Δ ((x, σ) :: Γ) B τ → TBody P Δ Γ (.decl σ x e B) τ
-  /-- **Addition**, `return e;`. -/
+  /-- **T-Return**: `return e;`. -/
   | T_Return {Γ : Ctx S} {e : Expr S} {τ : Ty S} :
       Typed P Δ Γ e τ → TBody P Δ Γ (.ret e) τ
-  /-- **Addition**, `if (e) return e; else return e;`, like T-Choice. -/
+  /-- **T-Branch**: `if (e) return e; else return e;`, like T-Choice. -/
   | T_Branch {Γ : Ctx S} {e₀ e₁ e₂ : Expr S} {τ : Ty S} :
       Typed P Δ Γ e₀ (.atom S.bool) → Typed P Δ Γ e₁ τ → Typed P Δ Γ e₂ τ →
       TBody P Δ Γ (.ite e₀ e₁ e₂) τ
@@ -678,8 +698,9 @@ def ReqShape (ps : List (Param S)) : Expr S → Prop
       ∃ p rest, ps = p :: rest ∧ a = p.name ∧ τ = p.ty ∧ es = rest.map (fun p => .var p.name)
   | _ => False
 
-/-- **Addition.**  A constraint is formed: a concept declared before, at as
-many types as it has parameters; a `requires` whose parameters have distinct
+/-- A constraint is formed, as "`ᾱ` abstract" in the caption of Figure
+`fig:fjlt-static-decl` asks, by no rule of the figures: a concept declared
+before, at as many types as it has parameters; a `requires` whose parameters have distinct
 names (added in stage 3: two parameters of one name in one scope are
 ill-formed C++),
 whose types are formed and whose required expressions have the shape of
@@ -692,8 +713,9 @@ inductive QOK (P : List (Decl S)) (αs : List Name) : Constr S → Prop
       (ps.map Param.name).Nodup → (∀ p ∈ ps, TyOK P αs p.ty) →
       (∀ r ∈ rs, TyOK P αs r.ty ∧ ReqShape ps r.expr) → QOK P αs (.requires ps rs)
 
-/-- **Addition.**  The call operator of a struct, if it has one, typed over its
-parameters and the fields, under the struct's constraints. -/
+/-- The call operator of a struct, if it has one, typed over its parameters
+and the fields, under the struct's constraints: the premise of D-Struct
+(Table `tab:transcription` lists `CallOK` in its row). -/
 inductive CallOK (P : List (Decl S)) (αs : List Name) (Δ : List (Constr S))
     (fs : List (Ty S × Name)) : Option (CallOp S) → Prop
   | none : CallOK P αs Δ fs none
@@ -703,7 +725,8 @@ inductive CallOK (P : List (Decl S)) (αs : List Name) (Δ : List (Constr S))
 
 /-- `⊢ D ok`, in the declarations `P` before `D`. -/
 inductive DeclOK (P : List (Decl S)) : Decl S → Prop
-  /-- **Addition**, a concept. -/
+  /-- **Not in the figures**: a concept, its parameters distinct and its
+  constraints formed. -/
   | D_Concept {αs : List Name} {C : Name} {Qs : List (Constr S)} :
       αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → DeclOK P (.concept αs C Qs)
   /-- **D-Fun**: `∅; x̄:τ̄ ⊢ B : τ`.  That the types are formed is added. -/
@@ -718,17 +741,19 @@ inductive DeclOK (P : List (Decl S)) : Decl S → Prop
       {ps : List (Param S)} {B : Body S} :
       αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → (∀ p ∈ ps, TyOK P αs p.ty) → TyOK P αs τ →
       TBody P Qs (ctx ps) B τ → DeclOK P (.func (some ⟨αs, Qs⟩) τ f ps B)
-  /-- **Addition**, a struct and its call. -/
+  /-- **D-Struct**: a struct and its call. -/
   | D_Struct {O : Name} {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       (∀ f ∈ fs, TyOK P [] f.1) → CallOK P [] [] fs c → DeclOK P (.struct none O fs c)
-  /-- **Addition**, a struct template and its call, like D-Template. -/
+  /-- **D-Struct**, at a struct template: a struct template and its call,
+  under its constraints, like D-Template. -/
   | D_StructTemplate {αs : List Name} {Qs : List (Constr S)} {O : Name}
       {fs : List (Ty S × Name)} {c : Option (CallOp S)} :
       αs.Nodup → (∀ Q ∈ Qs, QOK P αs Q) → (∀ f ∈ fs, TyOK P αs f.1) → CallOK P αs Qs fs c →
       DeclOK P (.struct (some ⟨αs, Qs⟩) O fs c)
 
-/-- **Addition**, a test: `static_assert(e)` with `∅;∅ ⊢ e : bool`, in the
-declarations `P` before it. -/
+/-- A test (the row "a test" of Table `tab:transcription`):
+`static_assert(e)` with `∅;∅ ⊢ e : bool`, in the declarations `P` before
+it. -/
 def TestOK (P : List (Decl S)) (t : Test S) : Prop := Typed P [] [] t (.atom S.bool)
 
 /-- "A declaration is ok, and a test is typed at `bool`, among the
@@ -748,7 +773,7 @@ template's body uses a value of type `α` only through its constraints (no
 operator is typed at `α`); a template it calls requires no more (`T_Use`
 asks `Δ ⊩ Q̄[σ̄/ᾱ]`); a required expression's shape (`ReqShape`, in `QOK`);
 constraints joined by `&&` (a list); a definition calls only definitions before it (`ItemsOK`); the cast
-(`Casts`), which allows also a cast of any type to itself.
+(`Casts`).
 
 Written below: the guard of an operator with no value at zero; a body assigns
 only its own locals and its parameters by value; the variables of a loop; a
@@ -802,7 +827,7 @@ def Step.Guarded : Step S → Prop
 /-- The conditions on a body: guards (above); "a body assigns only to its own
 locals and to its parameters passed by value" (clause 1b), with `ro` the
 names it may not assign; "in a loop, `n` is a variable … other than `x` and
-`i`" (clause 3), with `i ≠ x` added. -/
+`i`, and `i` is other than `x`" (clause 3). -/
 def Body.Cond (ro : List Name) : Body S → Prop
   | .decl _ x e B => e.Guarded [] ∧ B.Cond (ro.filter (· ≠ x))
   | .ret e => e.Guarded []
@@ -851,8 +876,8 @@ def Ty.OccursL (α : Name) : List (Ty S) → Prop
   | τ :: τs => τ.Occurs α ∨ Ty.OccursL α τs
 end
 
-/-- **Addition.**  Every type parameter of a function template can be deduced
-from the types of its parameters.  A call `f(ē)` names no template arguments,
+/-- Table `tab:kernel-conditions`: "every type parameter of a function
+template can be deduced from the types of its parameters".  A call `f(ē)` names no template arguments,
 so C++ deduces them from the arguments, and "if a template parameter is used
 only in non-deduced contexts and is not explicitly specified, template
 argument deduction fails" ([temp.deduct.type]/4); in a requires-expression
@@ -891,8 +916,8 @@ def Decl.fname : Decl S → Option Name
   | .func _ _ f _ _ => some f
   | _ => none
 
-/-- **Addition.**  "A definition calls only definitions before it", for the
-calls in required expressions: `Ent` checks a requirement in the declarations
+/-- Table `tab:kernel-conditions`, clause 3: "A definition calls only
+definitions before it", for the calls in required expressions: `Ent` checks a requirement in the declarations
 before the point where it is asked, not before the concept or template that
 states it.  So each function called in a required expression is declared
 before the declaration that states it, and no function of that name is
@@ -1129,15 +1154,15 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
       η.lookup x = some v → Eval P η (.var x) v
   /-- **E-Const** -/
   | E_Const {η : Env S} {c : S.V} : Eval P η (.const c) (.atom c)
-  /-- **Addition**, `⊖ e`, like E-Op. -/
+  /-- **E-Un**: `v = ⊖ v₁`. -/
   | E_Un {η : Env S} {u : S.USym} {e : Expr S} {v w : S.V} :
       Eval P η e (.atom v) → w = S.unFn u v → Eval P η (.un u e) (.atom w)
   /-- **E-Op**: `v = v₁ ⊕ v₂`. -/
   | E_Op {η : Env S} {o : S.BSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       Eval P η e₁ (.atom v₁) → Eval P η e₂ (.atom v₂) → v = S.binFn o v₁ v₂ →
       Eval P η (.bin o e₁ e₂) (.atom v)
-  /-- **Addition**, an operator with no value at a zero divisor: it has one
-  here. -/
+  /-- **E-Op**, at an operator `⊘` with no value at a zero divisor, which is
+  evaluated as `⊕` where it has a value: it has one here. -/
   | E_POp {η : Env S} {o : S.PSym} {e₁ e₂ : Expr S} {v₁ v₂ v : S.V} :
       Eval P η e₁ (.atom v₁) → Eval P η e₂ (.atom v₂) → S.pbinFn o v₁ v₂ = some v →
       Eval P η (.pbin o e₁ e₂) (.atom v)
@@ -1164,7 +1189,7 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
       (Decl.func (some h) τ₀ f ps₀ B₀).inst σs = some (.func none τ f ps B') →
       ts = ps.map Param.ty →
       EArgs P η es vs → EBody P (bindParams ps vs) B' v → Eval P η (.call f ts es) v
-  /-- **Addition**, `e(ē)` at a struct `O`: its call operator, with the fields
+  /-- **E-Obj**: `e(ē)` at a struct `O`, its call operator, with the fields
   and the parameters in scope. -/
   | E_ObjCall {η : Env S} {O : Name} {e : Expr S} {es : List (Expr S)} {ws : List (Value S)}
       {fs : List (Ty S × Name)} {τ : Ty S} {ps : List (Param S)} {B : Body S}
@@ -1172,7 +1197,8 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
       Eval P η e (.tuple ws) → Decl.struct none O fs (some ⟨τ, ps, B⟩) ∈ P →
       EArgs P η es vs → EBody P (bindParams ps vs ++ bindFields fs ws) B v →
       Eval P η (.ocall (.str O) e es) v
-  /-- **Addition**, `e(ē)` at `O<σ̄>`: the call operator of the instance. -/
+  /-- **E-Obj**, at a struct template: `e(ē)` at `O<σ̄>`, the call operator
+  of the instance. -/
   | E_ObjUse {η : Env S} {O : Name} {σs : List (Ty S)} {e : Expr S} {es : List (Expr S)}
       {ws : List (Value S)} {h : Header S} {fs₀ : List (Ty S × Name)} {c₀ : Option (CallOp S)}
       {fs : List (Ty S × Name)} {τ : Ty S}
@@ -1193,37 +1219,41 @@ inductive Eval (P : List (Decl S)) : Env S → Expr S → Value S → Prop
   /-- **E-Cast**: `conv_τ(v)`. -/
   | E_Cast {η : Env S} {τ : Ty S} {e : Expr S} {v w : Value S} :
       Eval P η e v → w = v.conv τ → Eval P η (.cast τ e) w
-  /-- **Addition**, `C<σ̄>`: the value of its annotation. -/
+  /-- **E-Cid**: `C<σ̄>`, the value of its annotation. -/
   | E_Cid {η : Env S} {C : Name} {σs : List (Ty S)} {b : Bool} :
       Eval P η (.cid C σs b) (.atom (S.ofBool b))
 
-/-- `η ⊢ eᵢ ⇓ vᵢ` for each `i`. -/
+/-- `η ⊢ eᵢ ⇓ vᵢ` for each `i`, the premises that the rules write with a
+bar. -/
 inductive EArgs (P : List (Decl S)) : Env S → List (Expr S) → List (Value S) → Prop
   | nil {η : Env S} : EArgs P η [] []
   | cons {η : Env S} {e : Expr S} {es : List (Expr S)} {v : Value S} {vs : List (Value S)} :
       Eval P η e v → EArgs P η es vs → EArgs P η (e :: es) (v :: vs)
 
-/-- **Addition**, the value a step assigns. -/
+/-- `η ⊢ s ⇓ v`, the value a step assigns. -/
 inductive EStep (P : List (Decl S)) : Env S → Step S → Value S → Prop
+  /-- **E-Assign** -/
   | E_Assign {η : Env S} {x : Name} {e : Expr S} {v : Value S} :
       Eval P η e v → EStep P η (.assign x e) v
+  /-- **E-True**, at a step with a branch. -/
   | E_StepTrue {η : Env S} {e₀ e₁ e₂ : Expr S} {x y : Name} {v : Value S} :
       Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → EStep P η (.ite e₀ x e₁ y e₂) v
+  /-- **E-False**, at a step with a branch. -/
   | E_StepFalse {η : Env S} {e₀ e₁ e₂ : Expr S} {x y : Name} {v : Value S} :
       Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → EStep P η (.ite e₀ x e₁ y e₂) v
 
 /-- `η ⊢ B ⇓ v`. -/
 inductive EBody (P : List (Decl S)) : Env S → Body S → Value S → Prop
-  /-- **Addition**, `σ x = e;`. -/
+  /-- **E-Decl**: `σ x = e;`. -/
   | E_Decl {η : Env S} {σ : Ty S} {x : Name} {e : Expr S} {B : Body S} {v w : Value S} :
       Eval P η e v → EBody P ((x, v) :: η) B w → EBody P η (.decl σ x e B) w
-  /-- **Addition**, `return e;`. -/
+  /-- **E-Return**: `return e;`. -/
   | E_Return {η : Env S} {e : Expr S} {v : Value S} :
       Eval P η e v → EBody P η (.ret e) v
-  /-- **Addition**, `if (e) return e; else return e;`, like E-True. -/
+  /-- **E-True**, at a body with a branch: `if (e) return e; else return e;`. -/
   | E_BranchTrue {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
       Eval P η e₀ (.atom S.tt) → Eval P η e₁ v → EBody P η (.ite e₀ e₁ e₂) v
-  /-- **Addition**, like E-False. -/
+  /-- **E-False**, at a body with a branch. -/
   | E_BranchFalse {η : Env S} {e₀ e₁ e₂ : Expr S} {v : Value S} :
       Eval P η e₀ (.atom S.ff) → Eval P η e₂ v → EBody P η (.ite e₀ e₁ e₂) v
   /-- **E-Loop**: `η(n) = m`, `w₀ = η(x)`, and
@@ -1236,8 +1266,8 @@ inductive EBody (P : List (Decl S)) : Env S → Body S → Value S → Prop
       v = w (S.count c) → EBody P η (.loop i n s x) v
 end
 
-/-- **Addition**, a test holds: `∅ ⊢ e ⇓ true`, in the declarations `P`
-before it. -/
+/-- A test holds (the row "a test" of Table `tab:transcription`):
+`∅ ⊢ e ⇓ true`, in the declarations `P` before it. -/
 def TestHolds (P : List (Decl S)) (t : Test S) : Prop := Eval P [] t (.atom S.tt)
 
 /-- "A test is evaluated among the declarations before it." -/
