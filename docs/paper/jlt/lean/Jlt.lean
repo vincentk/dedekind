@@ -9,6 +9,7 @@ import Jlt.Sugar
 import Jlt.Objects
 import Jlt.Closure
 import Jlt.Criteria
+import Jlt.Defined
 import Jlt.Readings
 import Jlt.Posture
 import Jlt.Fold

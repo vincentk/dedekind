@@ -204,4 +204,43 @@ theorem total_all (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (Total D)
 
 end Instances
 
+/-! ### A refinement of a signature
+
+Each sort with an annotation, each form with annotations of its parts that a
+side condition admits; the rule of a form is that of the form it refines, so
+the evaluation of a term is that of the term it erases to (`eval_erase`). -/
+
+section Refine
+variable (Ann : Sg.Srt → Type)
+  (Ok : {s : Sg.Srt} → (φ : Sg.Form s) → Ann s → ((j : Fin (Sg.arity φ)) → Ann (Sg.part φ j)) → Prop)
+
+/-- The refinement of `Sg` by the annotations `Ann` and the side condition
+`Ok`. -/
+def Sig.refine : Sig where
+  Srt := (s : Sg.Srt) × Ann s
+  Form := fun sa =>
+    {p : (φ : Sg.Form sa.1) × ((j : Fin (Sg.arity φ)) → Ann (Sg.part φ j)) // Ok p.1 sa.2 p.2}
+  arity := fun φ => Sg.arity φ.1.1
+  part := fun φ j => ⟨Sg.part φ.1.1 j, φ.1.2 j⟩
+
+/-- The source on the refinement: the rule of the form refined. -/
+def Source.refine (Src : Source Sg) : Source (Sig.refine Ann Ok) where
+  Env := Src.Env
+  Val := fun sa => Src.Val sa.1
+  rule := fun φ ms => Src.rule φ.1.1 ms
+
+/-- A term of the refinement, its annotations forgotten. -/
+def Term.erase : {sa : (Sig.refine Ann Ok).Srt} → Term (Sig.refine Ann Ok) sa → Term Sg sa.1
+  | _, .node φ args => .node φ.1.1 (fun j => Term.erase (args j))
+
+/-- The evaluation of a term of the refinement is that of its erasure. -/
+theorem eval_erase (Src : Source Sg) :
+    ∀ {sa : (Sig.refine Ann Ok).Srt} (t : Term (Sig.refine Ann Ok) sa),
+      (Src.refine Ann Ok).eval t = Src.eval (Term.erase Ann Ok t)
+  | _, .node φ args => by
+    simp only [Source.eval, Term.erase]
+    exact congrArg (Src.rule φ.1.1) (funext fun j => eval_erase Src (args j))
+
+end Refine
+
 end Jlt.Closure

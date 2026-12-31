@@ -374,7 +374,8 @@ Mechanised in Lean, part by part~\cite{Krautler_dedekind_2026}.
 The rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
 The image is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
 Each form has at most one value and agrees with its image, which are two parts of (C3) (\texttt{Criteria.fjlt\_singleValued}, \texttt{Criteria.fjlt\_adequate}), and Theorems~\ref{thm:jlt:onevalue} and~\ref{thm:jlt:sufficient} follow for it by their inductions (\texttt{Criteria.fjlt\_sv\_admitted}, \texttt{Criteria.agreement\_criteria}).
-That each form has a value is mechanised directly, as Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, and not form by form.
+Each form has a value at values of the types of its parts, given that the declarations before it are total (\texttt{Defined.tjlt\_defined}), and Theorem~\ref{cor:stddefined} follows for it by its induction (\texttt{Defined.typed\_value}, \texttt{Defined.tests\_value}).
+That the declarations before a call are total is Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, by induction along the order of declarations.
 \end{proof}
 
 \begin{corollary}[Homomorphism]
