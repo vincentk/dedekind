@@ -9,14 +9,13 @@
 \label{sec:fjlt}
 
 \noindent FJlt is a subset of Jlt given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
-That it lies in Jlt is mechanised in two parts.
-Its rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission (Table~\ref{tab:kernel-conditions}), which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
-Its forms meet the criteria (\texttt{Criteria.fjlt\_adequate}, Lemma~\ref{lem:fjlt:typing}), by rules that are the standard's as Proposition~\ref{prop:transcription} says.
+That it lies in Jlt is Theorem~\ref{thm:fjlt:member}.
 
 \subsection{Syntax}
 \label{sec:fjlt:syntax}
 
-A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions}, and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
+A program of \Cpp{23} is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions} (Appendix~\ref{app:fjlt}), and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
+The conditions are of three kinds: what a clause of the posture asks at a form of the grammar, what the rules need to be the standard's, and coherence, which is asked of the names of a program and not of its forms.
 Apart from the rows of clause~(2b) on the better function and on the value, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax, so a linter can decide it (Appendix~\ref{sec:check}).
 The programs of Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch} that have a meaning are admitted, which is mechanised (\texttt{Instances.\allowbreak listing1\_admitted}, \texttt{Instances.\allowbreak listing2\_admitted}, \texttt{Instances.\allowbreak listing3\_admitted} and \texttt{listing4\_admitted})~\cite{Krautler_dedekind_2026}.
 They are admitted as their resolved trees and through the readings of Table~\ref{tab:sugar}, each in a namespace that the print leaves out, as it does the qualifier \texttt{std::}, and the concepts \cppinline{copy_constructible} and \cppinline{copyable} and the function object \cppinline{bit_not} are declarations of the library, which the Lean program declares.
@@ -57,34 +56,6 @@ In a step, the three $x$ are one variable, that of the \texttt{return}.}
 \label{fig:kernel-syntax}
 \end{figure}
 
-\begin{table}[htbp]
-\caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it.}
-\label{tab:kernel-conditions}
-\begin{tabularx}{\linewidth}{@{}Xl@{}}
-\toprule
-Condition & Clause \\
-\midrule
-An initialiser, an assignment, an argument and a returned value have exactly the type asked for. & \\
-An integer literal of type \texttt{int} may stand where the standard converts it to another integral type, if its value fits there. & \\
-A local has a name that is not in scope where it is declared. & \\
-A body assigns only to its own locals and to its parameters passed by value. & 1b \\
-A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a \\
-A function called at an argument whose type depends on a type parameter is named by a qualified name~\cite[{\texttt{temp.dep}, \texttt{basic.lookup.argdep}}]{cpp23standard}. & 2a \\
-A required expression of a template does not call that template, which is not declared there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}. & 2a \\
-Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. & \\
-A required expression is one operator $\ominus$ or $\oplus$ or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a \\
-Among the definitions of a name that accept the same argument types and whose constraints hold there, one is better than each of the others~\cite[{\texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b \\
-Where two definitions of a name, or two requirements of a declaration, accept the same argument types, they give the same result type. & 2b \\
-Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b \\
-The constraints of a declaration are stated as if by conjunction. & 2b \\
-In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$, and $i$ is other than $x$. & 3 \\
-A definition calls only definitions before it. A required expression calls only functions declared before it, and no function of such a name is declared after it. & 3 \\
-An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. & \\
-A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. & \\
-A concept that stands as an expression has closed types as its arguments. There, and at each use of a name for the constraints of every template of that name that accepts the arguments by number and by type, a constraint that the standard says is satisfied holds by the rules of this section. & \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 
 \subsection{Translation: types, constraints and instances}
@@ -391,6 +362,19 @@ Bound to the images of those definitions, the image is a closed term.
 \begin{proof}
 Checked in Lean (\texttt{Typing.ty\_decl}, \texttt{Typing.dImg\_closed} and \texttt{Typing.decls\_typed}, and \texttt{Typing.expr\_typed} for an expression)~\cite{Krautler_dedekind_2026}.
 That a struct and a concept are each defined once is the standard's~\cite[\texttt{basic.def.odr}/2]{cpp23standard}.
+\end{proof}
+
+\begin{theorem}[FJlt is in Jlt]
+\label{thm:fjlt:member}
+An admitted program of FJlt is a program of Jlt, with the standard's value that of the rules (Proposition~\ref{prop:transcription}).
+So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{cor:jlt:total} hold of it.
+\end{theorem}
+\begin{proof}
+Mechanised in Lean, part by part~\cite{Krautler_dedekind_2026}.
+The rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
+The image is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
+Each form has at most one value and agrees with its image, which are two parts of (C3) (\texttt{Criteria.fjlt\_singleValued}, \texttt{Criteria.fjlt\_adequate}), and Theorems~\ref{thm:jlt:onevalue} and~\ref{thm:jlt:sufficient} follow for it by their inductions (\texttt{Criteria.fjlt\_sv\_admitted}, \texttt{Criteria.agreement\_criteria}).
+That each form has a value is mechanised directly, as Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, and not form by form.
 \end{proof}
 
 \begin{corollary}[Homomorphism]
