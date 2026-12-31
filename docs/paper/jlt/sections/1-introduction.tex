@@ -81,7 +81,7 @@ A program of \Cpp{23} need have no such bound, and then the standard gives it no
 The four are finite and listed by clauses, $\iota$ in the rules of Section~\ref{sec:posture} and in Table~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Theorem~\ref{thm:jlt:sufficient}).
 Without the limits of an implementation, $\mathit{std}$ gives every form of such a program a value (Theorem~\ref{cor:stddefined}).
-On FJlt the rules give every call a value, which is mechanised (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), and that the standard gives it too is proved on paper (Proposition~\ref{prop:transcription}).
+On FJlt the rules give every call a value, which is mechanised (Corollary~\ref{cor:fjlt:total}), and that the standard gives it too is proved on paper (Proposition~\ref{prop:transcription}).
 That a form outside FJlt is admissible is argued and tested.
 Equation~\eqref{eq:conforms} is assumed: an implementation \emph{conforms} when it equals $\mathit{std}$ up to its limits~\cite[{\texttt{intro.compliance}}]{cpp23standard}.
 Stock compilers of \Cpp{} are tested and validated to that end~\cite{yang2011finding,lopes2021alive2}, and a compiler of C has been proved correct~\cite{leroy2009formal}.

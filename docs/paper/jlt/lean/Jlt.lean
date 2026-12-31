@@ -10,6 +10,7 @@ import Jlt.Objects
 import Jlt.Closure
 import Jlt.Criteria
 import Jlt.Defined
+import Jlt.Member
 import Jlt.Readings
 import Jlt.Posture
 import Jlt.Fold

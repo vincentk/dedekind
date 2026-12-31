@@ -207,7 +207,24 @@ The image is well typed, by (C2), so its reduction ends in whatever order it is 
 That reduction is a procedure is on paper: the Lean development has no evaluator that runs.
 \end{proof}
 
-\noindent The theorems hold of any grammar whose forms meet the criteria: a form is argued once, alone, and then holds in every program.
-That a form is admissible is argued and tested (Appendix~\ref{app:kernel}), and mechanised for the forms of FJlt (Theorem~\ref{thm:fjlt:member}).
+\begin{definition}[Transcription]
+\label{def:transcribe}
+Rules for a form \emph{transcribe} the standard when, wherever the standard gives the parts what the premises state, it gives the form what the conclusion states.
+\end{definition}
+
+\begin{proposition}[Transcription]
+\label{prop:jlt:transcription}
+Let each form of a program have rules that transcribe the standard.
+Then the standard gives the program what the rules derive.
+Where the rules derive a value for a node and the standard gives it at most one, the two agree, so a form meets (C3) and (C4) where its rules do.
+\end{proposition}
+\begin{proof}
+By induction on the derivation, which is mechanised for any signature of forms (\texttt{Closure.\allowbreak transcription}, \texttt{Closure.\allowbreak transcription\_agree})~\cite{Krautler_dedekind_2026}.
+The standard gives at most one value where a form has no effect, whatever order it leaves open.
+\end{proof}
+
+\noindent The theorems hold of any selection of forms that meet the criteria: a form is argued once, and then holds in every program.
+A call is argued given that the definitions it reaches have the properties, and that they have them is the same induction, on the program as a sequence of declarations.
+That rules transcribe the standard is argued and tested (Appendix~\ref{app:kernel}), and that the rules meet the criteria is mechanised for the forms of FJlt (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}).
 
 \noindent What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.

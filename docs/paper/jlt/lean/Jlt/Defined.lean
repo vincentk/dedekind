@@ -1771,22 +1771,26 @@ theorem cov_prog : ∀ (ds pre : List (Decl S)), WF (pre ++ ds) → DeclsOK pre 
     exact cov_prog ds (pre ++ [d]) (by rw [← e]; exact hW) hok.2
       (fun x hx => hc x (List.mem_cons_of_mem _ hx)) t'
 
-/-- **The declarations of an admitted program are total, through Theorem
-`closure`** (`closure_src` at `DT`, over the term of the program's sort that
-`cov_prog` gives): the statement of `program_hyp`, whose totality is not
-taken from `decls_total3`.  Uniqueness, coherence and well-formedness are
-conditions of admission. -/
-theorem program_hyp_closure (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
-    Hyp p.decls p.decls := by
-  have hok := items_decls p.items [] had.ok
-  have hW : WF p.decls := wf_decls _ [] hok
-  have ht := cov_prog p.decls [] (by rw [List.nil_append]; exact hW) hok had.cond
+/-- **Declarations each ok in those before them are total, through Theorem
+`closure`** (`closure_src` at `DT`, over the term of their sort that
+`cov_prog` gives), where they are unique, coherent and meet the conditions. -/
+theorem decls_hyp_closure (P : List (Decl S)) (hU : Unique3 P) (hC : Coherent P)
+    (hok : DeclsOK [] P) (hc : ∀ d ∈ P, d.Cond) : Hyp P P := by
+  have hW : WF P := wf_decls _ [] hok
+  have ht := cov_prog P [] (by rw [List.nil_append]; exact hW) hok hc
     (cov (.pnil (S := S)) (fun j => j.elim0) trivial (fun j => j.elim0))
   rw [List.nil_append] at ht
   obtain ⟨t⟩ := ht
-  have h : ProgTotal p.decls p.decls :=
-    (closure_src (Src := tsrc p.decls) (DT p.decls) tjlt_defined_total t).2
-  exact ⟨fun _ h => h, had.unique, had.coherent, hW, h (fun _ h => h) had.unique had.coherent hW⟩
+  have h : ProgTotal P P := (closure_src (Src := tsrc P) (DT P) tjlt_defined_total t).2
+  exact ⟨fun _ h => h, hU, hC, hW, h (fun _ h => h) hU hC hW⟩
+
+/-- **The declarations of an admitted program are total, through Theorem
+`closure`** (`decls_hyp_closure`): the statement of `program_hyp`, whose
+totality is not taken from `decls_total3`.  Uniqueness, coherence and
+well-formedness are conditions of admission. -/
+theorem program_hyp_closure (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
+    Hyp p.decls p.decls :=
+  decls_hyp_closure p.decls had.unique had.coherent (items_decls p.items [] had.ok) had.cond
 
 /-- **Totality from admission, form by form.**  In an admitted program, a
 term of the typed signature at a sort whose declarations are among the

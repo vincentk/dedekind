@@ -10,7 +10,10 @@ induction that the terms give as the free algebra.  Theorem `adequacy` is
 its instance at agreement: where every clause is adequate, the compositional
 translation agrees with the source's evaluation.  Its instances on the source
 alone are that every term is defined, single-valued, and total (Definition
-Total of `sections/a-rules.tex`) where every form is.  A form may bind: the
+Total of `sections/a-rules.tex`) where every form is.  Theorem
+`transcription` is its instance at a second source over the same values, the
+standard: where every form transcribes it, the rules' values are the
+standard's.  A form may bind: the
 environment of a part may differ from that of the form.  The target enters
 only through the reading, whose environments are a parameter: this module
 knows no grammar and no target, and imports nothing.
@@ -323,6 +326,120 @@ theorem defined_select {Src : Source Sg} (D : (s : Sg.Srt) → Src.Env → Prop)
   closure_src_select _ h t
 
 end Select
+
+/-! ### Transcription
+
+The rules and the standard as two sources over one signature, with the same
+environments and values: `Src`, whose rule for a form is the rule written
+down, and `Src.withRule std`, whose rule is the standard's `std`.  The
+standard enters as an abstract source: that its value of a form is given from
+the evaluations of its parts is the hypothesis, and that each form transcribes
+(`Transcribes`) is argued on paper, form by form, not mechanised.  Where it
+does, every value of the rules is the standard's (`transcription`), and where
+the rules give a value and the standard at most one, the two are equal
+(`transcription_agree`), and the standard is total (`transcription_total`). -/
+
+section Transcription
+variable {Src : Source Sg}
+
+/-- A rule for each form, over the environments and values of `Src`. -/
+abbrev Source.Rules (Src : Source Sg) : Type :=
+  {s : Sg.Srt} → (φ : Sg.Form s) →
+    ((j : Fin (Sg.arity φ)) → Src.Env → Src.Val (Sg.part φ j) → Prop) → Src.Env → Src.Val s → Prop
+
+/-- The source with the environments and values of `Src` and the rules `std`. -/
+def Source.withRule (Src : Source Sg) (std : Src.Rules) : Source Sg := ⟨Src.Env, Src.Val, std⟩
+
+/-- The form `φ` transcribes the standard `std`: its rule gives a value only
+where the standard gives it, wherever the standard gives the parts the values
+that the premises state. -/
+def Transcribes (std : Src.Rules) {s : Sg.Srt} (φ : Sg.Form s) : Prop :=
+  ∀ ms ms' : (j : Fin (Sg.arity φ)) → Src.Env → Src.Val (Sg.part φ j) → Prop,
+    (∀ j η v, ms j η v → ms' j η v) → ∀ η v, Src.rule φ ms η v → std φ ms' η v
+
+/-- The standard as clauses: the target object of a term is its standard
+evaluation. -/
+def Source.stdClauses (Src : Source Sg) (std : Src.Rules) : Clauses Sg :=
+  ⟨fun s => Src.Env → Src.Val s → Prop, std⟩
+
+/-- **Proposition (Transcription)** (`prop:jlt:transcription`), as an
+induction: if every form transcribes the standard, every value of a term by
+the rules is its value by the standard.  The induction is Theorem `closure`,
+with the standard's evaluation as the clauses (Lemma Compositional). -/
+theorem transcription (std : Src.Rules) (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Transcribes std φ)
+    {s : Sg.Srt} (t : Term Sg s) : ∀ η v, Src.eval t η v → (Src.withRule std).eval t η v := by
+  rw [Clauses.tr_unique (Src.stdClauses std) (Src.withRule std).eval (fun _ _ => rfl) t]
+  exact closure (Src := Src) (C := Src.stdClauses std) (fun _ m o => ∀ η v, m η v → o η v)
+    (fun φ ms ts hj => h φ ms ts hj) t
+
+/-- An evaluation `m` within an evaluation `m'` that has at most one value
+is equal to it where `m` has a value. -/
+theorem agree_of_sub (D : (s : Sg.Srt) → Src.Env → Prop) {s : Sg.Srt}
+    {m m' : Src.Env → Src.Val s → Prop} (hsub : ∀ η v, m η v → m' η v)
+    (hd : Defined D (fun _ _ _ => True) s m) (hs : SingleValued D s m') :
+    ∀ η, D s η → ∀ v, m' η v ↔ m η v := by
+  intro η hη v
+  refine ⟨fun hv => ?_, hsub η v⟩
+  obtain ⟨u, hu, _⟩ := hd η hη
+  rw [hs η hη v u hv (hsub η u hu)]
+  exact hu
+
+/-- **Proposition (Transcription)** (`prop:jlt:transcription`), the
+agreement: where moreover the rules give a term a value on the domain `D` and
+the standard at most one, the two evaluations are equal on `D`. -/
+theorem transcription_agree (std : Src.Rules)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Transcribes std φ) (D : (s : Sg.Srt) → Src.Env → Prop)
+    {s : Sg.Srt} (t : Term Sg s) (hd : Defined D (fun _ _ _ => True) s (Src.eval t))
+    (hs : SingleValued D s ((Src.withRule std).eval t)) :
+    ∀ η, D s η → ∀ v, (Src.withRule std).eval t η v ↔ Src.eval t η v :=
+  agree_of_sub D (transcription std h t) hd hs
+
+/-- An evaluation within one with at most one value, with a value, makes
+the latter total. -/
+theorem total_of_sub (D : (s : Sg.Srt) → Src.Env → Prop) {s : Sg.Srt}
+    {m m' : Src.Env → Src.Val s → Prop} (hsub : ∀ η v, m η v → m' η v)
+    (hd : Defined D (fun _ _ _ => True) s m) (hs : SingleValued D s m') : Total D s m' :=
+  (total_iff D s m').2 ⟨fun η hη => let ⟨v, hv, _⟩ := hd η hη; ⟨v, hsub η v hv, trivial⟩, hs⟩
+
+/-- The corollary: there the standard is total. -/
+theorem transcription_total (std : Src.Rules)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), Transcribes std φ) (D : (s : Sg.Srt) → Src.Env → Prop)
+    {s : Sg.Srt} (t : Term Sg s) (hd : Defined D (fun _ _ _ => True) s (Src.eval t))
+    (hs : SingleValued D s ((Src.withRule std).eval t)) : Total D s ((Src.withRule std).eval t) :=
+  total_of_sub D (transcription std h t) hd hs
+
+variable {keep : {s : Sg.Srt} → Sg.Form s → Prop}
+
+/-- **Transcription over a selection**: if every selected form transcribes
+the standard, every value of a term over the selection by the rules is its
+value by the standard. -/
+theorem transcription_select (std : Src.Rules)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → Transcribes std φ) {s : Sg.Srt}
+    (t : Term (Sig.select keep) s) :
+    ∀ η v, Src.eval (t.embed keep) η v → (Src.withRule std).eval (t.embed keep) η v := by
+  rw [← eval_embed keep Src t, ← eval_embed keep (Src.withRule std) t]
+  exact transcription (Src := Src.select keep) (fun φ ms => std φ.1 ms)
+    (fun φ ms ms' hj => h φ.1 φ.2 ms ms' hj) t
+
+/-- The agreement over a selection. -/
+theorem transcription_agree_select (std : Src.Rules)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → Transcribes std φ)
+    (D : (s : Sg.Srt) → Src.Env → Prop) {s : Sg.Srt} (t : Term (Sig.select keep) s)
+    (hd : Defined D (fun _ _ _ => True) s (Src.eval (t.embed keep)))
+    (hs : SingleValued D s ((Src.withRule std).eval (t.embed keep))) :
+    ∀ η, D s η → ∀ v, (Src.withRule std).eval (t.embed keep) η v ↔ Src.eval (t.embed keep) η v :=
+  agree_of_sub D (transcription_select std h t) hd hs
+
+/-- The totality of the standard over a selection. -/
+theorem transcription_total_select (std : Src.Rules)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → Transcribes std φ)
+    (D : (s : Sg.Srt) → Src.Env → Prop) {s : Sg.Srt} (t : Term (Sig.select keep) s)
+    (hd : Defined D (fun _ _ _ => True) s (Src.eval (t.embed keep)))
+    (hs : SingleValued D s ((Src.withRule std).eval (t.embed keep))) :
+    Total D s ((Src.withRule std).eval (t.embed keep)) :=
+  total_of_sub D (transcription_select std h t) hd hs
+
+end Transcription
 
 /-! ### What criteria (C3) and (C4) ask of one form
 

@@ -15,14 +15,14 @@ is the translation of a term whose evaluation holds wherever the standard's
 does (`cover_e`, `cover_body`, `cover_dcl`, `cover_prog`): this is where the
 static facts of `Jlt.Instances` enter (subject reduction, coherence of the
 picks, totality).  From the two, by Theorem `adequacy`, the theorems of
-`Jlt.Agreement` again, with their hypotheses: `ga_criteria`,
-`agreement_criteria`, `agreement_eq_criteria`, `tests_agreement_criteria`.
+`Jlt.Agreement` again, with their hypotheses: `ga_criteria` and
+`agreement_at` here, and the end statements in `Jlt.Member`.
 
 Every form also preserves single-valuedness, on the domain `svDom` of the
 program's declarations and the meaning of the constraints in scope
 (`fjlt_singleValued`); by Theorem `closure`, every term has at most one value
 there (`fjlt_sv_all`), and in an admitted program wherever the constraints of
-the records in scope hold (`fjlt_sv_admitted`).  Definedness is not had form
+the records in scope hold (`Member.fjlt_one_value`).  Definedness is not had form
 by form at `fsig`: its sorts carry no type, so a part of `un` may have a value
 at which the operation has none (`df_un_fails`).  It is had form by form at
 the refinement of `fsig` by the typing, in `Jlt.Defined`.  The file is
@@ -1573,74 +1573,6 @@ theorem agreement_at {Pf P : List (Decl S)} (H : Hyp Pf P) {ρ : TEnv S} (hGA : 
     (hu [] η [] (fun _ h => nomatch h) (by rw [substC_nil]; exact hA) hg (gok3_nil _ _ _) v
       (by rw [Expr.subst_nil]; exact hv))
 
-/-- **`Agreement.agreement`, from the criteria**, with its hypotheses. -/
-theorem agreement_criteria (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
-    {tds : List (Tm S)} (hD : DTrs p.decls tds)
-    {Γ : Ctx S} {e : Expr S} {τ : Ty S} {t : Tm S} (h : Tr p.decls [] Γ e τ t)
-    {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) {v : Value S}
-    (hv : Eval p.decls η e v) : T.ev (envImg η ++ genv tds) t (vimg v) := by
-  have H := program_hyp p had
-  have hGA := (ga_criteria T had.unique had.coherent H.wf H.total hD (fun _ h => h)
-    (items_decls p.items [] had.ok) had.cond).1
-  exact agreement_at T H hGA h hA hg hv
-
-/-- **`Agreement.agreement_eq`, from the criteria**, with its hypotheses. -/
-theorem agreement_eq_criteria (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
-    {tds : List (Tm S)} (hD : DTrs p.decls tds)
-    {Γ : Ctx S} {e : Expr S} {τ : Ty S} (h : Typed p.decls [] Γ e τ)
-    {η : Env S} (hA : Agree p.decls η Γ) (hg : e.Guarded []) :
-    (∃ t, Tr p.decls [] Γ e τ t) ∧
-    ∃ v, Eval p.decls η e v ∧ (∀ v', Eval p.decls η e v' → v' = v) ∧
-      ∀ t, Tr p.decls [] Γ e τ t → ∀ w, T.ev (envImg η ++ genv tds) t w ↔ w = vimg v := by
-  have H := program_hyp p had
-  obtain ⟨v, hv, _, hu⟩ := prog3_e H (Δ := []) (θ := []) (fun _ h => by cases h)
-    (fun _ h => by cases h) h (by rw [substC_nil]; exact hA) hg (gok3_nil _ _ _)
-  rw [Expr.subst_nil] at hv hu
-  refine ⟨Typed.tr (DR := []) (fun _ h => by cases h) h, v, hv, hu, fun t ht w => ⟨fun hw => ?_, ?_⟩⟩
-  · exact T.det hw (agreement_criteria T p had hD ht hA hg hv)
-  · rintro rfl; exact agreement_criteria T p had hD ht hA hg hv
-
-/-- `Agreement.items_agree`, from the criteria: the tests of the items after
-the declarations `pre` agree. -/
-theorem items_agree_criteria :∀ (is : List (Item S)) (pre : List (Decl S)) (tds : List (Tm S)),
-    DTrs pre tds → ItemsOK pre is → DeclsOK [] pre → (∀ d ∈ pre ++ Item.decls is, d.Cond) →
-    (∀ t ∈ Item.tests is, t.Guarded []) → Unique3 (pre ++ Item.decls is) →
-    Coherent (pre ++ Item.decls is) → ItemsWith (TestAgrees T) pre tds is
-  | [], _, _, _, _, _, _, _, _, _ => trivial
-  | .decl d :: is, pre, tds, hD, hok, hpre, hc, hg, hU, hC => by
-    refine ⟨DTr.ex hok.1, fun td htd => ?_⟩
-    exact items_agree_criteria is (pre ++ [d]) (tds ++ [td]) (.snoc hD htd) hok.2
-      (declsOK_append [] pre d hpre (by simpa using hok.1)) (by simpa [Item.decls] using hc)
-      (by simpa [Item.tests] using hg) (by simpa [Item.decls] using hU)
-      (hC.mono (fun x h => by simpa [Item.decls] using h))
-  | .test t :: is, pre, tds, hD, hok, hpre, hc, hg, hU, hC => by
-    simp only [Item.decls, Item.tests] at hc hg hU hC
-    have hsub : ∀ d, d ∈ pre → d ∈ pre ++ Item.decls is := fun d h => List.mem_append_left _ h
-    have hU' := hU.mono hsub
-    have hC' : Coherent pre := hC.mono hsub
-    have hW := wf_decls _ [] hpre
-    have hcp : ∀ d ∈ pre, d.Cond := fun d h => hc d (List.mem_append_left _ h)
-    have hT := decls_total3 hU' hC' hW pre [] (by simp) hpre hcp (fun _ h => by cases h)
-    have hT' : ∀ d ∈ pre, TotalT pre d := by simpa using hT
-    have H : Hyp pre pre := ⟨fun _ h => h, hU', hC', hW, hT'⟩
-    obtain ⟨hGA, hvals⟩ := ga_criteria T hU' hC' hW hT' hD (fun _ h => h) hpre hcp
-    have hgt : t.Guarded [] := hg t (List.mem_cons_self ..)
-    refine ⟨⟨Typed.tr (DR := []) (fun _ h => by cases h) hok.1, fun c hv tt htr => ?_⟩,
-      items_agree_criteria is pre tds hD hok.2 hpre hc (fun t' h => hg t' (List.mem_cons_of_mem _ h))
-        hU hC⟩
-    have hev : T.ev (genv tds) tt (vimg (.atom c)) := by
-      have := agreement_at T H hGA htr (agree_nil _ _) hgt hv
-      simpa [envImg] using this
-    exact ⟨fun w => ⟨fun hw => T.det hw hev, fun e => e ▸ hev⟩,
-      letChain_ev T tds 0 [] _ _ hvals hev⟩
-
-/-- **`Agreement.tests_agreement`, from the criteria**, with its hypotheses. -/
-theorem tests_agreement_criteria (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
-    ItemsWith (TestAgrees T) [] [] p.items :=
-  items_agree_criteria T p.items [] [] .nil had.ok trivial (by simpa [Program.decls] using had.cond)
-    had.guarded (by simpa [Program.decls] using had.unique)
-    (Coherent.mono (fun x h => by simpa [Program.decls] using h) had.coherent)
-
 end Main
 
 /-! ## Single-valuedness at FJlt, from Theorem `closure` -/
@@ -1909,17 +1841,6 @@ theorem fjlt_singleValued : ∀ {s : FSort S} (φ : FForm s), PreservesSrc (SV P
 Theorem `closure`. -/
 theorem fjlt_sv_all {s : FSort S} (t : Term (fsig S) s) : SV Pf s ((fsrc Pf).eval t) :=
   singleValued_all (Src := fsrc Pf) (svDom Pf) fjlt_singleValued t
-
-/-- **Single-valuedness from admission.**  In an admitted program, a term at
-a sort whose declarations are among the program's has at most one value at an
-environment where the constraints of the records in scope hold by their
-meaning. -/
-theorem fjlt_sv_admitted (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
-    {s : FSort S} (hs : ∀ d, d ∈ s.decls → d ∈ p.decls) (t : Term (fsig S) s) (E : FEnv S)
-    (hR : ∀ Q a, (Q, a) ∈ s.recs → Sem p.decls (Q.subst E.1)) :
-    ∀ v v', (fsrc p.decls).eval t E v → (fsrc p.decls).eval t E v' → v = v' :=
-  have H := program_hyp p had
-  fjlt_sv_all t E ⟨⟨hs, H.uniq, H.coh, H.wf, fun d h => H.total d (hs d h)⟩, hR⟩
 
 /-! ### Definedness fails at the sorts of `fsig`
 

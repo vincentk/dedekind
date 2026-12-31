@@ -223,38 +223,35 @@ No rule writes a variable of the caller.}
 \subsection{Totality}
 \label{sec:fjlt:total}
 
-\begin{theorem}[Total functions]
-\label{thm:fjlt:functions}
-Let $f$ be a function of an admitted program.
-At any values $\overline{v}$ of the types of its parameters there is exactly one $v$ with $[\overline{x \mapsto v}] \vdash B \ev v$, and $v$ has the type that $f$ returns.
+\begin{theorem}[The forms are total]
+\label{thm:fjlt:forms-total}
+Each form of FJlt meets (C3) by the rules.
+In an admitted program, at values of the types of its parts and with the declarations before it total, the rules give the form exactly one value, of its type.
 \end{theorem}
 \begin{proof}
-Checked in Lean (\texttt{Instances.functions\_total}, and \texttt{Instances.call\_operators\_total} for the call of a struct)~\cite{Krautler_dedekind_2026}.
-Of the conditions of admission the proof uses clause~2b on the value (\texttt{Coherent}), and of \Cpp{23} that a struct and a concept are declared once.
+Mechanised in Lean, form by form: one value at most (\texttt{Criteria.\allowbreak fjlt\_singleValued}), and one at least (\texttt{Defined.\allowbreak tjlt\_defined})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
-\begin{theorem}[Total templates]
-\label{thm:fjlt:templates}
-Let $f$ be a template of an admitted program, and $\overline{\sigma}$ closed, formed types, one for each type parameter, with $\emptyset \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
-Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\sigma}/\overline{\alpha}]$.
-So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
-\end{theorem}
+\begin{corollary}[Total programs]
+\label{cor:fjlt:total}
+In an admitted program every function, and every template at closed, formed types that meet its constraints, has exactly one value at any values of the types of its parameters, and so has every test.
+\end{corollary}
 \begin{proof}
-Checked in Lean (\texttt{Instances.instance\_typed}, \texttt{Instances.templates\_total}, and \texttt{Instances.struct\_templates\_total} for the call of a struct template)~\cite{Krautler_dedekind_2026}.
+By the inductions of Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, on a body and on the sequence of declarations (\texttt{Member.\allowbreak fjlt\_functions\_total}, \texttt{Member.\allowbreak fjlt\_templates\_total}, \texttt{Defined.\allowbreak tests\_value}).
+Appendix~\ref{app:direct} proves it without the criteria.
 \end{proof}
 
-\subsection{These rules are the standard's}
+\subsection{The rules of FJlt are the standard's}
 \label{sec:fjlt:transcription}
 
-\begin{proposition}[Transcription]
+\begin{proposition}[Transcription of FJlt]
 \label{prop:transcription}
-Let $p$ be an admitted program, and read the standard with Table~\ref{tab:plugs} (Appendix~\ref{app:transcription}).
-Where the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl} derive a type for an expression of $p$, the standard's translation gives it that type.
-Where the rules of Figure~\ref{fig:fjlt-dynamic} derive a value for a test of $p$, the standard's execution gives it that value, at limits no smaller than $\mathit{bound}(p)$.
-The rules derive a value for every test of $p$ (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}), so there the two agree (Equation~\eqref{eq:transcription}).
+Read with Table~\ref{tab:plugs} (Appendix~\ref{app:transcription}), the rules of Figures~\ref{fig:fjlt-static}, \ref{fig:fjlt-static-decl} and~\ref{fig:fjlt-dynamic} transcribe the standard (Definition~\ref{def:transcribe}) on an admitted program $p$, at limits no smaller than $\mathit{bound}(p)$.
+So the standard's translation gives an expression of $p$ the type that the rules derive, and its execution gives a test of $p$ the value that they derive (Proposition~\ref{prop:jlt:transcription}).
+The rules derive a value for every test (Corollary~\ref{cor:fjlt:total}), so there the two agree (Equation~\eqref{eq:transcription}).
 \end{proposition}
 \begin{proof}
-By induction on the derivation, rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
+Rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
 That no other clause bears on a rule is argued, and tested with programs written to break it (\texttt{docs/paper/jlt/adversarial})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
@@ -317,17 +314,6 @@ At a zero divisor $\mathit{op}_{\oslash}$ is any value, which a guarded program 
 \label{fig:fjlt-image}
 \end{figure}
 
-\begin{theorem}[Agreement]
-\label{thm:fjlt:agreement}
-Let $e$ be an expression over the definitions of an admitted program, typed under no constraint in a context $\Gamma$ and meeting the condition on divisors of Table~\ref{tab:kernel-conditions}, and let $\eta$ give each variable of $\Gamma$ a value of its type.
-If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$: $\mathit{execute}_{\mathrm{FJlt}} = \mathit{eval} \circ \llbracket\cdot\rrbracket$ (Equation~\eqref{eq:agreement}).
-A test is such an expression, and so is a call of a function, or of a template at closed types, at values of the types of its parameters.
-\end{theorem}
-\begin{proof}
-Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, in System~F with primitive types, for any evaluator with environments that meets the laws of \texttt{Agreement.Target}.
-Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
-\end{proof}
-
 \begin{lemma}[Primitive types]
 \label{lem:fjlt:primitive}
 Let $e$ be an expression as in Theorem~\ref{thm:fjlt:agreement}, with value $v$.
@@ -365,18 +351,24 @@ Checked in Lean (\texttt{Typing.ty\_decl}, \texttt{Typing.dImg\_closed} and \tex
 That a struct and a concept are each defined once is the standard's~\cite[\texttt{basic.def.odr}/2]{cpp23standard}.
 \end{proof}
 
-\begin{theorem}[FJlt is in Jlt]
-\label{thm:fjlt:member}
-An admitted program of FJlt is a program of Jlt, with the standard's value that of the rules (Proposition~\ref{prop:transcription}).
-So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{cor:jlt:total} hold of it.
+\begin{theorem}[The forms agree]
+\label{thm:fjlt:forms-agree}
+Each form of FJlt has an image (Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}) that meets (C1), (C2) and (C4) by the rules.
 \end{theorem}
 \begin{proof}
-Mechanised in Lean, part by part~\cite{Krautler_dedekind_2026}.
+The image is a clause over the images of the parts, which is (C1), and it is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
+That the form agrees with it is mechanised, form by form, for any evaluator with environments that meets the laws of \texttt{Agreement.Target} (\texttt{Criteria.\allowbreak fjlt\_adequate})~\cite{Krautler_dedekind_2026}.
+\end{proof}
+
+\begin{corollary}[FJlt is in Jlt]
+\label{thm:fjlt:member}
+An admitted program of FJlt is a program of Jlt (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}, Proposition~\ref{prop:transcription}).
+So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{cor:jlt:total} hold of it, and Theorem~\ref{thm:jlt:sufficient} at it is Equation~\eqref{eq:agreement}.
+\end{corollary}
+\begin{proof}
 The rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
-The image is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
-Each form has at most one value and agrees with its image, which are one half of (C3) and (C4) (\texttt{Criteria.\allowbreak fjlt\_singleValued}, \texttt{Criteria.\allowbreak fjlt\_adequate}), and Theorems~\ref{thm:jlt:onevalue} and~\ref{thm:jlt:sufficient} follow for it by their inductions (\texttt{Criteria.\allowbreak fjlt\_sv\_admitted}, \texttt{Criteria.\allowbreak agreement\_criteria}).
-Each form has a value at values of the types of its parts, the other half of (C3), given that the declarations before it are total (\texttt{Defined.\allowbreak tjlt\_defined}), and Theorem~\ref{cor:stddefined} follows for it by its induction (\texttt{Defined.\allowbreak typed\_value}, \texttt{Defined.\allowbreak tests\_value}).
-The declarations before a call are total by the same induction, on the sequence of declarations (\texttt{Defined.\allowbreak program\_hyp\_closure}).
+The theorems follow by their inductions (\texttt{Member.\allowbreak fjlt\_one\_value}, \texttt{Member.\allowbreak fjlt\_agreement}, \texttt{Member.\allowbreak fjlt\_tests\_agreement}).
+Appendix~\ref{app:direct} proves Equation~\eqref{eq:agreement} without the criteria.
 \end{proof}
 
 \begin{corollary}[Homomorphism]
@@ -387,7 +379,7 @@ So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and argument
 \end{corollary}
 
 \noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the corollary gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).
-All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:fjlt:agreement}.
+All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:jlt:sufficient}.
 
 \noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
 The program with both is admitted: the overload and the template derive the same value at every argument, which is mechanised (\texttt{Instances.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.

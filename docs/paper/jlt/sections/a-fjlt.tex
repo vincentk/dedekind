@@ -147,6 +147,42 @@ For every term over the leaf and the three operators, the program with a test at
 A node of two parts states its constraint as two \texttt{requires}, one for each part, joined by \texttt{\&\&}: clause~(2a) reads a requirement of a call with the object as its first parameter and the arguments as the rest.
 
 \clearpage
+\paragraph{The theorems of FJlt, proved directly.}
+\phantomsection\label{app:direct}
+Corollaries~\ref{cor:fjlt:total} and~\ref{thm:fjlt:member} follow from the criteria, form by form.
+The same statements are proved by induction on the derivations of FJlt, without the criteria, which is a second proof.
+
+\begin{theorem}[Total functions]
+\label{thm:fjlt:functions}
+Let $f$ be a function of an admitted program.
+At any values $\overline{v}$ of the types of its parameters there is exactly one $v$ with $[\overline{x \mapsto v}] \vdash B \ev v$, and $v$ has the type that $f$ returns.
+\end{theorem}
+\begin{proof}
+Checked in Lean (\texttt{Instances.functions\_total}, and \texttt{Instances.call\_operators\_total} for the call of a struct)~\cite{Krautler_dedekind_2026}.
+Of the conditions of admission the proof uses clause~2b on the value (\texttt{Coherent}), and of \Cpp{23} that a struct and a concept are declared once.
+\end{proof}
+
+\begin{theorem}[Total templates]
+\label{thm:fjlt:templates}
+Let $f$ be a template of an admitted program, and $\overline{\sigma}$ closed, formed types, one for each type parameter, with $\emptyset \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]$.
+Then the instance of $f$ at $\overline{\sigma}$ is typed, at $\tau[\overline{\sigma}/\overline{\alpha}]$.
+So $f$ is a function at every such $\overline{\sigma}$, total by Theorem~\ref{thm:fjlt:functions}.
+\end{theorem}
+\begin{proof}
+Checked in Lean (\texttt{Instances.instance\_typed}, \texttt{Instances.templates\_total}, and \texttt{Instances.struct\_templates\_total} for the call of a struct template)~\cite{Krautler_dedekind_2026}.
+\end{proof}
+
+\begin{theorem}[Agreement]
+\label{thm:fjlt:agreement}
+Let $e$ be an expression over the definitions of an admitted program, typed under no constraint in a context $\Gamma$ and meeting the condition on divisors of Table~\ref{tab:kernel-conditions}, and let $\eta$ give each variable of $\Gamma$ a value of its type.
+If $\eta \vdash e \ev v$, then $\mathit{eval}\;\llbracket e\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$: $\mathit{execute}_{\mathrm{FJlt}} = \mathit{eval} \circ \llbracket\cdot\rrbracket$ (Equation~\eqref{eq:agreement}).
+A test is such an expression, and so is a call of a function, or of a template at closed types, at values of the types of its parameters.
+\end{theorem}
+\begin{proof}
+Checked in Lean (\texttt{Agreement.agreement}, and \texttt{Agreement.tests\_agreement} for the tests of a program)~\cite{Krautler_dedekind_2026}, in System~F with primitive types, for any evaluator with environments that meets the laws of \texttt{Agreement.Target}.
+Clause~2b enters as in Theorem~\ref{thm:fjlt:functions}.
+\end{proof}
+
 \subsection{The rules against the standard}
 \label{app:transcription}
 
