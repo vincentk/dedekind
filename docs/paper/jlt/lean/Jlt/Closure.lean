@@ -327,6 +327,60 @@ theorem defined_select {Src : Source Sg} (D : (s : Sg.Srt) → Src.Env → Prop)
 
 end Select
 
+/-! ### What criteria (C3) and (C4) ask of one form
+
+At most one value on the domain `D₁`, a value in the range `Rg` on the domain
+`D₂`, and agreement with the clause.  Two domains, since a binder may need
+less of an environment for one value than for a value. -/
+
+section FormOK
+variable {Src : Source Sg} {C : Clauses Sg} {TE : Type}
+
+/-- The three per-form properties of criteria (C3) and (C4) at the form `φ`. -/
+structure FormOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) {s : Sg.Srt} (φ : Sg.Form s) : Prop where
+  one : PreservesSrc (SingleValued D₁) φ
+  val : PreservesSrc (Defined D₂ Rg) φ
+  agree : Adequate R φ
+
+/-- What the three give a term: at most one value, a value, so exactly one
+where the domain of a value is in that of one value, and agreement. -/
+structure TermOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (s : Sg.Srt)
+    (m : Src.Env → Src.Val s → Prop) (o : C.Out s) : Prop where
+  one : SingleValued D₁ s m
+  val : Defined D₂ Rg s m
+  total : Total D₂ s m
+  agree : Agrees R s m o
+
+theorem termOK_of {R : Reading Src C TE} {D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop}
+    {Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop} (hD : ∀ s η, D₂ s η → D₁ s η) {s : Sg.Srt}
+    {m : Src.Env → Src.Val s → Prop} {o : C.Out s} (h1 : SingleValued D₁ s m)
+    (h2 : Defined D₂ Rg s m) (h3 : Agrees R s m o) : TermOK R D₁ D₂ Rg s m o :=
+  ⟨h1, h2, fun η hη => let ⟨v, hv, _⟩ := h2 η hη; ⟨v, hv, fun v' hv' => h1 η (hD s η hη) v' v hv' hv⟩,
+    h3⟩
+
+/-- **Criteria (C3) and (C4), form by form, give every term**: if every form is
+`FormOK`, every term has at most one value, a value, exactly one, and agrees
+with its translation. -/
+theorem formOK_all (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (hD : ∀ s η, D₂ s η → D₁ s η)
+    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), FormOK R D₁ D₂ Rg φ) {s : Sg.Srt} (t : Term Sg s) :
+    TermOK R D₁ D₂ Rg s (Src.eval t) (C.tr t) :=
+  termOK_of hD (singleValued_all D₁ (fun φ => (h φ).one) t) (defined_all D₂ Rg (fun φ => (h φ).val) t)
+    (adequacy R (fun φ => (h φ).agree) t)
+
+/-- The same over a selection: `FormOK` asked only of the selected forms. -/
+theorem formOK_select {keep : {s : Sg.Srt} → Sg.Form s → Prop} (R : Reading Src C TE)
+    (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop) (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop)
+    (hD : ∀ s η, D₂ s η → D₁ s η) (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → FormOK R D₁ D₂ Rg φ)
+    {s : Sg.Srt} (t : Term (Sig.select keep) s) :
+    TermOK R D₁ D₂ Rg s (Src.eval (t.embed keep)) (C.tr (t.embed keep)) :=
+  termOK_of hD (singleValued_select D₁ (fun φ hk => (h φ hk).one) t)
+    (defined_select D₂ Rg (fun φ hk => (h φ hk).val) t) (adequacy_select R (fun φ hk => (h φ hk).agree) t)
+
+end FormOK
+
 /-! ### Transcription
 
 The rules and the standard as two sources over one signature, with the same
@@ -337,7 +391,9 @@ the evaluations of its parts is the hypothesis, and that each form transcribes
 (`Transcribes`) is argued on paper, form by form, not mechanised.  Where it
 does, every value of the rules is the standard's (`transcription`), and where
 the rules give a value and the standard at most one, the two are equal
-(`transcription_agree`), and the standard is total (`transcription_total`). -/
+(`transcription_agree`), and the standard is total (`transcription_total`).
+Form by form, a form meets (C3) and (C4) by the standard where it does by
+the rules (`formOK_std`), agreement on the domain of a value. -/
 
 section Transcription
 variable {Src : Source Sg}
@@ -439,61 +495,117 @@ theorem transcription_total_select (std : Src.Rules)
     Total D s ((Src.withRule std).eval (t.embed keep)) :=
   total_of_sub D (transcription_select std h t) hd hs
 
-end Transcription
+/-! #### A form meets (C3) and (C4) where its rules do
 
-/-! ### What criteria (C3) and (C4) ask of one form
+The step of **Proposition (Transcription)** (`prop:jlt:transcription`) from
+the rules to the standard, form by form.  Of the standard, two hypotheses,
+both argued on paper: the form transcribes it (`Transcribes`), and it has at
+most one value where the parts have (`PreservesSrc (SingleValued D₁)` of
+`Src.withRule std`).  At most one value and a value carry over as they stand.
+Agreement carries over only at environments of the domain `D₂` and where the
+parts have at most one value and a value: elsewhere the standard may give a
+value that the rules do not, and of such a value the clause says nothing.
+Hence `AdequateOn` and `FormOKOn` in place of `Adequate` and `FormOK`. -/
 
-At most one value on the domain `D₁`, a value in the range `Rg` on the domain
-`D₂`, and agreement with the clause.  Two domains, since a binder may need
-less of an environment for one value than for a value. -/
+variable {C : Clauses Sg} {TE : Type}
 
-section FormOK
-variable {Src : Source Sg} {C : Clauses Sg} {TE : Type}
+/-- The reading restricted to the domain `D`: it relates only environments
+of `D`. -/
+def Reading.on (R : Reading Src C TE) (D : (s : Sg.Srt) → Src.Env → Prop) : Reading Src C TE :=
+  ⟨fun s η ρ => D s η ∧ R.env s η ρ, R.out⟩
 
-/-- The three per-form properties of criteria (C3) and (C4) at the form `φ`. -/
-structure FormOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+/-- The reading of `Src` as one of `Src.withRule std`: it relates
+environments, values and target objects, which the rules do not change. -/
+def Reading.withRule (R : Reading Src C TE) (std : Src.Rules) : Reading (Src.withRule std) C TE :=
+  ⟨R.env, R.out⟩
+
+/-- **Definition Adequate** where the parts have at most one value on `D₁`
+and a value in `Rg` on `D₂`, with agreement asked on `D₂` only. -/
+def AdequateOn (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) {s : Sg.Srt} (φ : Sg.Form s) : Prop :=
+  ∀ (ms : (j : Fin (Sg.arity φ)) → Src.Env → Src.Val (Sg.part φ j) → Prop)
+    (ts : (j : Fin (Sg.arity φ)) → C.Out (Sg.part φ j)),
+    (∀ j, SingleValued D₁ (Sg.part φ j) (ms j) ∧ Defined D₂ Rg (Sg.part φ j) (ms j) ∧
+      Agrees R (Sg.part φ j) (ms j) (ts j)) →
+    Agrees (R.on D₂) s (Src.rule φ ms) (C.cl φ ts)
+
+/-- `FormOK` with `AdequateOn` for `Adequate`. -/
+structure FormOKOn (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
     (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) {s : Sg.Srt} (φ : Sg.Form s) : Prop where
   one : PreservesSrc (SingleValued D₁) φ
   val : PreservesSrc (Defined D₂ Rg) φ
-  agree : Adequate R φ
+  agree : AdequateOn R D₁ D₂ Rg φ
 
-/-- What the three give a term: at most one value, a value, so exactly one
-where the domain of a value is in that of one value, and agreement. -/
-structure TermOK (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
-    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (s : Sg.Srt)
-    (m : Src.Env → Src.Val s → Prop) (o : C.Out s) : Prop where
-  one : SingleValued D₁ s m
-  val : Defined D₂ Rg s m
-  total : Total D₂ s m
-  agree : Agrees R s m o
+/-- `FormOKOn` is weaker than `FormOK`. -/
+theorem FormOK.on {R : Reading Src C TE} {D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop}
+    {Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop} {s : Sg.Srt} {φ : Sg.Form s}
+    (h : FormOK R D₁ D₂ Rg φ) : FormOKOn R D₁ D₂ Rg φ :=
+  ⟨h.one, h.val, fun ms ts hj η ρ hρ => h.agree ms ts (fun j => (hj j).2.2) η ρ hρ.2⟩
 
-theorem termOK_of {R : Reading Src C TE} {D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop}
-    {Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop} (hD : ∀ s η, D₂ s η → D₁ s η) {s : Sg.Srt}
-    {m : Src.Env → Src.Val s → Prop} {o : C.Out s} (h1 : SingleValued D₁ s m)
-    (h2 : Defined D₂ Rg s m) (h3 : Agrees R s m o) : TermOK R D₁ D₂ Rg s m o :=
-  ⟨h1, h2, fun η hη => let ⟨v, hv, _⟩ := h2 η hη; ⟨v, hv, fun v' hv' => h1 η (hD s η hη) v' v hv' hv⟩,
-    h3⟩
+/-- **Proposition (Transcription)** (`prop:jlt:transcription`), the step "a
+form meets (C3) and (C4) where its rules do": a form `FormOK` by the rules,
+that transcribes the standard (hypothesis `ht`, argued on paper), where the
+standard has at most one value (hypothesis `hs`, argued on paper), is
+`FormOKOn` by the standard. -/
+theorem formOK_std {R : Reading Src C TE} {D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop}
+    {Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop} (hD : ∀ s η, D₂ s η → D₁ s η)
+    (std : Src.Rules) {s : Sg.Srt} {φ : Sg.Form s} (h : FormOK R D₁ D₂ Rg φ)
+    (ht : Transcribes std φ) (hs : PreservesSrc (Src := Src.withRule std) (SingleValued D₁) φ) :
+    FormOKOn (R.withRule std) D₁ D₂ Rg φ where
+  one := hs
+  val := fun ms hms η hη =>
+    let ⟨v, hv, hr⟩ := h.val ms hms η hη
+    ⟨v, ht ms ms (fun _ _ _ x => x) η v hv, hr⟩
+  agree := fun ms ts hj η ρ ⟨hη, hρ⟩ v hv => by
+    obtain ⟨u, hu, _⟩ := h.val ms (fun j => (hj j).2.1) η hη
+    have hvu : v = u :=
+      hs ms (fun j => (hj j).1) η (hD s η hη) v u hv (ht ms ms (fun _ _ _ x => x) η u hu)
+    subst hvu
+    exact h.agree ms ts (fun j => (hj j).2.2) η ρ hρ v hu
 
-/-- **Criteria (C3) and (C4), form by form, give every term**: if every form is
-`FormOK`, every term has at most one value, a value, exactly one, and agrees
-with its translation. -/
-theorem formOK_all (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+/-- The corollary at terms: if every form is `FormOK` by the rules,
+transcribes the standard, and the standard has at most one value where the
+parts have, every term by the standard has at most one value, a value,
+exactly one, and agrees with its translation on `D₂`. -/
+theorem formOK_std_all (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
     (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (hD : ∀ s η, D₂ s η → D₁ s η)
-    (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), FormOK R D₁ D₂ Rg φ) {s : Sg.Srt} (t : Term Sg s) :
-    TermOK R D₁ D₂ Rg s (Src.eval t) (C.tr t) :=
-  termOK_of hD (singleValued_all D₁ (fun φ => (h φ).one) t) (defined_all D₂ Rg (fun φ => (h φ).val) t)
-    (adequacy R (fun φ => (h φ).agree) t)
+    (std : Src.Rules) (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), FormOK R D₁ D₂ Rg φ)
+    (ht : ∀ {s : Sg.Srt} (φ : Sg.Form s), Transcribes std φ)
+    (hs : ∀ {s : Sg.Srt} (φ : Sg.Form s), PreservesSrc (Src := Src.withRule std) (SingleValued D₁) φ)
+    {s : Sg.Srt} (t : Term Sg s) :
+    TermOK ((R.withRule std).on D₂) D₁ D₂ Rg s ((Src.withRule std).eval t) (C.tr t) := by
+  have h1 := singleValued_all (Src := Src.withRule std) D₁ hs t
+  have h2 := defined_all (Src := Src.withRule std) D₂ Rg
+    (fun φ => (formOK_std hD std (h φ) (ht φ) (hs φ)).val) t
+  have hd := defined_all D₂ Rg (fun φ => (h φ).val) t
+  refine termOK_of (R := (R.withRule std).on D₂) (o := C.tr _) hD h1 h2 fun η ρ ⟨hη, hρ⟩ v hv => ?_
+  have he := transcription_agree std ht D₂ t
+    (fun η hη => let ⟨v, hv, _⟩ := hd η hη; ⟨v, hv, trivial⟩)
+    (fun η hη => h1 η (hD s η hη)) η hη v
+  exact adequacy R (fun φ => (h φ).agree) t η ρ hρ v (he.1 hv)
 
-/-- The same over a selection: `FormOK` asked only of the selected forms. -/
-theorem formOK_select {keep : {s : Sg.Srt} → Sg.Form s → Prop} (R : Reading Src C TE)
-    (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop) (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop)
-    (hD : ∀ s η, D₂ s η → D₁ s η) (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → FormOK R D₁ D₂ Rg φ)
+/-- The same over a selection: the three hypotheses asked only of the
+selected forms. -/
+theorem formOK_std_select (R : Reading Src C TE) (D₁ D₂ : (s : Sg.Srt) → Src.Env → Prop)
+    (Rg : (s : Sg.Srt) → Src.Env → Src.Val s → Prop) (hD : ∀ s η, D₂ s η → D₁ s η)
+    (std : Src.Rules) (h : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → FormOK R D₁ D₂ Rg φ)
+    (ht : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ → Transcribes std φ)
+    (hs : ∀ {s : Sg.Srt} (φ : Sg.Form s), keep φ →
+      PreservesSrc (Src := Src.withRule std) (SingleValued D₁) φ)
     {s : Sg.Srt} (t : Term (Sig.select keep) s) :
-    TermOK R D₁ D₂ Rg s (Src.eval (t.embed keep)) (C.tr (t.embed keep)) :=
-  termOK_of hD (singleValued_select D₁ (fun φ hk => (h φ hk).one) t)
-    (defined_select D₂ Rg (fun φ hk => (h φ hk).val) t) (adequacy_select R (fun φ hk => (h φ hk).agree) t)
+    TermOK ((R.withRule std).on D₂) D₁ D₂ Rg s ((Src.withRule std).eval (t.embed keep))
+      (C.tr (t.embed keep)) := by
+  have h1 := singleValued_select (Src := Src.withRule std) D₁ hs t
+  have h2 := defined_select (Src := Src.withRule std) D₂ Rg
+    (fun φ hk => (formOK_std hD std (h φ hk) (ht φ hk) (hs φ hk)).val) t
+  have hd := defined_select D₂ Rg (fun φ hk => (h φ hk).val) t
+  refine termOK_of (R := (R.withRule std).on D₂) (o := C.tr _) hD h1 h2 fun η ρ ⟨hη, hρ⟩ v hv => ?_
+  have he := transcription_agree_select std ht D₂ t
+    (fun η hη => let ⟨v, hv, _⟩ := hd η hη; ⟨v, hv, trivial⟩)
+    (fun η hη => h1 η (hD s η hη)) η hη v
+  exact adequacy_select R (fun φ hk => (h φ hk).agree) t η ρ hρ v (he.1 hv)
 
-end FormOK
+end Transcription
 
 /-! ### Clauses and readings on a refinement
 

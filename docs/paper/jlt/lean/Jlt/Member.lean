@@ -3,7 +3,7 @@ import Jlt.Defined
 /-!
 # FJlt is in Jlt: the corollaries from the generic inductions
 
-The end statements of Theorem (FJlt is in Jlt) of the paper
+The end statements of Corollary (FJlt is in Jlt) of the paper
 (`thm:fjlt:member`), each from the per-form lemmas of `Jlt.Criteria` and
 `Jlt.Defined` and the inductions of `Jlt.Closure` alone: the totality of the
 declarations that each asks (`Hyp`) is that of `Defined.program_hyp_closure`

@@ -8,10 +8,10 @@ The instance of the criteria of `Jlt.Closure` at all of FJlt: the rules of
 the image (`Tr` with `TrArgs`, `TrEnt`, `TrEntAll`, `TrReqs`; `TrStep`,
 `TrBody`, `DTr`, `DTrs`) as forms, with the pick each rule makes (the
 definition a call names, the field a member reads) and its side conditions;
-each form's rule the standard's evaluation at that pick.  The target enters
+each form's rule that of `Eval` at that pick.  The target enters
 through the reading, the evaluation of `Jlt.Agreement.Target` at its
 environments `TEnv`.  Each clause is adequate (`fjlt_adequate`).  Every image
-is the translation of a term whose evaluation holds wherever the standard's
+is the translation of a term whose evaluation holds wherever that of the rules
 does (`cover_e`, `cover_body`, `cover_dcl`, `cover_prog`): this is where the
 static facts of `Jlt.Instances` enter (subject reduction, coherence of the
 picks, totality).  From the two, by Theorem `adequacy`, the theorems of
@@ -26,7 +26,8 @@ the records in scope hold (`Member.fjlt_one_value`).  Definedness is not had for
 by form at `fsig`: its sorts carry no type, so a part of `un` may have a value
 at which the operation has none (`df_un_fails`).  It is had form by form at
 the refinement of `fsig` by the typing, in `Jlt.Defined`.  The file is
-cited by Theorem (FJlt is in Jlt) of the paper (`thm:fjlt:member`).
+cited by Theorems (The forms are total) and (The forms agree) of the paper
+(`thm:fjlt:forms-total`, `thm:fjlt:forms-agree`).
 -/
 
 set_option autoImplicit false
@@ -275,7 +276,7 @@ def fsig (S : Atoms) : Sig where
   arity := FForm.arity
   part := FForm.part
 
-/-! ### The standard's evaluation, form by form
+/-! ### The evaluation of the rules, form by form
 
 An environment is the types `θ` of the instance being evaluated and the
 values `η` of the variables.  Each rule is the dynamic rule of the form at
@@ -416,7 +417,7 @@ def FForm.rule (Pf : List (Decl S)) : {s : FSort S} → (φ : FForm s) →
   | _, .pnil, _ => fun _ _ => True
   | _, .psnoc .., ms => fun E _ => ms ⟨0, lt0⟩ E () ∧ ms ⟨1, lt1⟩ E ()
 
-/-- The standard's evaluation of FJlt's forms, in the program `Pf`. -/
+/-- The evaluation of the rules of FJlt's forms, in the program `Pf`. -/
 def fsrc (Pf : List (Decl S)) : Source (fsig S) where
   Env := FEnv S
   Val := FSort.Val
@@ -978,11 +979,11 @@ end Adequacy
 /-! ### Every image is a translation
 
 By recursion over the image: a term whose translation is the image, and
-whose evaluation holds wherever the standard's evaluation does, under the
+whose evaluation holds wherever the evaluation of the rules does, under the
 hypotheses of `Jlt.Agreement` (`Hyp`, `Agree`, the guards).  Here the static
 facts enter: that the arguments have values of their types (`prog3_args`),
-that the definition the typing picks gives the value the standard's
-evaluation finds (`call_unique`), and that the constraints of a use hold
+that the definition the typing picks gives the value the evaluation
+of the rules finds (`call_unique`), and that the constraints of a use hold
 (`sem_entall`). -/
 
 section Cover

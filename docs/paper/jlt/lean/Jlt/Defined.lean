@@ -15,11 +15,11 @@ whose evaluation is that of the term of `fsig` they erase to (`eval_erase`).
 
 The property preserved is `Defined` with a range that is the invariant of
 the totality proof of `Jlt.Instances` (`prog3_e`): a value of the type,
-which is the standard's value of the annotated expression and its only one.
-The standard's value enters because two forms ask more of a part than that
+which is the value of the rules of the annotated expression and its only one.
+The value of the rules enters because two forms ask more of a part than that
 it has a value: the divisor of `⊘` is non-zero by a guard, which speaks of
-the standard's value of the divisor written the same (`GOK3`); a required
-expression, a body of a declaration, quantify over the standard's values.
+the value of the rules of the divisor written the same (`GOK3`); a required
+expression, a body of a declaration, quantify over the values of the rules.
 -/
 
 set_option autoImplicit false
@@ -137,7 +137,7 @@ def Ok : {s : FSort S} → (φ : FForm s) → Ann s → ((j : Fin φ.arity) → 
 /-- FJlt's typed signature: the refinement of `fsig` by `Ann` and `Ok`. -/
 abbrev tsig (S : Atoms) : Sig := Sig.refine (Sg := fsig S) Ann Ok
 
-/-- The standard's evaluation on `tsig`: that of `fsig`. -/
+/-- The evaluation of the rules on `tsig`: that of `fsig`. -/
 abbrev tsrc (Pf : List (Decl S)) : Source (tsig S) := Source.refine Ann Ok (fsrc Pf)
 
 /-! ## The domain and the range -/
@@ -164,7 +164,7 @@ def dom (Pf : List (Decl S)) : (tsig S).Srt → FEnv S → Prop
   | ⟨.dcl P _, _⟩, _ => Hyp Pf P
   | ⟨.prog P, _⟩, _ => Hyp Pf P
 
-/-- The range: at an expression, a value of its type that is the standard's
+/-- The range: at an expression, a value of its type that is the rules'
 value of the annotated expression and its only one (the invariant of
 `prog3_e`); so at the arguments, a step and a body; at a record, that its
 constraint holds by its meaning; at the required expressions, what the
@@ -1796,7 +1796,7 @@ theorem program_hyp_closure (p : Program S) {R : Ranking p.decls} (had : p.admit
 term of the typed signature at a sort whose declarations are among the
 program's has exactly one value at an environment that `EnvOK` admits: its
 erasure, a term of `fsig`, evaluates there to one value, which is moreover
-of the annotated type and the standard's value of the annotated expression
+of the annotated type and the value of the rules of the annotated expression
 (`rng`).  The totality of the declarations that `dom` asks (`Hyp`) is
 discharged through Theorem `closure` (`program_hyp_closure`). -/
 theorem fjlt_total_admitted (p : Program S) {R : Ranking p.decls} (had : p.admitted R)
@@ -1819,7 +1819,7 @@ theorem fjlt_total_admitted (p : Program S) {R : Ranking p.decls} (had : p.admit
 
 /-- **A typed expression of an admitted program has exactly one value**, at
 an environment that `EnvOK` admits, with each constraint of `Δ` given a record
-variable in `DR`: the standard's value, of its type, by Theorem `defined_all`
+variable in `DR`: the value of the rules, of its type, by Theorem `defined_all`
 at the term of `tsig` that covers it (`cov_e`); and the term of `fsig` it
 erases to has that value and no other (`fjlt_sv_all`). -/
 theorem typed_value (p : Program S) {R : Ranking p.decls} (had : p.admitted R) {P : List (Decl S)}

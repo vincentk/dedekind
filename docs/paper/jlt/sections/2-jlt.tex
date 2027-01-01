@@ -186,14 +186,14 @@ Without the limits of an implementation, both sides are defined at every node $a
 So no undefined behaviour of the core language arises in it.
 \end{theorem}
 \begin{proof}[Proof of Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined}]
-Each is the induction of Theorem~\ref{thm:initial} on the program as a term over its forms (Lemma~\ref{thm:compositional}), at what a criterion asks of each form: the two halves of (C3) for Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, and (C4) for Theorem~\ref{thm:jlt:sufficient}.
+Each is the induction of Theorem~\ref{thm:initial} on the program as a term over its forms (Lemma~\ref{thm:compositional}), at what a criterion asks of each form: the two halves of total in (C3), at most one value and a value, for Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, and (C4) for Theorem~\ref{thm:jlt:sufficient}.
 The three inductions are mechanised in Lean~4 for any signature of forms and any clauses with the property (\texttt{Closure.singleValued\_all}, \texttt{Closure.adequacy}, \texttt{Closure.defined\_all})~\cite{Krautler_dedekind_2026}.
 The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:meaning}.
 \end{proof}
 
 \begin{corollary}[Total]
 \label{cor:jlt:total}
-A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables (\texttt{Closure.total\_all}).
+A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables at which the standard evaluates it (\texttt{Closure.formOK\_all}).
 \end{corollary}
 
 \begin{corollary}[Decidable]
@@ -209,22 +209,24 @@ That reduction is a procedure is on paper: the Lean development has no evaluator
 
 \begin{definition}[Transcription]
 \label{def:transcribe}
+A \emph{rule} for a form concludes its type or its value from premises that state those of its parts.
 Rules for a form \emph{transcribe} the standard when, wherever the standard gives the parts what the premises state, it gives the form what the conclusion states.
+A form meets a criterion \emph{by its rules} when the criterion holds with the value of the rules put for the standard's.
 \end{definition}
 
 \begin{proposition}[Transcription]
 \label{prop:jlt:transcription}
-Let each form of a program have rules that transcribe the standard.
-Then the standard gives the program what the rules derive.
-Where the rules derive a value for a node and the standard gives it at most one, the two agree, so a form meets (C3) and (C4) where its rules do.
+Let the standard give each form of a program its type and its value from those of its parts, and let each form have rules that transcribe it.
+Then the standard gives each node the type and the value that the rules derive.
+Where the standard moreover gives a form at most one value, the form meets (C3), and (C4) on the domain of (C3), where it meets them by its rules.
 \end{proposition}
 \begin{proof}
-By induction on the derivation, which is mechanised for any signature of forms (\texttt{Closure.\allowbreak transcription}, \texttt{Closure.\allowbreak transcription\_agree})~\cite{Krautler_dedekind_2026}.
-The standard gives at most one value where a form has no effect, whatever order it leaves open.
+By induction on the program as a term, mechanised for any signature of forms (\texttt{Closure.\allowbreak transcription}, \texttt{Closure.\allowbreak transcription\_agree}, \texttt{Closure.\allowbreak formOK\_std})~\cite{Krautler_dedekind_2026}.
+Both hypotheses on the standard are argued on paper, form by form.
 \end{proof}
 
-\noindent The theorems hold of any selection of forms that meet the criteria: a form is argued once, and then holds in every program.
-A call is argued given that the definitions it reaches have the properties, and that they have them is the same induction, on the program as a sequence of declarations.
-That rules transcribe the standard is argued and tested (Appendix~\ref{app:kernel}), and that the rules meet the criteria is mechanised for the forms of FJlt (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}).
+\noindent The theorems hold of any selection of forms that meet the criteria: a form is argued once, and the argument holds in every program.
+A call is argued given that the definitions it reaches have the properties, and that they have them is the same induction, on the program as a sequence of declarations, here and in Proposition~\ref{prop:jlt:transcription}.
+That rules transcribe the standard is proved on paper against the clauses cited (Appendix~\ref{app:transcription}), and that they meet the criteria is mechanised for the forms of FJlt (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}).
 
 \noindent What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.

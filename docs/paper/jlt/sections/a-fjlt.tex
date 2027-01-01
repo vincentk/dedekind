@@ -150,7 +150,8 @@ A node of two parts states its constraint as two \texttt{requires}, one for each
 \paragraph{The theorems of FJlt, proved directly.}
 \phantomsection\label{app:direct}
 Corollaries~\ref{cor:fjlt:total} and~\ref{thm:fjlt:member} follow from the criteria, form by form.
-The same statements are proved by induction on the derivations of FJlt, without the criteria, which is a second proof.
+The same statements are proved by induction on the derivations of FJlt, without the criteria.
+The two proofs of agreement share one lemma, that a typed expression has a value (\texttt{Instances.prog3\_e}).
 
 \begin{theorem}[Total functions]
 \label{thm:fjlt:functions}
@@ -314,6 +315,7 @@ Both are mechanised (\texttt{OneType.\allowbreak twoMk\_two\_types}, \texttt{One
 
 \begin{proof}[Proof of Proposition~\ref{prop:transcription}]
 Let the program be admitted, so that its definitions are typed by the rules.
+That the standard gives a test no value but the one of the rules, whatever order it leaves open among the arguments of a call, is mechanised for a machine with a store (\texttt{Machine.\allowbreak args\_any\_order}).
 The proposition says two things of it.
 Where the rules derive $\Delta;\Gamma \vdash e : \tau$, the standard's translation gives $e$ the type $\tau$, at every instance of the enclosing template that satisfies $\Delta$.
 Where the rules derive $\eta \vdash e \ev v$, the standard's execution gives $e$ the value $v$, at every choice of Table~\ref{tab:plugs} and, for a test of $p$, at limits no smaller than $\mathit{bound}(p)$.

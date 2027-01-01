@@ -1,7 +1,6 @@
 % !TEX root = ../jlt.tex
 % A featherweight presentation. The syntax and the rules are those of lean/Jlt/Featherweight.lean,
 % where struct templates have constructors of their own that the captions here cover.
-% Theorems 1 and 2 are lean/Jlt/Instances.lean, Theorem 3 is lean/Jlt/Agreement.lean and lean/Jlt/Typing.lean.
 \providecommand{\rl}[3]{\dfrac{#2}{#3}\;\textsc{\scriptsize #1}}
 \providecommand{\ev}{\Downarrow}
 \providecommand{\tc}[1]{\texttt{#1}}
@@ -9,7 +8,7 @@
 \label{sec:fjlt}
 
 \noindent FJlt is a subset of Jlt given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
-That it lies in Jlt is Theorem~\ref{thm:fjlt:member}.
+That it lies in Jlt is Corollary~\ref{thm:fjlt:member}.
 
 \subsection{Syntax}
 \label{sec:fjlt:syntax}
@@ -225,11 +224,11 @@ No rule writes a variable of the caller.}
 
 \begin{theorem}[The forms are total]
 \label{thm:fjlt:forms-total}
-Each form of FJlt meets (C3) by the rules.
-In an admitted program, at values of the types of its parts and with the declarations before it total, the rules give the form exactly one value, of its type.
+Each form of FJlt, with its typing, meets (C3) by its rules.
+In an admitted program, where the parts of a form have values of their types, the constraints in scope hold, no guarded divisor is zero and the declarations before it are total, the rules of FJlt give the form exactly one value, of the type of the form.
 \end{theorem}
 \begin{proof}
-Mechanised in Lean, form by form: one value at most (\texttt{Criteria.\allowbreak fjlt\_singleValued}), and one at least (\texttt{Defined.\allowbreak tjlt\_defined})~\cite{Krautler_dedekind_2026}.
+Mechanised in Lean, form by form (\texttt{Defined.\allowbreak tjlt\_formOK})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \begin{corollary}[Total programs]
@@ -237,8 +236,8 @@ Mechanised in Lean, form by form: one value at most (\texttt{Criteria.\allowbrea
 In an admitted program every function, and every template at closed, formed types that meet its constraints, has exactly one value at any values of the types of its parameters, and so has every test.
 \end{corollary}
 \begin{proof}
-By the inductions of Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, on a body and on the sequence of declarations (\texttt{Member.\allowbreak fjlt\_functions\_total}, \texttt{Member.\allowbreak fjlt\_templates\_total}, \texttt{Defined.\allowbreak tests\_value}).
-Appendix~\ref{app:direct} proves it without the criteria.
+By the inductions of Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, on a body and on the sequence of declarations (\texttt{Member.\allowbreak fjlt\_functions\_total}, \texttt{Member.\allowbreak fjlt\_templates\_total}, \texttt{Defined.\allowbreak tests\_value}), with an admitted program a term over the forms (\texttt{Defined.\allowbreak cov\_prog}).
+Appendix~\ref{app:direct} proves this, and Equation~\eqref{eq:agreement}, without the criteria.
 \end{proof}
 
 \subsection{The rules of FJlt are the standard's}
@@ -248,11 +247,11 @@ Appendix~\ref{app:direct} proves it without the criteria.
 \label{prop:transcription}
 Read with Table~\ref{tab:plugs} (Appendix~\ref{app:transcription}), the rules of Figures~\ref{fig:fjlt-static}, \ref{fig:fjlt-static-decl} and~\ref{fig:fjlt-dynamic} transcribe the standard (Definition~\ref{def:transcribe}) on an admitted program $p$, at limits no smaller than $\mathit{bound}(p)$.
 So the standard's translation gives an expression of $p$ the type that the rules derive, and its execution gives a test of $p$ the value that they derive (Proposition~\ref{prop:jlt:transcription}).
-The rules derive a value for every test (Corollary~\ref{cor:fjlt:total}), so there the two agree (Equation~\eqref{eq:transcription}).
+The rules derive a value for every test (Corollary~\ref{cor:fjlt:total}), and the standard gives it no other, so there the two agree (Equation~\eqref{eq:transcription}).
 \end{proposition}
 \begin{proof}
 Rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
-That no other clause bears on a rule is argued, and tested with programs written to break it (\texttt{docs/paper/jlt/adversarial})~\cite{Krautler_dedekind_2026}.
+That no other clause bears on a rule is argued, and tested with programs written to break it (\texttt{docs/\allowbreak paper/\allowbreak jlt/\allowbreak adversarial})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \subsection{Meaning}
@@ -353,28 +352,26 @@ That a struct and a concept are each defined once is the standard's~\cite[\textt
 
 \begin{theorem}[The forms agree]
 \label{thm:fjlt:forms-agree}
-Each form of FJlt has an image (Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}) that meets (C1), (C2) and (C4) by the rules.
+Each form of FJlt has an image (Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}) that meets (C1) and (C2), and (C4) by its rules.
 \end{theorem}
 \begin{proof}
-The image is a clause over the images of the parts, which is (C1), and it is well typed, which is (C2) (Lemma~\ref{lem:fjlt:typing}).
+The image is a clause over the images of the parts, which is (C1), and it is well typed, which is (C2), mechanised up to the types of binders and the primitives (Lemma~\ref{lem:fjlt:typing}).
 That the form agrees with it is mechanised, form by form, for any evaluator with environments that meets the laws of \texttt{Agreement.Target} (\texttt{Criteria.\allowbreak fjlt\_adequate})~\cite{Krautler_dedekind_2026}.
 \end{proof}
 
 \begin{corollary}[FJlt is in Jlt]
 \label{thm:fjlt:member}
-An admitted program of FJlt is a program of Jlt (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}, Proposition~\ref{prop:transcription}).
-So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{cor:jlt:total} hold of it, and Theorem~\ref{thm:jlt:sufficient} at it is Equation~\eqref{eq:agreement}.
+An admitted program of FJlt is a program of Jlt: its forms meet the criteria by their rules (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}, mechanised), and the rules are the standard's (Proposition~\ref{prop:transcription}, on paper).
+So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{cor:jlt:total} hold of it, and Theorem~\ref{thm:jlt:sufficient} at it is Equation~\eqref{eq:agreement} through Equation~\eqref{eq:transcription}.
 \end{corollary}
 \begin{proof}
-The rules keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
-The theorems follow by their inductions (\texttt{Member.\allowbreak fjlt\_one\_value}, \texttt{Member.\allowbreak fjlt\_agreement}, \texttt{Member.\allowbreak fjlt\_tests\_agreement}).
-Appendix~\ref{app:direct} proves Equation~\eqref{eq:agreement} without the criteria.
+The rules of FJlt keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
+The theorems hold of the rules by their inductions, where the constraints in scope hold and the divisors are guarded (\texttt{Member.\allowbreak fjlt\_one\_value}, \texttt{Member.\allowbreak fjlt\_agreement}, \texttt{Member.\allowbreak fjlt\_tests\_agreement}).
 \end{proof}
 
 \begin{corollary}[Homomorphism]
 \label{thm:homomorphism}
-That the image of a template of FJlt is well typed, with the atoms as primitive types and its binders without types, is mechanised (Lemma~\ref{lem:fjlt:typing}).
-With its binders typed as the derivation gives them, and each primitive replaced by its term (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}, Figure~\ref{fig:fiter}), the image $t$ is a closed term of System~F at the type of Definition~\ref{def:dictionary}, which is proved on paper.
+With its binders typed as the derivation gives them, and each primitive replaced by its term (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}, Figure~\ref{fig:fiter}), the image $t$ of a template of FJlt is a closed term of System~F at the type of Definition~\ref{def:dictionary}, which is proved on paper.
 So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and arguments to related results (Equation~\eqref{eq:signature}), and commutes with functions (Equation~\eqref{eq:homomorphism}, Theorem~\ref{thm:homalg}).
 \end{corollary}
 
