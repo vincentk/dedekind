@@ -17,8 +17,21 @@ fi
 rsync -a --delete --exclude .lake "$PAPER/lean/" "$HERE/leancopy/"
 (cd "$HERE/leancopy" && lake build >/dev/null && lake env lean "$HERE/lean/Dump.lean" > "$HERE/lean/dump.tsv")
 set +e
-(cd "$HERE" && python3 -I build.py "$PAPER" ext/draft/source lean/dump.tsv jlt.db report.txt > /dev/null)
+rm -f "$HERE/report.txt"    # a crash must not leave the previous report to be read as this one's
+(cd "$HERE" && python3 -I build.py "$PAPER" ext/draft/source lean/dump.tsv jlt.db report.txt > /dev/null 2> "$HERE/build.err")
 rc=$?
-(cd "$HERE" && sqlite3 jlt.db .dump > jlt.sql)
+if grep -q 'Traceback\|Error' "$HERE/build.err"; then
+  cat "$HERE/build.err" >&2
+  echo "build.py raised (exit $rc): see build.err" >&2
+  exit 2
+fi
+if [ ! -s "$HERE/report.txt" ]; then
+  echo "build.py failed (exit $rc): no report written" >&2
+  exit 2
+fi
+(cd "$HERE" && python3 -I tables.py jlt.db out) || { echo "tables.py failed" >&2; exit 2; }
+(cd "$HERE" && sqlite3 jlt.db .dump > jlt.sql) || { echo "sqlite3 dump failed" >&2; exit 2; }
+grep -q "^paper: " "$HERE/report.txt" || { echo "report has no paper line" >&2; exit 2; }
+grep -q "untriaged" "$HERE/report.txt" && echo "NOTE: untriaged checks in report.txt" >&2
 grep -A80 '^CHECKS' "$HERE/report.txt" | sed '/^$/q'
 exit $rc

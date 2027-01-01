@@ -6,7 +6,7 @@ and reports the entry (check G-forms) if the fragment is not on exactly one line
 
 # key, production, alternative as the figure labels it, fragment of its line
 FORMS = [
-    ('P.program', 'P', 'program', 'P &::=& \\overline{N}'),
+    ('P.program', 'P', 'program', 'P &::=& \\overline{D \\mid t \\mid N}'),
     ('N.namespace', 'N', 'namespace', 'N &::=& \\texttt{namespace }'),
     ('D.concept', 'D', 'concept', '> concept } C \\texttt{ = }'),
     ('D.function', 'D', 'function (no template header)', '& \\text{function, template}'),
@@ -54,31 +54,31 @@ RULE_FORM = {
     'T-Const|plain': 'e.const', 'E-Const|plain': 'e.const',
     'T-Un|plain': 'e.unop', 'E-Un|plain': 'e.unop',
     'T-Op|plain': 'e.binop', 'E-Op|plain': 'e.binop',
-    'T-Op|at an operator `⊘`': 'e.pop',    # matched as a prefix of the variant
-    'E-Op|at an operator `⊘`': 'e.pop',
+    'T-Div|plain': 'e.pop', 'E-Div|plain': 'e.pop',
     'T-Choice|plain': 'e.choice', 'E-True|plain': 'e.choice', 'E-False|plain': 'e.choice',
     'T-Cast|plain': 'e.cast', 'E-Cast|plain': 'e.cast',
     'T-Call|plain': 'e.call', 'E-Call|plain': 'e.call', 'T-Use|plain': 'e.call', 'E-Use|plain': 'e.call',
-    'T-Obj|plain': 'e.ocall', 'T-Obj|at a struct template': 'e.ocall',
-    'E-Obj|plain': 'e.ocall', 'E-Obj|at a struct template': 'e.ocall',
+    'T-Obj|plain': 'e.ocall', 'T-ObjUse|plain': 'e.ocall',
+    'E-Obj|plain': 'e.ocall', 'E-ObjUse|plain': 'e.ocall',
     'T-Req|plain': None,      # r[ē/ā]: a required expression, an operator or a call, at abstract types
     'T-Conv|plain': 'e.cast', # static_cast<τ>(r[ē/ā])
-    'T-Agg|plain': 'e.agg', 'T-Agg|at a struct template': 'e.agg', 'E-Agg|with a tuple for `O{v̄}`': 'e.agg',
-    'T-Mem|plain': 'e.mem', 'T-Mem|at a struct template': 'e.mem', 'E-Mem|plain': 'e.mem',
+    'T-Agg|plain': 'e.agg', 'T-AggUse|plain': 'e.agg', 'E-Agg|with a tuple for `O{v̄}`': 'e.agg',
+    'T-Mem|plain': 'e.mem', 'T-MemUse|plain': 'e.mem', 'E-Mem|plain': 'e.mem',
     'T-Cid|plain': 'e.cid', 'E-Cid|plain': 'e.cid',
     'T-Decl|plain': 'B.decl', 'E-Decl|plain': 'B.decl',
     'T-Return|plain': 'B.return', 'E-Return|plain': 'B.return',
-    'T-Branch|plain': 'B.branch', 'E-True|at a body with a branch': 'B.branch', 'E-False|at a body with a branch': 'B.branch',
+    'T-Branch|plain': 'B.branch', 'E-BranchTrue|plain': 'B.branch', 'E-BranchFalse|plain': 'B.branch',
     'T-Loop|for both forms of the step': 'B.loop', 'E-Loop|plain': 'B.loop',
     'T-Assign|plain': 's.assign', 'E-Assign|plain': 's.assign',
-    'T-Step|plain': 's.branch', 'E-True|at a step with a branch': 's.branch', 'E-False|at a step with a branch': 's.branch',
+    'T-StepIf|plain': 's.branch', 'E-StepTrue|plain': 's.branch', 'E-StepFalse|plain': 's.branch',
     'Q-Named|plain': None,    # any constraint that Δ names
     'Q-Concept|plain': 'Q.concept-id',
     'Q-Req|with **Q-Conv**': 'Q.requires',
     'Q-Req|one requirement': 'R.same_as',
     'Q-Conv|plain': 'R.convertible_to',
     'D-Fun|plain': 'D.function', 'D-Template|plain': 'D.template',
-    'D-Struct|plain': 'D.struct', 'D-Struct|at a struct template': 'D.struct-template',
+    'D-Struct|plain': 'D.struct', 'D-StructTemplate|plain': 'D.struct-template',
+    'D-Concept|not in the figures': 'D.concept',
 }
 
 # clauses of the meaning: key, form (None = none determined), fragment of its line
@@ -126,11 +126,11 @@ MEANING_ALSO = {'mean:unit': ['D.struct'], 'mean:program': ['t.test']}
 COND_MENTION = {
     'C11': [('B.decl', 'An initialiser'), ('s.assign', 'an assignment'), ('e.call', 'an argument'), ('B.return', 'a returned value')],
     'C12': [('e.const', 'An integer literal')],
-    'C13': [('B.decl', 'A local has a name')],
+    'C13': [('B.decl', 'A local that a body declares')],
     'C01': [('s.assign', 'assigns only to'), ('p.value', 'parameters passed by value')],
     'C02': [('D.template', "A template's body"), ('e.call', 'a template it calls')],
     'C03': [('e.call', 'A function called at an argument'), ('N.namespace', 'a qualified name')],
-    'C04': [('Q.requires', 'A required expression of a template'), ('D.template', 'that template')],
+    'C04': [('Q.requires', 'A required expression of a function template'), ('D.template', "the template's own name")],
     'C14': [('D.template', 'a function template')],
     'C05': [('Q.requires', 'A required expression'), ('e.unop', 'one operator $\\ominus$'), ('e.binop', 'or $\\oplus$'), ('e.call', 'or one function, applied')],
     'C20': [],   # "the definitions of a name": a relation among declarations, no one form
@@ -144,8 +144,8 @@ COND_MENTION = {
     'C15': [('e.pop', 'An operator that has no value at a zero divisor'), ('e.choice', 'the branch of a choice')],
     'C16': [('e.cast', 'A cast is from a type')],
     'C17': [('e.cid', 'A concept that stands as an expression')],
-    'C18': [('e.call', 'at each use of a name')],
-    'C19': [('D.struct', 'A struct'), ('D.concept', 'a concept are each defined once')],
+    'C18': [('e.call', 'At each use of a name')],
+    'C19': [('D.struct', 'Two definitions of a struct'), ('D.concept', 'likewise of a concept')],
 }
 
 # rows of tab:plugs, tab:kernel-absent, tab:kernel-notyet: does the row speak of a form of the grammar
@@ -162,15 +162,27 @@ PLUG_SPEAK = {
     9: (['D.function', 'D.template'], 'agreement of no two definitions'),
     10: (['b.fundamental'], 'The widths of the atoms and the signedness of char'),
 }
-ABSENT_SPEAK = {   # tab:kernel-absent, by order of its rows
-    1: ([], 'comparing addresses'), 2: ([], 'a mutable global'), 3: (['p.value', 'p.const-ref'], 'Writing through a parameter: a reference not to const (the grammar has only the other parameter forms)'),
-    4: ([], 'returning void'), 5: ([], 'Input and output, an exception'), 6: (['D.template'], 'A template whose body uses what its constraints do not name'),
-    7: (['D.function', 'D.template'], 'Two definitions of a name that differ'), 8: (['B.loop'], 'A loop on a condition (the grammar has the loop with a bound)'),
-    9: (['b.fundamental'], 'Arithmetic at a signed or a floating type'), 10: (['e.pop'], 'Division and remainder ... behind the guard are in the grammar'),
-    11: (['ty.struct', 'b.byte'], 'The bits of a struct, the bytes of an atom'),
+# tab:posture-excludes (a-posture.tex) and tab:kernel-absent (a-fjlt.tex): keyed by a fragment of the
+# row's first cell, not by order (the first eight rows of tab:kernel-absent moved to tab:posture-excludes
+# at f492a599b); graph.report and check P-speak match each key to exactly one row
+EXCLUDES_SPEAK = {
+    'where an object is stored': ([], 'comparing the addresses of distinct objects'),
+    'Reading a mutable global': ([], 'a mutable global'),
+    'Writing through a parameter': (['p.value', 'p.const-ref'], 'Writing through a parameter: a reference not to const (the grammar has only the other parameter forms)'),
+    'A function returning': ([], 'returning void'),
+    'Input and output': ([], 'Input and output, an exception'),
+    'whose body uses what its constraints do not name': (['D.template', 'e.call'], 'A template of the program whose body uses what its constraints do not name, a call of a library template'),
+    'differ only in a parameter by value': (['p.value', 'p.const-ref'], 'a parameter by value against one by reference to const'),
+    'Two definitions of a name that differ': (['D.function', 'D.template'], 'Two definitions of a name that differ'),
+    'A loop on a condition': (['B.loop'], 'A loop on a condition (the grammar has the loop with a bound)'),
+}
+ABSENT_SPEAK = {
+    'Arithmetic at a signed or a floating type': (['b.fundamental'], 'Arithmetic at a signed or a floating type'),
+    'Division and remainder by a variable': (['e.pop'], 'Division and remainder ... behind the guard are in the grammar'),
+    'The bits of a struct': (['ty.struct', 'b.byte'], 'The bits of a struct, the bytes of an atom'),
 }
 NOTYET_SPEAK = {   # tab:kernel-notyet, by order of its rows
-    1: ([], 'Taking an address'), 2: (['s.assign', 'e.mem'], 'Assignment to a field'), 3: (['B.loop'], 'A loop over several variables, nested loops'),
+    1: ([], 'Taking an address'), 2: (['s.assign', 'e.mem'], 'Assignment to a field'), 3: (['B.loop'], 'Nested loops'),
     4: ([], 'Recursion with a bound'), 5: (['e.pop'], 'Division and remainder by a constant without a guard'),
     6: (['B.branch'], '\\texttt{if} without \\texttt{else}, an early return'), 7: (['e.cast'], 'Implicit conversions ..., casts at floating types and from byte'),
     8: (['Q.concept-id', 'Q.requires'], 'Disjunction and negation of constraints'), 9: (['D.struct'], 'Type members of a struct'),
@@ -189,8 +201,8 @@ AIM_EDGES = [
 # The Lean's forms of the criteria (Criteria.lean, inductive FForm), per form of Figure 2.
 # fjlt_adequate (Criteria.lean:746) is one theorem, proved by `cases φ`; a form's (C3) is a case of it.
 FFORM = {
-    'e.var': ['var'], 'e.const': ['const'], 'e.unop': ['un'], 'e.binop': ['bin'], 'e.pop': ['pbin'],
-    'e.choice': ['cond'], 'e.cast': ['cast'], 'e.call': ['call', 'use'], 'e.ocall': ['ocall', 'ouse'],
+    'e.var': ['var'], 'e.const': ['const'], 'e.unop': ['un'], 'e.binop': ['bin'], 'e.pop': ['div'],
+    'e.choice': ['cond'], 'e.cast': ['cast'], 'e.call': ['call', 'use'], 'e.ocall': ['obj', 'objUse'],
     'e.agg': ['agg'], 'e.mem': ['mem', 'memUse'],
     'e.cid': ['const'],          # cover_e maps .cid to the form .const (Criteria.lean:1117)
     'Q.concept-id': ['concept'], 'Q.requires': ['ereq'], 'R.same_as': ['rcons'], 'R.convertible_to': ['rconv'],
@@ -231,12 +243,12 @@ DISCHARGES = [
     ('hyp:replacement:operation', 'FJlt', 'lean:Jlt.Featherweight.Posture.rule1a_function', 'said', R_, 'Mechanised: a call has one value, which depends on its arguments alone', 'tab:aims row 1'),
     ('hyp:replacement:operation', 'FJlt', 'lean:Jlt.Featherweight.Posture.rule1a_template', 'said', R_, 'Mechanised: a call has one value, which depends on its arguments alone', 'tab:aims row 1'),
     ('hyp:replacement:operation', 'Jlt', 'thm:jlt:onevalue', 'said', R_, '1 & \\ref{thm:replacement}, replacement & Theorem~\\ref{thm:jlt:onevalue}', 'tab:aims row 1 (since 93908737c); the theorem does not state the hypothesis'),
-    ('hyp:homalg:term', 'FJlt', 'thm:homomorphism', 'said', S_, 'the image $t$ is a closed term of System~F at the type of Definition', 'the image of a template, a term of System F (not a term over a first-order signature)'),
+    ('hyp:homalg:term', 'FJlt', 'thm:homomorphism', 'said', S_, 'the image $t$ of a template of FJlt is a closed term of System~F at the type of Definition', 'the image of a template, a term of System F (not a term over a first-order signature)'),
     ('hyp:homalg:term', 'FJlt', 'lem:fjlt:typing', 'said', R_, 'The image is well typed, mechanised (Lemma~\\ref{lem:fjlt:typing})', 'tab:aims row 2'),
     ('hyp:homalg:term', 'Jlt', 'thm:jlt:sufficient', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2: Theorem thm:jlt:sufficient, and Corollary cor:meaning by (C2)'),
     ('hyp:homalg:hom', 'FJlt', 'cor:signature', 'said', S_, 'So Lemma~\\ref{cor:signature} holds of it', 'kept as a hypothesis of the conclusion: h the graph of a closed term (Equation eq:homomorphism)'),
     ('hyp:homalg:hom', 'Jlt', 'thm:jlt:sufficient', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2; the theorem says "with h the image of a value"'),
-    ('hyp:param:closed', 'FJlt', 'thm:homomorphism', 'said', S_, 'the image $t$ is a closed term of System~F at the type of Definition', ''),
+    ('hyp:param:closed', 'FJlt', 'thm:homomorphism', 'said', S_, 'the image $t$ of a template of FJlt is a closed term of System~F at the type of Definition', ''),
     ('hyp:param:closed', 'Jlt', 'cor:meaning', 'said', R_, '2 & \\ref{thm:homalg}, homomorphism, and', 'tab:aims row 2: Corollary cor:meaning by (C2)'),
     ('hyp:param:closed', 'Jlt', 'def:check', 'inferred', M_, None, 'check keeps a term only where it is closed (2-jlt.tex, def:check); no sentence says it for Theorem param'),
     ('hyp:param:betaeta', 'FJlt', 'cor:signature', 'said', F_, 'restricted to terms $\\beta\\eta$-equal to closed ones', 'in the Lemma, at graphs of closed terms'),

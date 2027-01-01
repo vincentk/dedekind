@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 import stdindex  # noqa: E402
 import vocab     # noqa: E402
 import graph     # noqa: E402
+import posture   # noqa: E402
 
 PAPER, STDSRC, DUMP, DB, REPORT = sys.argv[1:6]
 LEANDIR = os.path.join(PAPER, 'lean', 'Jlt')
@@ -498,7 +499,7 @@ for i, (line, cells, group) in enumerate(t1, 1):
     cond_group[cid] = group
     cond_leancol[cid] = plain(cells[2])
     table_fields[cid] = [w.replace('\\_', '_') for w in re.findall(r'\\texttt\{([^{}]*)\}', cells[2])]
-    if not table_fields[cid] and cond_leancol[cid] not in ('in the resolved program', 'in the source'):
+    if not table_fields[cid] and cond_leancol[cid] not in ('in the resolved program', 'in the source', 'assumed'):   # assumed: a hypothesis no field states (caption)
         viol('3', '%s:%d' % (ct.rel, line), '%s: Lean column "%s" names no field and is no reading' % (cid, cond_leancol[cid]))
 
 
@@ -709,12 +710,20 @@ def plug_by_text(words):
 
 # ---------------------------------------------------------------- rules from the figures
 rules = {}   # name -> (figure, line)
+rule_src = {}   # name -> 'printed' (\\rl in a figure) or 'caption' (named in a figure's caption only)
 for m in re.finditer(r'\\begin\{figure\}', fj.text):
     end = fj.text.index('\\end{figure}', m.end())
     seg = fj.text[m.start():end]
     lab = re.search(r'\\label\{(fig:[^}]+)\}', seg).group(1)
     for r in re.finditer(r'\\rl\{([A-Z]-[A-Za-z]+)\}', seg):
         rules.setdefault(r.group(1), (lab, fj.line(m.start() + r.start())))
+        rule_src.setdefault(r.group(1), 'printed')
+    # a rule the caption defines in words ("\textsc{T-Div} types ... as ..."): in the figure, not printed
+    cap = seg.find('\\caption')
+    for r in re.finditer(r'\\textsc\{([A-Z]-[A-Za-z]+)\}', seg[cap:] if cap >= 0 else ''):
+        if r.group(1) not in rules:
+            rules[r.group(1)] = (lab, fj.line(m.start() + cap + r.start()))
+            rule_src[r.group(1)] = 'caption'
 for name, (fig, line) in rules.items():
     pass
 
@@ -722,6 +731,8 @@ for name, (fig, line) in rules.items():
 ORD = {'first': 1, 'second': 2, 'third': 3, 'fourth': 4}
 row_info = {}
 alias_rows = []
+row_alias = []   # (row, rule) named in the Needs cell as a variant of the row's rule
+variant_of = {}  # variant -> (printed rule it is said to be, line): "\textsc{T-ObjUse} is \textsc{T-Obj} at ..."
 for rid, (line, cells, group) in enumerate(trans_rows, 1):
     while len(cells) < 4:
         cells.append('')
@@ -737,6 +748,18 @@ for rid, (line, cells, group) in enumerate(trans_rows, 1):
         row_kind = 'variant'
     else:
         row_kind = 'other'
+    # a rule that the Needs cell defines as another at a struct template, at a body, ...:
+    # "\textsc{T-ObjUse} is \textsc{T-Obj} at ..." names T-ObjUse as a rule of this row
+    for mm in re.finditer(r'((?:\\textsc\{[A-Z]-[A-Za-z]+\}(?:,\s*|\s+and\s+)?)+)\s+(?:is|are)\s+\\textsc', nd):
+        for a in re.findall(r'\\textsc\{([A-Z]-[A-Za-z]+)\}', mm.group(1)):
+            if a not in rnames:
+                rnames.append(a)
+                row_alias.append((rid, a))
+            base = re.match(r'\\textsc\{([A-Z]-[A-Za-z]+)\}', nd[mm.end() - len('\\textsc'):])
+            if base:
+                variant_of[a] = (base.group(1), line)
+    if row_kind == 'other' and rnames:
+        row_kind = 'variant'
     lean_plain = plain(le)
     if not plain(cl):
         db.execute('INSERT INTO transcription_row_violations VALUES (?,?,?,?,?)',
@@ -1076,6 +1099,7 @@ for line, cells, group in table_rows(TEX['sections/a-lean.tex'], 'tab:lean'):
         db.execute('INSERT INTO lean_module_row VALUES (?,?,?,?)', (m.group(1), plain(cells[2]), 'sections/a-lean.tex', line))
 db.commit()
 graph.build(globals())
+posture.build(globals())
 
 # ====================================================================== checks
 q = db.execute
@@ -1100,11 +1124,20 @@ for m in mods_in_table:
 named_rules = {r[0] for r in q('SELECT DISTINCT rule FROM row_rule')}
 rule_row_rules = {r[0] for r in q("SELECT DISTINCT rr.rule FROM row_rule rr JOIN transcription_row t ON t.id=rr.row WHERE t.row_kind='rule'")}
 for r, (fig, line) in sorted(rules.items()):
-    if r not in rule_row_rules:
+    if r not in rule_row_rules and not (rule_src.get(r) == 'caption' and r in named_rules):
         viol('2', '%s:%d' % (fj.rel, line), 'rule %s (%s) has no row of its own in tab:transcription%s' % (
             r, fig, ' (only in a variant row)' if r in named_rules else ''))
+alias_of = {a: rid for rid, a in row_alias}
 for r in sorted(named_rules - set(rules)):
-    viol('2', 'sections/a-fjlt.tex', 'tab:transcription names %s, which is in no figure' % r)
+    if r in variant_of and variant_of[r][0] in rules:
+        viol('2-variant', '%s:%d' % (fa.rel, variant_of[r][1]), 'rule %s is in no figure; its row says it is %s, printed in %s (listed, not judged)' % (
+            r, variant_of[r][0], rules[variant_of[r][0]][0]))
+        continue
+    viol('2', 'sections/a-fjlt.tex', 'tab:transcription names %s, which is in no figure%s' % (
+        r, ' (defined only in the Needs cell of its row, as a variant)' if r in alias_of else ''))
+for r in sorted(rule_src):
+    if rule_src[r] == 'caption':
+        viol('2-caption', '%s:%d' % (fj.rel, rules[r][1]), 'rule %s is named in the caption of %s, not printed' % (r, rules[r][0]))
 for rid, ri in row_info.items():
     for w, res in ri['leans']:
         if res is None:
@@ -1246,6 +1279,43 @@ for c, (bold, add, like, line) in sorted(ctor_doc.items()):
 # (reported in the report, not a violation)
 
 graph.checks(globals())
+posture.checks(globals())
+
+# 1-tab:lean-stmt. a result that cites a Lean name of module M is among the statements the row of M in tab:lean names
+labels_in_order = [r[0] for r in q("SELECT id FROM statement WHERE kind IN ('result','definition') ORDER BY source_file, source_line")]
+def row_labels(cell):
+    labs = re.findall(r'(?:thm|cor|lem|prop|def):[\w:-]+', cell)
+    out = set(labs)
+    # "Theorems A to B": the statements between, in the order of the file
+    for a, b in re.findall(r'((?:thm|cor|lem|prop|def):[\w:-]+) to ((?:thm|cor|lem|prop|def):[\w:-]+)', cell):
+        if a in labels_in_order and b in labels_in_order:
+            i, j = labels_in_order.index(a), labels_in_order.index(b)
+            out |= set(labels_in_order[min(i, j):max(i, j) + 1])
+    return out
+def sections_before(sid):
+    # the section and paragraph labels before a statement in its file (a permissive reading of "in Section X")
+    r = q('SELECT source_file, source_line FROM statement WHERE id=?', (sid,)).fetchone()
+    if not r or r[0] not in TEX:
+        return set()
+    t = TEX[r[0]]
+    return {m.group(1) for m in re.finditer(r'\\label\{((?:sec|app):[^}]+)\}', t.text) if t.line(m.start()) <= (r[1] or 0)}
+mod_rows = defaultdict(set)
+mod_sects = defaultdict(set)
+for mod, cell in q('SELECT module, cited_by FROM lean_module_row').fetchall():
+    mod_rows[mod] |= row_labels(cell)
+    mod_sects[mod] |= set(re.findall(r'(?:sec|app|tab):[\w:-]+', cell))
+for concl, ante, how in q("""SELECT p.conclusion, p.antecedent, p.how FROM premise p JOIN statement s ON s.id=p.conclusion
+                             WHERE p.how IN ('lean-in-proof','lean-in-statement') AND s.kind='result' ORDER BY 1, 2""").fetchall():
+    full = ante[len('lean:'):]
+    mod = decls.get(full, (None,))[0] if full in decls else None
+    mod = (mod or '').split('.')[-1]
+    if not mod:
+        continue
+    if mod not in mod_rows and mod not in mod_sects:
+        viol('1-tab:lean-stmt', concl, 'cites %s of module %s, which has no row in tab:lean' % (full, mod))
+    elif concl not in mod_rows[mod] and not (mod_sects[mod] & sections_before(concl)):
+        viol('1-tab:lean-stmt', concl, 'cites %s; the row of %s in tab:lean names %s' % (
+            full.replace('Jlt.', '', 1), mod, ', '.join(sorted(mod_rows[mod] | mod_sects[mod])) or '(nothing)'))
 
 # ---------------------------------------------------------------- catalogues of forms and entities (catalogue.py)
 import catalogue  # noqa: E402
@@ -1260,7 +1330,10 @@ checks = [
     ('1', 'Lean names cited in the paper resolve (module convention)'),
     ('1-ambiguous', 'Lean names that resolve to several declarations (first taken)'),
     ('1-tab:lean', 'modules of the Lean development vs tab:lean'),
+    ('1-tab:lean-stmt', 'a result cites a Lean name of a module whose row in tab:lean does not name the result'),
     ('2', 'rules of the figures vs rows of tab:transcription'),
+    ('2-variant', 'rules a row of tab:transcription defines as a printed rule at a struct template (listed, not judged)'),
+    ('2-caption', 'rules a figure defines in its caption only (listed, not judged)'),
     ('2-ctor', 'constructors of the rule inductives that no row names'),
     ('2-cond', 'constraint (2): condition id/statement'),
     ('3', 'conditions of Table 1 vs Program.admitted and tab:transcription'),
@@ -1300,6 +1373,7 @@ checks = [
     ('G-nosite', 'statement with no site (Lean theorems not cited in the paper left out)'),
 ]
 checks += catalogue.CHECKS
+checks += posture.CHECKS
 hard = {'1', '2', '3', '4', '4-result', '6', '7', '2-cond', '1-tab:lean', 'G-key', 'G-ctor', 'G-orphan', 'G-support', 'G-prop1', 'G-cycle', 'G-forms', 'G-posture'}
 known = {c for c, _ in checks}
 for c in violations:
@@ -1314,15 +1388,24 @@ db.commit()
 # ====================================================================== report
 out = []
 out.append('Jlt tables as a relational database: report')
-out.append('paper: the repository\'s docs/paper/jlt (%s)' % os.path.basename(os.path.normpath(PAPER)))
+out.append('paper: %s' % os.path.abspath(PAPER))
 out.append('')
 out.append('ROW COUNTS')
 for (tname,) in q("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
     out.append('  %-32s %6d' % (tname, q('SELECT count(*) FROM "%s"' % tname).fetchone()[0]))
 out.append('')
-out.append('CHECKS')
+import triage  # noqa: E402
+out.append('CHECKS  (class: (i) paper, (ii) Lean comments, (iii) limit of the check, list = a listing; triage.py)')
 for cid, title in checks:
-    out.append('  %-12s %4d  %s' % (cid, len(violations.get(cid, [])), title))
+    n = len(violations.get(cid, []))
+    cls = triage.TRIAGE.get(cid, ('untriaged', ''))[0] if n else ''
+    out.append('  %-15s %4d %-9s %s' % (cid, n, cls, title))
+out.append('')
+out.append('TRIAGE (read by hand at the head named in triage.py)')
+for cid, title in checks:
+    if violations.get(cid):
+        cls, note = triage.TRIAGE.get(cid, ('untriaged', 'no entry in triage.py'))
+        out.append('  %-15s %-9s %s' % (cid, cls, note))
 out.append('')
 for cid, title in checks:
     vs = violations.get(cid, [])
@@ -1334,6 +1417,7 @@ for cid, title in checks:
     out.append('')
 
 graph.report(globals(), out)
+posture.report(globals(), out)
 catalogue.report(globals(), out)
 out.append('FLOW (distinct edges per type, from the views over premise)')
 for t, sql in [

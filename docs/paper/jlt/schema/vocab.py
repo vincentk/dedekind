@@ -51,6 +51,7 @@ LEAN_PLACEHOLDERS = {'M.x'}
 FRAGMENT_OVERRIDES = {
     'the constraints joined as if by `&&` (2b': 'C07',
     'the guard row, for the tests (`Expr.Guar': 'C15',
+    'a concept that stands as an expression h': 'C17',
 }
 # Overrides: short name of a condition row of tab:transcription -> condition id (None: no row of Table 1)
 NICK_OVERRIDES = {
@@ -61,8 +62,10 @@ NICK_OVERRIDES = {
     'guard': 'C15',
     'shape of a required expression': 'C05',
     'no call of its own template': 'C04',
-    'namespace': None,
-    'struct template, written with its arguments': None,
+    'exact types': 'C11',
+    'converted value': 'C12',
+    'one better function': 'C20',
+    'defined once': 'C19',
 }
 # the same, for a name used twice, by (name, line)
 NICK_LINE_OVERRIDES = {

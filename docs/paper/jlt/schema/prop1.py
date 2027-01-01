@@ -41,7 +41,7 @@ EDGES = [
     ('T-Use', 'cond:C14', 'prose', A, 'every $\\alpha$ can be deduced (Table~\\ref{tab:kernel-conditions})', ''),
     ('T-Cid, E-Cid', 'cond:C17', 'prose', A, 'types a concept at closed types as a \\texttt{bool}', 'by content (T-Cid)'),
     ('T-Agg', 'cond:C11', 'prose', A, 'which under exact types is no conversion', ''),
-    ('T-Agg', 'cond:C12', 'prose', A, 'and a literal that fits is not narrowed', 'by content'),
+    ('T-Agg', 'cond:C12', 'prose', A, 'neither a literal that fits nor a value whose type the field', 'by content'),
     ('T-Req', 'plug:P02', 'prose', A, 'and Table~\\ref{tab:plugs} reads the check once, at the archetype', ''),
     ('T-Conv', 'plug:P02', 'prose', A, 'and Table~\\ref{tab:plugs} reads the check once, at the archetype', 'paragraph on T-Req and T-Conv'),
     ('T-Req', 'cond:C05', 'prose', A, 'The required-expression condition makes $E$ an operator', ''),
@@ -67,7 +67,7 @@ EDGES = [
     # ---------------------------------------------------------------- evaluation
     ('E-Var', 'post:1b', 'prose', A, 'By clause~1b nothing writes it while a callee runs', 'the sentence follows the E-Cid sentence, but is about E-Var'),
     ('T-Cid, E-Cid', 'cond:C18', 'prose', A, 'which by its condition is the standard', 'E-Cid'),
-    ('by T-Op, E-Op', 'cond:C15', 'prose', A, 'is evaluated only in the branch of a choice that tests its divisor against zero', 'by content'),
+    ('T-Div, E-Div', 'cond:C15', 'prose', A, 'only in the branch of a choice that tests its divisor against zero', 'by content'),
     ('E-Cast', 'plug:P10', 'prose', A, "The widths are the implementation's", 'by content'),
     ('E-Call', 'plug:P03', 'prose', A, "The order of the arguments and the end of a parameter's lifetime are choices", ''),
     ('E-Call', 'plug:P04', 'prose', A, "The order of the arguments and the end of a parameter's lifetime are choices", ''),
@@ -100,9 +100,9 @@ EDGES = [
 
 # premises of results other than Proposition 1, read by hand
 RESULT_EDGES = [
-    ('thm:fjlt:agreement', 'cond:C15', 'ref-in-statement', S2, 'meeting the condition on divisors of Table~\\ref{tab:kernel-conditions}', ''),
-    ('thm:fjlt:functions', 'cond:C22', 'ref-in-proof', S2, 'Of the conditions of admission the proof uses clause~2b on the value (\\texttt{Coherent})', ''),
-    ('thm:fjlt:functions', 'field:unique', 'ref-in-proof', S2, 'and of \\Cpp{23} that a struct and a concept are declared once', 'field unique, no row of Table 1'),
+    ('thm:fjlt:agreement', 'cond:C15', 'ref-in-statement', A, 'meeting the condition on divisors of Table~\\ref{tab:kernel-conditions}', ''),
+    ('thm:fjlt:functions', 'cond:C22', 'ref-in-proof', A, 'Of the conditions of admission the proof uses clause~2b on the value, as Definition~\\ref{def:coherent} asks it (\\texttt{Coherent})', ''),
+    ('thm:fjlt:functions', 'field:unique', 'ref-in-proof', A, 'and of \\Cpp{23} that a struct and a concept are declared once', 'field unique, no row of Table 1'),
     ('lem:erasure', 'cond:C21', 'ref-in-statement', A, 'Where the definitions of a name and the requirements of a declaration give one result type', ''),
     ('lem:erasure', 'cond:C06', 'ref-in-statement', A, 'Where the definitions of a name and the requirements of a declaration give one result type', ''),
 ]
@@ -116,6 +116,11 @@ SUPPORT_NOTE = {
 # Figure 1 site(s) of each result; more than one = a composite path or several cells
 RESULT_SITES = {
     'thm:fjlt:functions': ['execute_FJlt'],
+    'thm:fjlt:forms-total': ['criteria', 'execute_FJlt'],
+    'cor:fjlt:total': ['execute_FJlt'],
+    'thm:fjlt:forms-agree': ['criteria', 'clauses'],
+    'def:transcribe': ['rules'],
+    'prop:jlt:transcription': ['rules', 'criteria'],
     'thm:fjlt:templates': ['translate_FJlt', 'execute_FJlt'],
     'prop:transcription': ['readings'],
     'thm:fjlt:agreement': ['Lean'],
@@ -123,6 +128,7 @@ RESULT_SITES = {
     'lem:fjlt:typing': ['tree_term', 'clauses'],
     'thm:homomorphism': ['tree_term', 'clauses'],
     'def:program': ['resolved'],
+    'def:domain': ['criteria'],
     'def:syntax': ['resolved'],
     'def:form': ['parse'],
     'def:clause': ['clauses'],
@@ -176,6 +182,7 @@ RESULT_SITES = {
 # Figure 1 site(s) of a cited Lean theorem that no result cites (the others inherit the sites of their results)
 LEAN_SITES = {
     'Jlt.Criteria.fjlt_adequate': ['criteria'],
+    'Jlt.Featherweight.prog3_e': ['execute_FJlt'],
     'Jlt.Featherweight.Listings.coherent4': ['rules'],
     'Jlt.Featherweight.Listings.listing4_both': ['rules'],
     'Jlt.Featherweight.Listings.gcd_eq': ['rules'],

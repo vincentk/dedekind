@@ -829,7 +829,7 @@ def checks(g):
         if r not in keyed:
             viol('G-ctor', '%s:%d' % (g['fj'].rel, line), 'printed rule %s has no (rule, variant) key' % r)
     for r, v, c, line in q('SELECT rule, variant, ctor, doc_line FROM rule_key').fetchall():
-        if r not in g['rules']:
+        if r not in g['rules'] and not (r in g['variant_of'] and g['variant_of'][r][0] in g['rules']):
             viol('G-ctor', '%s:%d' % (fw_rel, line), 'key (%s, %s) of %s: no figure prints %s' % (r, v, c, r))
         rows = [x for (x,) in q('SELECT row FROM row_key WHERE rule=? AND variant=?', (r, v))]
         if not rows:
@@ -987,13 +987,21 @@ def report(g, out):
     for i, (fs, words) in sorted(forms.PLUG_SPEAK.items()):
         sid = 'plug:P%02d' % i
         out.append('  plugs %-3d l.%-4s reach %-5s speaks: %s "%s"' % (i, q('SELECT source_line FROM statement WHERE id=?', (sid,)).fetchone()[0], rs[sid][2], ','.join(fs) or 'no', words))
-    for name, d, lab in (('absent', forms.ABSENT_SPEAK, 'tab:kernel-absent'), ('notyet', forms.NOTYET_SPEAK, 'tab:kernel-notyet')):
-        rows = g['table_rows'](g['fa'], lab)
+    # tab:posture-excludes and tab:kernel-absent are judged by a fragment of the row (forms.py, check P-speak),
+    # tab:kernel-notyet still by the order of its rows
+    for name, d, lab, rel in (('excl', forms.EXCLUDES_SPEAK, 'tab:posture-excludes', 'sections/a-posture.tex'),
+                              ('absent', forms.ABSENT_SPEAK, 'tab:kernel-absent', g['fa'].rel),
+                              ('notyet', forms.NOTYET_SPEAK, 'tab:kernel-notyet', g['fa'].rel)):
+        rows = g['table_rows'](g['TEX'][rel], lab)
         if len(rows) != len(d):
             out.append('  %s: %d rows in the table, %d judged' % (lab, len(rows), len(d)))
         for i, (line, cells, group) in enumerate(rows, 1):
-            fs, words = d.get(i, ([], '?'))
-            out.append('  %-6s %-2d l.%-4s (not a statement)  speaks: %s "%s"' % (name, i, line, ','.join(fs) or 'no', words))
+            if all(isinstance(k, str) for k in d):
+                keys = [k for k in d if k in cells[0]]
+                fs, words = d[keys[0]] if len(keys) == 1 else ([], '? (%d keys match)' % len(keys))
+            else:
+                fs, words = d.get(i, ([], '?'))
+            out.append('  %-6s %-2d %s:%-4s (not a statement)  speaks: %s "%s"' % (name, i, os.path.basename(rel), line, ','.join(fs) or 'no', words))
     out.append('')
     out.append('MEANING: form -> clause (a function, injective); violations and forms without a clause')
     for f, c, why in q('SELECT form, clause, reason FROM meaning_violations'):

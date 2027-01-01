@@ -22,6 +22,9 @@ import csv
 
 import stdtext
 
+# forms renamed in the Lean since the TSVs were written (3596b6beb)
+TSV_RENAMED = {'pbin': 'div', 'ocall': 'obj', 'ouse': 'objUse'}
+TSV_LEMMA_RENAMED = {'df_pbin': 'df_div', 'sv_ocall': 'sv_obj', 'df_ocall': 'df_obj', 'sv_ouse': 'sv_objUse', 'df_ouse': 'df_objUse'}
 CAT_DIR_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'catalogue')
 
 SORTS = ('expr', 'args', 'ent', 'ents', 'reqs', 'step', 'body', 'dcl', 'prog')
@@ -37,23 +40,23 @@ FORM_CTORS = {
     'const': ['Typed.T_Const', 'Eval.E_Const', 'Typed.T_Cid', 'Eval.E_Cid'],
     'un': ['Typed.T_Un', 'Eval.E_Un'],
     'bin': ['Typed.T_Op', 'Eval.E_Op'],
-    'pbin': ['Typed.T_POp', 'Eval.E_POp'],
+    'div': ['Typed.T_Div', 'Eval.E_Div'],
     'cond': ['Typed.T_Choice', 'Eval.E_True', 'Eval.E_False'],
     'cast': ['Typed.T_Cast', 'Eval.E_Cast'],
     'call': ['Typed.T_Call', 'Eval.E_Call'],
     'use': ['Typed.T_Use', 'Eval.E_Use'],
     'req': ['Typed.T_Req'],
     'conv': ['Typed.T_Conv'],
-    'ocall': ['Typed.T_ObjCall', 'Eval.E_ObjCall'],
-    'ouse': ['Typed.T_ObjUse', 'Eval.E_ObjUse'],
+    'obj': ['Typed.T_Obj', 'Eval.E_Obj'],
+    'objUse': ['Typed.T_ObjUse', 'Eval.E_ObjUse'],
     'agg': ['Typed.T_Agg', 'Typed.T_AggUse', 'Eval.E_Agg'],
     'mem': ['Typed.T_Mem', 'Eval.E_Mem'],
     'memUse': ['Typed.T_MemUse', 'Eval.E_Mem'],
     'anil': ['TArgs.nil', 'EArgs.nil'],
     'acons': ['TArgs.cons', 'EArgs.cons'],
-    'named': ['Ent.Ent_Named'],
-    'concept': ['Ent.Ent_Concept'],
-    'ereq': ['Ent.Ent_Req'],
+    'named': ['Ent.Q_Named'],
+    'concept': ['Ent.Q_Concept'],
+    'ereq': ['Ent.Q_Req'],
     'enil': ['EntAll.nil'],
     'econs': ['EntAll.cons'],
     'rnil': ['ReqsOK.nil'],
@@ -88,11 +91,11 @@ TYPING_REASON = {
 
 # form -> alternative of fig:kernel-syntax (forms.FORMS key) or None with a reason
 FORM_PRODUCTION = {
-    'var': 'e.var', 'const': 'e.const', 'un': 'e.unop', 'bin': 'e.binop', 'pbin': 'e.pop', 'cond': 'e.choice',
+    'var': 'e.var', 'const': 'e.const', 'un': 'e.unop', 'bin': 'e.binop', 'div': 'e.pop', 'cond': 'e.choice',
     'cast': 'e.cast', 'call': 'e.call', 'use': 'e.call',
     'req': (None, 'r[e/a] is an operator or a call of the grammar at abstract types, told apart by the typing (T-Req)'),
     'conv': (None, 'static_cast<tau>(r[e/a]): a cast of a required expression (T-Conv)'),
-    'ocall': 'e.ocall', 'ouse': 'e.ocall', 'agg': 'e.agg', 'mem': 'e.mem', 'memUse': 'e.mem',
+    'obj': 'e.ocall', 'objUse': 'e.ocall', 'agg': 'e.agg', 'mem': 'e.mem', 'memUse': 'e.mem',
     'anil': (None, 'an overbar of the grammar (list of arguments)'),
     'acons': (None, 'an overbar of the grammar (list of arguments)'),
     'named': (None, 'Q-Named is a rule on the constraints in scope, not syntax'),
@@ -124,8 +127,8 @@ PRODUCTION_NOFORM = {
 # form -> clause of the meaning (statement mean:*), or None with a reason
 FORM_CLAUSE = {
     'var': ['mean:var'], 'const': ['mean:const', 'mean:cid'], 'un': ['mean:unop'], 'bin': ['mean:binop'],
-    'pbin': ['mean:pop'], 'cond': ['mean:choice'], 'cast': ['mean:cast'], 'call': ['mean:call'], 'use': ['mean:use'],
-    'req': ['mean:required'], 'conv': ['mean:required'], 'ocall': ['mean:ocall'], 'ouse': ['mean:ocall'],
+    'div': ['mean:pop'], 'cond': ['mean:choice'], 'cast': ['mean:cast'], 'call': ['mean:call'], 'use': ['mean:use'],
+    'req': ['mean:required'], 'conv': ['mean:required'], 'obj': ['mean:ocall'], 'objUse': ['mean:ocall'],
     'agg': ['mean:agg'], 'mem': ['mean:mem'], 'memUse': ['mean:mem'],
     'anil': (None, 'the list of the images of the arguments'), 'acons': (None, 'the list of the images of the arguments'),
     'named': ['mean:rec-named'], 'concept': ['mean:concept-id', 'mean:rec-concept-id'],
@@ -145,7 +148,7 @@ N = lambda kind, need, lean=None, cond=None, plug=None, post=None: (kind, need, 
 FORM_NEEDS = {
     'var': [N('part', 'the values agree with the context', 'Agree')],
     'const': [],
-    'pbin': [N('guard', 'the divisor is made safe by a guard', 'GOK3')],
+    'div': [N('guard', 'the divisor is made safe by a guard', 'GOK3')],
     'cond': [N('guard', 'the guard of the condition is passed to the branches', 'GOK3')],
     'cast': [N('side', 'the cast is allowed', 'Casts')],
     'call': [N('definition', 'the callee is total', 'Hyp.total'), N('definition', 'well-formed declarations', 'Hyp.wf'),
@@ -169,14 +172,14 @@ FORM_NEEDS = {
             N('condition', 'noSelf: does not call its own template', None, 'C04', None, '2a'),
             N('condition', 'oneReq', 'OneReq', 'C06', None, '2b'),
              N('reading', 'the body is checked at the archetype', None, None, 2)],
-    'ocall': [N('definition', 'the call operator is total', 'Hyp.total'), N('definition', 'a struct is defined once', 'Unique3.struct', 'C19'),
+    'obj': [N('definition', 'the call operator is total', 'Hyp.total'), N('definition', 'a struct is defined once', 'Unique3.struct', 'C19'),
               N('definition', 'well-formed declarations', 'Hyp.wf'), N('definition', 'the image of the callee agrees (GA)', 'GA')],
-    'ouse': [N('definition', 'the call operator is total at its instances', 'Hyp.total'), N('definition', 'a struct is defined once', 'Unique3.struct', 'C19'),
+    'objUse': [N('definition', 'the call operator is total at its instances', 'Hyp.total'), N('definition', 'a struct is defined once', 'Unique3.struct', 'C19'),
              N('definition', 'well-formed declarations', 'Hyp.wf'), N('definition', 'the image of the callee agrees (GA)', 'GA'),
              N('part', 'the constraints at the arguments hold (Sem), from part 1', 'Sem'),
              N('reading', 'instantiation is substitution', None, None, 1)],
     'agg': [N('definition', 'the struct is declared', 'WF'),
-            N('condition', 'a struct template is written with its arguments (written_applied)', 'Program.admitted.written_applied')],
+            N('side', 'the type arguments are formed (TyOK.app): not a condition, so the struct template is written with its arguments (tab:transcription)', 'TyOK.app')],
     'mem': [N('definition', 'a struct is defined once', 'Unique3.struct', 'C19')],
     'memUse': [N('definition', 'a struct is defined once', 'Unique3.struct', 'C19')],
     'named': [N('definition', 'what the records in scope name holds', 'names_sem'), N('definition', 'a concept is defined once', 'Unique3.concept', 'C19'),
@@ -215,21 +218,21 @@ ENTITY_KIND = [
     ('atom (fundamental type)', 'type', 'basic.pre', '3'),
 ]
 K_FUN, K_TMPL, K_INST, K_STRUCT, K_STMPL, K_CALLOP, K_FIELD, K_CONCEPT, K_VALUE, K_PARAM, K_NS, K_ATOM = [k[0] for k in ENTITY_KIND]
-EXPR_FORMS = ['var', 'const', 'un', 'bin', 'pbin', 'cond', 'cast', 'call', 'use', 'req', 'conv', 'ocall', 'ouse', 'agg', 'mem', 'memUse']
+EXPR_FORMS = ['var', 'const', 'un', 'bin', 'div', 'cond', 'cast', 'call', 'use', 'req', 'conv', 'obj', 'objUse', 'agg', 'mem', 'memUse']
 
 ENTITY_FORM = {
     K_FUN: (['fn'], ['call']),
     K_TMPL: (['tmpl'], ['use']),
     K_INST: ([], ['use']),
-    K_STRUCT: (['strct', 'struct0'], ['agg', 'mem', 'ocall']),
-    K_STMPL: (['strctT', 'struct0'], ['ouse', 'agg', 'memUse']),
-    K_CALLOP: ([], ['ocall', 'ouse']),
+    K_STRUCT: (['strct', 'struct0'], ['agg', 'mem', 'obj']),
+    K_STMPL: (['strctT', 'struct0'], ['objUse', 'agg', 'memUse']),
+    K_CALLOP: ([], ['obj', 'objUse']),
     K_FIELD: ([], ['mem', 'memUse', 'agg']),
     K_CONCEPT: (['dconcept'], ['concept', 'named', 'const']),
     K_VALUE: ([], EXPR_FORMS),
     K_PARAM: (['decl', 'loop'], ['var', 'assign']),   # parameters: data (Param) of fn/tmpl/strct/strctT, not a form of their own
     K_NS: ([], []),
-    K_ATOM: ([], ['const', 'un', 'bin', 'pbin', 'cast']),
+    K_ATOM: ([], ['const', 'un', 'bin', 'div', 'cast']),
 }
 ENTITY_NOFORM = {
     K_INST: 'no form: Decl.inst computes the instance inside E-Use and TotalT',
@@ -262,7 +265,7 @@ ENTITY_CONDITION = {
              ('C22', 'coherent (2b)')],
     K_INST: [],
     K_STRUCT: [('C19', 'unique'), ('C11', 'exact types (T-Agg)')],
-    K_STMPL: [(None, 'written_applied (T-Agg formed arguments)'), ('C19', 'unique')],
+    K_STMPL: [('C19', 'unique')],   # written_applied: "Not a condition" (tab:transcription), the typing forms the arguments
     K_CALLOP: [('C19', 'unique')],
     K_FIELD: [],
     K_CONCEPT: [('C07', 'conjunction'), ('C17', 'sat (T-Cid)'), ('C18', 'sat (T-Cid)'), ('C19', 'unique')],
@@ -294,10 +297,12 @@ ENTITY_FIXES = {
 }
 # kind -> [(statement or None, lean name or None, what)]
 ENTITY_RESULT = {
-    K_FUN: [('thm:fjlt:functions', 'functions_total', 'every call of a function has exactly one value'),
+    K_FUN: [('cor:fjlt:total', 'Jlt.Member.fjlt_functions_total', 'every function has exactly one value at values of its parameter types'),
+            ('thm:fjlt:functions', 'functions_total', 'the same, proved directly (Appendix D)'),
             (None, 'Posture.rule1a_function', 'one value, depending on the arguments alone'),
             (None, 'Posture.rule3_function', 'clause 3 at a function'), (None, 'Posture.call_value', 'any coherent pick gives the value')],
-    K_TMPL: [('thm:fjlt:templates', 'templates_total', 'every call of an instance has exactly one value'),
+    K_TMPL: [('cor:fjlt:total', 'Jlt.Member.fjlt_templates_total', 'every template at closed formed types meeting its constraints has exactly one value'),
+             ('thm:fjlt:templates', 'templates_total', 'the same, proved directly (Appendix D)'),
              (None, 'instance_typed', 'the instance of a template is typed'), (None, 'Posture.rule1a_template', ''),
              (None, 'Posture.rule2a_instance', ''), (None, 'Posture.rule3_template', '')],
     K_INST: [(None, 'Posture.inst_eq', 'the instance is the substitution'), (None, 'templates_total', 'total at each instance')],
@@ -307,7 +312,7 @@ ENTITY_RESULT = {
     K_CALLOP: [(None, 'call_operators_total', ''), (None, 'struct_templates_total', '')],
     K_FIELD: [(None, 'Record.field_read', 'the boundary of member access, for a member of a variable')],
     K_CONCEPT: [(None, 'sem_of_ent', 'an entailed closed constraint holds by its meaning'), (None, 'names_sem', 'what the records in scope name holds')],
-    K_VALUE: [('thm:jlt:onevalue', 'Jlt.Criteria.fjlt_sv_admitted', 'at most one value'), ('cor:stddefined', 'Jlt.Defined.typed_value', 'a value'),
+    K_VALUE: [('thm:fjlt:member', 'Jlt.Member.fjlt_one_value', 'at most one value (Theorem thm:jlt:onevalue at FJlt)'), ('cor:stddefined', 'Jlt.Defined.typed_value', 'a value'),
               ('cor:jlt:total', 'Jlt.Closure.total_all', 'exactly one value')],
     K_PARAM: [(None, 'Machine.args_any_order', 'the order and lifetimes do not matter'), (None, 'Temp.full_iff', 'temporaries'),
               (None, 'machine_eval', 'the machine of objects and Eval agree'), (None, 'Posture.rule1b_eval', 'clause 1b')],
@@ -347,8 +352,8 @@ USES = [
     # use, primary form, all forms, is_call
     ('call of a function', 'call', ['call'], 1),
     ('call of an instance of a function template', 'use', ['use'], 1),
-    ('call of a function object', 'ocall', ['ocall'], 1),
-    ("call of an instance of a struct template's call operator", 'ouse', ['ouse'], 1),
+    ('call of a function object', 'obj', ['obj'], 1),
+    ("call of an instance of a struct template's call operator", 'objUse', ['objUse'], 1),
     ('member access', 'mem', ['mem', 'memUse'], 0),
     ('aggregate initialisation', 'agg', ['agg'], 0),
 ]
@@ -376,7 +381,7 @@ LEAN_MODELS = {
 # use -> [(theorem, what)]
 CALL_THEOREMS = [('machine_eval', 'the machine of objects and Eval agree on a test, at every choice'),
                  ('run_sound', 'a run of the machine is an Eval derivation'),
-                 ('eval_complete', 'an Eval derivation is a run of the machine (the header calls it run_complete)'),
+                 ('eval_complete', 'an Eval derivation is a run of the machine'),
                  ('machine_admitted', 'the same in an admitted program'),
                  ('Machine.args_any_order', 'the order of the arguments and the lifetimes do not matter'),
                  ('Machine.run_store', 'at the earliest choices a run leaves the store as it found it'),
@@ -390,8 +395,23 @@ USE_SUPPORT = {
     'member access': [('Record.field_read', 'reading a field of a variable reads its object and takes the component')],
 }
 # names the header of Objects.lean lists as its theorems
-HEADER_THEOREMS = ['run_prefix', 'Machine.run_store', 'run_sound', 'run_complete', 'machine_eval', 'machine_admitted',
+# the theorems the header of Objects.lean lists: read from its "The theorems ..." bullets (header_theorems below);
+# this list is only the fallback if that paragraph is not found
+HEADER_THEOREMS = ['run_prefix', 'Machine.run_store', 'run_sound', 'eval_complete', 'machine_eval', 'machine_admitted',
                    'Machine.args_any_order', 'Temp.full_iff', 'Record.field_read', 'Count.counter']
+
+
+def header_theorems(leandir):
+    txt = open(os.path.join(leandir, 'Objects.lean'), encoding='utf-8').read()
+    m = re.search(r'The theorems, at every choice.*?-/', txt, re.S)
+    if not m:
+        return HEADER_THEOREMS
+    names = []
+    for ln in m.group(0).split('\n'):
+        b = re.match(r'\*\s+(.*?):', ln)
+        if b:
+            names += re.findall(r'`([A-Za-z_][\w.]*)`', b.group(1))
+    return names or HEADER_THEOREMS
 
 ABBR = {'C': 'Criteria', 'D': 'Defined', 'A': 'Agreement', 'F': 'Featherweight', 'Ty': 'Typing'}
 
@@ -654,7 +674,7 @@ def build(g):
     # ------------------------------------------------------------ uses and the machine of objects
     obj = '\n'.join(lean_lines('Objects'))
     header = obj[:obj.index('-/')]
-    g['cat_header_missing'] = [n for n in HEADER_THEOREMS if not (n in decls or any(
+    g['cat_header_missing'] = [n for n in header_theorems(g['LEANDIR']) if not (n in decls or any(
         x.endswith('.Objects.' + n) for x in decls))]
     for use, form, fl, is_call in USES:
         q('INSERT INTO use_site VALUES (?,?,?)', (use, form, is_call))
@@ -724,6 +744,9 @@ def verify_tsvs(g, catdir, lean_lines):
                         st = 'no-file'
                     elif line > len(lines):
                         st = 'not-at-line'
+                        if not name or name in WORDS:
+                            st = 'moved'      # a line past the end of a file that has shrunk since the snapshot
+                            viol('K0-moved', '%s %s' % (tsv, rid), 'column "%s": line %s:%d past the end of the file' % (col, f, line))
                     elif not name or name in WORDS or (name.islower() and '_' not in name and name.split('.')[-1] not in g['suffix']):
                         st = 'line-only'
                     else:
@@ -744,6 +767,15 @@ def verify_tsvs(g, catdir, lean_lines):
                                 st = 'unknown-name'
                             else:
                                 st = 'not-at-line'
+                    if st == 'not-at-line' and name and lines is not None:
+                        # the TSV is a snapshot: a name declared elsewhere in the same file has moved
+                        last = name.split('.')[-1]
+                        last = TSV_RENAMED.get(last, last)
+                        at = [i + 1 for i, ln in enumerate(lines) if DECL_RE.match(ln) and DECL_RE.match(ln).group(1).split('.')[-1] == last]
+                        if at or re.search(r'(?<![\w])%s(?![\w])' % re.escape(last), '\n'.join(lines)):
+                            st = 'moved'
+                            viol('K0-moved', '%s %s' % (tsv, rid), 'column "%s": %s at %s:%d, now at %s' % (
+                                col, name, f, line, ','.join(map(str, at[:3])) or 'a case line'))
                     q('INSERT INTO catalogue_claim VALUES (?,?,?,?,?,?,?)', (tsv, rid, col, name, rel, line, st))
                     if st in ('not-at-line', 'no-file'):
                         viol('K0', '%s %s' % (tsv, rid), 'column "%s": %s at %s:%d: %s' % (col, name or '(line)', f, line, st))
@@ -755,11 +787,17 @@ def verify_tsvs(g, catdir, lean_lines):
         idx = {h.split(' (')[0]: i for i, h in enumerate(head)}
         for r in rows[1:]:
             f = r[0].split(' [')[0]
+            if f in TSV_RENAMED:
+                viol('K0-moved', 'forms.tsv %s' % f, 'an old name of the form FForm.%s' % TSV_RENAMED[f])
+                f = TSV_RENAMED[f]
             if not q('SELECT 1 FROM form WHERE form=?', (f,)).fetchone():
                 viol('K0', 'forms.tsv %s' % f, 'no constructor FForm.%s' % f)
                 continue
             for col, crit_id, pat in (('one_value', 'C3_one', r'\bsv_\w+|\b\w+_sv\b'), ('a_value', 'C3_value', r'\bdf_\w+')):
                 names = set(re.findall(pat, r[idx[col]])) - {'sv_all', 'sv_admitted', 'strict_sv'}
+                for nm in sorted(names & set(TSV_LEMMA_RENAMED)):
+                    viol('K0-moved', 'forms.tsv %s' % f, 'column "%s": %s renamed %s' % (col, nm, TSV_LEMMA_RENAMED[nm]))
+                names = {TSV_LEMMA_RENAMED.get(nm, nm) for nm in names}
                 got = q('SELECT lean_name, how FROM form_lemma WHERE form=? AND criterion=?', (f, crit_id)).fetchone()
                 for nm in names:
                     if L_exists(decls, nm) is None:
@@ -791,6 +829,7 @@ def L_exists(decls, nm):
 # ====================================================================== checks
 CHECKS = [
     ('K0', 'catalogues: TSV claims and hand data that do not resolve in the sources'),
+    ('K0-moved', 'catalogues: TSV claims whose name has moved or been renamed since the snapshot (listed)'),
     ('K1', 'forms: typing rule, value rule (or reason), image, and a lemma for C2, C3 (one), C3 (value), C4'),
     ('K1-catchall', 'forms whose criterion is met by a catch-all case (listed)'),
     ('K2', 'rules of tab:transcription reached by no form; rules of a form with no row there'),
