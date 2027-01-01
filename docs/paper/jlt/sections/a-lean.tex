@@ -10,6 +10,7 @@ Table~\ref{tab:lean} lists its modules with the results of the paper that cite t
 A name is cited as \texttt{M.x} for the declaration \texttt{x} of the file \texttt{Jlt/M.lean}, and those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} are in \texttt{Objects}.
 No theorem uses \texttt{sorry} or an axiom other than the three of Lean's library, \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
 The atoms and the target are parameters, each a structure with its laws, and both have an instance, so the laws can be met together.
+Of the library it declares \cppinline{copy_constructible} and \cppinline{copyable} without a required expression, since every type of FJlt can be copied, and \cppinline{bit_not} under \cppinline{HasBitFlip}, as it is read at its uses.
 
 \begin{table}[htbp]
 \centering
