@@ -62,10 +62,12 @@ The general \texttt{for} loop, the range-based \texttt{for}, a lambda, a constra
 
 \paragraph{The conditions of admission.}
 \phantomsection\label{app:conditions}Table~\ref{tab:kernel-conditions} lists the conditions of admission in three groups.
+A sequence of Figure~\ref{fig:kernel-syntax} is empty only where \Cpp{} allows it: a template has a type parameter, and a concept, a \texttt{requires} clause and a \texttt{requires} expression each have a constraint or a requirement, a program being well formed (Definition~\ref{def:program}).
+The Lean development also admits the empty ones, and declares the two concepts of the library so.
 The last group names no form of the grammar: it is clause~(2b), asked of the definitions of a name.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.66\linewidth}l>{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
-\caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it and the field of \texttt{Program.admitted} that states it.}\label{tab:kernel-conditions} \\
+\caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it and the field of \texttt{Program.admitted} that states it. A row marked \emph{assumed} is a hypothesis on the standard that no field states.}\label{tab:kernel-conditions} \\
 \toprule
 Condition & Clause & Lean \\
 \midrule
@@ -80,9 +82,9 @@ Condition & Clause & Lean \\
 A body assigns only to its own locals and to its parameters passed by value. & 1b & \texttt{cond} \\
 A template's body uses a value of type $\alpha$ only through what its constraints name, and a template it calls requires no more than they do. & 2a & \texttt{ok} \\
 A function called at an argument whose type depends on a type parameter is named by a qualified name~\cite[{\texttt{temp.dep}, \texttt{basic.lookup.argdep}}]{cpp23standard}. & 2a & in the resolved program \\
-A required expression of a template does not call that template, which is not declared there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}. & 2a & \texttt{noSelf} \\
-A required expression is one operator $\ominus$ or $\oplus$ or one function, applied to the parameters of its \texttt{requires}, in order, each once. & 2a & \texttt{ok} \\
-Where two requirements of a declaration accept the same argument types, they give the same result type. & 2b & \texttt{oneReq} \\
+A required expression of a function template calls no function of the template's own name: the template is not declared there~\cite[{\texttt{basic.scope.pdecl}/1}]{cpp23standard}, and an earlier definition of the name is refused with it. & 2a & \texttt{noSelf} \\
+A required expression is one operator $\ominus$ or $\oplus$ or one function, applied to the parameters of its \texttt{requires}, which have distinct names, in order, each once. & 2a & \texttt{ok} \\
+Where two requirements of a declaration accept the same argument types, they give the same result type, and a result type required with \texttt{same\_as} is that of the operator required at atoms, of the definitions of the function required, or of the call operator required. & 2b & \texttt{oneReq} \\
 The constraints of a declaration are stated as if by conjunction. & 2b & \texttt{ok} \\
 In a loop, $n$ is a variable of type \texttt{size\_t} other than $x$ and $i$, and $i$ is other than $x$. & 3 & \texttt{cond} \\
 A definition calls only definitions before it. & 3 & \texttt{ok} \\
@@ -91,13 +93,13 @@ A required expression calls only functions declared before it, and no function o
 \multicolumn{3}{@{}l}{\emph{What the rules need to be the standard's}} \\
 An initialiser, an assignment, an argument and a returned value have exactly the type asked for. &  & \texttt{ok} \\
 An integer literal of type \texttt{int} may stand where the standard converts it to another integral type, if its value fits there. &  & in the source \\
-A local that a body declares, other than the index of a loop, has a name that is not in scope where it is declared. &  & \texttt{fresh} \\
+A local that a body declares, other than the index of a loop, has a name other than those of the parameters, of the fields and of the locals before it. &  & \texttt{fresh} \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. &  & \texttt{deducible} \\
 An operator that has no value at a zero divisor \texttt{d} occurs only in the branch of a choice or of an \texttt{if} with the condition \texttt{d == 0} or \texttt{d != 0} where \texttt{d} is not zero. &  & \texttt{cond}, \texttt{guarded} \\
 A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. &  & \texttt{ok} \\
-A concept that stands as an expression has closed types as its arguments. &  & \texttt{sat} \\
-There, and at each use of a name for the constraints of every template of that name that accepts the arguments by number and by type, a constraint that the standard says is satisfied holds by the rules of Section~\ref{sec:fjlt}. &  & \texttt{sat} \\
-A struct and a concept are each defined once, which the standard asks~\cite[{\texttt{basic.def.odr}/2}]{cpp23standard}. &  & \texttt{unique} \\
+A concept that stands as an expression has closed types as its arguments, and is true exactly where its constraints hold by the rules of Section~\ref{sec:fjlt}. &  & \texttt{sat} \\
+At each use of a name, for the constraints of every template of that name that accepts the arguments by number and by type, a constraint that the standard says is satisfied holds by the rules of Section~\ref{sec:fjlt}. &  & assumed \\
+Two definitions of a struct of one name are the same, and likewise of a concept, where the standard asks one definition~\cite[{\texttt{basic.def.odr}/2}]{cpp23standard}. &  & \texttt{unique} \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Coherence, asked of the names of a program (Definition~\ref{def:coherent})}} \\
 Among the definitions of a name that accept the same argument types and whose constraints hold there, one is better than each of the others~\cite[{\texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b & \texttt{oneBest} \\
