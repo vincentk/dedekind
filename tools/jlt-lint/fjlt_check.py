@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Runs jlt-lint's FJlt mode (--fjlt) over its fixtures and the paper's
+adversarial programs, and compares the verdicts.
+
+  fjlt_check.py <jlt-lint binary> [--cxx clang++] [--verbose]
+
+fixtures/fjlt/*.cpp: the first line is "// expect: admitted" or
+"// expect: refused", the verdict of the FJlt mode; a second line
+"// finding: <text>" asks that some finding contain <text>.
+
+docs/paper/jlt/adversarial/*.cpp: their first line is the compiler's verdict,
+not FJlt's.  The verdict FJlt should give is the table EXPECTED below, read
+off each program's comment ("Refused by: ..."); each program is run as
+written and, where it writes `using std::same_as;`, once more with that
+using-declaration expanded (a using-declaration is no form of the grammar and
+no row of tab:sugar), so that the table shows what the intended condition
+does.  Exit status 1 if a fixture's verdict or finding differs.
+"""
+import argparse
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+FIXTURES = HERE / "fixtures" / "fjlt"
+ADVERSARIAL = ROOT / "docs" / "paper" / "jlt" / "adversarial"
+
+# What FJlt should answer for each adversarial program, and by which rule.
+EXPECTED = {
+    "ambiguous_crossed": ("refused", "not C++ (ambiguous call); oneBest"),
+    "ambiguous_ordered": ("admitted", "up to coherence: g/g and q/q"),
+    "ambiguous_unrelated": ("refused", "not C++ (ambiguous call); oneBest"),
+    "circle_qualified": ("admitted", "up to coherence: f/f (but the test is outside a namespace)"),
+    "circle_unqualified": ("refused", "not C++; qualified call (2a)"),
+    "constraint_wider": ("refused", "constraints the standard says are satisfied hold by the rules"),
+    "constraint_wider_overflow": ("refused", "not C++ (no constant expression)"),
+    "header_self_qualified": ("refused", "not C++; noSelf (2a)"),
+    "header_self_unqualified": ("refused", "qualified call (2a)"),
+    "mode_function_template": ("admitted", "up to coherence: f/f"),
+    "mode_functions": ("refused", "oneBest (coherence: an obligation, not decided)"),
+    "mode_functions_call": ("refused", "not C++ (ambiguous call)"),
+    "ranking_against_restriction": ("refused", "pointers, a namespace-scope constant, a trait"),
+    "requirement_two_types": ("refused", "oneReq (2b)"),
+    "restriction_not_ranked": ("refused", "not C++ (ambiguous call); conjunction"),
+    "result_type_differs": ("refused", "oneType (coherence: an obligation, not decided)"),
+    "result_type_dummy_parameter": ("refused", "default template argument, deducible"),
+    "result_type_functions": ("refused", "not C++ (one entity, two types)"),
+    "result_type_one": ("admitted", "up to coherence: g/g"),
+}
+
+
+def flags(cxx):
+    rd = subprocess.run([cxx, "-print-resource-dir"], capture_output=True, text=True).stdout.strip()
+    return ["-std=c++23", "-resource-dir", rd]
+
+
+def run(tool, path, extra):
+    p = subprocess.run([tool, "--fjlt", str(path), "--"] + extra, capture_output=True, text=True)
+    out = p.stdout
+    m = re.search(r"^FJlt: (admitted up to coherence \((\d+) obligations\)|refused.*)$", out, re.M)
+    verdict = "error" if not m else ("admitted" if m.group(1).startswith("admitted") else "refused")
+    obligations = int(m.group(2)) if m and m.group(2) else 0
+    findings = [l for l in out.splitlines() if ": fjlt: " in l]
+    return verdict, obligations, findings, out
+
+
+def expand_using(text):
+    if "using std::same_as;" not in text:
+        return None
+    text = text.replace("using std::same_as;", "")
+    return re.sub(r"(?<![:\w])same_as<", "std::same_as<", text)
+
+
+def short(findings, n=3):
+    msgs = [f.split(": fjlt: ", 1)[1] for f in findings]
+    line = "; ".join(msgs[:n])
+    return line + (f"; ... ({len(msgs)} in all)" if len(msgs) > n else "")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("tool")
+    ap.add_argument("--cxx", default="clang++")
+    ap.add_argument("--verbose", action="store_true")
+    a = ap.parse_args()
+    extra = flags(a.cxx)
+    bad = 0
+    print("## fixtures/fjlt (listings and negative fixtures)\n")
+    print("| file | expected | verdict | obligations | first findings |")
+    print("|---|---|---|---|---|")
+    for f in sorted(FIXTURES.glob("*.cpp")):
+        lines = f.read_text().splitlines()
+        want = lines[0].removeprefix("// expect: ").strip()
+        finding = None
+        if lines[1].startswith("// finding: "):
+            finding = lines[1].removeprefix("// finding: ").split(" (")[0].strip()
+        verdict, obl, fs, out = run(a.tool, f, extra)
+        ok = verdict == want and (finding is None or finding in out)
+        if not ok:
+            bad = 1
+        mark = "" if ok else " **MISMATCH**"
+        note = short(fs) if fs else ("compiler error" if "compiler reports an error" in out else "")
+        print(f"| {f.name} | {want} | {verdict}{mark} | {obl} | {note} |")
+        if a.verbose or not ok:
+            sys.stderr.write(out)
+    print("\n## docs/paper/jlt/adversarial (first line is the compiler's verdict)\n")
+    print("| program | compiler | FJlt should | by | mode, as written | mode, using-declaration expanded |")
+    print("|---|---|---|---|---|---|")
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in sorted(ADVERSARIAL.glob("*.cpp")):
+            text = f.read_text()
+            compiler = text.splitlines()[0].removeprefix("// expect: ").strip()
+            want, why = EXPECTED.get(f.stem, ("?", "?"))
+            v, o, fs, out = run(a.tool, f, extra)
+            cell = f"{v} ({o} obl.)" if v == "admitted" else f"{v}: " + (
+                "compiler error" if "compiler reports an error" in out else short(fs, 2))
+            exp = expand_using(text)
+            cell2 = "(no using-declaration)"
+            if exp is not None:
+                g = pathlib.Path(tmp) / f.name
+                g.write_text(exp)
+                v2, o2, fs2, out2 = run(a.tool, g, extra)
+                cell2 = f"{v2} ({o2} obl.)" if v2 == "admitted" else f"{v2}: " + (
+                    "compiler error" if "compiler reports an error" in out2 else short(fs2, 2))
+                if a.verbose:
+                    sys.stderr.write(out2)
+            if a.verbose:
+                sys.stderr.write(out)
+            print(f"| {f.stem} | {compiler} | {want} | {why} | {cell} | {cell2} |")
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(main())

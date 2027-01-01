@@ -190,6 +190,31 @@ with the reason.
   `admission.py` make Tables 11 and 12 from a build report; `pin.py` pins a
   report's counts as gates (a glob at 0, a line per file with findings).
 
+## FJlt mode (experimental)
+
+`jlt-lint --fjlt file.cpp -- -std=c++23 -resource-dir $(clang++ -print-resource-dir)`
+asks whether the file is a program of FJlt (the paper's grammar figure and its
+table of conditions).  It is a whitelist over Clang's resolved tree
+(`tool/fjlt.cpp`): every node that is no form of the grammar is refused with its
+place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
+`FJlt: refused (K findings)`, exit status 0 or 1.
+
+- Decided: the grammar, and the conditions on loops, guards, casts, exact types
+  and literals, qualified and earlier calls, the shape and result types of
+  requirements, deducible type parameters, fresh locals and closed concepts.
+- Checked in part: that a template's body uses a value of a type parameter only
+  through its constraints (by the shape of the requirement), and that a
+  constraint the compiler finds satisfied holds by the rules (for the definition
+  the compiler selects, at operators of the atoms).
+- Not checked: that a called template requires no more than its caller, and the
+  static typing rules beyond these conditions.
+- Listed, not decided: the pairs of definitions that the coherence conditions
+  ask about.
+
+`fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
+verdict, second an expected finding) and over the paper's adversarial programs.
+It is not part of CI.
+
 ## Choices the linter makes
 
 Each choice is named here, made by default, and can be undone to test it.

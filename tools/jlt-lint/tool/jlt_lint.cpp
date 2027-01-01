@@ -105,6 +105,8 @@
 #include <string>
 #include <vector>
 
+#include "fjlt.hpp"
+
 #include "clang/AST/ASTConsumer.h"
 #include "clang/Basic/Builtins.h"
 #include "clang/AST/ASTContext.h"
@@ -146,9 +148,19 @@ llvm::cl::opt<std::string> check("check",
 llvm::cl::list<std::string> queryFiles(
     "query", llvm::cl::desc("the rule files of clang-query matchers to run"),
     llvm::cl::CommaSeparated, llvm::cl::cat(category));
+// Required in the default mode (checked in main), not in the FJlt mode,
+// which judges every namespace of the file.
 llvm::cl::opt<std::string> scope("scope",
                                  llvm::cl::desc("the namespace judged"),
-                                 llvm::cl::Required, llvm::cl::cat(category));
+                                 llvm::cl::cat(category));
+// The FJlt mode (fjlt.cpp): a membership check for the grammar of FJlt and
+// the conditions of admission read off the tree; the other options are not
+// read.
+llvm::cl::opt<bool> fjltMode(
+    "fjlt",
+    llvm::cl::desc("FJlt mode: is the file a program of FJlt (fig:kernel-syntax, "
+                   "tab:kernel-conditions)? One verdict per file"),
+    llvm::cl::cat(category));
 
 /// Where a check prints: stdout, or its section's buffer when several checks
 /// share one parse.
@@ -9603,6 +9615,16 @@ int main(int argc, const char** argv) {
       clang::tooling::CommonOptionsParser::create(argc, argv, category);
   if (!parser) {
     llvm::errs() << llvm::toString(parser.takeError());
+    return 2;
+  }
+  if (fjltMode) {
+    clang::tooling::ClangTool tool(parser->getCompilations(),
+                                   parser->getSourcePathList());
+    return fjlt::run(tool);
+  }
+  if (scope.getNumOccurrences() == 0) {
+    llvm::errs() << "jlt-lint: for the --scope option: must be specified at "
+                    "least one time!\n";
     return 2;
   }
   if (!readQueryRules()) return 2;
