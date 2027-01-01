@@ -20,6 +20,9 @@ That a floating value keeps its bits when it is copied, at a NaN too, is an assu
 A member function is read with its class.
 A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
 A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
+Name lookup in a unit finds of an imported unit the declarations that it exports~\cite[\texttt{module.interface}, \texttt{module.import}]{cpp23standard}.
+A module partition~\cite[\texttt{module.unit}]{cpp23standard} is read as a unit like any other, since the division of a module into units is not visible outside the module.
+No unit imports itself, directly or through others~\cite[\texttt{module.import}]{cpp23standard}.
 
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}
 A function definition, its parameters by value or by reference to \cppinline{const} and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
