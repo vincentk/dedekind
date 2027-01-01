@@ -26,7 +26,11 @@ processes ([implimits], [expr.const]).  This module measures one evaluation.
   derivation has call depth at least `k + 1`: the call operator of a struct
   template applied to itself `k` times calls the one of its argument.
 * `ovl_depths`: in an admitted program two derivations of one value of a test
-  may have different call depths.
+  may have different call depths, and the one through the definition that
+  the standard selects (the best viable candidate, `Ranking.Best`) may be the
+  deeper: every derivation through the best function has call depth at least
+  `3`, and one through the instance of a template that is not the best has
+  call depth `2`.
 
 The measures:
 
@@ -47,7 +51,11 @@ The derivation of a value is not unique: E-Call and E-Use may reach any
 definition of the name at the annotated types (clause 2b asks only that two
 give one value), so two derivations of one value may differ in their depth
 and number of steps.  `bound_exists` is therefore stated with an existential:
-for each test *some* derivation is within `(D, N)`.
+for each test *some* derivation is within `(D, N)`.  That derivation need not
+be the one the standard evaluates, which takes at each call the best viable
+candidate, among the declarations visible there (`Jlt.Ordered`): by
+`ovl_depths` it may be shorter.  `Program.bound` is therefore no bound on
+the standard's evaluation, only on the rules'.
 -/
 
 set_option autoImplicit false
@@ -458,7 +466,8 @@ noncomputable def Program.bound (p : Program S) : Nat × Nat :=
   if h : ∃ D N, p.WithinBound D N then (Classical.choose h, Classical.choose (Classical.choose_spec h))
   else (0, 0)
 
-/-- **Every test evaluates within `p.bound`.** -/
+/-- **Every test has a derivation of its value within `p.bound`** (not
+necessarily the one the standard evaluates: `ovl_depths`). -/
 theorem within_bound (p : Program S) {R : Ranking p.decls} (had : p.admitted R) :
     p.WithinBound p.bound.1 p.bound.2 := by
   have h := bound_exists p had
@@ -711,32 +720,37 @@ theorem nest_depth (k : Nat) :
       have := nest_call_depth k h1
       omega
 
-/-! ## The depth of a derivation is not the depth of the evaluation
+/-! ## The derivation through the best function is not the shortest
 
 ```cpp
 constexpr unsigned h(unsigned x) { return x; }
-constexpr unsigned f(unsigned x) { return x; }
+constexpr unsigned k(unsigned x) { return h(x); }
+constexpr unsigned f(unsigned x) { return k(x); }
 template <typename T> requires requires (T a) { { h(a) } -> std::same_as<T>; }
 constexpr T f(T x) { return h(x); }
 static_assert(f(1u) == 1u);
 ```
 C++ calls the function `f` ([over.match.best.general]/2.4: a function
-that is no template is preferred).  E-Call and E-Use may each be taken: the
-rules derive the value of the test once with call depth `1` and once with
-call depth `2`.  The program is admitted (`ovl_admitted`). -/
+that is no template is preferred), which calls `k`, which calls `h`: call
+depth `3`.  E-Call and E-Use may each be taken: through the instance of the
+template, which calls `h`, the rules derive the value of the test at call
+depth `2`, smaller than that of every derivation through the function that
+the standard selects.  The program is admitted (`ovl_admitted`). -/
 
 def ovlHD : Decl S4 := .func none tUint "h" [val tUint "x"] (.ret (var "x"))
-def ovlFD : Decl S4 := .func none tUint "f" [val tUint "x"] (.ret (var "x"))
+def ovlKD : Decl S4 := .func none tUint "k" [val tUint "x"] (.ret (.call "h" [tUint] [var "x"]))
+def ovlFD : Decl S4 := .func none tUint "f" [val tUint "x"] (.ret (.call "k" [tUint] [var "x"]))
 def ovlReq : Constr S4 :=
   .requires [val (tv "T") "a"] [⟨.call "h" [tv "T"] [var "a"], .sameAs, tv "T"⟩]
 def ovlGD : Decl S4 :=
   .func (some ⟨["T"], [ovlReq]⟩) (tv "T") "f" [val (tv "T") "x"] (.ret (.call "h" [tv "T"] [var "x"]))
 def ovlTest : Test S4 := eq (.call "f" [tUint] [u32 1]) (u32 1)
-abbrev ovlDecls : List (Decl S4) := [ovlHD, ovlFD, ovlGD]
-abbrev ovlProg : Program S4 := ⟨[.decl ovlHD, .decl ovlFD, .decl ovlGD, .test ovlTest]⟩
+abbrev ovlDecls : List (Decl S4) := [ovlHD, ovlKD, ovlFD, ovlGD]
+abbrev ovlProg : Program S4 := ⟨[.decl ovlHD, .decl ovlKD, .decl ovlFD, .decl ovlGD, .test ovlTest]⟩
 
 theorem ovlG_body_req :
-    Typed [ovlHD, ovlFD] [ovlReq] (ctx [val (tv "T") "x"]) (.call "h" [tv "T"] [var "x"]) (tv "T") :=
+    Typed [ovlHD, ovlKD, ovlFD] [ovlReq] (ctx [val (tv "T") "x"]) (.call "h" [tv "T"] [var "x"])
+      (tv "T") :=
   Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.call "h" [tv "T"] [var "a"], .sameAs, tv "T"⟩])
     (es := [var "x"]) (Names.here (List.Mem.head _)) (List.Mem.head _) (by ft) rfl
 
@@ -744,28 +758,33 @@ theorem ovl_ok : ovlProg.ok := by
   items
   · ft
   · ft
+  · ft
   · have := ovlG_body_req; ft
   · unfold TestOK; ft
 
 theorem ovl_unique : Unique3 ovlDecls :=
-  ⟨fun h1 => by simp [ovlHD, ovlFD, ovlGD] at h1, fun h1 => by simp [ovlHD, ovlFD, ovlGD] at h1⟩
+  ⟨fun h1 => by simp [ovlHD, ovlKD, ovlFD, ovlGD] at h1,
+    fun h1 => by simp [ovlHD, ovlKD, ovlFD, ovlGD] at h1⟩
 
-/-- The bodies a call of `f` or `h` can reach: `return x;`, or the instance
-of the template at `σ`. -/
+/-- The bodies a call can reach: `return x;` and `return k(x);` at
+`unsigned`, or `return h(x);` at some `σ` (the function `k`, or the instance
+of the template at `σ`). -/
 theorem ovl_picks {f : Name} {ts : List (Ty S4)} {ps : List (Param S4)} {B : Body S4}
     (hp : Picks ovlDecls f ts ps B) :
-    (ps = [val tUint "x"] ∧ B = .ret (var "x")) ∨
+    (ps = [val tUint "x"] ∧ (B = .ret (var "x") ∨ B = .ret (.call "k" [tUint] [var "x"]))) ∨
       ∃ σ, ps = [val σ "x"] ∧ B = .ret (.call "h" [σ] [var "x"]) := by
   rcases hp with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, hi, _⟩
-  · simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlFD, ovlGD,
+  · simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
       Decl.func.injEq] at hm
-    rcases hm with ⟨_, _, _, rfl, rfl⟩ | ⟨_, _, _, rfl, rfl⟩ | h
-    · exact .inl ⟨rfl, rfl⟩
-    · exact .inl ⟨rfl, rfl⟩
+    rcases hm with ⟨_, _, _, rfl, rfl⟩ | ⟨_, _, _, rfl, rfl⟩ | ⟨_, _, _, rfl, rfl⟩ | h
+    · exact .inl ⟨rfl, .inl rfl⟩
+    · exact .inr ⟨tUint, rfl, rfl⟩
+    · exact .inl ⟨rfl, .inr rfl⟩
     · exact absurd h (by simp)
-  · simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlFD, ovlGD,
+  · simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
       Decl.func.injEq] at hm
-    rcases hm with h | h | ⟨h1, rfl, rfl, rfl, rfl⟩
+    rcases hm with h | h | h | ⟨h1, rfl, rfl, rfl, rfl⟩
+    · exact absurd h (by simp)
     · exact absurd h (by simp)
     · exact absurd h (by simp)
     · simp only [Option.some.injEq] at h1
@@ -786,49 +805,87 @@ theorem ovl_lookup {σ : Ty S4} {vs : List (Value S4)} {v : Value S4}
     simp [bindParams] at h
     subst h; rfl
 
-/-- At values `vs`, either body reached gives the first of them. -/
+/-- The argument `x` of a call evaluates to the first of the values. -/
+theorem ovl_arg {σ : Ty S4} {vs ws : List (Value S4)}
+    (h : EArgs ovlDecls (bindParams [val σ "x"] vs) [var "x"] ws) :
+    ∃ w, ws = [w] ∧ vs = w :: vs.tail := by
+  cases h with
+  | cons ha0 han =>
+    cases han
+    cases ha0 with
+    | E_Var hl => exact ⟨_, rfl, ovl_lookup hl⟩
+
+/-- A call of `h` at `x` gives the first of the values. -/
+theorem ovl_call_h {σ σ' : Ty S4} {vs : List (Value S4)} {v : Value S4}
+    (h : Eval ovlDecls (bindParams [val σ "x"] vs) (.call "h" [σ'] [var "x"]) v) :
+    vs = v :: vs.tail := by
+  cases h with
+  | E_Call hm _ ha hb =>
+    simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
+      Decl.func.injEq] at hm
+    rcases hm with ⟨_, _, _, rfl, rfl⟩ | h | h | h
+    · obtain ⟨w, rfl, hw⟩ := ovl_arg ha
+      cases hb with
+      | E_Return hb' =>
+        cases hb' with
+        | E_Var hl' =>
+          simp [bindParams] at hl'
+          subst hl'
+          exact hw
+    all_goals exact absurd h (by simp)
+  | E_Use hm _ _ _ _ =>
+    simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
+      Decl.func.injEq] at hm
+    rcases hm with h | h | h | h <;> exact absurd h (by simp)
+
+/-- A call of `k` at `x` gives the first of the values. -/
+theorem ovl_call_k {σ σ' : Ty S4} {vs : List (Value S4)} {v : Value S4}
+    (h : Eval ovlDecls (bindParams [val σ "x"] vs) (.call "k" [σ'] [var "x"]) v) :
+    vs = v :: vs.tail := by
+  cases h with
+  | E_Call hm _ ha hb =>
+    simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
+      Decl.func.injEq] at hm
+    rcases hm with h | ⟨_, _, _, rfl, rfl⟩ | h | h
+    · exact absurd h (by simp)
+    · obtain ⟨w, rfl, hw⟩ := ovl_arg ha
+      cases hb with
+      | E_Return hb' =>
+        have e := ovl_call_h hb'
+        simp only [List.tail_cons, List.cons.injEq, and_true] at e
+        subst e
+        exact hw
+    · exact absurd h (by simp)
+    · exact absurd h (by simp)
+  | E_Use hm _ _ _ _ =>
+    simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
+      Decl.func.injEq] at hm
+    rcases hm with h | h | h | h <;> exact absurd h (by simp)
+
+/-- At values `vs`, every body reached gives the first of them. -/
 theorem ovl_body_val {σ : Ty S4} {vs : List (Value S4)} {B : Body S4} {v : Value S4}
-    (hB : B = .ret (var "x") ∨ B = .ret (.call "h" [σ] [var "x"]))
+    (hB : B = .ret (var "x") ∨ B = .ret (.call "h" [σ] [var "x"]) ∨
+      B = .ret (.call "k" [tUint] [var "x"]))
     (h : EBody ovlDecls (bindParams [val σ "x"] vs) B v) : vs = v :: vs.tail := by
-  rcases hB with rfl | rfl
+  rcases hB with rfl | rfl | rfl
   · cases h with
     | E_Return he =>
       cases he with
       | E_Var hl => exact ovl_lookup hl
   · cases h with
-    | E_Return he =>
-      cases he with
-      | E_Call hm _ ha hb =>
-        simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlFD, ovlGD,
-          Decl.func.injEq] at hm
-        rcases hm with ⟨_, _, _, rfl, rfl⟩ | h | h
-        · cases ha with
-          | cons ha0 han =>
-            cases han
-            cases ha0 with
-            | E_Var hl =>
-              cases hb with
-              | E_Return hb' =>
-                cases hb' with
-                | E_Var hl' =>
-                  simp [bindParams] at hl'
-                  subst hl'
-                  exact ovl_lookup hl
-        · exact absurd h (by simp)
-        · exact absurd h (by simp)
-      | E_Use hm _ _ _ _ =>
-        simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlFD, ovlGD,
-          Decl.func.injEq] at hm
-        rcases hm with h | h | h <;> exact absurd h (by simp)
+    | E_Return he => exact ovl_call_h he
+  · cases h with
+    | E_Return he => exact ovl_call_k he
 
 theorem ovl_coherent : Coherent ovlDecls := by
   intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ hp₁ hp₂ _ _ hb₁ hb₂
   have key : ∀ {ps : List (Param S4)} {B : Body S4} {w : Value S4}, Picks ovlDecls f ts ps B →
       EBody ovlDecls (bindParams ps vs) B w → vs = w :: vs.tail := by
     intro ps B w hp hb
-    rcases ovl_picks hp with ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl⟩
+    rcases ovl_picks hp with ⟨rfl, rfl | rfl⟩ | ⟨σ, rfl, rfl⟩
     · exact ovl_body_val (σ := tUint) (.inl rfl) hb
-    · exact ovl_body_val (.inr rfl) hb
+    · exact ovl_body_val (σ := tUint) (.inr (.inr rfl)) hb
+    · exact ovl_body_val (.inr (.inl rfl)) hb
   have e₁ := key hp₁ hb₁
   have e₂ := key hp₂ hb₂
   rw [e₁] at e₂
@@ -838,9 +895,9 @@ theorem ovl_coherent : Coherent ovlDecls := by
 theorem returns_ovl {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns ovlDecls f ts τ) :
     ts = [τ] := by
   rcases h with ⟨ps, B, hm, rfl⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, rfl, rfl⟩
-  · simp [ovlHD, ovlFD, ovlGD] at hm
-    rcases hm with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ <;> rfl
-  · simp [ovlHD, ovlFD, ovlGD] at hm
+  · simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
+    rcases hm with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ <;> rfl
+  · simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
     obtain ⟨⟨rfl, rfl⟩, rfl, -, rfl, -⟩ := hm
     match σs, hl with
     | [σ], _ => simp [Ty.subst, TSubst.mk, List.lookup]
@@ -854,7 +911,7 @@ at `T` no definition of `h` accepts. -/
 theorem oneReq_ovl : ∀ d ∈ ovlDecls, ∀ h, d.header = some h → OneReq ovlDecls h.reqs := by
   intro d hd h hh
   simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl <;> simp [Decl.header, ovlHD, ovlFD, ovlGD] at hh
+  rcases hd with rfl | rfl | rfl | rfl <;> simp [Decl.header, ovlHD, ovlKD, ovlFD, ovlGD] at hh
   subst hh
   have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
       Names ovlDecls [ovlReq] (.requires ps rs) →
@@ -884,45 +941,47 @@ theorem oneReq_ovl : ∀ d ∈ ovlDecls, ∀ h, d.header = some h → OneReq ovl
     simp at hr
 
 theorem viable_ovl {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable ovlDecls f ts c) :
-    (c = (ovlHD, []) ∧ f = "h") ∨ (c = (ovlFD, []) ∧ f = "f") ∨
+    (c = (ovlHD, []) ∧ f = "h") ∨ (c = (ovlKD, []) ∧ f = "k") ∨ (c = (ovlFD, []) ∧ f = "f") ∨
     (∃ σ, c = (ovlGD, [σ]) ∧ f = "f" ∧ ts = [σ]) := by
   obtain ⟨d, σs⟩ := c
   obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
-  · simp [ovlHD, ovlFD, ovlGD] at hm
-    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+  · simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
     · exact .inl ⟨rfl, rfl⟩
     · exact .inr (.inl ⟨rfl, rfl⟩)
-  · simp [ovlHD, ovlFD, ovlGD] at hm
+    · exact .inr (.inr (.inl ⟨rfl, rfl⟩))
+  · simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
     match σs, hl with
     | [σ], _ =>
-      refine .inr (.inr ⟨σ, rfl, rfl, ?_⟩)
+      refine .inr (.inr (.inr ⟨σ, rfl, rfl, ?_⟩))
       subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
 
 /-- At a call `f(1u)` the function `f` and the instance of the template are
 viable; `funFirst` puts the function first. -/
 theorem oneBest_ovl : OneBest (funFirst ovlProg.decls) := by
   refine oneBest_funFirst (fun h1 h2 hn1 hn2 => ?_) (fun h1 h2 hn1 hn2 => ?_)
-  · rcases viable_ovl h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
-      rcases viable_ovl h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ <;>
+  · rcases viable_ovl h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable_ovl h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ <;>
       first | rfl | exact absurd he (by decide) | simp [Decl.header, ovlGD] at hn1 hn2
-  · rcases viable_ovl h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
-      rcases viable_ovl h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ <;>
+  · rcases viable_ovl h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases viable_ovl h2 with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩ <;>
       first
         | (simp at hts; subst hts; rfl)
-        | simp [Decl.header, ovlHD, ovlFD] at hn1 hn2
+        | simp [Decl.header, ovlHD, ovlKD, ovlFD] at hn1 hn2
 
-/-- The definitions of `ovlDecls`: `h` and `f` at `unsigned`, `return x;`,
-and the instance of the template `f` at `σ`. -/
+/-- The definitions of `ovlDecls`: `h`, `k` and `f` at `unsigned`, and the
+instance of the template `f` at `σ`. -/
 theorem ovl_defines {f : Name} {θ : TSubst S4} {ps : List (Param S4)} {τ : Ty S4} {B : Body S4}
     (h : Defines ovlDecls f θ ps τ B) :
-    (θ = [] ∧ ps = [val tUint "x"] ∧ τ = tUint ∧ B = .ret (var "x")) ∨
+    (θ = [] ∧ ps = [val tUint "x"] ∧ τ = tUint) ∨
       ∃ σ, θ = TSubst.mk ["T"] [σ] ∧ ps = [val (tv "T") "x"] ∧ τ = σ ∧
         B = .ret (.call "h" [σ] [var "x"]) := by
   rcases h with ⟨hm, rfl⟩ | ⟨αs, Qs, τ₀, B₀, σs, hm, hl, rfl, rfl, rfl⟩
-  · simp [ovlHD, ovlFD, ovlGD] at hm
-    rcases hm with ⟨rfl, -, rfl, rfl⟩ | ⟨rfl, -, rfl, rfl⟩ <;> exact .inl ⟨rfl, rfl, rfl, rfl⟩
-  · simp [ovlHD, ovlFD, ovlGD] at hm
+  · simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
+    rcases hm with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ <;>
+      exact .inl ⟨rfl, rfl, rfl⟩
+  · simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
     obtain ⟨⟨rfl, rfl⟩, rfl, -, rfl, rfl⟩ := hm
     match σs, hl with
     | [σ], _ =>
@@ -938,11 +997,11 @@ theorem ovl_none {σ : Ty S4} (hσ : σ ≠ tUint) {η : Env S4} {v : Value S4} 
   | E_Return he =>
     cases he with
     | E_Call hm hts _ _ =>
-      simp [ovlHD, ovlFD, ovlGD] at hm
+      simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
       obtain ⟨-, rfl, -⟩ := hm
       simp at hts
       exact hσ hts
-    | E_Use hm _ _ _ _ => simp [ovlHD, ovlFD, ovlGD] at hm
+    | E_Use hm _ _ _ _ => simp [ovlHD, ovlKD, ovlFD, ovlGD] at hm
 
 /-- The instance of the template `f` at an atom whose argument converts to
 `unsigned` (`int`, whose literal does, and `bool`, whose value does) is
@@ -950,8 +1009,8 @@ related to the function `f` at `unsigned`; the instance has no value there
 (`ovl_none`), so the square asks nothing of values. -/
 theorem ovl_sq : CoherentSq ovlDecls := by
   intro f θ₁ ps₁ τ₁ B₁ θ₂ ps₂ τ₂ B₂ h1 h2 hr hne
-  rcases ovl_defines h1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl, rfl⟩ <;>
-    rcases ovl_defines h2 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨σ', rfl, rfl, rfl, rfl⟩ <;>
+  rcases ovl_defines h1 with ⟨rfl, rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl, rfl⟩ <;>
+    rcases ovl_defines h2 with ⟨rfl, rfl, rfl⟩ | ⟨σ', rfl, rfl, rfl, rfl⟩ <;>
     cases hr with
     | cons h hs =>
       cases hs
@@ -975,28 +1034,73 @@ theorem ovl_admitted : ovlProg.admitted (funFirst ovlProg.decls) := by
   refine ⟨ovl_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, ovl_unique,
     oneBest_ovl, oneType_ovl, oneReq_ovl, ovl_coherent, ovl_sq⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, ovlHD,
-      ovlFD, ovlGD]
+      ovlKD, ovlFD, ovlGD]
   · simp [Item.tests, ovlTest, Expr.Guarded, Expr.GuardedL]
-  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, ovlHD, ovlFD, ovlGD]
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, ovlHD, ovlFD, ovlGD, ovlTest]
-  · simp [Program.decls, Item.decls, Decl.Deducible, ovlHD, ovlFD, ovlGD, Ty.Occurs]
-  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, ovlHD, ovlFD, ovlGD, ovlReq]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, ovlHD, ovlKD, ovlFD, ovlGD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, ovlHD, ovlKD, ovlFD, ovlGD, ovlTest]
+  · simp [Program.decls, Item.decls, Decl.Deducible, ovlHD, ovlKD, ovlFD, ovlGD, Ty.Occurs]
+  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, ovlHD, ovlKD, ovlFD, ovlGD, ovlReq]
 
-/-- **Two derivations of one value, of different call depth.**  The program is
-admitted; its test
-has a derivation of `true` of call depth `1` (by `f`) and one of call depth
-`2` (by the instance of the template, which calls `h`). -/
+/-- At `funFirst`, as in the standard, the function `f` is the best viable
+candidate of the call `f(1u)`. -/
+theorem ovl_best : (funFirst ovlProg.decls).Best "f" [tUint] (ovlFD, []) := by
+  refine ⟨⟨List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)),
+    .inl ⟨tUint, [val tUint "x"], _, rfl, rfl, rfl⟩⟩, fun c' hc' hne => ?_⟩
+  rcases viable_ovl hc' with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, -⟩ | ⟨σ, rfl, -, -⟩
+  · exact absurd he (by decide)
+  · exact absurd he (by decide)
+  · exact absurd rfl hne
+  · exact ⟨⟨tUint, "f", _, _, rfl⟩, ⟨_, _, "f", _, _, rfl⟩⟩
+
+/-- A call has call depth at least `1`. -/
+theorem EvalN.call_depth_pos {P : List (Decl S)} {η : Env S} {f : Name} {ts : List (Ty S)}
+    {es : List (Expr S)} {v : Value S} {d s : Nat} (h : EvalN P η (.call f ts es) v d s) : 1 ≤ d := by
+  cases h <;> omega
+
+/-- At any values, every derivation of the body of the function `f`,
+`return k(x);`, has call depth at least `2`: it calls `k`, which calls `h`. -/
+theorem ovlF_body_depth {vs : List (Value S4)} {v : Value S4} {d s : Nat}
+    (h : EBodyN ovlDecls (bindParams [val tUint "x"] vs) (.ret (.call "k" [tUint] [var "x"])) v d s) :
+    2 ≤ d := by
+  cases h with
+  | E_Return he =>
+    cases he with
+    | E_Call hm _ _ hb =>
+      simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
+        Decl.func.injEq] at hm
+      rcases hm with h | ⟨_, _, _, rfl, rfl⟩ | h | h
+      · exact absurd h (by simp)
+      · cases hb with
+        | E_Return hh =>
+          have := EvalN.call_depth_pos hh
+          omega
+      · exact absurd h (by simp)
+      · exact absurd h (by simp)
+    | E_Use hm _ _ _ _ =>
+      simp only [ovlDecls, List.mem_cons, List.not_mem_nil, or_false, ovlHD, ovlKD, ovlFD, ovlGD,
+        Decl.func.injEq] at hm
+      rcases hm with h | h | h | h <;> exact absurd h (by simp)
+
+/-- **The derivation through the best function is not the shortest.**  The
+program is admitted; at the call `f(1u)` of its test the function `f` is the
+best viable candidate (`funFirst`, as the standard); every derivation of its
+body has call depth at least `2`, so every derivation of the call by E-Call
+at that function has call depth at least `3`; and the test has a derivation
+of `true` of call depth `2`, by E-Use at the instance of the template, which
+the standard does not call.  So a pair `(D, N)` within which each test has
+*some* derivation of its value bounds a derivation that the standard need not
+evaluate. -/
 theorem ovl_depths :
     ovlProg.admitted (funFirst ovlProg.decls) ∧
-      (∃ s, EvalN ovlProg.decls [] ovlTest (.atom S4.tt) 1 s) ∧
+      (funFirst ovlProg.decls).Best "f" [tUint] (ovlFD, []) ∧
+      (∀ vs v d s, EBodyN ovlProg.decls (bindParams [val tUint "x"] vs)
+        (.ret (.call "k" [tUint] [var "x"])) v d s → 2 ≤ d) ∧
       (∃ s, EvalN ovlProg.decls [] ovlTest (.atom S4.tt) 2 s) := by
-  refine ⟨ovl_admitted, ?_, ?_⟩
-  · exact ⟨_, EvalN.E_Op (EvalN.E_Call (τ := tUint) (ps := [val tUint "x"]) (B := .ret (var "x"))
-      (List.Mem.tail _ (List.Mem.head _)) rfl (.cons .E_Const .nil) (.E_Return (.E_Var rfl)))
-      .E_Const (by decide)⟩
-  · exact ⟨_, EvalN.E_Op (EvalN.E_Use (σs := [tUint]) (τ := tUint) (ps := [val tUint "x"])
+  refine ⟨ovl_admitted, ovl_best, fun _ _ _ _ h => ovlF_body_depth h, ?_⟩
+  exact ⟨_, EvalN.E_Op (EvalN.E_Use (σs := [tUint]) (τ := tUint) (ps := [val tUint "x"])
       (B' := .ret (.call "h" [tUint] [var "x"]))
-      (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl rfl (.cons .E_Const .nil)
+      (List.Mem.tail _ (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)))) rfl rfl
+      (.cons .E_Const .nil)
       (.E_Return (EvalN.E_Call (τ := tUint) (ps := [val tUint "x"]) (B := .ret (var "x"))
         (List.Mem.head _) rfl (.cons (.E_Var rfl) .nil) (.E_Return (.E_Var rfl)))))
       .E_Const (by decide)⟩
