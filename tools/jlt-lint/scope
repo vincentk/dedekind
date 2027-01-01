@@ -6,7 +6,7 @@
 
 # Negative controls.
 axioms                       tools/jlt-lint/fixtures/axioms.cpp  jlt_listing  3
-rule3-no-loops               tools/jlt-lint/fixtures/rule3-loops.cpp  jlt_listing  15
+rule3-no-loops               tools/jlt-lint/fixtures/rule3-loops.cpp  jlt_listing  21
 rule3-no-self-recursion      tools/jlt-lint/fixtures/rule3-recursion.cpp  jlt_listing  14
 rule3-no-mutual-recursion    tools/jlt-lint/fixtures/rule3-mutual.cpp  jlt_listing  9
 # Local state in place (local-state.cpp): Fibonacci with its loop, which the
@@ -61,8 +61,8 @@ admitted                     tools/jlt-lint/fixtures/rule2-by-type.cpp  jlt_list
 # and 1 more for is_truth, the unconstrained template that asks uses at its
 # type parameter); and the loops of fix and gcd_loop, which state no end
 # (Rule 3, no-loops 2).  The constrained templates, asks aside, are admitted
-# by type; the counted loop of times
-# is sugar, so Rule 3 finds nothing there.  The levels, definition by
+# by type; the counted loop of times and gcd's counted loop with an early
+# exit are sugar, so Rule 3 finds nothing there.  The levels, definition by
 # definition, are in involution.levels.
 axioms                               tools/jlt-lint/fixtures/involution.cpp  jlt_paper  report
 rule2-by-type                        tools/jlt-lint/fixtures/involution.cpp  jlt_paper  1

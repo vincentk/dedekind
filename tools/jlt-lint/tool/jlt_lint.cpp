@@ -1479,6 +1479,77 @@ const clang::BinaryOperator* divisionBehindTest(const clang::ConditionalOperator
   return tested ? o : nullptr;
 }
 
+/// The condition of a counted loop with an early exit, `i < N && c`: its
+/// exit test c, or null where the condition is not of that form.
+const clang::Expr* exitTest(const clang::ForStmt* loop) {
+  const auto* cond = llvm::dyn_cast_or_null<clang::BinaryOperator>(
+      loop->getCond() ? loop->getCond()->IgnoreParenImpCasts() : nullptr);
+  if (!cond || cond->getOpcode() != clang::BO_LAnd) return nullptr;
+  const auto* below = llvm::dyn_cast<clang::BinaryOperator>(cond->getLHS()->IgnoreParenImpCasts());
+  return below && below->getOpcode() == clang::BO_LT ? cond->getRHS() : nullptr;
+}
+
+/// The divisions and remainders that a counted loop with an early exit holds
+/// behind a test of their divisor, `for (...; i < N && d != 0; ++i) x = s;`
+/// with `a % d` or `a / d` in s: the body runs only where the test is true
+/// ([stmt.for]/1, [stmt.while]/1, [expr.log.and]/1), and it is one
+/// assignment whose right side has no effect, so the divisor has the value
+/// the test saw when the division is evaluated.  The reading of the form is
+/// the counted loop with the step `x = d != 0 ? s : x`, where the division is
+/// behind the conditional's test (docs/paper/jlt/lean/Jlt/Exit.lean,
+/// exit_cond).  As divisionBehindTest: the test is d != 0 alone, the divisor
+/// written the same, without effect, and of unsigned type.
+std::vector<const clang::BinaryOperator*> divisionsBehindExit(const clang::ForStmt* loop,
+                                                              const clang::ASTContext& ctx) {
+  const auto* test = llvm::dyn_cast_or_null<clang::BinaryOperator>(
+      exitTest(loop) ? exitTest(loop)->IgnoreParenImpCasts() : nullptr);
+  if (!test || test->getOpcode() != clang::BO_NE) return {};
+  const auto isZero = [&](const clang::Expr* e) {
+    if (e->isValueDependent()) return false;
+    const auto v = e->getIntegerConstantExpr(ctx);
+    return v && *v == 0;
+  };
+  const clang::Expr* divisor = isZero(test->getRHS())   ? test->getLHS()->IgnoreParenImpCasts()
+                               : isZero(test->getLHS()) ? test->getRHS()->IgnoreParenImpCasts()
+                                                        : nullptr;
+  if (!divisor || divisor->HasSideEffects(ctx)) return {};
+  // The body: one assignment x = s, braced or not.
+  const clang::Stmt* body = loop->getBody();
+  if (const auto* c = llvm::dyn_cast_or_null<clang::CompoundStmt>(body))
+    body = c->size() == 1 ? c->body_front() : nullptr;
+  // A class's assignment from a temporary holds its cleanups.
+  if (const auto* e = llvm::dyn_cast_or_null<clang::Expr>(body)) body = e->IgnoreImplicit();
+  const clang::Expr* step = nullptr;
+  if (const auto* a = llvm::dyn_cast_or_null<clang::BinaryOperator>(body); a && a->getOpcode() == clang::BO_Assign)
+    step = a->getRHS();
+  if (const auto* a = llvm::dyn_cast_or_null<clang::CXXOperatorCallExpr>(body);
+      a && a->getOperator() == clang::OO_Equal && a->getNumArgs() == 2)
+    step = a->getArg(1);
+  if (!step || step->HasSideEffects(ctx)) return {};
+  llvm::FoldingSetNodeID want;
+  divisor->Profile(want, ctx, true);
+  std::vector<const clang::BinaryOperator*> out;
+  std::vector<const clang::Stmt*> todo{step};
+  while (!todo.empty()) {
+    const clang::Stmt* s = todo.back();
+    todo.pop_back();
+    if (!s) continue;
+    if (const auto* o = llvm::dyn_cast<clang::BinaryOperator>(s);
+        o && (o->getOpcode() == clang::BO_Div || o->getOpcode() == clang::BO_Rem) &&
+        o->getType()->isUnsignedIntegerType()) {
+      llvm::FoldingSetNodeID got;
+      o->getRHS()->IgnoreParenImpCasts()->Profile(got, ctx, true);
+      if (got == want) out.push_back(o);
+    }
+    for (const clang::Stmt* k : s->children()) todo.push_back(k);
+    // A braced list's written form, which the kinds visit, beside the
+    // semantic one.
+    if (const auto* l = llvm::dyn_cast<clang::InitListExpr>(s); l && l->getSyntacticForm())
+      todo.push_back(l->getSyntacticForm());
+  }
+  return out;
+}
+
 /// Whether `c` states a range's count before a fold starts: category's
 /// IsBoundedRange, read through transparent contexts such as a module's
 /// export, or the standard's sized_range, whose size is known before the
@@ -7274,6 +7345,18 @@ class Kinds : public clang::RecursiveASTVisitor<Kinds> {
     // behind a test of the divisor is known when the division is reached.
     if (const auto* c = llvm::dyn_cast<clang::ConditionalOperator>(st); c && ctx)
       if (const auto* o = divisionBehindTest(c, *ctx)) tested.insert(o);
+    // \sugar{a counted loop with an early exit} for (...; i < N && c; ++i)
+    // x = s; is the counted loop with the step x = c ? s : x, where N names
+    // neither i nor x and c does not name i (docs/paper/jlt/lean/Jlt/Exit.lean;
+    // rule3-no-loops keeps out the rest).  It is visited before its body, so
+    // a division in s behind its test of the divisor is known when the
+    // division is reached, as under a conditional.  Fixture: rule3-loops.cpp,
+    // sugar-conditions.cpp.
+    if (const auto* f = llvm::dyn_cast<clang::ForStmt>(st); f && exitTest(f)) {
+      kinds.insert("Sugar:early-exit");
+      if (ctx)
+        for (const auto* o : divisionsBehindExit(f, *ctx)) tested.insert(o);
+    }
     // Integer division and remainder by a value, and a shift by a value:
     // the kernel has them by a constant, where they are defined at every
     // argument, and a division also behind a test of its divisor (the

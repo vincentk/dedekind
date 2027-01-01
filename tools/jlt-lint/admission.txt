@@ -704,6 +704,21 @@ Stmt:DoStmt open
 #   type, from any value, several locals)
 # standard: [stmt.for], [stmt.while], [alg.fold], [range.iota.view]
 Stmt:ForStmt sugar
+# A counted for with an early exit, for (size_t i = 0; i < N && c; ++i)
+# x = s;, beside the Stmt:ForStmt it also is.
+# reading: size_t n = N; for (size_t i = 0; i < n; ++i) x = c ? s : x;,
+#   the counted loop with the state unchanged once c is false, n fresh
+#   (docs/paper/jlt/lean/Jlt/Exit.lean, SExit.read and exit_iff); a
+#   division or remainder in s by a divisor that c tests, c being d != 0,
+#   is behind the choice's test (exit_cond), as under
+#   Stmt:ConditionalOperator
+# condition: those of the counted for; N names neither i nor x; c does
+#   not name i and writes nothing; the body one assignment x = s
+# enforced by: rule3-no-loops (the bound, the test, the body),
+#   Op:division-by-value (a division by a divisor that c does not test
+#   alone against zero, or in a body of another form)
+# standard: [stmt.for], [stmt.while], [expr.log.and], [expr.cond]
+Sugar:early-exit sugar
 # reading: ranges::fold_left over the range, its locals the state
 # condition: over an array or a std::array; no break, continue, return or
 #   goto in the body

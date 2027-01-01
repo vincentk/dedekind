@@ -121,3 +121,13 @@ twice_int refused
 narrow_sum FJlt
 narrow_product FJlt
 offset_by_constant Jlt
+Remainders FJlt
+exit_guarded Jlt
+exit_guarded_braced Jlt
+exit_scalar Jlt
+exit_other_divisor refused
+exit_tested_equal refused
+exit_test_in_conjunction refused
+exit_two_statements refused
+exit_signed refused
+while_guarded refused

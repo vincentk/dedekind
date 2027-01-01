@@ -475,4 +475,74 @@ constexpr unsigned offset_by_constant(const unsigned x) {
 }  // sound
 static_assert(narrow_sum(255, 255) == 510 && narrow_product(255, 255) == 65025 && offset_by_constant(1u) == 4u);
 
+// A counted loop with an early exit, for (...; i < N && c; ++i) x = s;, read
+// as the counted loop with the step x = c ? s : x
+// (docs/paper/jlt/lean/Jlt/Exit.lean): a remainder in s by the divisor that
+// c tests, c being d != 0 alone, is behind the choice's test, as under a
+// conditional.  Any other divisor, test or body leaves it unguarded.  The
+// loop's own conditions are rule3-loops.cpp's.
+struct Remainders {
+  unsigned a;
+  unsigned b;
+};
+constexpr unsigned exit_guarded(unsigned a, unsigned b) {  // sound
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i)
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_guarded_braced(unsigned a, unsigned b) {  // sound
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && 0u != p.b; ++i) {
+    p = Remainders{p.b, p.a / p.b};
+  }
+  return p.a;
+}
+constexpr unsigned exit_scalar(unsigned n, unsigned d) {  // sound
+  unsigned x = n;
+  for (std::size_t i = 0; i < 4 && d != 0u; ++i) x = x / d;
+  return x;
+}
+constexpr unsigned exit_other_divisor(unsigned a, unsigned b, unsigned c) {  // refused: c is not tested
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i)
+    p = Remainders{p.b, p.a % c};
+  return p.a;
+}
+constexpr unsigned exit_tested_equal(unsigned a, unsigned b) {  // refused: runs where the divisor is 0
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b == 0u; ++i)
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_test_in_conjunction(unsigned a, unsigned b) {  // refused: not d != 0 alone
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && (p.a != 1u && p.b != 0u); ++i)
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_two_statements(unsigned a, unsigned b) {  // refused: not one assignment
+  Remainders p{a, b};
+  unsigned steps = 0u;
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i) {
+    steps = steps + 1u;
+    p = Remainders{p.b, p.a % p.b};
+  }
+  return p.a + steps;
+}
+constexpr int exit_signed(int n, int d) {  // refused: INT_MIN / -1
+  int x = n;
+  for (std::size_t i = 0; i < 4 && d != 0; ++i) x = x / d;
+  return x;
+}
+constexpr unsigned while_guarded(unsigned a, unsigned b) {  // refused: a while is no early exit
+  Remainders p{a, b};
+  while (p.b != 0u) p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+static_assert(exit_guarded(12u, 18u) == 6u && exit_guarded(5u, 0u) == 5u && exit_guarded_braced(7u, 2u) == 3u &&
+              exit_scalar(81u, 3u) == 1u && exit_scalar(5u, 0u) == 5u && exit_other_divisor(12u, 18u, 5u) == 2u &&
+              exit_tested_equal(5u, 0u) == 5u && exit_test_in_conjunction(12u, 18u) == 6u &&
+              exit_two_statements(12u, 18u) == 9u && exit_signed(81, 3) == 1 && while_guarded(12u, 18u) == 6u);
+
 }  // namespace jlt_listing

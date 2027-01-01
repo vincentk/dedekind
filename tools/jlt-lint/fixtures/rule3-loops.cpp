@@ -146,6 +146,62 @@ constexpr std::size_t wide_bound(int k) {
   return s;
 }
 
+// A counted for with an early exit, i < N && c: the counted loop with the
+// step x = c ? s : x (docs/paper/jlt/lean/Jlt/Exit.lean), where the body is
+// one assignment x = s, N is a bound as above that the body does not write,
+// and c does not name the counter and writes nothing.
+struct Remainders {
+  unsigned a;
+  unsigned b;
+};
+constexpr unsigned exit_gcd(unsigned a, unsigned b) {
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i)  // sound
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_halve(unsigned n) {
+  unsigned x = n;
+  for (std::size_t i = 0; i < 32 && x != 1u; ++i) {  // sound
+    x = x / 2u;
+  }
+  return x;
+}
+constexpr unsigned exit_names_counter(unsigned n) {
+  unsigned x = n;
+  for (std::size_t i = 0; i < 8 && i != x; ++i) x = x + 1u;  // finding 16: c names i
+  return x;
+}
+constexpr unsigned exit_bound_is_state(unsigned n) {
+  for (std::size_t i = 0; i < n && n != 0u; ++i) n = n / 2u;  // finding 17: N names x
+  return n;
+}
+constexpr unsigned exit_bound_names_counter(unsigned n) {
+  unsigned x = n;
+  for (std::size_t i = 0; i < i + 1 && x != 0u; ++i) x = x / 2u;  // finding 18: N names i
+  return x;
+}
+constexpr unsigned exit_two_statements(unsigned n) {
+  unsigned x = n, y = 0u;
+  for (std::size_t i = 0; i < 8 && x != 0u; ++i) {  // finding 19: not one assignment
+    x = x / 2u;
+    y = y + 1u;
+  }
+  return y;
+}
+constexpr unsigned exit_breaks(unsigned n) {
+  unsigned x = n;
+  for (std::size_t i = 0; i < 8 && x != 0u; ++i) {  // finding 20
+    if (x == 3u) break;
+  }
+  return x;
+}
+constexpr unsigned exit_writes(unsigned n) {
+  unsigned x = n, y = 0u;
+  for (std::size_t i = 0; i < 8 && (y = x) != 0u; ++i) x = x / 2u;  // finding 21: c writes y
+  return x + y;
+}
+
 // In a template, judged as written, once, whatever its instantiations.
 template <typename T>
 constexpr T counted_in_template(T x) {

@@ -20,9 +20,9 @@
 //     the result converts back to true; and beside it the flip whose
 //     constraint names the ~ of its body, which is not there at bool;
 //   - recursion, unbounded and bounded: Euclid's algorithm as a loop with no
-//     stated end and no image, and with a bound; and an arrow applied n
-//     times, as the counted loop one writes and as the kernel's fold it is
-//     read as; and the case for ~ at a byte, a branch on the parity of n,
+//     stated end and no image, and with a bound and an early exit; and an
+//     arrow applied n times, as the counted loop one writes and as the
+//     kernel's fold it is read as; and the case for ~ at a byte, a branch on the parity of n,
 //     which agrees with the loop because ~ twice is no change;
 //   - not printed, a trait: the declared inverse of an arrow, inverse_of<F>,
 //     a type and not a truth value; an involution is an arrow declared its
@@ -148,19 +148,21 @@ constexpr unsigned gcd_loop(unsigned a, unsigned b) {
   }
   return a;
 }
-// Printed.  One step of it, which changes nothing once b is 0, and a bound:
-// two steps more than halve b, so 64 bring 32 bits to 0.
+// Printed.  The same steps, counted, with a bound and an early exit: each
+// step makes b smaller, so b steps bring it to 0, and the loop ends once it
+// is 0.  Sugar by three readings (docs/paper/jlt/lean/Jlt/Exit.lean): the
+// early exit is the counted loop with the step p = p.b != 0u ? Pair{...} : p,
+// where the remainder is behind the test of its divisor; the result read
+// after the loop; and the braced local, Pair p = Pair{a, b}.
 struct Pair {
   unsigned a;
   unsigned b;
 };
-struct Euclid {
-  constexpr Pair operator()(Pair p) const {
-    return Pair{p.b == 0u ? p.a : p.b, p.b == 0u ? 0u : p.a % p.b};
-  }
-};
 constexpr unsigned gcd(unsigned a, unsigned b) {
-  return times(Euclid{}, Pair{a, b}, 64uz).a;
+  Pair p{a, b};
+  for (size_t i = 0; i < b && p.b != 0u; ++i)
+    p = Pair{p.b, p.a % p.b};
+  return p.a;
 }
 static_assert(gcd(12u, 18u) == 6u);
 // Not printed.  Where b is 0 from the start, and at consecutive Fibonacci

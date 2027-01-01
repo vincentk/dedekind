@@ -7,8 +7,9 @@
 # fold it is read as at FJlt.  fix is admitted by type and refused all the
 # same: its loop has no stated end.  gcd_loop is refused: its loop divides by
 # a variable that no conditional tests, and has no stated end.  gcd, with a
-# bound and the test, is FJlt.  The case of times for ~ at a byte is no
-# template, and its if is sugar.
+# bound and an early exit that tests the divisor, is Jlt: the early exit, the
+# local and the assignment are sugar.  The case of times for ~ at a byte is
+# no template, and its if is sugar.
 operator""_b Jlt
 flip refused
 flip FJlt
@@ -25,8 +26,7 @@ fix undecided
 times Jlt
 gcd_loop refused
 Pair FJlt
-Euclid FJlt
-gcd FJlt
+gcd Jlt
 times Jlt
 Zero FJlt
 inverse_of FJlt
