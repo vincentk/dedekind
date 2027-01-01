@@ -201,15 +201,22 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
 
 - Decided: the grammar, and the conditions on loops, guards, casts, exact types
   and literals, qualified and earlier calls, the shape and result types of
-  requirements, deducible type parameters, fresh locals and closed concepts.
+  requirements, deducible type parameters, fresh locals and closed concepts;
+  and, of two definitions of a name where one is at `int` and the other at
+  another integral atom (row `coherentSq`), that the conversion between their
+  result types is injective.
 - Checked in part: that a template's body uses a value of a type parameter only
-  through its constraints (by the shape of the requirement), and that a
+  through its constraints (by the shape of the requirement); that a
   constraint the compiler finds satisfied holds by the rules (for the definition
-  the compiler selects, at operators of the atoms).
+  the compiler selects, at operators of the atoms); and that two such
+  definitions agree, at each call of the file at literals that the second
+  represents, where both bodies are `return e;` and Clang's constant evaluator
+  gives both values (`Expr::EvaluateWithSubstitution`).
 - Not checked: that a called template requires no more than its caller, and the
   static typing rules beyond these conditions.
 - Listed, not decided: the pairs of definitions that the coherence conditions
-  ask about.
+  ask about, and each pair of row `coherentSq`, with what its literal uses
+  showed (agreement at a use does not show it at every value).
 
 `fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
 verdict, second an expected finding) and over the paper's adversarial programs.

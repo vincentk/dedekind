@@ -5,7 +5,10 @@
 // and does it meet the conditions of Table tab:kernel-conditions
 // (docs/paper/jlt/sections/a-fjlt.tex) that are read off the tree?  The third
 // group of that table, coherence (clause 2b), is not decided: its pairs of
-// definitions are listed as obligations.
+// definitions are listed as obligations.  Of its row coherentSq (two
+// definitions related by the conversion of a literal) the result types are
+// decided, and the square at the calls of the file at literals, by Clang's
+// constant evaluator; every other value is listed.
 //
 // The check is a whitelist.  It walks the declarations written in the main
 // file, form by form, and every node that is not a form of the grammar, or
@@ -28,6 +31,7 @@
 #include <string>
 #include <vector>
 
+#include "clang/AST/APValue.h"
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/Decl.h"
@@ -36,11 +40,14 @@
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/ExprConcepts.h"
+#include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/Stmt.h"
 #include "clang/AST/StmtCXX.h"
 #include "clang/Basic/SourceManager.h"
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendAction.h"
+#include "clang/Lex/Lexer.h"
+#include "llvm/ADT/APSInt.h"
 #include "llvm/ADT/FoldingSet.h"
 #include "llvm/Support/raw_ostream.h"
 
@@ -143,6 +150,10 @@ constexpr const char* kCSat =
     "for required operators at atoms)";
 constexpr const char* kCClosed =
     "condition: a concept that stands as an expression has closed types as its arguments";
+constexpr const char* kCSquare =
+    "condition (2b): two definitions of a name that apply at one argument, one of them by the "
+    "conversion of a literal, agree there, and the conversion between their result types is "
+    "injective";
 
 // ---------------------------------------------------------------------------
 // atoms and the library declarations the listings use
@@ -264,14 +275,32 @@ class Checker {
   std::vector<Finding> readings;
 
   void program() {
+    Calls calls(*this);
     for (Decl* d : ctx.getTranslationUnitDecl()->noload_decls()) {
       if (d->isImplicit() || !mainFile(d)) continue;
       member(d);  // P ::= (D | t | N)...
+      calls.TraverseDecl(d);
     }
     listObligations();
+    listSquares(calls.found);
   }
 
  private:
+  /// The calls by name written in the file whose callee the compiler
+  /// resolved (not in a template pattern: there the callee may be open).
+  struct Calls : RecursiveASTVisitor<Calls> {
+    const Checker& c;
+    std::vector<const CallExpr*> found;
+    explicit Calls(const Checker& c) : c(c) {}
+    bool VisitCallExpr(CallExpr* e) {
+      if (isa<CXXOperatorCallExpr>(e) || isa<CXXMemberCallExpr>(e) || e->isValueDependent() ||
+          e->isTypeDependent() || !e->getDirectCallee())
+        return true;
+      if (c.sm.isWrittenInMainFile(c.sm.getExpansionLoc(e->getBeginLoc()))) found.push_back(e);
+      return true;
+    }
+  };
+
   ASTContext& ctx;
   const SourceManager& sm;
   std::set<const FunctionDecl*> literalOperators;
@@ -1815,6 +1844,7 @@ class Checker {
     enum K { Var, Con, App } k;
     std::string name;
     std::vector<Term> args;
+    QualType qt{};  // of a Con: the type
   };
   Term term(QualType t, const std::string& tag) {
     t = t.getNonReferenceType().getUnqualifiedType();
@@ -1835,7 +1865,7 @@ class Checker {
                                                                : Term{Term::Con, "?", {}});
       return a;
     }
-    return {Term::Con, c.getAsString(), {}};
+    return {Term::Con, c.getAsString(ctx.getPrintingPolicy()), {}, c};
   }
   using Subst = std::map<std::string, Term>;
   Term walk(const Term& t, const Subst& s) {
@@ -1898,6 +1928,291 @@ class Checker {
     for (unsigned k = 0; k < f->getNumParams(); ++k)
       r += (k ? ", " : "") + show(term(f->getParamDecl(k)->getType(), tag), s);
     return r;
+  }
+
+  // ----- clause 2b at a converted literal (row coherentSq) -------------------
+  //
+  // As the Lean's `CoherentSq` (Jlt/Instances.lean) asks it: two definitions
+  // f and g of one name, as many parameters, related by `SqRel` (at each
+  // position the same type, or f at int and g declared at another integral
+  // atom, at one position at least); then `ResConv` (the result types equal,
+  // or integral atoms with g's at least as wide), decided here; and the
+  // square, g at the converted arguments gives f's result converted, decided
+  // at the calls of f written in the file at literals that g represents, and
+  // listed as an obligation for every other value.
+
+  /// The Lean's `integral`: bool, the character and the integer types; not
+  /// byte, not a floating type.
+  static bool sqIntegral(QualType t) {
+    if (t.isNull()) return false;
+    const AK k = atomKind(t);
+    return k == AK::Bool || integral(k);
+  }
+  /// The width in bits of an integral atom on the target; bool has two values.
+  unsigned width(QualType t) const { return t->isBooleanType() ? 1 : ctx.getIntWidth(t); }
+  static QualType stripped(QualType t) {
+    return t.getNonReferenceType().getCanonicalType().getUnqualifiedType();
+  }
+  bool isInt(QualType t) const { return ctx.hasSameType(stripped(t), ctx.IntTy); }
+  /// The type t represents the integer v.
+  bool represents(QualType t, const llvm::APSInt& v) const {
+    if (t->isBooleanType()) return v == 0 || v == 1;
+    const unsigned w = width(t);
+    const bool u = t->isUnsignedIntegerOrEnumerationType();
+    return llvm::APSInt::compareValues(v, llvm::APSInt::getMinValue(w, u)) >= 0 &&
+           llvm::APSInt::compareValues(v, llvm::APSInt::getMaxValue(w, u)) <= 0;
+  }
+
+  /// f (the one at int) and g, related at the positions conv, with the
+  /// substitution s of their type parameters ("a" f's, "b" g's).
+  struct Square {
+    const FunctionDecl* f;
+    const FunctionDecl* g;
+    std::vector<bool> conv;
+    Subst s;
+  };
+
+  /// The ways `SqRel` relates f to g: a type parameter of f stands at int
+  /// where it converts (its instance at int); one of g converts nothing.
+  std::vector<Square> related(const FunctionDecl* f, const FunctionDecl* g) {
+    std::vector<Square> out;
+    const unsigned n = f->getNumParams();
+    std::vector<unsigned> cand;
+    std::vector<Term> tf, tg;
+    for (unsigned k = 0; k < n; ++k) {
+      const QualType pf = f->getParamDecl(k)->getType(), pg = g->getParamDecl(k)->getType();
+      tf.push_back(term(pf, "a"));
+      tg.push_back(term(pg, "b"));
+      if (tg[k].k == Term::Con && sqIntegral(stripped(pg)) && !isInt(pg) &&
+          (tf[k].k == Term::Var || isInt(pf)))
+        cand.push_back(k);
+    }
+    if (cand.empty() || cand.size() > 12) return out;
+    const Term intT{Term::Con, QualType(ctx.IntTy).getAsString(ctx.getPrintingPolicy()), {}, ctx.IntTy};
+    for (unsigned m = 1; m < (1u << cand.size()); ++m) {
+      std::vector<bool> conv(n, false);
+      for (unsigned i = 0; i < cand.size(); ++i)
+        if (m & (1u << i)) conv[cand[i]] = true;
+      Subst s;
+      bool ok = true;
+      for (unsigned k = 0; ok && k < n; ++k) ok = unify(tf[k], conv[k] ? intT : tg[k], s);
+      if (ok) out.push_back({f, g, conv, s});
+    }
+    return out;
+  }
+
+  /// `ResConv`, decided on the result types at the square's substitution.
+  bool resConv(const Square& q, std::string& why) {
+    const Term a = walk(term(q.f->getReturnType(), "a"), q.s);
+    const Term b = walk(term(q.g->getReturnType(), "b"), q.s);
+    const std::string ra = show(a, q.s), rb = show(b, q.s);
+    if (ra == rb) return true;
+    if (a.k == Term::Con && b.k == Term::Con && a.args.empty() && b.args.empty() &&
+        sqIntegral(a.qt) && sqIntegral(b.qt)) {
+      if (width(a.qt) <= width(b.qt)) return true;
+      why = "the conversion of the result from " + ra + " to " + rb +
+            " is to a narrower type, and is not injective";
+      return false;
+    }
+    why = "the result types " + ra + " and " + rb + " are neither equal nor two integral atoms";
+    return false;
+  }
+
+  /// A literal, under the unary operators -, + and ~, implicit casts and
+  /// parentheses; the expression of int that stands there.
+  static const Expr* literalShaped(const Expr* e) {
+    e = e->IgnoreImplicit()->IgnoreParenImpCasts();
+    const Expr* x = e;
+    while (const auto* u = dyn_cast<UnaryOperator>(x)) {
+      if (u->getOpcode() != UO_Minus && u->getOpcode() != UO_Plus && u->getOpcode() != UO_Not)
+        return nullptr;
+      x = u->getSubExpr()->IgnoreParenImpCasts();
+    }
+    return isa<IntegerLiteral>(x) ? e : nullptr;
+  }
+
+  std::string text(const Expr* e) const {
+    return Lexer::getSourceText(CharSourceRange::getTokenRange(e->getSourceRange()), sm,
+                                ctx.getLangOpts())
+        .str();
+  }
+
+  /// The value of a definition of the shape `return e;` at the arguments,
+  /// by Clang's constant evaluator (Expr::EvaluateWithSubstitution).
+  std::optional<APValue> evalReturn(const FunctionDecl* fn, ArrayRef<const Expr*> args,
+                                    std::string& why) {
+    const FunctionDecl* def = nullptr;
+    if (!fn->hasBody(def) || !def) {
+      why = "the definition at " + where(fn) + " has no body in the tree";
+      return std::nullopt;
+    }
+    const auto* cs = dyn_cast_or_null<CompoundStmt>(def->getBody());
+    const auto* r = cs && cs->size() == 1 ? dyn_cast<ReturnStmt>(cs->body_front()) : nullptr;
+    if (!r || !r->getRetValue()) {
+      why = "the body at " + where(def) + " is not of the form return e;";
+      return std::nullopt;
+    }
+    APValue v;
+    if (!r->getRetValue()->EvaluateWithSubstitution(v, ctx, def, args)) {
+      why = "the constant evaluator gives no value for the body at " + where(def);
+      return std::nullopt;
+    }
+    return v;
+  }
+
+  /// The outcome of the square at one call.
+  struct Use {
+    std::string text;
+    int state;  // 0 agrees, 1 differs, 2 not evaluated
+    std::string why;
+  };
+
+  /// The square at the call c, if c is a call of the square's f at
+  /// literals that g represents.
+  std::optional<Use> squareAt(const Square& q, const CallExpr* c) {
+    const FunctionDecl* cf = c->getDirectCallee();
+    if (const FunctionTemplateDecl* ft = q.f->getDescribedFunctionTemplate()) {
+      if (!cf->getPrimaryTemplate() ||
+          cf->getPrimaryTemplate()->getCanonicalDecl() != ft->getCanonicalDecl())
+        return std::nullopt;
+    } else if (cf->getCanonicalDecl() != q.f->getCanonicalDecl()) {
+      return std::nullopt;
+    }
+    const unsigned n = q.f->getNumParams();
+    if (cf->getNumParams() != n || c->getNumArgs() != n) return std::nullopt;
+    Use u{text(c), 2, ""};
+    // The instance of g: its type parameters from the call's argument types.
+    Subst sg;
+    std::vector<llvm::APSInt> vals(n);
+    for (unsigned k = 0; k < n; ++k) {
+      const QualType pc = cf->getParamDecl(k)->getType();
+      if (q.conv[k]) {
+        if (!isInt(pc)) return std::nullopt;  // another instance of f
+        const Expr* lit = literalShaped(c->getArg(k));
+        if (!lit) return std::nullopt;  // no literal there: not a literal use
+        Expr::EvalResult res;
+        if (!lit->EvaluateAsInt(res, ctx)) return std::nullopt;
+        vals[k] = res.Val.getInt();
+        if (!represents(stripped(q.g->getParamDecl(k)->getType()), vals[k])) return std::nullopt;
+      } else if (!unify(term(pc, "c"), term(q.g->getParamDecl(k)->getType(), "b"), sg)) {
+        return std::nullopt;  // another instance of f, not related so
+      }
+    }
+    const FunctionDecl* gi = q.g;
+    if (const FunctionTemplateDecl* gt = q.g->getDescribedFunctionTemplate()) {
+      llvm::SmallVector<TemplateArgument, 4> targs;
+      for (const NamedDecl* p : *gt->getTemplateParameters()) {
+        const auto* tp = dyn_cast<TemplateTypeParmDecl>(p);
+        const Term t = tp ? walk(Term{Term::Var, "b" + std::to_string(tp->getIndex()), {}}, sg)
+                          : Term{Term::Var, "?", {}};
+        if (t.k != Term::Con || t.qt.isNull()) {
+          u.why = "the instance of the definition at " + where(q.g) + " is not determined";
+          return u;
+        }
+        targs.push_back(TemplateArgument(t.qt));
+      }
+      void* pos = nullptr;
+      gi = const_cast<FunctionTemplateDecl*>(gt)->findSpecialization(targs, pos);
+      if (!gi) {
+        u.why = "the instance of the definition at " + where(q.g) + " does not exist in the tree";
+        return u;
+      }
+    }
+    // The arguments of g: the literals converted, the others as written.
+    std::vector<const Expr*> af, ag;
+    for (unsigned k = 0; k < n; ++k) {
+      af.push_back(c->getArg(k));
+      const QualType pg = gi->getParamDecl(k)->getType();
+      if (!q.conv[k]) {
+        if (pg->isReferenceType() != cf->getParamDecl(k)->getType()->isReferenceType()) {
+          u.why = "a parameter is passed by value in one definition and by reference in the other";
+          return u;
+        }
+        ag.push_back(c->getArg(k));
+        continue;
+      }
+      const QualType t = stripped(pg);
+      Expr* lit;
+      if (t->isBooleanType())
+        lit = new (ctx) CXXBoolLiteralExpr(!vals[k].isZero(), t, c->getArg(k)->getBeginLoc());
+      else
+        lit = IntegerLiteral::Create(ctx, vals[k].extOrTrunc(width(t)), t, c->getArg(k)->getBeginLoc());
+      if (pg->isReferenceType())
+        lit = new (ctx) MaterializeTemporaryExpr(pg.getNonReferenceType(), lit, true);
+      ag.push_back(lit);
+    }
+    const std::optional<APValue> vf = evalReturn(cf, af, u.why);
+    if (!vf) return u;
+    const std::optional<APValue> vg = evalReturn(gi, ag, u.why);
+    if (!vg) return u;
+    if (!vf->isInt() || !vg->isInt()) {
+      u.why = "the results are not atoms, and are not compared";
+      return u;
+    }
+    const QualType tg = stripped(gi->getReturnType());
+    llvm::APSInt d = vf->getInt();
+    if (tg->isBooleanType())
+      d = llvm::APSInt(llvm::APInt(1, d.isZero() ? 0 : 1), true);
+    else if (tg->isIntegerType()) {
+      d = d.extOrTrunc(width(tg));
+      d.setIsUnsigned(tg->isUnsignedIntegerOrEnumerationType());
+    }
+    if (llvm::APSInt::isSameValue(d, vg->getInt())) {
+      u.state = 0;
+      return u;
+    }
+    u.state = 1;
+    u.why = "at the call " + u.text + " the definition at " + where(q.f) + " gives " +
+            llvm::toString(vf->getInt(), 10) + ", and the one at " + where(q.g) +
+            " at the converted arguments gives " + llvm::toString(vg->getInt(), 10) + ", not " +
+            llvm::toString(d, 10);
+    return u;
+  }
+
+  void listSquares(const std::vector<const CallExpr*>& calls) {
+    for (const FunctionDecl* f : functions)
+      for (const FunctionDecl* g : functions) {
+        if (f == g || f->getQualifiedNameAsString() != g->getQualifiedNameAsString() ||
+            f->getNumParams() != g->getNumParams())
+          continue;
+        for (const Square& q : related(f, g)) {
+          const std::string name = f->getQualifiedNameAsString();
+          const std::string pair = name + " at " + where(f) + " and at " + where(g) + ", at (" +
+                                   paramsShown(f, q.s, "a") + ") and at (" +
+                                   paramsShown(g, q.s, "b") + ")";
+          std::string why;
+          if (!resConv(q, why)) {
+            refuse(f->getLocation(), pair + ": " + why, kCSquare);
+            continue;
+          }
+          std::vector<std::string> agrees, open;
+          std::set<std::string> seen;
+          bool differs = false;
+          for (const CallExpr* c : calls) {
+            const std::optional<Use> u = squareAt(q, c);
+            if (!u || !seen.insert(u->text + "\n" + std::to_string(u->state) + u->why).second) continue;
+            if (u->state == 1) {
+              refuse(c->getBeginLoc(), pair + ": " + u->why, kCSquare);
+              differs = true;
+            } else if (u->state == 0) {
+              agrees.push_back(u->text);
+            } else {
+              open.push_back("at " + u->text + ": " + u->why);
+            }
+          }
+          if (differs) continue;
+          std::string note;
+          if (!agrees.empty()) {
+            note = "agrees at the literals used:";
+            for (size_t i = 0; i < agrees.size(); ++i) note += (i ? ", " : " ") + agrees[i];
+          }
+          for (const std::string& o : open) note += (note.empty() ? "not evaluated " : "; not evaluated ") + o;
+          if (note.empty()) note = "no call at a literal that the second represents";
+          obligations.push_back(pair + ": the second at the converted arguments gives the "
+                                       "result of the first, converted; row coherentSq of "
+                                       "tab:kernel-conditions; " + note);
+        }
+      }
   }
 };
 

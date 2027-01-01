@@ -75,9 +75,10 @@ It reads Clang's resolved tree against the grammar of Figure~\ref{fig:kernel-syn
 Of Table~\ref{tab:kernel-conditions} it decides the conditions on loops, guards, casts, exact types and literals, on qualified and earlier calls, on the shape and the result types of requirements, on type parameters that can be deduced, on the names of locals and on closed concepts.
 It checks two conditions only in part: that the body of a template uses a value of a type parameter through what its constraints name, by the shape of the requirement and not by typing, and that a constraint the compiler finds satisfied holds by the rules, for the definition the compiler selects, at the operators of the atoms.
 It does not check that a called template requires no more than its caller, nor the static rules beyond these conditions.
-The pairs of definitions that coherence asks about are listed and not decided, so its verdict is \emph{admitted up to coherence} or \emph{refused}.
+Of the row on two definitions related by the conversion of a literal (Equation~\eqref{eq:square}) it decides that the conversion of their result types is injective, and it evaluates both definitions with Clang's constant evaluator at each call of the file at a literal that the other represents, where both bodies are a single \texttt{return}: it refuses where they differ, and lists the pair otherwise.
+The other pairs of definitions that coherence asks about are listed and not decided, so its verdict is \emph{admitted up to coherence} or \emph{refused}.
 It admits Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch}, the last with one such pair, and refuses the loop of Listing~\ref{lst:loop} that has no bound.
-On $57$ programs written for it, and on the programs of Section~\ref{sec:fjlt} written to break a rule, it gives the verdict expected wherever that verdict does not rest on coherence.
+On $64$ programs written for it, and on the programs of Section~\ref{sec:fjlt} written to break a rule, it gives the verdict expected wherever that verdict does not rest on coherence.
 Its first run found places where the grammar and the conditions as printed differed from the Lean development, which are repaired here.
 
 \paragraph{The nearest tool.}
