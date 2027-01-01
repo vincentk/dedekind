@@ -5,13 +5,19 @@
 
 Table~\ref{tab:posture-excludes} lists, clause by clause, what the rules of Section~\ref{sec:posture} exclude.
 
-\begin{table}[htbp]
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.32\linewidth}l>{\raggedright\arraybackslash}p{0.53\linewidth}@{}}
 \caption{What each clause of the posture excludes.}
-\label{tab:posture-excludes}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth}l>{\raggedright\arraybackslash}X@{}}
+\label{tab:posture-excludes} \\
 \toprule
 Excluded & Clause & Remark \\
 \midrule
+\endfirsthead
+\toprule
+Excluded & Clause & Remark \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
 A result that depends on where an object is stored: comparing the addresses of distinct objects, converting one to an integer & 1a & For a parameter by reference to \texttt{const} the argument is the value of the object, so the result does not depend on where an argument is stored. \\
 Reading a mutable global, keeping state between calls & 1a & Nor does a function reach state through an argument that may change. \\
 Writing through a parameter: a reference not to \texttt{const}, an rvalue reference, a pointer & 1b & Arguments are passed by value or by reference to \texttt{const}~\cite[F.16]{cppcoreguidelines}, so the function does not change them. A parameter by rvalue reference lets a call empty its argument and is excluded with it, and a move from a function's own local is an assignment to that local. \\
@@ -21,9 +27,7 @@ A template of the program whose body uses what its constraints do not name, a ca
 Two functions of a name that differ only in a parameter by value against one by reference to \texttt{const} & & They have one meaning, and the standard refuses a call of the two. It deletes a top-level \texttt{const} of a parameter from the function's type but counts the reference as another type~\cite[{\texttt{dcl.fct}/5}]{cpp23standard}, and ranks no call of the one above the other~\cite[{\texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3}]{cpp23standard}. So a call of the two is ill-formed~\cite[{\texttt{over.match.best.general}/3}]{cpp23standard}, and a required expression that makes it is not satisfied~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}. \\
 Two definitions of a name that differ where both apply & 2b & Two templates with the same parameter types are two overloads, and their instances are distinct functions, of any types~\cite[{\texttt{temp.over.link}/2}]{cpp23standard}. \\
 A loop on a condition with no bound stated before its first step, a recursion without a bound & 3 & \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
 
 A call reaches its function by overload resolution, which selects one by the arguments~\cite[{\texttt{over.match.general}/1}]{cpp23standard}, and the result is a value at a type.
 Two functions of a name with the same parameter types are one entity, of one type~\cite[{\texttt{basic.link}/8, /11.1}]{cpp23standard}.

@@ -12,13 +12,20 @@ No theorem uses \texttt{sorry} or an axiom other than the three of Lean's librar
 The atoms and the target are parameters, each a structure with its laws, and both have an instance, so the laws can be met together.
 Of the library it declares \cppinline{copy_constructible} and \cppinline{copyable} without a required expression, since every type of FJlt can be copied, and \cppinline{bit_not} under \cppinline{HasBitFlip}, as it is read at its uses.
 
-\begin{table}[htbp]
-\centering
-\small
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.46\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+\caption{The modules of the Lean development and the results of the paper that cite them.}
+\label{tab:lean} \\
 \toprule
 module & what it holds & cited by \\
 \midrule
+\endfirsthead
+\toprule
+module & what it holds & cited by \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
 \texttt{Featherweight} & the grammar, the conditions read off the tree, the static and dynamic rules, the listings as programs & Section~\ref{sec:fjlt} \\
 \texttt{Total}, \texttt{Instances} & the conditions on the definitions of a name, admission (\texttt{Program.admitted}), and that every call of an admitted program has a value, at every instance of a template & Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates} \\
 \texttt{Agreement}, \texttt{Typing} & the image, that the value of a test is that of its image under any target that meets its laws, and that the image is well typed & Theorem~\ref{thm:fjlt:agreement}, Lemma~\ref{lem:fjlt:typing} \\
@@ -41,8 +48,4 @@ module & what it holds & cited by \\
 \texttt{Mode} & a program has the same typing, values, image and run of the machine whether a parameter is by value or by reference to \texttt{const}, and stays admitted where no body assigns to a parameter made a reference & Section~\ref{sec:posture} \\
 \texttt{Loop} & Loop programs over any number of registers, their translation into FJlt, that it is admitted, that its call has the value of the run modulo $2^{64}$, and that this is the run over the natural numbers where the counts fit & Appendix~\ref{app:reach} \\
 \texttt{Tree} & a term over a leaf and three operators, spelled by a type of nested struct templates: for every term the program is admitted, its call has the value of the fold of the term, at a depth of calls of the height of the term and one, and its image has that value & Section~\ref{sec:fjlt}, Appendix~\ref{app:reach} \\
-\bottomrule
-\end{tabularx}
-\caption{The modules of the Lean development and the results of the paper that cite them.}
-\label{tab:lean}
-\end{table}
+\end{longtable}}
