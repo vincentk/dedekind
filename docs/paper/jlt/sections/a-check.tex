@@ -10,7 +10,7 @@ The linter gives a definition one of three verdicts, admitted, refused or undeci
 It classes each node of Clang's syntax tree by its \emph{kind}~\cite{clangast}, through a table that names a clause or a reading for each kind it admits.
 It runs the \emph{deny-rules}, the patterns of its rule book, over the tree.
 It compiles a template at the \emph{archetypes} of its concepts, types with the calls a concept names and no others~\cite[\S5]{siek2000concept}.
-A definition is refused where a rule or a kind shows a breach of one of the three rules, or a form with no value at some value of its parts, or where a template fails at its archetypes.
+A definition is refused where a kind, or a rule whose finding proves it, shows a breach of one of the three rules, or a form with no value at some value of its parts, or where a template fails at its archetypes.
 It is admitted where each of its kinds has a clause or a reading in the table, and undecided otherwise.
 The linter is older than FJlt and does not yet follow its grammar: its table has clauses and readings of its own, argued in the repository, and that an admitted definition is in Jlt is not proved.
 So the numbers below show that such a check is feasible on code not written for it, and no more.
@@ -20,7 +20,8 @@ For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and 
 For \RuleTwo{} they ask that a generic body calls on its type parameters only what its constraints name, and observes no type except through a concept.
 For \RuleThree{} they find a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
 Most of the deny-rules are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
-A rule that finds more than it can prove leaves a definition undecided: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
+Seven of the rules refuse: four of \RuleOne{}, on a mutable global, a static local, \cppinline{volatile} and a throw, and three of \RuleTwo{}.
+A rule that finds more than it can prove leaves a definition undecided, as each rule of \RuleThree{} does: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
 Each rule has a fixture of cases it must find and cases it must pass.
 
@@ -65,7 +66,7 @@ The listings are the linter's fixture that holds the listings of the paper and t
 The library is every file of its module directory.
 The standard ranges are the headers of \texttt{\_\_ranges/} of libc++~\cite{libcxx23}, copied as the compiler in use ships them, on every platform.
 Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its headers and its sources apart.
-The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
+The ranges library is constrained throughout and written for constant evaluation: its findings are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned, and these leave a definition undecided.
 These are verdicts on its definitions read as a program's, and a program that calls them is judged at the call (Appendix~\ref{app:program}).
 The archetype check judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
 For two fifths of the library's undecided templates that gap is the only reason.

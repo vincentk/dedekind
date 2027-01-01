@@ -161,7 +161,7 @@ Where several definitions of a name apply, any of them is taken (clause~2b).
 
 \textsc{D-Template} is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}.
 The standard resolves a call in the body again at each instance~\cite[{\texttt{temp.res.general}/1}]{cpp23standard}, where it may reach a more specialised definition than the check saw.
-Three conditions of Table~\ref{tab:kernel-conditions} make the second resolution agree with the first, as Equation~\eqref{eq:coherent} asks.
+The conditions of clause~2b in Table~\ref{tab:kernel-conditions} make the second resolution agree with the first, as Equation~\eqref{eq:coherent} asks.
 One definition is better than each of the others, so the choice is not ambiguous.
 The definitions give one type, so an expression has one type (Lemma~\ref{lem:erasure}).
 They give one value.

@@ -357,6 +357,8 @@ Its constraints hold by the rules, and so by the standard, which is the paragrap
 The constraints of the one the standard selects hold by the standard, and so by the rules, which is the condition on constraints (Table~\ref{tab:kernel-conditions}).
 So both are typed by the rules and both are viable for the standard~\cite[{\texttt{over.match.viable}}]{cpp23standard}.
 Of the viable definitions the standard selects one: a function before a template, and of two templates the more specialised, which is the more constrained where their parameters are alike~\cite[{\texttt{over.match.best.general}/2.4, /2.5, \texttt{temp.func.order}/6.4}]{cpp23standard}.
+In Lean this order is a parameter of admission (\texttt{Ranking}), and the theorems that admit a program take the order that puts a function before a template (\texttt{funFirst}).
+That order does not compare two templates, so a program in which two templates are viable at one call is not admitted there, though the standard may select one.
 The condition on the definitions of a name (Table~\ref{tab:kernel-conditions}) asks that of the viable ones one is better than each of the others, so no use is ambiguous.
 It refuses two functions that differ only in that a parameter is by value in the one and by reference to \texttt{const} in the other.
 They are two functions~\cite[{\texttt{dcl.fct}/5}]{cpp23standard}, and neither is better at any call~\cite[{\texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3}]{cpp23standard}.
