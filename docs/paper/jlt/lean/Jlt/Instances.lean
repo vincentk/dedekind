@@ -532,7 +532,7 @@ An integer literal of type `int` may stand where the standard converts it to
 another integral type, if its value fits there, and an expression of an
 integral atom where the standard converts it to an integral atom that
 represents each of its values (`Atoms.Widens`, Table `tab:transcription`):
-there a function declared at that type is viable ([over.best.ics]/6).  The
+there a function declared at that type is viable ([over.best.ics.general]/6).  The
 resolved program writes the literal as the constant at the type of the
 definition the standard selects, the expression as the cast to it
 (`Typed.T_Widen`), and an argument that needs no conversion as it is, so that
@@ -938,9 +938,10 @@ the table names one:
   (`Decl.Fresh`).
 * `sat`: a concept that stands as an expression has closed types as its
   arguments, and there a constraint that the standard says is satisfied holds
-  by the rules (`ItemsSat`).  The table names `sat` also for that row at each
-  use of a name; there a candidate is viable where its constraints hold by
-  the rules (`Viable`).
+  by the rules (`ItemsSat`).  At each use of a name a candidate is viable
+  where its constraints hold by the rules (`Viable`), and that a constraint
+  the standard says is satisfied holds there is the row of the table marked
+  assumed, which no field states.
 * `deducible`: every type parameter of a function template can be deduced
   from the types of its parameters (`Decl.Deducible`).
 * `req`: a required expression calls only functions declared before it, and
@@ -4460,7 +4461,7 @@ constexpr int f(int x) { return 2; }
 static_assert(f(0) == 2);
 ```
 Both definitions are viable at `f(0)`, `f(unsigned)` by the integral
-conversion of the literal ([conv.integral]/1, [over.best.ics]/6); the
+conversion of the literal ([conv.integral]/1, [over.best.ics.general]/6); the
 standard takes `f(int)`, an exact match, over it ([over.ics.rank]/3), and the
 test holds.  The resolved program annotates the call at `int`, the type of
 the literal (`litConv_call`).  No argument types are accepted exactly by

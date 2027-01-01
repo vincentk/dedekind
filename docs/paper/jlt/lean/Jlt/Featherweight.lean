@@ -162,7 +162,7 @@ literal does; the resolved program writes the conversion as the cast
 
 C++ also converts a value that narrows, in copy-initialisation
 ([dcl.init.general]/16.9), and counts such a conversion in overload resolution
-([over.best.ics]/1, [over.ics.scs]/3).  FJlt does not admit it: an implicit
+([over.best.ics.general]/1, [over.ics.scs]/3).  FJlt does not admit it: an implicit
 narrowing conversion of a value has no reading, and is written as a cast or
 not at all.  That is the posture's restriction, not the standard's. -/
 def Atoms.Widens (S : Atoms) (a b : S.A) : Prop :=

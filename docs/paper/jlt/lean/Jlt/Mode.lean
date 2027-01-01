@@ -31,7 +31,7 @@ How each layer uses the mode of a parameter (`Param.mode`, one of `τ x`,
   `τ` and `const τ&` as different parameter types, so both may be declared,
   and a call of them is ambiguous: a reference bound directly to the argument
   and a copy of an argument of the parameter's type are both the identity
-  conversion ([over.ics.ref], [over.best.ics]), and neither ranks better.  The
+  conversion ([over.ics.ref], [over.best.ics.general]), and neither ranks better.  The
   Lean leaves "better" to the parameter `Ranking`, any asymmetric relation, so
   no field of `Program.admitted` rejects such a pair where their bodies agree
   (`Coherent`); nothing below uses that.
@@ -1386,7 +1386,7 @@ def selTimes (f x : Name) : Bool := f == "times" && x == "x"
 /-- **`times` of Listing 3 with `const T& x` does not meet clause 1b**: its
 loop assigns `x`.  So Listing 3 with that parameter is admitted at no
 ranking; in C++ the assignment to a reference to const is ill-formed
-([expr.assign]/1, "a modifiable lvalue"). -/
+([expr.ass]/1, "a modifiable lvalue"). -/
 theorem times_cref_not_cond : ¬ (timesD.swap selTimes).Cond := by
   simp [Decl.swap, Decl.Cond, timesD, Body.Cond, readOnly, Param.swapIf, selTimes, Mode.swap]
 

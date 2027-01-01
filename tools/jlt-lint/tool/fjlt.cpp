@@ -85,15 +85,14 @@ constexpr const char* kAbsDivision =
 constexpr const char* kNyIndex =
     "tab:kernel-notyet: taking an address that is not observed: indexing a sequence, a view";
 constexpr const char* kNyField = "tab:kernel-notyet: assignment to a field";
-constexpr const char* kNyLoops =
-    "tab:kernel-notyet: a loop over several variables, nested loops";
+constexpr const char* kNyLoops = "tab:kernel-notyet: nested loops";
 constexpr const char* kNyConstDiv =
     "tab:kernel-notyet: division and remainder by a constant without a guard, a shift by "
     "a constant";
 constexpr const char* kNyIf = "tab:kernel-notyet: if without else, an early return";
 constexpr const char* kNyConv =
-    "tab:kernel-notyet: implicit conversions other than of a literal, casts at floating "
-    "types and from byte";
+    "tab:kernel-notyet: implicit conversions that narrow, other than of a literal that fits "
+    "and those in the signature of an operator, casts at floating types and from byte";
 constexpr const char* kNyOr = "tab:kernel-notyet: disjunction and negation of constraints";
 constexpr const char* kNyTypeMember = "tab:kernel-notyet: type members of a struct";
 constexpr const char* kNyCtad =
@@ -1023,7 +1022,7 @@ class Checker {
       if (const auto* f = dyn_cast<ForStmt>(x)) {
         if (k + 1 < st.size() && isa<ForStmt>(st[k + 1]))
           return notForm(x, "followed by another loop", kNyLoops);
-        return notForm(f, "not followed by 'return x;' alone", kNyLoops);
+        return notForm(f, "not followed by 'return x;' alone", kNySugar);
       }
       if (const auto* ifs = dyn_cast<IfStmt>(x)) {
         if (!ifs->getElse() || k + 1 < st.size())
@@ -1170,8 +1169,8 @@ class Checker {
     if (!step) {
       if (const auto* blk = dyn_cast_or_null<CompoundStmt>(f->getBody()); blk && blk->size() > 1)
         return notForm(blk, "as the step of a loop: a block over several variables is sugar of Jlt "
-                            "that the mode does not read", kNyLoops);
-      return notForm(f->getBody(), "as the step of a loop (one statement)", kNyLoops);
+                            "that the mode does not read", kNySugar);
+      return notForm(f->getBody(), "as the step of a loop (one statement)", kNySugar);
     }
     // x: the variable of the return; where the return is no variable, the
     // variable the step assigns, and the return is read after the loop.
