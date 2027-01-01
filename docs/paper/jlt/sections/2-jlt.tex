@@ -11,9 +11,9 @@ The target and its cited theorems are in Appendix~\ref{app:fiter}, and the defin
 \label{def:program}
 A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23}, read as its abstract syntax tree~\cite{clangast}, of nodes and their child nodes, with every name, overload and template argument resolved, and a name that depends on a template parameter resolved at each use of the template~\cite{brick2026}.
 It is a \emph{resolved program}: what the standard's translation yields, with each expression typed, as elaboration yields it in the Definition of Standard~ML~\cite{milner1997definition}.
-Its source is a set of module units~\cite[\texttt{module.unit}]{cpp23standard} that name one another, and the standard library as \cppinline{std}~\cite[\texttt{std.modules}]{cpp23standard}, only by an import declaration of a module or a partition~\cite[\texttt{module.import}]{cpp23standard}, never by \texttt{\#include} or as a header unit~\cite[\texttt{cpp.include}]{cpp23standard}.
+Its source is a set of module units~\cite[\texttt{module.unit}]{cpp23standard} that name one another, and the libraries they use, the standard library as \cppinline{std}~\cite[\texttt{std.modules}]{cpp23standard}, only by an import declaration of a module or a partition~\cite[\texttt{module.import}]{cpp23standard}, never by \texttt{\#include} or as a header unit~\cite[\texttt{cpp.include}]{cpp23standard}.
 Below the root of a unit are its \emph{definitions}~\cite[\texttt{basic.def}]{cpp23standard}, type aliases and \emph{tests}, the \cppinline{static_assert}s, at namespace scope, in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}]{cpp23standard}.
-Appendix~\ref{app:program} has how imports, member functions, local classes and names of the standard library are read.
+Appendix~\ref{app:program} has how imports, member functions, local classes and names of a library are read.
 \end{definition}
 
 \begin{definition}[Syntax tree]
