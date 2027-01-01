@@ -45,7 +45,7 @@ Within the posture, Jlt is defined by criteria and not by a grammar: a program b
 Featherweight Jlt is one grammar that meets the criteria, small enough for its proofs to be mechanised.
 % Knowledge
 A program of Jlt is total: each of its expressions has exactly one value, and that value is the value of its image in System~F, where a template is a polymorphic function and a concept the type of a record of functions.
-This is mechanised in Lean~4 for any grammar within \Cpp{23} whose forms meet the criteria, and that the rules of Featherweight Jlt meet them is mechanised as well.
+This is mechanised in Lean~4 for any grammar in Jlt, as an induction from its forms to its programs, and that the rules of Featherweight Jlt meet the criteria is mechanised as well.
 There a template is total at every type that satisfies its constraints and is checked once, at its definition.
 The image is well typed, so its evaluation ends and a function decides its relation, and the image of a template has the theorems of System~F, among them the free theorems that follow from its type alone, which through the agreement hold of the template at each of its uses.
 % Grounding

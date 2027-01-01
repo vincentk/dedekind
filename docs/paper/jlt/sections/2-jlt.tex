@@ -143,20 +143,27 @@ This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressiv
 Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket = \llbracket r[p_1/x_1,\dots,p_n/x_n]\rrbracket$ (Table~\ref{tab:derived}).
 \end{definition}
 
+\begin{definition}[Domain]
+\label{def:domain}
+Let an operation take arguments of the types $T_1, \ldots, T_n$.
+Its \emph{domain} is $T_1 \times \cdots \times T_n$ where it is total there, and otherwise $(T_1 \times \cdots \times T_n) \mathbin{\&} p$, the arguments at which a decidable predicate $p$ holds~\cite[Definition~5 and Theorem~5]{lawvere2005elementary}\cite[Axiom~8]{leinster2014rethinking}, where the operation has a value exactly where $p$ holds.
+A node is an operation on the types of its variables, and its domain is the values of its variables at which the constraints in scope and the guards above it hold.
+\end{definition}
+
 \phantomsection\label{sec:jlt:criteria}
 \begin{definition}[Admissible form]
 \label{def:admissible}
 A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when it has an \emph{image}, a term of System~F, such that
 (C1)~the image is built from the images of the form's parts,
 (C2)~the image of a well-typed form is well typed, at the image of its type,
-(C3)~the form has no effect and is total (Definition~\ref{def:total}) as an operation on its domain, and
-(C4)~where each part has the value of its image, the form has the value of its image.
+(C3)~the form has no effect and is total (Definition~\ref{def:total}) as an operation on its domain (Definition~\ref{def:domain}), and
+(C4)~on that domain, where each part has the value of its image, the form has the value of its image.
 \end{definition}
 
 \noindent Criterion (C4) is Equation~\eqref{eq:adequate} asked of the parts as programs.
-The domain of (C3) is a type with a predicate~\cite[Definition~5 and Theorem~5]{lawvere2005elementary}\cite[Axiom~8]{leinster2014rethinking}: the values of the parts at which it holds, all but a zero divisor at a division.
+The domain of a division is its operands with a divisor that is not zero.
 The equation compares at a point, with values put for the parts, and it is what a test checks.
-Where a form does not evaluate all of its parts in place, as a choice, a declaration or a call, (C3) and (C4) ask it of the form in every environment, given that it holds of each part wherever the standard evaluates that part.
+Where a form does not evaluate all of its parts in place, as a choice, a declaration or a call, (C3) and (C4) are asked of the form given them of each part on the domain of that part.
 
 \begin{definition}[Jlt]
 \label{def:jlt:criteria}
@@ -166,19 +173,19 @@ Its $\mathit{meaning}$ is the image of its resolved program.
 
 \begin{theorem}[One value, \RuleOne{}]
 \label{thm:jlt:onevalue}
-A node of a program of Jlt has at most one value at any values of its variables, so equal arguments give a call equal values (Equation~\eqref{eq:replacement}).
+A node of a program of Jlt has at most one value at each point of its domain, so equal arguments give a call equal values (Equation~\eqref{eq:replacement}).
 \end{theorem}
 
 \begin{theorem}[Meaning, \RuleTwo{}]
 \label{thm:jlt:sufficient}
-Let $a$ be a node of a program of Jlt, and $\eta$ values of its variables at which the standard gives $a$ a value $v$.
+Let $a$ be a node of a program of Jlt, and $\eta$ a point of its domain at which the standard gives $a$ a value $v$.
 Then $\mathit{eval}\;\llbracket a\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$, which is Equation~\eqref{eq:homalg} with $h$ the image of a value.
 At a test, which has no variables, this is Equation~\eqref{eq:paths}.
 \end{theorem}
 
 \begin{theorem}[Defined, \RuleThree{}]
 \label{cor:stddefined}\label{prop:defined}
-Without the limits of an implementation, both sides are defined at every node $a$ of a program of Jlt and all values $\eta$ of its variables at which the standard evaluates it, at translation and at run time:
+Without the limits of an implementation, both sides are defined at every node $a$ of a program of Jlt and every point $\eta$ of its domain, at translation and at run time:
 \begin{equation}
 \label{eq:defined}
 \llbracket \mathit{std}_{\eta}\;a \rrbracket \;=\; \mathit{eval}\;\llbracket a \rrbracket[\llbracket\eta\rrbracket] .
@@ -193,7 +200,7 @@ The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:m
 
 \begin{corollary}[Total]
 \label{cor:jlt:total}
-A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at any values of its variables at which the standard evaluates it (\texttt{Closure.formOK\_all}).
+A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at each point of its domain (\texttt{Closure.formOK\_all}).
 \end{corollary}
 
 \begin{corollary}[Decidable]
@@ -218,7 +225,7 @@ A form meets a criterion \emph{by its rules} when the criterion holds with the v
 \label{prop:jlt:transcription}
 Let the standard give each form of a program its type and its value from those of its parts, and let each form have rules that transcribe it.
 Then the standard gives each node the type and the value that the rules derive.
-Where the standard moreover gives a form at most one value, the form meets (C3), and (C4) on the domain of (C3), where it meets them by its rules.
+Where the standard moreover gives a form at most one value, the form meets (C3) and (C4) where it meets them by its rules.
 \end{proposition}
 \begin{proof}
 By induction on the program as a term, mechanised for any signature of forms (\texttt{Closure.\allowbreak transcription}, \texttt{Closure.\allowbreak transcription\_agree}, \texttt{Closure.\allowbreak formOK\_std})~\cite{Krautler_dedekind_2026}.

@@ -41,7 +41,7 @@ This paper joins the two for generic programming with \Cpp{23} templates as ship
 It defines a fragment of the language in which every program has a \emph{meaning}: the program is translated into System~F, keeping its types, and evaluated there.
 The translated program has what System~F is known for: its evaluation ends~\cite{girard1972interpretation}, it has one value~\cite[Lemma~10.4]{gallier1990girard}, and its type states an equation that it satisfies~\cite{reynolds1983types,wadler1989theorems}.
 The standard computes this meaning, and so the program has these properties too, given two things: each clause of the translation gives its form the value that the standard gives, and the program is coherent, its overloads giving the values of one template.
-That the program then has these properties is mechanised in Lean~4 for any grammar within \Cpp{23} whose forms meet the two conditions.
+That the program then has these properties is mechanised in Lean~4 for any grammar in Jlt, as an induction from its forms to its programs.
 For one grammar, Featherweight Jlt, it is mechanised that its forms meet them, against the formalised rules, and that every call of a coherent program has a value.
 Each formalised rule is set against the clauses of the standard on paper.
 
