@@ -289,7 +289,7 @@ the three readings of `Exit.lean`, `c-widen-*` and `c-narrow-*` for the conversi
 a value (`c-*-operand*` at the operands of an operator), `c-sq-*` for the
 square at literal uses and along a widening, `c-sv-*` for it at special
 values and `c-coh-*` for the row `coherent` there, `g-*` for the grammar, and `r-*` for a form beside its reading) and over the paper's adversarial programs.
-It is not part of CI.
+The `lint` target runs it, and so does CI.
 
 ## Choices the linter makes
 
