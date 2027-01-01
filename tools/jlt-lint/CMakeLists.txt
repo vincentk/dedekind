@@ -165,6 +165,11 @@ add_custom_target(lint
             --report ${CMAKE_BINARY_DIR}/jlt-lint/report.txt ${_jlt_table_check}
     # The shallow scan's premise, tested on the fixtures: both scans agree.
     COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scan.py ${_jlt_tool}
+    # The FJlt mode (experimental): the verdict on each of its fixtures is the
+    # one the fixture states.  The paper's adversarial programs are printed
+    # beside the verdict expected of them, not compared.
+    COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/fjlt_check.py
+            ${_jlt_tool} --cxx ${CMAKE_CXX_COMPILER}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     # In Ninja's console pool, which also runs one job at a time: its output
     # streams as it comes, so the driver's progress shows which files finished
