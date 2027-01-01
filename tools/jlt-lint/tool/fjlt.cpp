@@ -1235,6 +1235,21 @@ class Checker {
     return ctx.isPromotableIntegerType(t) ? ctx.getPromotedIntegerType(t) : t;
   }
 
+  /// The common type of two integral operands by the usual arithmetic
+  /// conversions ([expr.arith.conv]/1.5), for operands whose types Clang
+  /// has not converted (a type the rules give a dependent operand).
+  QualType arithCommon(QualType a, QualType b) const {
+    a = promoted(stripped(a));
+    b = promoted(stripped(b));
+    if (ctx.hasSameType(a, b)) return a;
+    const bool ua = a->isUnsignedIntegerType(), ub = b->isUnsignedIntegerType();
+    if (ua == ub) return ctx.getIntegerTypeOrder(a, b) >= 0 ? a : b;
+    const QualType u = ua ? a : b, s = ua ? b : a;
+    if (ctx.getIntegerTypeOrder(u, s) >= 0) return u;
+    if (ctx.getIntWidth(s) > ctx.getIntWidth(u)) return s;
+    return ctx.getCorrespondingUnsignedType(s);
+  }
+
   /// The result type of an operator of tab:bits at closed atoms; null where
   /// the table has no signature; `unknown` where this check cannot say.
   QualType opResult(const std::string& key, const std::vector<QualType>& ts, bool& unknown) const {
@@ -1601,9 +1616,25 @@ class Checker {
         r = operand(b->getRHS());
       }
       if (op == BO_Cmp) return refuse(e->getBeginLoc(), "<=>: its result is not an atom (tab:bits)");
+      // Operands of two integral atoms: the usual arithmetic conversions
+      // bring both to a common type ([expr.arith.conv]), read as casts
+      // written where they do not narrow, and the table is read there, as
+      // the Lean's binTy types an operator at one atom.  Operands of one
+      // atom are judged at it (a promotion changes no value).
+      if (op != BO_Shl && op != BO_Shr && op != BO_LAnd && op != BO_LOr && sqIntegral(l.type) &&
+          sqIntegral(r.type) && !ctx.hasSameType(stripped(l.type), stripped(r.type))) {
+        const QualType c = b->getLHS()->isTypeDependent() || b->getRHS()->isTypeDependent()
+                               ? arithCommon(l.type, r.type)
+                               : stripped(b->getLHS()->getType());
+        for (const Operand* o : {&l, &r})
+          if (!o->literal && !widens(o->type, c))
+            refuse(o->e->getBeginLoc(), "an implicit conversion from " + stripped(o->type).getAsString() +
+                                            " to " + c.getAsString() + " narrows: write static_cast<" +
+                                            c.getAsString() + ">",
+                   kCWiden);
+        l.type = r.type = c;
+      }
       AK kl = atomKind(l.type), kr = atomKind(r.type);
-      if (l.literal) kl = atomKind(l.type);
-      if (r.literal) kr = atomKind(r.type);
       const char* row = kCExact;
       bool ok = false;
       if (op == BO_Shl || op == BO_Shr) {
