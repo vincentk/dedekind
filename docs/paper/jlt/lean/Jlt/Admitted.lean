@@ -17,7 +17,12 @@ proves what two of its rows give:
   a best one (`cycle_ambiguous`);
 * the rows of one result type (`oneType`, `oneReq`): in an admitted program
   an expression has at most one type, under the constraints of a template
-  and under none (`Program.admitted.typed_unique`).
+  and under none (`Program.admitted.typed_unique`);
+* the rows of clause 2b on values (`coherent`, `coherentSq`): two
+  definitions of a name whose parameter types are the same, or differ by
+  `int` against another integral atom, give the same value, converted, at
+  the values both represent (`Program.admitted.clause2b`); two with
+  different parameter types are never taken at one call (`Picks.same_tys`).
 -/
 
 set_option autoImplicit false
@@ -179,5 +184,99 @@ theorem best_call {p : Program S} {R : Ranking p.decls} (H : p.admitted R) {Γ :
   · rw [heq]; exact hv
   · have := H.coherent hc.1.picks hP heq hV hw hv
     subst this; exact hw
+
+/-! ## Clause 2b at a converted literal -/
+
+/-- The converted arguments are of the parameter types of the definition
+converted to. -/
+theorem SqRel.vtys {Pf : List (Decl S)} {θ₁ θ₂ : TSubst S} :
+    ∀ {ps qs : List (Param S)} {vs : List (Value S)}, SqRel θ₁ θ₂ ps qs →
+      VTys Pf vs (instTys θ₁ ps) → VTys Pf (convs vs (instTys θ₂ qs)) (instTys θ₂ qs)
+  | _, _, _, .nil, .nil => .nil
+  | p :: _, q :: _, v :: _, .cons h hs, .cons hv hvs => by
+    refine .cons ?_ (hs.vtys hvs)
+    change VTy Pf (v.conv (q.ty.subst θ₂)) (q.ty.subst θ₂)
+    change VTy Pf v (p.ty.subst θ₁) at hv
+    rcases h with h | h
+    · rw [← h, Value.conv_vty hv]; exact hv
+    · unfold Param.convTo at h
+      split at h
+      · rename_i a b ha hb
+        rw [ha] at hv
+        have hq : q.ty.subst θ₂ = .atom b := by rw [hb]; rfl
+        rw [hq]
+        obtain ⟨c, rfl, hc⟩ := vty_atom hv
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+        exact .atom (S.cast_ok _ _ (by
+          rw [hc, h.1.1]; exact S.castable_integral _ _ S.lit_integral h.2))
+      · cases h
+
+/-- A definition is one the rules can pick at its own parameter types. -/
+theorem Defines.picks {P : List (Decl S)} {f : Name} {θ : TSubst S} {ps : List (Param S)}
+    {τ : Ty S} {B : Body S} :
+    Defines P f θ ps τ B → Picks P f (instTys θ ps) (ps.map (Param.subst θ)) B := by
+  rintro (⟨hm, rfl⟩ | ⟨αs, Qs, τ₀, B₀, σs, hm, hl, rfl, -, rfl⟩)
+  · exact .inl ⟨τ, by rw [Param.subst_nil_map]; exact hm, by simp [Param.subst, Function.comp_def]⟩
+  · exact .inr ⟨⟨αs, Qs⟩, τ₀, ps, B₀, σs, τ₀.subst (TSubst.mk αs σs), hm,
+      by simp [Decl.inst, hl, Decl.subst], by simp [Param.subst, Function.comp_def]⟩
+
+theorem bindParams_subst (θ : TSubst S) (ps : List (Param S)) (vs : List (Value S)) :
+    bindParams (ps.map (Param.subst θ)) vs = bindParams ps vs := by
+  simp [bindParams, Param.subst, Function.comp_def]
+
+/-- Values of the types `ts`, converted to them, are themselves. -/
+theorem convs_self {Pf : List (Decl S)} :
+    ∀ {vs : List (Value S)} {ts : List (Ty S)}, VTys Pf vs ts → convs vs ts = vs
+  | _, _, .nil => rfl
+  | _, _, .cons hv hvs => by
+    simp only [convs, List.zipWith, Value.conv_vty hv, List.cons.injEq, true_and]
+    exact convs_self hvs
+
+/-- Two definitions the rules can pick at one call have the same parameter
+types: definitions with different parameter types are never both taken at
+exact argument types, so only `coherentSq` compares them. -/
+theorem Picks.same_tys {P : List (Decl S)} {f : Name} {ts : List (Ty S)}
+    {ps₁ ps₂ : List (Param S)} {B₁ B₂ : Body S} :
+    Picks P f ts ps₁ B₁ → Picks P f ts ps₂ B₂ → ps₁.map Param.ty = ps₂.map Param.ty := by
+  have h : ∀ {ps B}, Picks P f ts ps B → ts = ps.map Param.ty := fun
+    | .inl ⟨_, _, h⟩ => h
+    | .inr ⟨_, _, _, _, _, _, _, _, h⟩ => h
+  exact fun h1 h2 => (h h1).symm.trans (h h2)
+
+namespace Program.admitted
+
+variable {p : Program S} {R : Ranking p.decls}
+
+/-- **Clause 2b**, "At a use where two definitions of a name both apply, they
+give the same result."  In an admitted program, where two definitions of a
+name differ, and their parameter types are, position by position, the same,
+or `int` in the first and another integral atom in the second, then at any
+values `vs` of the first's parameter types that the second's represent: at
+the same parameter types both give the same value (by `coherent`), and
+otherwise the result type of the first converts injectively to that of the
+second, and the second at the converted arguments gives the value of the
+first, converted (by `coherentSq`); whether or not their constraints hold
+there.  So the two definitions that apply at a call with a literal converted
+give one result up to the conversion. -/
+theorem clause2b (H : p.admitted R) {f : Name} {θ₁ θ₂ : TSubst S} {ps₁ ps₂ : List (Param S)}
+    {τ₁ τ₂ : Ty S} {B₁ B₂ : Body S} {vs : List (Value S)} {v₁ v₂ : Value S}
+    (h1 : Defines p.decls f θ₁ ps₁ τ₁ B₁) (h2 : Defines p.decls f θ₂ ps₂ τ₂ B₂)
+    (hr : SqRel θ₁ θ₂ ps₁ ps₂)
+    (hne : (ps₁.map (Param.subst θ₁), B₁) ≠ (ps₂.map (Param.subst θ₂), B₂))
+    (hvs : VTys p.decls vs (instTys θ₁ ps₁)) (hrep : Value.Reps vs (instTys θ₂ ps₂))
+    (hb1 : EBody p.decls (bindParams ps₁ vs) B₁ v₁)
+    (hb2 : EBody p.decls (bindParams ps₂ (convs vs (instTys θ₂ ps₂))) B₂ v₂) :
+    (instTys θ₁ ps₁ = instTys θ₂ ps₂ ∧ v₂ = v₁) ∨ (ResConv τ₁ τ₂ ∧ v₂ = v₁.conv τ₂) := by
+  by_cases ht : instTys θ₁ ps₁ = instTys θ₂ ps₂
+  · refine .inl ⟨ht, ?_⟩
+    rw [← ht, convs_self hvs] at hb2
+    have hp2 := h2.picks
+    rw [← ht] at hp2
+    exact (H.coherent h1.picks hp2 hne hvs (by rwa [bindParams_subst])
+      (by rwa [bindParams_subst])).symm
+  · obtain ⟨hτ, hsq⟩ := H.coherentSq h1 h2 hr ht
+    exact .inr ⟨hτ, hsq hvs hrep hb1 hb2⟩
+
+end Program.admitted
 
 end Jlt.Featherweight

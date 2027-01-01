@@ -67,7 +67,7 @@ The Lean development also admits the empty ones, and declares the two concepts o
 The last group names no form of the grammar: it is clause~(2b), asked of the definitions of a name.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.66\linewidth}l>{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
-\caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it and the field of \texttt{Program.admitted} that states it. A row marked \emph{assumed} is a hypothesis on the standard that no field states.}\label{tab:kernel-conditions} \\
+\caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it and the field of \texttt{Program.admitted} that states it. A row marked \emph{assumed} is a hypothesis that no field states.}\label{tab:kernel-conditions} \\
 \toprule
 Condition & Clause & Lean \\
 \midrule
@@ -105,6 +105,7 @@ Two definitions of a struct of one name are the same, and likewise of a concept,
 Among the definitions of a name that accept the same argument types and whose constraints hold there, one is better than each of the others~\cite[{\texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b & \texttt{oneBest} \\
 Where two definitions of a name accept the same argument types, they give the same result type. & 2b & \texttt{oneType} \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b & \texttt{coherent} \\
+Two definitions of a name that apply at one argument, one of them by the conversion of a literal, agree there, and the conversion between their result types is injective (Equation~\eqref{eq:square}). & 2b & \texttt{coherentSq} \\
 \end{longtable}
 
 \paragraph{What the grammar reaches.}

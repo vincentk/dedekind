@@ -1569,7 +1569,8 @@ theorem oneBest_circle : OneBest (funFirst circleProg.decls) := by
 picks the function `f` at `X`. -/
 theorem circle_admitted : circleProg.admitted (funFirst circleProg.decls) := by
   refine ⟨circle_ok, ?_, ?_, ?_, ?_, ?_, ?_, ?_, circle_unique, oneBest_circle,
-    oneType_circle, oneReq_circle, circle_coherent⟩
+    oneType_circle, oneReq_circle, circle_coherent,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL,
       copyConstructibleD, cXD, cFTD, cGTD, cFFD]
   · simp [Item.tests, circleTest, Expr.Guarded, Expr.GuardedL]

@@ -23,6 +23,11 @@ A name of an entity of the standard library is part of a form, and the entity is
 Name lookup in a unit finds of an imported unit the declarations that it exports~\cite[\texttt{module.interface}, \texttt{module.import}]{cpp23standard}.
 A module partition~\cite[\texttt{module.unit}]{cpp23standard} is read as a unit like any other, since the division of a module into units is not visible outside the module.
 No unit imports itself, directly or through others~\cite[\texttt{module.import}]{cpp23standard}.
+For a program in two parts, the second after the first as an importing unit is after the unit it imports, three things are mechanised~\cite{Krautler_dedekind_2026}.
+Where the whole is admitted, an expression of the first part keeps its value whatever the second declares (\texttt{Compose.\allowbreak upstream\_value}).
+A definition that is out of view changes no value (\texttt{Compose.\allowbreak hidden\_value}).
+The whole is admitted where the conditions on the definitions of a name hold of the two parts together (\texttt{Compose.\allowbreak admitted\_cat}), and that they hold of each part alone does not suffice, even where the parts share no name: a type that the second part declares opens the templates of the first at that type (\texttt{Compose.\allowbreak c1\_false}).
+An export list is not modelled.
 A unit that holds \cppinline{main}~\cite[\texttt{basic.start.main}]{cpp23standard} is outside the claim, and the tests are evaluated in translation.
 
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}

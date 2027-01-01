@@ -621,6 +621,14 @@ theorem loop_coherent (P : LoopProg k) : Coherent (pdecls P) := by
     · exact absurd hm' (no_template P)
   · exact absurd hm (no_template P)
 
+theorem loop_coherentSq (P : LoopProg k) : CoherentSq (pdecls P) := by
+  intro f θ₁ ps₁ τ₁ B₁ θ₂ ps₂ τ₂ B₂ h1 h2 _ hne
+  rcases h1 with ⟨hm, rfl⟩ | ⟨_, _, _, _, _, hm, _⟩
+  · rcases h2 with ⟨hm', rfl⟩ | ⟨_, _, _, _, _, hm', _⟩
+    · exact absurd (by rw [(func_uniq P hm hm').2.1]) hne
+    · exact absurd hm' (no_template P)
+  · exact absurd hm (no_template P)
+
 theorem loop_oneType (P : LoopProg k) : OneType (pdecls P) := by
   intro f ts τ₁ τ₂ h1 h2
   rcases h1 with ⟨_, _, hm, _⟩ | ⟨_, _, _, _, _, _, hm, _⟩
@@ -663,7 +671,7 @@ theorem loop_admitted (P : LoopProg k) : (prog P).admitted (funFirst (prog P).de
     rcases pdecls_body P hd with rfl | ⟨Q, j, rfl⟩
     · trivial
     · exact body_sat Pf Q j
-  refine ⟨prog_ok P, ?_, ?_, ?_, itemsSat_map (pdecls P) [] hsat, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨prog_ok P, ?_, ?_, ?_, itemsSat_map (pdecls P) [] hsat, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hd]; intro d hd'
     rcases pdecls_body P hd' with rfl | ⟨Q, j, rfl⟩
     · trivial
@@ -685,6 +693,7 @@ theorem loop_admitted (P : LoopProg k) : (prog P).admitted (funFirst (prog P).de
   · rw [hd]; exact loop_oneType P
   · rw [hd]; exact loop_oneReq P
   · rw [hd]; exact loop_coherent P
+  · rw [hd]; exact loop_coherentSq P
 
 /-! ## The value of the program -/
 

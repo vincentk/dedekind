@@ -283,7 +283,8 @@ every term and every argument. -/
 theorem tree_admitted (t : Lat) (v : BitVec 32) :
     (treeProg t v).admitted (funFirst (treeProg t v).decls) := by
   refine ⟨tree_ok t v, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, tree_unique,
-    oneBest_tree t v, oneType_tree, oneReq_tree, tree_coherent⟩
+    oneBest_tree t v, oneType_tree, oneReq_tree, tree_coherent,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, xD, notD,
       meetD, joinD]
   · simp only [Item.tests]

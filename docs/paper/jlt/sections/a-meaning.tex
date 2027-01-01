@@ -58,7 +58,30 @@ At the template's own parameters, the definition chosen is the one against which
 \label{def:agreement}\label{def:restriction}
 Two definitions of a name \emph{agree} when, at any types and values at which both apply, the standard gives their calls the same value at the same type.
 One that applies only where the other does is then a \emph{restriction}~\cite[Section~8]{halmos1974naive} of it.
+A definition also applies at an argument that converts to its parameter, where the conversion is admitted: it does not narrow~\cite[{\texttt{dcl.init.list}/7}]{cpp23standard}, and in FJlt it is that of an integer literal whose value fits.
+Let $f : A \to B$ and $g : A' \to B'$ be two definitions of a name, $p$ the values of $A$ that $A'$ represents, $c : A \mathbin{\&} p \to A'$ the conversion of the argument (Definition~\ref{def:domain}), and $d : B \to B'$ the conversion of the result.
+There the two agree when
+\begin{equation}
+\label{eq:square}
+g \circ c \;=\; d \circ f \quad \text{on } A \mathbin{\&} p ,
+\end{equation}
+which is the first sentence where $c$ and $d$ are identities.
 \end{definition}
+
+\noindent Equation~\eqref{eq:square} asks three things.
+(K1)~The conversions lose no value: $c$ does not narrow, and $d$ is between types of one width or from the narrower to the wider.
+(K2)~Two conversions between the same types are equal, and conversions compose~\cite[p.~219]{reynolds1980conversions}.
+(K3)~The definitions commute with them.
+With (K3), $c$ and $d$ are a homomorphism~\cite[Section~2]{goguen1977initial}\cite[Definition~II.6.1]{burris1981universalalgebra} from the algebra of $f$ to that of $g$, and where they are inclusions the first is a subalgebra of the second, whose operation is the restriction of that of the second~\cite[Definition~II.2.2]{burris1981universalalgebra}.
+(K1) and (K2) are properties of the atoms, mechanised for the signature of the listings: a value that a type represents converts to the value of the same integer, of which the type has one, and a conversion is injective exactly from a type to one at least as wide (\texttt{Atoms.\allowbreak castFn\_rep}, \texttt{Atoms.\allowbreak toInt\_inj}, \texttt{Conv.\allowbreak convInj\_iff})~\cite{Krautler_dedekind_2026}.
+(K3) is a condition on the program, as coherence is, and a condition of admission to FJlt at a converted literal (Table~\ref{tab:kernel-conditions}).
+Of the programs of \texttt{docs/\allowbreak paper/\allowbreak jlt/\allowbreak adversarial}, two functions that give $1$ and $2$ at \cppinline{unsigned} and at \cppinline{int} are refused for it, and two that agree at every value of both types are admitted (\texttt{Instances.\allowbreak litConv\_not\_admitted}, \texttt{Instances.\allowbreak clamp\_admitted}).
+The operators of the atoms meet (K3) in part, which is mechanised case by case: the complement commutes with the conversion between \cppinline{int} and \cppinline{unsigned} and with one to a narrower type, and not with one to a wider type, and \cppinline{<} commutes with a conversion only at the values both types represent (\texttt{Conv.\allowbreak compl\_int\_uint}, \texttt{Conv.\allowbreak un\_trunc}, \texttt{Conv.\allowbreak un\_widen\_no}, \texttt{Conv.\allowbreak lt\_shared}, \texttt{Conv.\allowbreak lt\_no}).
+It is what is asked of a generic operator and the implicit conversions of a language~\cite[diagram~(II), pp.~219--220]{reynolds1980conversions}, and, where the conversions are inclusions, of an overloaded operator of an order-sorted algebra~\cite[Definitions~2.1 and~2.7]{goguen1992order}.
+The standard selects the definition that needs no conversion~\cite[{\texttt{over.ics.rank}/3}]{cpp23standard}, as it selects the more specialised of two templates~\cite[{\texttt{temp.func.order}}]{cpp23standard}, and under (K3) the selection is not observed.
+Definitions that agree are the restrictions of exactly one function on the union of their domains, as functions on the parts of a set that match on every overlap are those of one function on the whole~\cite[Section~II.1, pp.~65--66]{maclane1992sheaves}.
+Where the domains are nested, that function is the definition on the largest, and the others are its restrictions.
+The theorems of Section~\ref{sec:jlt} use agreement at equal types only: a call of FJlt is typed at the types of its parameters, and an implicit conversion of Jlt is read as its cast (Table~\ref{tab:sugar}), a form of its own.
 
 \begin{definition}[Coherence]
 \label{def:coherent}

@@ -1,4 +1,5 @@
 import Jlt.Total
+import Jlt.Conv
 
 /-!
 # Total templates
@@ -525,6 +526,161 @@ theorem Returns.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {f 
 theorem OneType.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) (hO : OneType Q) :
     OneType P := fun h1 h2 => hO (h1.mono hs) (h2.mono hs)
 
+/-! ## Clause 2b at a converted literal
+
+An integer literal of type `int` may stand where the standard converts it to
+another integral type, if its value fits there (Table `tab:transcription`):
+there a function declared at that type is viable ([over.best.ics]/6).  The
+resolved program writes the constant at the type of the definition the rules
+pick, the literal's `int` where there is one ([over.ics.rank]/3), so
+`Coherent`, which compares definitions at equal argument types, compares the
+one at `int` with one at another integral atom nowhere.  `CoherentSq` compares
+them at the values both represent: the results commute with the conversion
+(the square), and the conversion of the results is injective, so that it
+does not make two results one.  A parameter whose type names a type
+parameter converts nothing, the argument deduces the type there
+([temp.deduct.call]/1): the instance of a template at `int` is compared with
+a definition declared at another atom, not the other way.  `Jlt.Admitted`
+states clause 2b from it and `Coherent` (`Program.admitted.clause2b`). -/
+
+/-- A definition of `f` with the declared parameters `ps`: a function of
+result type `τ` and body `B` (`θ` empty), or a template whose instance at some
+`σ̄`, as many as its parameters, has the result type `τ` and the body `B`
+(`θ` maps its parameters to `σ̄`).  The parameter types of the instance are
+`instTys θ ps`.  As `Picks`, the constraints are not asked. -/
+def Defines (P : List (Decl S)) (f : Name) (θ : TSubst S) (ps : List (Param S)) (τ : Ty S)
+    (B : Body S) : Prop :=
+  (Decl.func none τ f ps B ∈ P ∧ θ = []) ∨
+  (∃ (αs : List Name) (Qs : List (Constr S)) (τ₀ : Ty S) (B₀ : Body S) (σs : List (Ty S)),
+    Decl.func (some ⟨αs, Qs⟩) τ₀ f ps B₀ ∈ P ∧ σs.length = αs.length ∧
+    θ = TSubst.mk αs σs ∧ τ = τ₀.subst θ ∧ B = B₀.subst θ)
+
+/-- The parameter types of the declared parameters `ps` at `θ`. -/
+abbrev instTys (θ : TSubst S) (ps : List (Param S)) : List (Ty S) := ps.map fun p => p.ty.subst θ
+
+/-- The parameter `p` at `θ₁` is of the literal's type `int`, and `q` is
+declared at another integral atom: a literal may stand at both. -/
+def Param.convTo (θ₁ : TSubst S) (p q : Param S) : Bool :=
+  match p.ty.subst θ₁, q.ty with
+  | .atom a, .atom b => decide (a = S.lit) && !decide (b = S.lit) && S.integral b
+  | _, _ => false
+
+/-- The parameters `ps₁` (at `θ₁`) and `ps₂` (at `θ₂`), as many, are at each
+position at the same type, or the first at `int` and the second declared at
+another integral atom. -/
+inductive SqRel (θ₁ θ₂ : TSubst S) : List (Param S) → List (Param S) → Prop
+  | nil : SqRel θ₁ θ₂ [] []
+  | cons {p q : Param S} {ps qs : List (Param S)} :
+      (p.ty.subst θ₁ = q.ty.subst θ₂ ∨ Param.convTo θ₁ p q = true) → SqRel θ₁ θ₂ ps qs →
+      SqRel θ₁ θ₂ (p :: ps) (q :: qs)
+
+/-- The values `vs`, each converted to its type in `ts`: at the type of the
+value, the value. -/
+def convs (vs : List (Value S)) (ts : List (Ty S)) : List (Value S) :=
+  List.zipWith Value.conv vs ts
+
+/-- The value `v` is represented at `τ`: at an atom by a value that denotes
+the same integer (`Atoms.Rep`); at any other type always. -/
+def Value.Rep : Value S → Ty S → Prop
+  | .atom c, .atom b => S.Rep c b
+  | _, _ => True
+
+/-- `Value.Rep`, position by position: the shared values. -/
+def Value.Reps : List (Value S) → List (Ty S) → Prop
+  | v :: vs, t :: ts => v.Rep t ∧ Value.Reps vs ts
+  | _, _ => True
+
+/-- The result types: the same, or two integral atoms, the conversion from
+the first to the second injective. -/
+def ResConv (τ₁ τ₂ : Ty S) : Prop :=
+  τ₁ = τ₂ ∨ ∃ a b, τ₁ = .atom a ∧ τ₂ = .atom b ∧ S.integral a = true ∧ S.integral b = true ∧
+    S.ConvInj a b
+
+/-- **Clause 2b at a converted literal** (Table `tab:kernel-conditions`):
+"Where one definition of a name takes `int` at some positions and another
+takes another integral atom there, and the two agree elsewhere, the result
+type of the one converts injectively to that of the other, and at arguments
+the other represents, the other at the converted arguments gives the result
+of the one, converted, whether or not their constraints hold there." -/
+def CoherentSq (P : List (Decl S)) : Prop :=
+  ∀ {f : Name} {θ₁ : TSubst S} {ps₁ : List (Param S)} {τ₁ : Ty S} {B₁ : Body S}
+    {θ₂ : TSubst S} {ps₂ : List (Param S)} {τ₂ : Ty S} {B₂ : Body S},
+    Defines P f θ₁ ps₁ τ₁ B₁ → Defines P f θ₂ ps₂ τ₂ B₂ → SqRel θ₁ θ₂ ps₁ ps₂ →
+    instTys θ₁ ps₁ ≠ instTys θ₂ ps₂ →
+    ResConv τ₁ τ₂ ∧
+    ∀ {vs : List (Value S)} {v₁ v₂ : Value S}, VTys P vs (instTys θ₁ ps₁) →
+      Value.Reps vs (instTys θ₂ ps₂) → EBody P (bindParams ps₁ vs) B₁ v₁ →
+      EBody P (bindParams ps₂ (convs vs (instTys θ₂ ps₂))) B₂ v₂ → v₂ = v₁.conv τ₂
+
+/-- A position at which `p` is declared at `int` or at a type parameter, and
+`q` at another integral atom. -/
+def Param.mayConv (p q : Param S) : Bool :=
+  match p.ty, q.ty with
+  | .atom a, .atom b => decide (a = S.lit) && !decide (b = S.lit) && S.integral b
+  | .var _, .atom b => !decide (b = S.lit) && S.integral b
+  | _, _ => false
+
+theorem Param.mayConv_of_convTo {θ₁ : TSubst S} {p q : Param S}
+    (h : Param.convTo θ₁ p q = true) : Param.mayConv p q = true := by
+  unfold Param.convTo at h
+  unfold Param.mayConv
+  rcases p with ⟨_, ty, _⟩
+  rcases q with ⟨_, qt, _⟩
+  cases qt <;> cases ty <;> simp_all [Ty.subst] <;> split at h <;> simp_all
+
+/-- Some position that `Param.mayConv`. -/
+def Param.anyConv : List (Param S) → List (Param S) → Bool
+  | p :: ps, q :: qs => p.mayConv q || anyConv ps qs
+  | _, _ => false
+
+/-- Where no position may convert, related parameters are at the same
+types. -/
+theorem SqRel.tys {θ₁ θ₂ : TSubst S} :
+    ∀ {ps qs : List (Param S)}, SqRel θ₁ θ₂ ps qs → Param.anyConv ps qs = false →
+      instTys θ₁ ps = instTys θ₂ qs
+  | _, _, .nil, _ => rfl
+  | _, _, .cons h hs, ha => by
+    simp only [Param.anyConv, Bool.or_eq_false_iff] at ha
+    simp only [List.map, List.cons.injEq]
+    refine ⟨h.resolve_right fun hc => ?_, hs.tys ha.2⟩
+    have := Param.mayConv_of_convTo hc
+    simp [ha.1] at this
+
+theorem Defines.mem {P : List (Decl S)} {f : Name} {θ : TSubst S} {ps : List (Param S)}
+    {τ : Ty S} {B : Body S} : Defines P f θ ps τ B →
+      ∃ (hd : Option (Header S)) (τ₀ : Ty S) (B₀ : Body S), Decl.func hd τ₀ f ps B₀ ∈ P
+  | .inl ⟨hm, _⟩ => ⟨_, _, _, hm⟩
+  | .inr ⟨_, _, _, _, _, hm, _⟩ => ⟨_, _, _, hm⟩
+
+/-- **A sufficient condition for `CoherentSq`**: no two definitions of a
+name differ at a parameter by `int`, or a type parameter, against another
+integral atom. -/
+def OneShape (P : List (Decl S)) : Prop :=
+  ∀ {h h' : Option (Header S)} {τ τ' : Ty S} {f : Name} {ps ps' : List (Param S)} {B B' : Body S},
+    Decl.func h τ f ps B ∈ P → Decl.func h' τ' f ps' B' ∈ P → Param.anyConv ps ps' = false
+
+theorem coherentSq_of_shape {P : List (Decl S)} (hS : OneShape P) : CoherentSq P :=
+  fun h1 h2 hr hne => by
+    obtain ⟨_, _, _, m1⟩ := h1.mem
+    obtain ⟨_, _, _, m2⟩ := h2.mem
+    exact absurd (hr.tys (hS m1 m2)) hne
+
+/-- `OneShape`, decided. -/
+def oneShapeCheck (P : List (Decl S)) : Bool :=
+  P.all fun d => P.all fun d' =>
+    match d, d' with
+    | .func _ _ f ps _, .func _ _ f' ps' _ => !decide (f = f') || !Param.anyConv ps ps'
+    | _, _ => true
+
+theorem oneShape_of_check {P : List (Decl S)} (h : oneShapeCheck P = true) : OneShape P := by
+  intro _ _ _ _ f ps ps' _ _ m1 m2
+  have h1 := List.all_eq_true.1 h _ m1
+  have h2 := List.all_eq_true.1 h1 _ m2
+  simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at h2
+  rcases h2 with h2 | h2
+  · exact (h2 trivial).elim
+  · exact h2
+
 /-- `ObjReturns P σ ts τ`: the call operator of the struct (or struct template
 instance) `σ` accepts the argument types `ts` and gives `τ`; as `Returns`,
 for `T_Obj` and `T_ObjUse`. -/
@@ -770,11 +926,16 @@ the table names one:
 * `coherent`: two definitions of a name give the same result at any arguments
   that both accept by number and by type, whether or not their constraints
   hold there (2b, `Coherent`).
+* `coherentSq`: where one definition of a name takes `int` at a position and
+  another takes another integral atom there, the results commute with the
+  conversion at the values both represent, and the conversion of the results
+  is injective, whether or not their constraints hold there (2b,
+  `CoherentSq`).
 
 The first group of the table holds the rows of `cond`, `ok`, `noSelf`,
 `oneReq` and `req` that name a clause; the second the rows that the rules
 need to be the standard's; the third, coherence, those of `oneBest`,
-`oneType` and `coherent`.
+`oneType`, `coherent` and `coherentSq`.
 
 The integer-literal row and the qualified-call row are readings of the
 source and of the resolution, not conditions on the tree.  That a struct
@@ -795,6 +956,7 @@ structure Program.admitted (p : Program S) (R : Ranking p.decls) : Prop where
   oneType : OneType p.decls
   oneReq : ∀ d ∈ p.decls, ∀ h, d.header = some h → OneReq p.decls h.reqs
   coherent : Coherent p.decls
+  coherentSq : CoherentSq p.decls
 
 
 /-! ## The struct-template row, a consequence of the rules
@@ -3775,7 +3937,8 @@ theorem listing2_admitted : listing2.admitted (funFirst listing2.decls) := by
   have hR : ItemsReq [] listing2.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, hasBitFlipD, flipTD]
   refine ⟨listing2_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique2, oneBest2, oneType2, oneReq_headers2, coherent2⟩
+    unique2, oneBest2, oneType2, oneReq_headers2, coherent2,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, hasBitFlipD,
       flipTD, flipTTest]
@@ -3807,7 +3970,8 @@ theorem listing3_admitted : listing3.admitted (funFirst listing3.decls) := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
   refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
     unique3, oneBest4 (fun _ h => List.mem_append_left _ h), oneType3,
-    oneReq_headers4 (fun _ h => List.mem_append_left _ h), coherent3⟩
+    oneReq_headers4 (fun _ h => List.mem_append_left _ h), coherent3,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest]
@@ -3840,7 +4004,8 @@ theorem listing4_admitted : listing4.admitted (funFirst listing4.decls) := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
   refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
     unique4, oneBest4 (fun _ h => h), oneType4, oneReq_headers4 (fun _ h => h),
-    coherent4⟩
+    coherent4,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
       gcdTest, timesOverD, timesTest, listing4Test]
@@ -3956,7 +4121,8 @@ theorem listing1_admitted : listing1.admitted (funFirst listing1.decls) := by
   have hR : ItemsReq [] listing1.items := by
     simp [ItemsReq, Decl.reqCalls, Decl.fname, litD, flipD]
   refine ⟨listing1_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique1, oneBest1, oneType1, oneReq_headers1, coherent1⟩
+    unique1, oneBest1, oneType1, oneReq_headers1, coherent1,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   · simp only [Program.decls, Item.decls]
     refine fa_cons ?_ (fa_cons ?_ fa_nil)
     · simp [Decl.Cond, Body.Cond, Expr.Guarded, litD]
@@ -4009,7 +4175,8 @@ theorem sum_admitted : sumProg.admitted (funFirst sumProg.decls) := by
   have hR : ItemsReq [] sumProg.items := by
     simp [ItemsReq, Decl.reqCalls, Decl.fname, sumBelowD]
   refine ⟨sum_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    unique3_func, oneBest_sum, oneType_func, oneReq_sum, coherent_func⟩
+    unique3_func, oneBest_sum, oneType_func, oneReq_sum, coherent_func,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, sumBelowD, sumTest]
   rotate_left 2
@@ -4161,7 +4328,8 @@ theorem pred_admitted : predProg.admitted (funFirst predProg.decls) := by
   have hR : ItemsReq [] predProg.items := by
     simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, isPredD, isOddD, holdsD]
   refine ⟨pred_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    uniqueP, oneBest_pred, oneType_pred, oneReq_pred, coherentP⟩
+    uniqueP, oneBest_pred, oneType_pred, oneReq_pred, coherentP,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, isPredD, isOddD,
       holdsD, predTest]
@@ -4226,7 +4394,8 @@ theorem int_admitted : intProg.admitted (funFirst intProg.decls) := by
   have hR : ItemsReq [] intProg.items := by
     simp [ItemsReq]
   refine ⟨int_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
-    uniqueI, oneBest_int, oneType_int, oneReq_int, coherentI⟩
+    uniqueI, oneBest_int, oneType_int, oneReq_int, coherentI,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
   · simp [Program.decls, Item.decls]
   · simp [Item.tests, Expr.Guarded]
   · simp [Program.decls, Item.decls]
@@ -4247,6 +4416,308 @@ theorem undeducible_not_admitted (R : Ranking undProg.decls) : ¬ undProg.admitt
   intro h
   have := h.deducible gUndD (List.Mem.head _)
   simp [gUndD, Decl.Deducible, Ty.Occurs] at this
+
+/-! ### Not admitted: two definitions that differ at a converted literal
+
+`conversion_differs.cpp`:
+```
+constexpr int f(unsigned x) { return 1; }
+constexpr int f(int x) { return 2; }
+static_assert(f(0) == 2);
+```
+Both definitions are viable at `f(0)`, `f(unsigned)` by the integral
+conversion of the literal ([conv.integral]/1, [over.best.ics]/6); the
+standard takes `f(int)`, an exact match, over it ([over.ics.rank]/3), and the
+test holds.  The resolved program annotates the call at `int`, the type of
+the literal (`litConv_call`).  No argument types are accepted exactly by
+both definitions, so `Coherent` compares them nowhere (`litConv_coherent`),
+and every other row holds (`litConv_unique`, `litConv_oneBest`, ...).  At
+`0`, which `unsigned` represents, `f(int)` gives `2` and `f(unsigned)` `1`:
+`coherentSq` refuses the program (`litConv_not_admitted`). -/
+
+def fUnsD : Decl S4 := .func none tInt "f" [val tUint "x"] (.ret (i32 1))
+def fIntD : Decl S4 := .func none tInt "f" [val tInt "x"] (.ret (i32 2))
+abbrev litConvTest : Test S4 := eq (.call "f" [tInt] [i32 0]) (i32 2)
+abbrev litConvProg : Program S4 := ⟨[.decl fUnsD, .decl fIntD, .test litConvTest]⟩
+
+theorem litConv_ok : litConvProg.ok := by
+  items
+  · ft
+  · ft
+  · unfold TestOK
+    exact .T_Op rfl (.T_Call (ps := [val tInt "x"]) (B := .ret (i32 2))
+      (List.Mem.tail _ (List.Mem.head _)) rfl (.cons (.T_Const rfl) .nil)) (.T_Const rfl)
+
+/-- The rules give the call `f(0)` the value `2` of `f(int)`, the standard's. -/
+theorem litConv_call (v : Value S4) :
+    Eval litConvProg.decls [] (.call "f" [tInt] [i32 0]) v ↔ v = .atom (.int 2) := by
+  constructor
+  · intro h
+    cases h with
+    | E_Call hm hts _ hb =>
+      simp [Program.decls, Item.decls, fUnsD, fIntD] at hm
+      rcases hm with ⟨-, rfl, rfl⟩ | ⟨-, rfl, rfl⟩
+      · simp at hts
+      · cases hb with
+        | E_Return he => cases he; rfl
+    | E_Use hm => simp [Program.decls, Item.decls, fUnsD, fIntD] at hm
+  · rintro rfl
+    exact .E_Call (τ := tInt) (ps := [val tInt "x"]) (B := .ret (i32 2))
+      (List.Mem.tail _ (List.Mem.head _)) rfl (.cons .E_Const .nil) (.E_Return .E_Const)
+
+theorem litConv_holds : litConvProg.holds := by
+  items
+  · unfold TestHolds
+    exact .E_Op ((litConv_call _).2 rfl) .E_Const (by decide)
+
+theorem litConv_unique : Unique3 litConvProg.decls :=
+  ⟨fun h1 _ => by simp [Program.decls, Item.decls, fUnsD, fIntD] at h1,
+   fun h1 _ => by simp [Program.decls, Item.decls, fUnsD, fIntD] at h1⟩
+
+/-- The two definitions accept no argument types exactly alike. -/
+theorem litConv_coherent : Coherent litConvProg.decls := by
+  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  rcases h1 with ⟨_, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, fUnsD, fIntD] at hm1 hm2
+  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨_, _, rfl, rfl⟩ | ⟨_, _, rfl, rfl⟩ <;>
+    first | exact absurd rfl hne | (subst h1; simp at h2)
+
+theorem litConv_oneType : OneType litConvProg.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, _, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, fUnsD, fIntD] at hm1 hm2
+  rcases hm1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rcases hm2 with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rfl
+
+/-- At `int` only `f(int)` is viable. -/
+theorem litConv_viable {f : Name} {ts : List (Ty S4)} {c : Cand S4}
+    (h : Viable litConvProg.decls f ts c) :
+    (c = (fUnsD, []) ∧ ts = [tUint]) ∨ (c = (fIntD, []) ∧ ts = [tInt]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, _⟩⟩ := h
+  · simp [Program.decls, Item.decls, fUnsD, fIntD] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact .inl ⟨rfl, hts⟩
+    · exact .inr ⟨rfl, hts⟩
+  · simp [Program.decls, Item.decls, fUnsD, fIntD] at hm
+
+theorem litConv_oneBest : OneBest (funFirst litConvProg.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    rcases litConv_viable h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases litConv_viable h2 with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> first | rfl | simp at h
+
+theorem litConv_oneReq :
+    ∀ d ∈ litConvProg.decls, ∀ h, d.header = some h → OneReq litConvProg.decls h.reqs := by
+  intro d hd h hh
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl <;> simp [Decl.header, fUnsD, fIntD] at hh
+
+theorem litConv_not_sq : ¬ CoherentSq litConvProg.decls := by
+  intro hC
+  have := (hC (f := "f") (θ₁ := []) (θ₂ := []) (.inl ⟨List.Mem.tail _ (List.Mem.head _), rfl⟩)
+    (.inl ⟨List.Mem.head _, rfl⟩) (.cons (.inr rfl) .nil)
+    (by simp [Ty.subst])).2 (vs := [.atom (.int 0)]) (.cons (.atom rfl) .nil)
+    ⟨⟨.uint 0, rfl, rfl⟩, trivial⟩ (.E_Return .E_Const) (.E_Return .E_Const)
+  simp [Value.conv, S4, Four.castFn, Four.V.toInt] at this
+
+/-- **The condition refuses it**, at every ranking. -/
+theorem litConv_not_admitted (R : Ranking litConvProg.decls) : ¬ litConvProg.admitted R :=
+  fun h => litConv_not_sq h.coherentSq
+
+/-! ### Not admitted: two definitions that differ at a literal that fits `bool`
+
+`conversion_promotion.cpp`:
+```
+constexpr int h(bool x) { return 1; }
+constexpr int h(int x) { return 2; }
+static_assert(h(true) == 1);
+```
+At `h(true)` the standard takes `h(bool)`, an exact match, and `h(int)` is
+viable by the promotion ([conv.prom]/6), which no literal of type `int`
+makes.  At `h(1)`, though, `h(bool)` is viable too ([conv.bool]), and there
+`h(int)` gives `2` and `h(bool)`, at `true`, `1`: `coherentSq` refuses the
+program (`promDiff_not_admitted`). -/
+
+def hBoolD : Decl S4 := .func none tInt "h" [val tBool "x"] (.ret (i32 1))
+def hIntD : Decl S4 := .func none tInt "h" [val tInt "x"] (.ret (i32 2))
+abbrev promDiffProg : Program S4 :=
+  ⟨[.decl hBoolD, .decl hIntD, .test (eq (.call "h" [tBool] [.const (.bool true)]) (i32 1))]⟩
+
+theorem promDiff_not_sq : ¬ CoherentSq promDiffProg.decls := by
+  intro hC
+  have := (hC (f := "h") (θ₁ := []) (θ₂ := []) (.inl ⟨List.Mem.tail _ (List.Mem.head _), rfl⟩)
+    (.inl ⟨List.Mem.head _, rfl⟩) (.cons (.inr rfl) .nil)
+    (by simp [Ty.subst])).2 (vs := [.atom (.int 1)]) (.cons (.atom rfl) .nil)
+    ⟨⟨.bool true, rfl, by decide⟩, trivial⟩ (.E_Return .E_Const) (.E_Return .E_Const)
+  simp [Value.conv, S4, Four.castFn, Four.V.toInt] at this
+
+/-- **The condition refuses it**, at every ranking. -/
+theorem promDiff_not_admitted (R : Ranking promDiffProg.decls) : ¬ promDiffProg.admitted R :=
+  fun h => promDiff_not_sq h.coherentSq
+
+/-! ### Admitted: two definitions that agree at the shared values
+
+`conversion_agrees.cpp`:
+```
+constexpr unsigned clamp(unsigned x) { return x; }
+constexpr int clamp(int x) { return x < 0 ? 0 : x; }
+static_assert(clamp(7) == 7);
+static_assert(clamp(7u) == 7u);
+```
+At every `int` that `unsigned` represents, `clamp(int)` gives it back, and so
+does `clamp(unsigned)` at it converted; the conversion of the results, `int`
+to `unsigned`, is injective (`Four.convInj_iff`).  The square commutes
+(`clamp_sq`) and the program is admitted (`clamp_admitted`).  Below zero
+only `clamp(int)` applies, and gives `0`, which `clamp(unsigned)` at the
+converted value would not. -/
+
+def clampUD : Decl S4 := .func none tUint "clamp" [val tUint "x"] (.ret (var "x"))
+def clampID : Decl S4 :=
+  .func none tInt "clamp" [val tInt "x"] (.ret (.cond (.bin .lt (var "x") (i32 0)) (i32 0) (var "x")))
+abbrev clampProg : Program S4 :=
+  ⟨[.decl clampUD, .decl clampID, .test (eq (.call "clamp" [tInt] [i32 7]) (i32 7)),
+    .test (eq (.call "clamp" [tUint] [u32 7]) (u32 7))]⟩
+
+theorem clamp_ok : clampProg.ok := by
+  items
+  · ft
+  · ft
+  · unfold TestOK
+    exact .T_Op rfl (.T_Call (ps := [val tInt "x"])
+      (B := .ret (.cond (.bin .lt (var "x") (i32 0)) (i32 0) (var "x")))
+      (List.Mem.tail _ (List.Mem.head _)) rfl (.cons (.T_Const rfl) .nil)) (.T_Const rfl)
+  · unfold TestOK
+    exact .T_Op rfl (.T_Call (ps := [val tUint "x"]) (B := .ret (var "x"))
+      (List.Mem.head _) rfl (.cons (.T_Const rfl) .nil)) (.T_Const rfl)
+
+theorem clamp_holds : clampProg.holds := by
+  items
+  · unfold TestHolds
+    exact .E_Op (.E_Call (τ := tInt) (ps := [val tInt "x"])
+      (B := .ret (.cond (.bin .lt (var "x") (i32 0)) (i32 0) (var "x")))
+      (List.Mem.tail _ (List.Mem.head _)) rfl (.cons .E_Const .nil)
+      (.E_Return (.E_False (.E_Op (.E_Var rfl) .E_Const (by decide)) (.E_Var rfl))))
+      .E_Const (by decide)
+  · unfold TestHolds
+    exact .E_Op (.E_Call (τ := tUint) (ps := [val tUint "x"]) (B := .ret (var "x"))
+      (List.Mem.head _) rfl (.cons .E_Const .nil) (.E_Return (.E_Var rfl))) .E_Const (by decide)
+
+theorem clamp_unique : Unique3 clampProg.decls :=
+  ⟨fun h1 _ => by simp [Program.decls, Item.decls, clampUD, clampID] at h1,
+   fun h1 _ => by simp [Program.decls, Item.decls, clampUD, clampID] at h1⟩
+
+theorem clamp_coherent : Coherent clampProg.decls := by
+  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  rcases h1 with ⟨_, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, clampUD, clampID] at hm1 hm2
+  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨_, _, rfl, rfl⟩ | ⟨_, _, rfl, rfl⟩ <;>
+    first | exact absurd rfl hne | (subst h1; simp at h2)
+
+theorem clamp_oneType : OneType clampProg.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, _, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, clampUD, clampID] at hm1 hm2
+  rcases hm1 with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ <;>
+    rcases hm2 with ⟨rfl, -, rfl, -⟩ | ⟨rfl, -, rfl, -⟩ <;> first | rfl | (subst h1; simp at h2)
+
+theorem clamp_viable {f : Name} {ts : List (Ty S4)} {c : Cand S4}
+    (h : Viable clampProg.decls f ts c) :
+    (c = (clampUD, []) ∧ ts = [tUint]) ∨ (c = (clampID, []) ∧ ts = [tInt]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, _⟩⟩ := h
+  · simp [Program.decls, Item.decls, clampUD, clampID] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact .inl ⟨rfl, hts⟩
+    · exact .inr ⟨rfl, hts⟩
+  · simp [Program.decls, Item.decls, clampUD, clampID] at hm
+
+theorem clamp_oneBest : OneBest (funFirst clampProg.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    rcases clamp_viable h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases clamp_viable h2 with ⟨rfl, h⟩ | ⟨rfl, h⟩ <;> first | rfl | simp at h
+
+theorem clamp_oneReq :
+    ∀ d ∈ clampProg.decls, ∀ h, d.header = some h → OneReq clampProg.decls h.reqs := by
+  intro d hd h hh
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl <;> simp [Decl.header, clampUD, clampID] at hh
+
+/-- **The square commutes**: `clamp(int)` at an `int` that `unsigned`
+represents, converted to `unsigned`, is `clamp(unsigned)` at it converted. -/
+theorem clamp_sq : CoherentSq clampProg.decls := by
+  intro f θ₁ ps₁ τ₁ B₁ θ₂ ps₂ τ₂ B₂ h1 h2 hr hne
+  rcases h1 with ⟨hm1, rfl⟩ | ⟨_, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨hm2, rfl⟩ | ⟨_, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, clampUD, clampID] at hm1 hm2
+  rcases hm1 with ⟨rfl, -, rfl, rfl⟩ | ⟨rfl, -, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨rfl, -, rfl, rfl⟩ | ⟨rfl, -, rfl, rfl⟩
+  · exact absurd rfl hne
+  · cases hr with
+    | cons h _ => simp [Ty.subst, Param.convTo, S4] at h
+  · refine ⟨.inr ⟨.int, .uint, rfl, rfl, rfl, rfl, Four.inj_of_width rfl rfl (by decide)⟩,
+      fun {vs v₁ v₂} hv hrep e1 e2 => ?_⟩
+    cases hv with
+    | cons hv hn =>
+      cases hn
+      cases hv with
+      | atom hc =>
+        rename_i c
+        cases c <;> simp [S4, Four.V.atom] at hc
+        rename_i x
+        obtain ⟨⟨w, hw, hwx⟩, -⟩ := hrep
+        have hpos : 0 ≤ x.toInt := by
+          cases w <;> simp [S4, Four.V.atom] at hw
+          simp [Four.V.toInt, Four.V.toNat] at hwx
+          omega
+        cases e2 with
+        | E_Return he' =>
+          cases he' with
+          | E_Var hl' =>
+            simp [bindParams, convs, Ty.subst] at hl'
+            subst hl'
+            cases e1 with
+            | E_Return he =>
+              cases he with
+              | E_True h0 _ =>
+                cases h0 with
+                | E_Op h1 h2 hw =>
+                  cases h1 with
+                  | E_Var hl =>
+                    cases h2
+                    simp [bindParams] at hl
+                    subst hl
+                    simp [S4, Four.binFn, BitVec.slt_iff_toInt_lt] at hw
+                    omega
+              | E_False _ h2 =>
+                cases h2 with
+                | E_Var hl =>
+                  simp [bindParams] at hl
+                  subst hl
+                  rfl
+  · exact absurd rfl hne
+
+theorem clamp_admitted : clampProg.admitted (funFirst clampProg.decls) := by
+  refine ⟨clamp_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, clamp_unique,
+    clamp_oneBest, clamp_oneType, clamp_oneReq, clamp_coherent, clamp_sq⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, clampUD, clampID]
+  · simp [Item.tests, Expr.Guarded, Expr.GuardedL]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, clampUD, clampID]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, clampUD, clampID]
+  · simp [Program.decls, Item.decls, Decl.Deducible, clampUD, clampID]
+  · simp [ItemsReq, Decl.reqCalls, Decl.fname, clampUD, clampID]
+
+/-! ### `conversion_bits.cpp`: not written
+
+`g(int x) { return ~x; }` beside `g(unsigned x) { return ~x; }` needs `~` at
+`int`, which `S4` does not type.  The square it asks, `~` at `int` converted to
+`unsigned` against `~` at `unsigned` of the converted argument, holds at all
+values, and the conversion `int` to `unsigned` is injective
+(`Four.compl_int_uint`, `Four.convInj_iff`). -/
 
 end Listings
 

@@ -224,9 +224,12 @@ theorem rule2a_instance (p : Program S) {R : Ranking p.decls} (had : p.admitted 
 /-! ## Rule 2b -/
 
 /-- **Clause 2b**, "At a use where two definitions of a name both apply, they
-give the same result", is not a theorem of FJlt: it is the row `coherent` of
-`Program.admitted`, an obligation on the program that the rules do not check
-(Table `tab:kernel-conditions`).  What is
+give the same result", is not a theorem of FJlt: it is the rows `coherent`
+and `coherentSq` of `Program.admitted`, obligations on the program that the
+rules do not check (Table `tab:kernel-conditions`); from the two it follows
+for every two definitions whose parameter types are the same or differ by
+`int` against another integral atom, at the values both represent
+(`Program.admitted.clause2b`, in `Jlt.Admitted`).  What is
 proved is that it holds of each admitted program of the listings: Listings 1
 to 4, `sum_below`, the predicate `holds` and the conversions of `int`
 (`Instances.Listings.coherent1` and the others).  Of these, Listing 4 is the

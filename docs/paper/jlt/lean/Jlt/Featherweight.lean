@@ -118,8 +118,61 @@ structure Atoms where
   castable_integral : ∀ a b, integral a = true → integral b = true → castable a b = true
   /-- The conversion of a value to its own atom is the value. -/
   castFn_self : ∀ v, castFn (atomOf v) v = v
+  /-- `int`, the type of an integer literal with no suffix whose value it
+  represents ([lex.icon]/3).  Such a literal may stand where the standard
+  converts it to another integral type, if its value fits there (Table
+  `tab:transcription`); the resolved program writes the constant at that
+  type, and `CoherentSq` compares the definitions both apply at (added for
+  clause 2b at a converted literal). -/
+  lit : A
+  lit_integral : integral lit = true
+  /-- The integer an integral value denotes. -/
+  toInt : V → Int
+  /-- Two values of one atom that denote one integer are one value. -/
+  toInt_inj : ∀ v w, atomOf v = atomOf w → toInt v = toInt w → v = w
+  /-- Where the integral atom of `w` represents the integer of the integral
+  value `v`, the conversion of `v` to that atom is `w`: "if the value can be
+  represented by the destination type, it is unchanged" ([conv.integral]/3;
+  at `bool`, `0` and `1` are `false` and `true`, [conv.bool],
+  [conv.prom]/6). -/
+  castFn_fits : ∀ v w, integral (atomOf v) = true → integral (atomOf w) = true →
+    toInt w = toInt v → castFn (atomOf w) v = w
 
 attribute [instance] Atoms.decA Atoms.decV
+
+/-- The atom `b` represents the integer of the value `c`. -/
+def Atoms.Rep (S : Atoms) (c : S.V) (b : S.A) : Prop :=
+  ∃ w, S.atomOf w = b ∧ S.toInt w = S.toInt c
+
+/-- The conversion to `b` is injective on the values of `a`. -/
+def Atoms.ConvInj (S : Atoms) (a b : S.A) : Prop :=
+  ∀ x y, S.atomOf x = a → S.atomOf y = a → S.castFn b x = S.castFn b y → x = y
+
+/-- **A represented value converts to its integer**: where the integral atom
+`b` represents the integer of the integral value `c`, the conversion of `c`
+to `b` is of atom `b` and denotes that integer. -/
+theorem Atoms.castFn_rep (S : Atoms) {c : S.V} {b : S.A} (hc : S.integral (S.atomOf c) = true)
+    (hb : S.integral b = true) (h : S.Rep c b) :
+    S.atomOf (S.castFn b c) = b ∧ S.toInt (S.castFn b c) = S.toInt c := by
+  obtain ⟨w, rfl, hw⟩ := h
+  rw [S.castFn_fits c w hc hb hw]
+  exact ⟨rfl, hw⟩
+
+/-- So the conversion is injective on the values of an atom that `b`
+represents: two of them that convert to one value are one. -/
+theorem Atoms.castFn_rep_inj (S : Atoms) {x y : S.V} {b : S.A}
+    (hxy : S.atomOf x = S.atomOf y) (hx : S.integral (S.atomOf x) = true)
+    (hb : S.integral b = true) (rx : S.Rep x b) (ry : S.Rep y b)
+    (h : S.castFn b x = S.castFn b y) : x = y := by
+  have ex := (S.castFn_rep hx hb rx).2
+  have ey := (S.castFn_rep (hxy ▸ hx) hb ry).2
+  exact S.toInt_inj x y hxy (by rw [← ex, ← ey, h])
+
+/-- Where `b` represents every value of the integral atom `a`, the conversion
+from `a` to `b` is injective. -/
+theorem Atoms.convInj_of_rep (S : Atoms) {a b : S.A} (ha : S.integral a = true)
+    (hb : S.integral b = true) (h : ∀ x, S.atomOf x = a → S.Rep x b) : S.ConvInj a b :=
+  fun x y hx hy he => S.castFn_rep_inj (hx.trans hy.symm) (hx ▸ ha) hb (h x hx) (h y hy) he
 
 /-- The value of `size_t` that the counter has after `k` increments. -/
 def Atoms.index (S : Atoms) (k : Nat) : S.V := Nat.repeat S.inc k S.zero
@@ -1516,6 +1569,29 @@ theorem castFn_self (v : V) : castFn v.atom v = v := by
   cases v <;> simp [castFn, V.atom, V.toNat, V.toInt]
   rename_i b; cases b <;> rfl
 
+theorem toInt_inj (v w : V) (h : v.atom = w.atom) (h' : v.toInt = w.toInt) : v = w := by
+  cases v <;> cases w <;> simp [V.atom] at h <;> simp [V.toInt, V.toNat] at h' ⊢
+  all_goals first
+    | exact BitVec.eq_of_toNat_eq (by omega)
+    | exact BitVec.toInt_inj.1 h'
+    | (rename_i a b; cases a <;> cases b <;> simp_all)
+
+/-- [conv.integral]/3 at the atoms: a value converts unchanged to an
+integral atom that represents it. -/
+theorem castFn_fits (v w : V) (hv : integral v.atom = true) (hw : integral w.atom = true)
+    (h : w.toInt = v.toInt) : castFn w.atom v = w := by
+  cases w <;> simp [integral, V.atom] at hw <;> simp only [V.atom, castFn, ← h]
+  all_goals first
+    | simp [V.toInt, V.toNat]
+    | skip
+  rename_i b
+  cases v <;> simp [integral, V.atom] at hv <;> simp [V.toInt, V.toNat] at h ⊢
+  all_goals first
+    | (cases b <;> simp at h ⊢ <;> omega)
+    | (rename_i x; rw [BitVec.toInt_eq_toNat_cond] at h; cases b <;> simp at h ⊢ <;>
+        split at h <;> omega)
+    | (rename_i c; cases b <;> cases c <;> simp_all)
+
 /-- At `byte`, the bits suffice: `2^8` divides `2^32`, so the value of an
 `int` and its bits read unsigned are congruent modulo `2^8`. -/
 theorem castFn_byte (v : V) : castFn .byte v = .byte (BitVec.ofNat 8 v.toNat) := by
@@ -1570,6 +1646,11 @@ four. -/
   castable_refl := Four.castable_refl
   castable_integral := Four.castable_integral
   castFn_self := Four.castFn_self
+  lit := .int
+  lit_integral := rfl
+  toInt := Four.V.toInt
+  toInt_inj := Four.toInt_inj
+  castFn_fits := Four.castFn_fits
 
 
 /-! ## User-defined literals -/

@@ -1,5 +1,6 @@
 import Jlt.Featherweight
 import Jlt.Total
+import Jlt.Conv
 import Jlt.Instances
 import Jlt.Agreement
 import Jlt.Subst
@@ -11,6 +12,7 @@ import Jlt.Closure
 import Jlt.Criteria
 import Jlt.Defined
 import Jlt.Member
+import Jlt.Compose
 import Jlt.Readings
 import Jlt.Posture
 import Jlt.Fold
