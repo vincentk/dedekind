@@ -8,7 +8,11 @@
 // definitions are listed as obligations.  Of its row coherentSq (two
 // definitions related by the conversion of a literal) the result types are
 // decided, and the square at the calls of the file at literals, by Clang's
-// constant evaluator; every other value is listed.
+// constant evaluator; every other value is listed.  Each pair of either row
+// is also tested, by the same evaluator, at special values of its parameter
+// types (0, 1, the largest value less one, the largest, and for the row
+// coherent the least value of a signed type): a difference refuses, an
+// agreement is a test, not a decision, and the pair stays an obligation.
 //
 // The check is a whitelist.  It walks the declarations written in the main
 // file, form by form, and every node that is not a form of the grammar, or
@@ -25,6 +29,7 @@
 // file is refused, 2 when the tool fails.
 #include "fjlt.hpp"
 
+#include <algorithm>
 #include <map>
 #include <optional>
 #include <set>
@@ -154,6 +159,9 @@ constexpr const char* kCSquare =
     "condition (2b): two definitions of a name that apply at one argument, one of them by the "
     "conversion of a literal, agree there, and the conversion between their result types is "
     "injective";
+constexpr const char* kCCoherent =
+    "condition (2b): two definitions of a name give the same result at any arguments that both "
+    "accept by number and by type, whether or not their constraints hold there";
 
 // ---------------------------------------------------------------------------
 // atoms and the library declarations the listings use
@@ -1916,11 +1924,20 @@ class Checker {
         if (!ok) continue;
         const std::string ra = show(term(a->getReturnType(), "a"), s);
         const std::string rb = show(term(b->getReturnType(), "b"), s);
-        obligations.push_back(a->getQualifiedNameAsString() + " at " + where(a) + " and at " +
-                              where(b) + ": both accept (" + paramsShown(a, s, "a") +
+        const std::string pair = a->getQualifiedNameAsString() + " at " + where(a) + " and at " +
+                                 where(b);
+        // Row coherent, tested at the special values of the types both accept.
+        const Tested t = atSpecials(a, b, std::vector<bool>(a->getNumParams(), false),
+                                    /*lowest=*/true);
+        if (t.differ > 0) {
+          refuse(a->getLocation(), pair + ": " + t.first, kCCoherent);
+          continue;
+        }
+        obligations.push_back(pair + ": both accept (" + paramsShown(a, s, "a") +
                               "); rows oneBest, oneType, coherent of tab:kernel-conditions" +
                               (ra == rb ? "" : "; note: result types " + ra + " and " + rb +
-                                                   " differ there (row oneType)"));
+                                                   " differ there (row oneType)") +
+                              "; " + t.note());
       }
   }
   std::string paramsShown(const FunctionDecl* f, const Subst& s, const std::string& tag) {
@@ -2131,23 +2148,51 @@ class Checker {
         ag.push_back(c->getArg(k));
         continue;
       }
-      const QualType t = stripped(pg);
-      Expr* lit;
-      if (t->isBooleanType())
-        lit = new (ctx) CXXBoolLiteralExpr(!vals[k].isZero(), t, c->getArg(k)->getBeginLoc());
-      else
-        lit = IntegerLiteral::Create(ctx, vals[k].extOrTrunc(width(t)), t, c->getArg(k)->getBeginLoc());
-      if (pg->isReferenceType())
-        lit = new (ctx) MaterializeTemporaryExpr(pg.getNonReferenceType(), lit, true);
-      ag.push_back(lit);
+      ag.push_back(argAt(pg, vals[k], c->getArg(k)->getBeginLoc()));
     }
-    const std::optional<APValue> vf = evalReturn(cf, af, u.why);
-    if (!vf) return u;
-    const std::optional<APValue> vg = evalReturn(gi, ag, u.why);
-    if (!vg) return u;
+    const Compared o = compare(cf, af, gi, ag);
+    u.why = o.why;
+    u.state = o.state;
+    if (o.state == 1)
+      u.why = "at the call " + u.text + " the definition at " + where(q.f) + " gives " + o.vf +
+              ", and the one at " + where(q.g) + " at the converted arguments gives " + o.vg +
+              ", not " + o.d;
+    return u;
+  }
+
+  /// A constant of the parameter type `param` with the value v, as an
+  /// argument: a literal of the type (true or false at bool), materialised
+  /// where the parameter is a reference.  Not program text: v may be
+  /// negative at a signed type.
+  Expr* argAt(QualType param, const llvm::APSInt& v, SourceLocation l) {
+    const QualType t = stripped(param);
+    Expr* lit;
+    if (t->isBooleanType())
+      lit = new (ctx) CXXBoolLiteralExpr(!v.isZero(), t, l);
+    else
+      lit = IntegerLiteral::Create(ctx, v.extOrTrunc(width(t)), t, l);
+    if (param->isReferenceType())
+      lit = new (ctx) MaterializeTemporaryExpr(param.getNonReferenceType(), lit, true);
+    return lit;
+  }
+
+  /// Two definitions evaluated at their arguments, the first's value
+  /// converted to the second's result type (the conversion d of the square;
+  /// at equal result types, none).
+  struct Compared {
+    int state;  // 0 agrees, 1 differs, 2 not evaluated
+    std::string why, vf, vg, d;
+  };
+  Compared compare(const FunctionDecl* fi, ArrayRef<const Expr*> af, const FunctionDecl* gi,
+                   ArrayRef<const Expr*> ag) {
+    Compared o{2, "", "", "", ""};
+    const std::optional<APValue> vf = evalReturn(fi, af, o.why);
+    if (!vf) return o;
+    const std::optional<APValue> vg = evalReturn(gi, ag, o.why);
+    if (!vg) return o;
     if (!vf->isInt() || !vg->isInt()) {
-      u.why = "the results are not atoms, and are not compared";
-      return u;
+      o.why = "the results are not atoms, and are not compared";
+      return o;
     }
     const QualType tg = stripped(gi->getReturnType());
     llvm::APSInt d = vf->getInt();
@@ -2157,16 +2202,203 @@ class Checker {
       d = d.extOrTrunc(width(tg));
       d.setIsUnsigned(tg->isUnsignedIntegerOrEnumerationType());
     }
-    if (llvm::APSInt::isSameValue(d, vg->getInt())) {
-      u.state = 0;
-      return u;
+    o.vf = llvm::toString(vf->getInt(), 10);
+    o.vg = llvm::toString(vg->getInt(), 10);
+    o.d = llvm::toString(d, 10);
+    o.state = llvm::APSInt::isSameValue(d, vg->getInt()) ? 0 : 1;
+    return o;
+  }
+
+  // ----- clause 2b at special values (a test) --------------------------------
+  //
+  // Each pair of definitions that a row of coherence asks about is evaluated
+  // at special values of its parameter types, whether or not the file calls
+  // it: at an integral atom 0, 1, the largest value less one and the largest;
+  // at a converted position (row coherentSq) the largest is also an int, as a
+  // literal is (127 at signed char, 2147483647 at unsigned), and no value is
+  // negative.  At the row coherent the least value of a signed type is added:
+  // the argument is a constant of the tree, not program text.  The instances
+  // compared are those the tree defines.
+
+  static constexpr size_t kMaxTuples = 256;
+
+  /// The special values of the integral atom t, at t's width and signedness;
+  /// at most `cap` where one is given; with `lowest`, the least value of a
+  /// signed type.
+  std::vector<llvm::APSInt> specials(QualType t, const std::optional<llvm::APSInt>& cap,
+                                     bool lowest) const {
+    if (t->isBooleanType())
+      return {llvm::APSInt(llvm::APInt(1, 0), true), llvm::APSInt(llvm::APInt(1, 1), true)};
+    const unsigned w = width(t);
+    const bool u = t->isUnsignedIntegerOrEnumerationType();
+    llvm::APSInt max = llvm::APSInt::getMaxValue(w, u);
+    if (cap && llvm::APSInt::compareValues(*cap, max) < 0) {
+      max = cap->extOrTrunc(w);
+      max.setIsUnsigned(u);
     }
-    u.state = 1;
-    u.why = "at the call " + u.text + " the definition at " + where(q.f) + " gives " +
-            llvm::toString(vf->getInt(), 10) + ", and the one at " + where(q.g) +
-            " at the converted arguments gives " + llvm::toString(vg->getInt(), 10) + ", not " +
-            llvm::toString(d, 10);
-    return u;
+    const llvm::APSInt one(llvm::APInt(w, 1), u);
+    std::vector<llvm::APSInt> out;
+    if (lowest && !u) out.push_back(llvm::APSInt::getMinValue(w, false));
+    for (const llvm::APSInt& v : {llvm::APSInt(llvm::APInt(w, 0), u), one, max - one, max}) {
+      bool seen = false;
+      for (const llvm::APSInt& x : out) seen = seen || llvm::APSInt::isSameValue(x, v);
+      if (!seen) out.push_back(v);
+    }
+    return out;
+  }
+
+  /// The instances of f and g that the tree defines and that the row asks
+  /// about: at the positions conv f's at int and g's declared at another
+  /// integral atom, elsewhere both at the same types.
+  std::vector<std::pair<const FunctionDecl*, const FunctionDecl*>> instances(
+      const FunctionDecl* f, const FunctionDecl* g, const std::vector<bool>& conv,
+      std::string& why) {
+    std::vector<std::pair<const FunctionDecl*, const FunctionDecl*>> out;
+    std::vector<const FunctionDecl*> fs;
+    if (const FunctionTemplateDecl* ft = f->getDescribedFunctionTemplate()) {
+      for (const FunctionDecl* sp : ft->specializations()) fs.push_back(sp);
+      if (fs.empty()) why = "the template at " + where(f) + " has no instance in the tree";
+    } else {
+      fs.push_back(f);
+    }
+    const unsigned n = f->getNumParams();
+    for (const FunctionDecl* fi : fs) {
+      if (fi->getNumParams() != n) continue;
+      Subst sg;
+      bool ok = true;
+      for (unsigned k = 0; ok && k < n; ++k) {
+        const QualType pf = fi->getParamDecl(k)->getType();
+        ok = conv[k] ? isInt(pf)
+                     : unify(term(pf, "c"), term(g->getParamDecl(k)->getType(), "b"), sg);
+      }
+      if (!ok) continue;  // an instance of f that the row does not relate to g
+      const FunctionDecl* gi = g;
+      if (const FunctionTemplateDecl* gt = g->getDescribedFunctionTemplate()) {
+        llvm::SmallVector<TemplateArgument, 4> targs;
+        for (const NamedDecl* p : *gt->getTemplateParameters()) {
+          const auto* tp = dyn_cast<TemplateTypeParmDecl>(p);
+          const Term t = tp ? walk(Term{Term::Var, "b" + std::to_string(tp->getIndex()), {}}, sg)
+                            : Term{Term::Var, "?", {}};
+          if (t.k != Term::Con || t.qt.isNull()) {
+            ok = false;
+            break;
+          }
+          targs.push_back(TemplateArgument(t.qt));
+        }
+        void* pos = nullptr;
+        gi = ok ? const_cast<FunctionTemplateDecl*>(gt)->findSpecialization(targs, pos) : nullptr;
+        if (!gi) {
+          why = "the instance of the definition at " + where(g) + " is not determined or not in the tree";
+          continue;
+        }
+      }
+      out.push_back({fi, gi});
+    }
+    if (out.empty() && why.empty())
+      why = "the tree has no instance of the definition at " + where(f) +
+            " at the types the row relates to the one at " + where(g);
+    return out;
+  }
+
+  /// The outcome of the test of one pair at its special values.
+  struct Tested {
+    size_t agree = 0, differ = 0, skipped = 0, total = 0;
+    bool truncated = false;
+    std::string first;  // the first difference, as a finding
+    std::string why;    // why a tuple, or the pair, was not evaluated
+    std::vector<std::string> sets;
+    std::string note() const {
+      if (agree == 0)
+        return "not tested at the special values" + (why.empty() ? std::string() : ": " + why);
+      std::string r = "agrees at the special values tested, ";
+      for (size_t i = 0; i < sets.size(); ++i) r += (i ? "; " : "") + sets[i];
+      r += " (" + std::to_string(agree) + " tuples";
+      if (skipped) r += ", " + std::to_string(skipped) + " more not evaluated: " + why;
+      if (truncated) r += ", the first " + std::to_string(kMaxTuples) + " of their product";
+      return r + ")";
+    }
+  };
+
+  /// The pair f and g at the special values of each position: at the
+  /// positions conv f at int and g at the converted argument (the square),
+  /// elsewhere both at the same value.
+  Tested atSpecials(const FunctionDecl* f, const FunctionDecl* g, const std::vector<bool>& conv,
+                    bool lowest) {
+    Tested t;
+    const unsigned n = f->getNumParams();
+    const bool anyConv = std::find(conv.begin(), conv.end(), true) != conv.end();
+    const llvm::APSInt intMax = llvm::APSInt::getMaxValue(ctx.getIntWidth(ctx.IntTy), false);
+    for (const auto& [fi, gi] : instances(f, g, conv, t.why)) {
+      if (!anyConv && !ctx.hasSameType(stripped(fi->getReturnType()), stripped(gi->getReturnType()))) {
+        t.why = "the result types differ";
+        continue;
+      }
+      std::vector<std::vector<llvm::APSInt>> at(n);
+      std::string set;
+      bool ok = true;
+      for (unsigned k = 0; ok && k < n; ++k) {
+        const QualType pt = stripped((conv[k] ? gi : fi)->getParamDecl(k)->getType());
+        if (!sqIntegral(pt)) {
+          t.why = "a parameter at " + pt.getAsString(ctx.getPrintingPolicy()) +
+                  ", which is no integral atom";
+          ok = false;
+          break;
+        }
+        at[k] = specials(pt, conv[k] ? std::optional<llvm::APSInt>(intMax) : std::nullopt,
+                         lowest && !conv[k]);
+        set += std::string(k ? ", " : "") + paramName(fi, k) + " in {";
+        for (size_t i = 0; i < at[k].size(); ++i) set += (i ? ", " : "") + llvm::toString(at[k][i], 10);
+        set += "}";
+      }
+      if (!ok) continue;
+      t.sets.push_back(set);
+      // The product of the values, position by position, at most kMaxTuples.
+      std::vector<size_t> idx(n, 0);
+      for (bool more = true; more;) {
+        if (t.total == kMaxTuples) {
+          t.truncated = true;
+          break;
+        }
+        ++t.total;
+        std::vector<const Expr*> af, ag;
+        std::string tuple;
+        for (unsigned k = 0; k < n; ++k) {
+          const llvm::APSInt& v = at[k][idx[k]];
+          af.push_back(argAt(fi->getParamDecl(k)->getType(), v, f->getLocation()));
+          ag.push_back(argAt(gi->getParamDecl(k)->getType(), v, g->getLocation()));
+          tuple += std::string(k ? ", " : "") + paramName(fi, k) + " = " + llvm::toString(v, 10);
+        }
+        const Compared o = compare(fi, af, gi, ag);
+        if (o.state == 0) {
+          ++t.agree;
+        } else if (o.state == 1) {
+          if (t.differ++ == 0)
+            t.first = "at the special values " + tuple + ": the definition at " + where(f) +
+                      " gives " + o.vf + ", and the one at " + where(g) +
+                      (anyConv ? " at the converted arguments gives " + o.vg + ", not " + o.d
+                               : " gives " + o.vg);
+        } else if (t.skipped++ == 0) {
+          t.why = "at " + tuple + " " + o.why;
+        }
+        more = false;
+        for (unsigned k = n; k-- > 0;) {
+          if (++idx[k] < at[k].size()) {
+            more = true;
+            break;
+          }
+          idx[k] = 0;
+        }
+      }
+    }
+    if (t.differ > 1)
+      t.first += "; " + std::to_string(t.differ) + " of the " + std::to_string(t.total) +
+                 " tuples tested differ";
+    return t;
+  }
+
+  static std::string paramName(const FunctionDecl* f, unsigned k) {
+    const IdentifierInfo* id = f->getParamDecl(k)->getIdentifier();
+    return id ? id->getName().str() : "#" + std::to_string(k + 1);
   }
 
   void listSquares(const std::vector<const CallExpr*>& calls) {
@@ -2201,6 +2433,11 @@ class Checker {
             }
           }
           if (differs) continue;
+          const Tested t = atSpecials(q.f, q.g, q.conv, /*lowest=*/false);
+          if (t.differ > 0) {
+            refuse(f->getLocation(), pair + ": " + t.first, kCSquare);
+            continue;
+          }
           std::string note;
           if (!agrees.empty()) {
             note = "agrees at the literals used:";
@@ -2210,7 +2447,7 @@ class Checker {
           if (note.empty()) note = "no call at a literal that the second represents";
           obligations.push_back(pair + ": the second at the converted arguments gives the "
                                        "result of the first, converted; row coherentSq of "
-                                       "tab:kernel-conditions; " + note);
+                                       "tab:kernel-conditions; " + note + "; " + t.note());
         }
       }
   }

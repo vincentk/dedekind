@@ -212,14 +212,28 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   definitions agree, at each call of the file at literals that the second
   represents, where both bodies are `return e;` and Clang's constant evaluator
   gives both values (`Expr::EvaluateWithSubstitution`).
+- Tested, not decided: every pair that a coherence row asks about, called or
+  not, at special values of its parameter types, by the same evaluator, at the
+  instances the tree defines.  At an integral atom the values are 0, 1, the
+  largest value less one and the largest; where a literal is converted (row
+  `coherentSq`) the largest is also an `int` (127 at `signed char`, 2147483647
+  at `unsigned`) and none is negative; at the row `coherent` the least value of
+  a signed type is added.  Several parameters take the product, at most 256
+  tuples.  A difference refuses; a tuple the evaluator gives no value for is
+  skipped.  Not tested: a parameter that is no integral atom, a template with
+  no instance in the tree at the types the row relates (the tool does not
+  instantiate), a body that is not `return e;`, results that are not atoms.
 - Not checked: that a called template requires no more than its caller, and the
   static typing rules beyond these conditions.
 - Listed, not decided: the pairs of definitions that the coherence conditions
-  ask about, and each pair of row `coherentSq`, with what its literal uses
-  showed (agreement at a use does not show it at every value).
+  ask about, and each pair of row `coherentSq`, with what its literal uses and
+  the special values showed (agreement there does not show it at every value).
 
 `fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
-verdict, second an expected finding) and over the paper's adversarial programs.
+verdict, second an expected finding; 74 files: the listings, `c-*` for
+the conditions, among them `c-sq-*` for the square at literal uses, `c-sv-*`
+for it at special values and `c-coh-*` for the row `coherent` there, and `g-*`
+for the grammar) and over the paper's adversarial programs.
 It is not part of CI.
 
 ## Choices the linter makes
