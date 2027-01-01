@@ -62,7 +62,7 @@ The standard is not one map.
 Where its text is silent the formalisation supplies a \emph{reading}.
 Where it leaves a choice, as in the order in which the arguments of a call are evaluated, it permits several executions.
 And it lets an implementation limit the programs it processes, by quantities that it names, such as the depth of nested instantiations and the number of full-expressions evaluated within a constant expression~\cite[{\texttt{implimits}, \texttt{expr.const}}]{cpp23standard}.
-Write $\mathit{std}^{R}_{c,L}$ for the standard completed by the readings $R$ and executed with the choices $c \in C$ at the limits $L$, $\iota$ for the inclusion of FJlt in \Cpp{23}, and $\mathit{bound}(p)$ for what a program $p$ of FJlt asks of each of these quantities.
+Write $\mathit{std}^{R}_{c,L}$ for the standard completed by the readings $R$ and executed with the choices $c \in C$ at the limits $L$, $\iota$ for the inclusion of FJlt in \Cpp{23}, and $\mathit{bound}(p)$ for what the evaluation of a program $p$ of Jlt asks of each of these quantities.
 \begin{align}
 \iota &= \mathit{rules} \circ \mathit{criteria} \circ \mathit{admitted} \label{eq:restrictions} \\
 \mathit{std}^{R}_{c,L}(\iota\,p) &= \mathit{execute}_{\mathrm{FJlt}}(\mathit{translate}_{\mathrm{FJlt}}\;p) && \text{for all } c \in C \text{ and } L \geq \mathit{bound}(p) \label{eq:transcription} \\
@@ -76,7 +76,7 @@ Equation~\eqref{eq:transcription} is proved on paper against the clauses that Ap
 Where the standard leaves a choice open it is mechanised in Lean~4 that the choice does not change the value.
 Equation~\eqref{eq:agreement} is mechanised in Lean~4, for any evaluator that meets the laws of a target and for reduction by substitution (Appendix~\ref{app:lean}).
 Equation~\eqref{eq:composite} follows from the two: on FJlt the standard, restricted by $\iota$, completed by $R$, at any choice $c$ and at any limits that the program's bound is within, is evaluation in System~F.
-The maps on its right are total, and $\mathit{bound}(p)$ is finite: every test of $p$ has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
+The maps on its right are total, and $\mathit{bound}(p)$ is finite (Section~\ref{sec:jlt}): every test of an admitted $p$ has a derivation of its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
 A program of \Cpp{23} need have no such bound, and then the standard gives it no value at any limits.
 The four are finite and listed by clauses, $\iota$ in the rules of Section~\ref{sec:posture} and in Table~\ref{tab:kernel-conditions}, $R$ and $C$ in Table~\ref{tab:plugs}, and $L$ in the standard's own list.
 Equation~\eqref{eq:paths} holds at every value of a program of Jlt that the standard fixes at translation, the tests among them: there the standard's value is that of the $\mathit{meaning}$ (Theorem~\ref{thm:jlt:sufficient}).

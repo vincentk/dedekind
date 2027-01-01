@@ -318,6 +318,8 @@ That the standard gives a test no value but the one of the rules, whatever order
 The proposition says two things of it.
 Where the rules derive $\Delta;\Gamma \vdash e : \tau$, the standard's translation gives $e$ the type $\tau$, at every instance of the enclosing template that satisfies $\Delta$.
 Where the rules derive $\eta \vdash e \ev v$, the standard's execution gives $e$ the value $v$, at every choice of Table~\ref{tab:plugs} and, for a test of $p$, at limits no smaller than $\mathit{bound}(p)$.
+The bound is that of the standard's own evaluation, in which each call takes the definition the standard selects.
+The rules let a call take any viable definition, all of one value in an admitted program, so a derivation of the rules may be shallower than the standard's (\texttt{Bound.ovl\_depths}), and the bound that is mechanised as finite (\texttt{Bound.within\_bound}) is the standard's where each call has one viable definition.
 Both are shown by induction on the derivation, one rule at a time, by inspection of the clauses that Table~\ref{tab:transcription} lists for it.
 For each rule the inspection either finds that the clauses say what the rule says, or names the gap and what closes it.
 
