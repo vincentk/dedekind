@@ -2143,10 +2143,12 @@ placed after the overload of Listing 4 (`listing4`); the paper prints it
 after `times`, where no overload is declared, and there it reaches the
 template only (`times_before_overload`).
 
-`bit_not<byte>` is the library's function object for `~`.  It is written as a
-struct template constrained by `HasBitFlip`: the library's
-`template <class T> struct bit_not` is unconstrained, and its call operator's
-`~x` at the abstract `T` would have no rule (as `guess_not_ok`). -/
+`bit_not<byte>` is the library's function object for `~`, and `bitNotD` is
+that entity read at its uses.  The standard's declaration states no
+constraint and gives the call the value `~x` ([bitwise.operations.not]).
+Judged at the use, the call needs the caller to name `~` on `T`, which the
+constraint `HasBitFlip` on this declaration enforces (`useNamed_admitted`,
+`useUnnamed_not_admitted` in `Jlt.Instances`). -/
 
 def isEndoD : Decl S4 := .concept ["F", "T"] "IsEndomorphism"
   [.concept "copy_constructible" [tv "F"], .concept "copyable" [tv "T"],

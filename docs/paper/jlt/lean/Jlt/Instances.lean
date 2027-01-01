@@ -5113,6 +5113,317 @@ theorem widen_admitted : widenProg.admitted (funFirst widenProg.decls) := by
 values, and the conversion `int` to `unsigned` is injective
 (`Four.compl_int_uint`, `Four.convInj_iff`). -/
 
+/-! ### `bit_not<T>` judged at its use
+
+The library's `bit_not` states no constraint, so it is not judged at its
+definition; a call of it is judged at the use (Appendix `app:program`): the
+code the standard makes equivalent to the call, `~x`
+([bitwise.operations.not]), put in its place, uses a type parameter of the
+caller only through what the caller's constraints name (clause 2a).
+`bitNotD`, constrained by `HasBitFlip`, is that entity read at its uses.
+```
+constexpr byte flip_byte(byte x) { return bit_not<byte>{}(x); }
+template <typename T> requires HasBitFlip<T>
+constexpr T flip(T x) { return bit_not<T>{}(x); }
+static_assert(flip_byte(static_cast<byte>(0)) == static_cast<byte>(255));
+static_assert(flip(static_cast<byte>(0)) == static_cast<byte>(255));
+```
+is admitted (`useNamed_admitted`): T-AggUse and T-ObjUse ask `HasBitFlip`
+at the argument of `bit_not`, which holds at `byte` by Q-Concept and under
+`HasBitFlip<T>` by Q-Named.  The same template constrained by `copyable<T>`
+alone, which C++ compiles, is not (`useUnnamed_not_admitted`): `copyable<T>`
+entails no `HasBitFlip<T>` (`not_hasBitFlip_copyable`), and names no
+requirement that T-Req or T-Conv could use (`names_copyable`). -/
+
+/-- `bit_not<τ>{}(x)` -/
+abbrev bitNotCall (τ : Ty S4) : Expr S4 := .ocall (.app "bit_not" [τ]) (.agg (.app "bit_not" [τ]) []) [var "x"]
+
+/-- `static_cast<byte>(n)` -/
+abbrev byteOf (n : Nat) : Expr S4 := .cast tByte (i32 n)
+
+def flipByteD : Decl S4 := .func none tByte "flip_byte" [val tByte "x"] (.ret (bitNotCall tByte))
+
+def flipNamedD : Decl S4 :=
+  .func (some ⟨["T"], [.concept "HasBitFlip" [tv "T"]]⟩) (tv "T") "flip" [val (tv "T") "x"]
+    (.ret (bitNotCall (tv "T")))
+
+def flipUnnamedD : Decl S4 :=
+  .func (some ⟨["T"], [.concept "copyable" [tv "T"]]⟩) (tv "T") "flip" [val (tv "T") "x"]
+    (.ret (bitNotCall (tv "T")))
+
+abbrev useNamedProg : Program S4 :=
+  ⟨[.decl copyConstructibleD, .decl hasBitFlipD, .decl bitNotD, .decl flipByteD, .decl flipNamedD,
+    .test (eq (.call "flip_byte" [tByte] [byteOf 0]) (byteOf 255)),
+    .test (eq (.call "flip" [tByte] [byteOf 0]) (byteOf 255))]⟩
+
+abbrev useUnnamedProg : Program S4 :=
+  ⟨[.decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl flipUnnamedD,
+    .test (eq (.call "flip" [tByte] [byteOf 0]) (byteOf 255))]⟩
+
+/-- `bit_not<τ>{}(x)` at `τ`, where `HasBitFlip<τ>` is entailed: T-ObjUse
+over T-AggUse, each asking the constraint of `bit_not` at `τ`. -/
+theorem bitNotCall_typed {P : List (Decl S4)} {Δ : List (Constr S4)} {Γ : Ctx S4} {τ : Ty S4}
+    (hP : bitNotD ∈ P) (hQ : Ent P Δ (.concept "HasBitFlip" [τ])) (hτ : ∃ βs, TyOK P βs τ)
+    (hx : Γ.lookup "x" = some τ) : Typed P Δ Γ (bitNotCall τ) τ := by
+  have hE : EntAll P Δ ([Constr.concept "HasBitFlip" [tv "T"]].map
+      (Constr.subst (TSubst.mk ["T"] [τ]))) := by
+    simpa [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup] using EntAll.cons hQ EntAll.nil
+  refine Typed.T_ObjUse (αs := ["T"]) (Qs := [.concept "HasBitFlip" [tv "T"]]) (fs := [])
+    (τ := tv "T") (ps := [cref (tv "T") "x"]) (B := .ret (.un .compl (var "x")))
+    (Typed.T_AggUse (c := some ⟨tv "T", [cref (tv "T") "x"], .ret (.un .compl (var "x"))⟩)
+      hP rfl (by simpa using hτ) hE TArgs.nil) hP rfl hE ?_ ?_
+  · refine TArgs.cons (Typed.T_Var ?_) TArgs.nil
+    simpa [Ty.subst, TSubst.mk, List.lookup] using hx
+  · simp [Ty.subst, TSubst.mk]
+
+theorem useNamed_ok : useNamedProg.ok := by
+  have hB : Typed [copyConstructibleD, hasBitFlipD] [.concept "HasBitFlip" [tv "T"]]
+      (ctx [cref (tv "T") "x"] ++ fieldCtx []) (.un .compl (var "x")) (tv "T") :=
+    Typed.T_Req (ps := [val (tv "T") "a"]) (rs := [⟨.un .compl (var "a"), .sameAs, tv "T"⟩])
+      (es := [var "x"])
+      (Names.unfold (Names.here (by mem)) (by mem) (List.Mem.tail _ (List.Mem.head _)) rfl) (by mem)
+      (by ft) rfl
+  have h1 : Typed [copyConstructibleD, hasBitFlipD, bitNotD] [] (ctx [val tByte "x"]) (bitNotCall tByte) tByte :=
+    bitNotCall_typed (by mem) (by ft) ⟨[], .atom⟩ rfl
+  have h2 : Typed [copyConstructibleD, hasBitFlipD, bitNotD, flipByteD] [.concept "HasBitFlip" [tv "T"]]
+      (ctx [val (tv "T") "x"]) (bitNotCall (tv "T")) (tv "T") :=
+    bitNotCall_typed (by mem) (.Q_Named (.here (by mem))) ⟨["T"], .var (by mem)⟩ rfl
+  items
+  · ft
+  · ft
+  · ft
+  · ft
+  · ft
+  · unfold TestOK; ft
+  · unfold TestOK
+    have h : Typed [copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] [] [] (.call "flip" [tByte] [byteOf 0]) tByte := by
+      apply Typed.T_Use (σs := [tByte]) <;> ft
+    ft
+
+theorem useNamed_unique : Unique3 useNamedProg.decls := by
+  constructor
+  · intro h h' O fs fs' c c' h1 h2
+    simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at h1 h2
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := h1
+    obtain ⟨rfl, -, rfl, rfl⟩ := h2
+    exact ⟨rfl, rfl, rfl⟩
+  · intro αs αs' C Qs Qs' h1 h2
+    simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at h1 h2
+    rcases h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+      rcases h2 with ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ <;>
+      first | exact ⟨rfl, rfl⟩ | simp_all
+
+theorem useNamed_viable {f : Name} {ts : List (Ty S4)} {c : Cand S4}
+    (h : Viable useNamedProg.decls f ts c) :
+    (c = (flipByteD, []) ∧ f = "flip_byte") ∨ (∃ σ, c = (flipNamedD, [σ]) ∧ f = "flip" ∧ ts = [σ]) := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, _⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
+  · simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+    exact .inl ⟨rfl, rfl⟩
+  · simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hm
+    obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
+    match σs, hl with
+    | [σ], _ =>
+      refine .inr ⟨σ, rfl, rfl, ?_⟩
+      subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
+
+theorem useNamed_oneBest : OneBest (funFirst useNamedProg.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    rcases useNamed_viable h1 with ⟨rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl⟩ <;>
+      rcases useNamed_viable h2 with ⟨rfl, he⟩ | ⟨σ', rfl, he, hts⟩
+    · rfl
+    · exact absurd he (by decide)
+    · exact absurd he (by decide)
+    · simp at hts; subst hts; rfl
+
+theorem useNamed_oneType : OneType useNamedProg.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  have key : ∀ {τ}, Returns useNamedProg.decls f ts τ →
+      (f = "flip_byte" ∧ τ = tByte) ∨ (f = "flip" ∧ ts = [τ]) := by
+    intro τ h
+    rcases h with ⟨ps, B, hm, hts⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, hts, hτ⟩
+    · simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hm
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+      exact .inl ⟨rfl, rfl⟩
+    · simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hm
+      obtain ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := hm
+      match σs, hl with
+      | [σ], _ =>
+        refine .inr ⟨rfl, ?_⟩
+        subst hts hτ; simp [Ty.subst, TSubst.mk, List.lookup]
+  rcases key h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> rcases key h2 with ⟨he, rfl⟩ | ⟨he, hts⟩
+  · rfl
+  · exact absurd he (by decide)
+  · exact absurd he (by decide)
+  · simpa using hts
+
+theorem names_useNamed {Q : Constr S4}
+    (h : Names useNamedProg.decls [.concept "HasBitFlip" [tv "T"]] Q) :
+    Q ∈ [.concept "HasBitFlip" [tv "T"], .concept "copy_constructible" [tv "T"], bitFlipReq] := by
+  refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
+  intro C σs αs Qs Q hL hc hq
+  simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hc hL
+  rcases hc with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+    simp at hL <;> subst hL <;> simp at hq ⊢
+  rcases hq with rfl | rfl <;>
+    simp [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup, Param.subst, Req.subst,
+      Expr.subst]
+
+/-- `OneReq` under `HasBitFlip<T>`, the header of `bit_not` and of `flip`, as
+`oneReq_flip2`. -/
+theorem oneReq_useNamed : OneReq useNamedProg.decls [.concept "HasBitFlip" [tv "T"]] := by
+  have key : ∀ {ps : List (Param S4)} {rs : List (Req S4)},
+      Names useNamedProg.decls [.concept "HasBitFlip" [tv "T"]] (.requires ps rs) →
+      ps = [val (tv "T") "a"] ∧ rs = [⟨.un .compl (var "a"), .sameAs, tv "T"⟩] := fun hn => by
+    have := names_useNamed hn
+    simpa using this
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro ps ps' rs rs' r r' τ τ' hn hr hn' hr' _ _ _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    obtain ⟨rfl, rfl⟩ := key hn'
+    simp at hr hr'
+    rw [hr.2, hr'.2]
+  · intro ps rs u a τ b₁ b hn _ hty _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hty
+  · intro ps rs o a a' τ b₁ b₂ b hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs f ts es τ τ' hn hr _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+  · intro ps rs σ a es τ τ' ts hn hr _ _
+    obtain ⟨rfl, rfl⟩ := key hn
+    simp at hr
+
+theorem useNamed_oneReq :
+    ∀ d ∈ useNamedProg.decls, ∀ h, d.header = some h → OneReq useNamedProg.decls h.reqs :=
+  fun d hd h hh => by
+    simp [Program.decls, Item.decls] at hd
+    rcases hd with rfl | rfl | rfl | rfl | rfl <;>
+      simp [Decl.header, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hh
+    all_goals (subst hh; exact oneReq_useNamed)
+
+/-- A call reaches `flip_byte`, or the instance of `flip` at the one type of
+its argument. -/
+theorem useNamed_coherent : Coherent useNamedProg.decls := by
+  intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  have key : ∀ {ps : List (Param S4)} {B : Body S4}, Picks useNamedProg.decls f ts ps B →
+      (f = "flip_byte" ∧ ps = [val tByte "x"] ∧ B = .ret (bitNotCall tByte)) ∨
+      ∃ T, f = "flip" ∧ ts = [T] ∧ ps = [val (tv "T") "x"].map (Param.subst (TSubst.mk ["T"] [T])) ∧
+        B = (Body.ret (bitNotCall (tv "T")) : Body S4).subst (TSubst.mk ["T"] [T]) := by
+    intro ps B h
+    rcases h with ⟨τ, hm, _⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, hi, hts⟩
+    · simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hm
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := hm
+      exact .inl ⟨rfl, rfl, rfl⟩
+    · simp [Program.decls, Item.decls, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD] at hm
+      obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
+      simp only [Decl.inst] at hi
+      split at hi
+      · rename_i hl
+        match σs, hl with
+        | [T], _ =>
+          simp only [Decl.subst, Option.some.injEq, Decl.func.injEq, true_and] at hi
+          obtain ⟨rfl, rfl, rfl⟩ := hi
+          refine .inr ⟨T, rfl, ?_, rfl, rfl⟩
+          subst hts
+          simp [Param.subst, Ty.subst, TSubst.mk, List.lookup]
+      · exact nomatch hi
+  rcases key h1 with ⟨rfl, rfl, rfl⟩ | ⟨T, rfl, rfl, rfl, rfl⟩ <;>
+    rcases key h2 with ⟨he, rfl, rfl⟩ | ⟨T', he, hts, rfl, rfl⟩
+  · exact absurd rfl hne
+  · exact absurd he (by decide)
+  · exact absurd he (by decide)
+  · simp only [List.cons.injEq, and_true] at hts
+    subst hts
+    exact absurd rfl hne
+
+/-- **Admitted**: `bit_not<byte>{}(x)` in a function, and `bit_not<T>{}(x)`
+in a template whose constraint names `~` on `T`. -/
+theorem useNamed_admitted : useNamedProg.admitted (funFirst useNamedProg.decls) := by
+  refine ⟨useNamed_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, useNamed_unique,
+    useNamed_oneBest, useNamed_oneType, useNamed_oneReq, useNamed_coherent,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD]
+  · simp [Item.tests, Expr.Guarded, Expr.GuardedL]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD]
+  · simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD]
+  · simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, copyConstructibleD, hasBitFlipD, bitNotD, flipByteD, flipNamedD]
+
+/-- Under `copyable<T>` only `copyable<T>` is named: the library concept has
+no constraint to unfold. -/
+theorem names_copyable {Q : Constr S4}
+    (h : Names [copyConstructibleD, copyableD, hasBitFlipD, bitNotD] [.concept "copyable" [tv "T"]] Q) :
+    Q = .concept "copyable" [tv "T"] := by
+  have := names_closed (L := [.concept "copyable" [tv "T"]]) (fun Q hQ => hQ) ?_ h
+  · simpa using this
+  intro C σs αs Qs Q hL hc hq
+  simp at hL
+  obtain ⟨rfl, rfl⟩ := hL
+  simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD] at hc
+  obtain ⟨rfl, rfl⟩ := hc
+  simp at hq
+
+/-- `copyable<T>` does not entail `HasBitFlip<T>`: `~a` at `T a` has no rule,
+and nothing named requires it. -/
+theorem not_hasBitFlip_copyable :
+    ¬ Ent [copyConstructibleD, copyableD, hasBitFlipD, bitNotD] [.concept "copyable" [tv "T"]]
+      (.concept "HasBitFlip" [tv "T"]) := by
+  intro h
+  cases h with
+  | Q_Named hN => simpa using names_copyable hN
+  | Q_Concept hd _ hQ =>
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hd
+    rcases hd with hd | hd | hd | hd
+    · simp [copyConstructibleD] at hd
+    · simp [copyableD] at hd
+    · cases hd
+      cases hQ with
+      | cons _ hQ =>
+        cases hQ with
+        | cons hR _ =>
+          cases hR with
+          | Q_Named hN => cases names_copyable hN
+          | Q_Req hrs =>
+            cases hrs with
+            | cons he _ =>
+              cases he with
+              | T_Req hN _ _ _ => cases names_copyable hN
+              | T_Conv hN _ _ _ => cases names_copyable hN
+    · simp [bitNotD] at hd
+
+/-- `flip` under `copyable<T>` is not ok: `bit_not<T>{}` and its call ask
+`HasBitFlip<T>` (T-AggUse, T-ObjUse), which `copyable<T>` does not entail,
+and no constraint names the call itself (T-Req, T-Conv). -/
+theorem flipUnnamed_not_ok :
+    ¬ DeclOK [copyConstructibleD, copyableD, hasBitFlipD, bitNotD] flipUnnamedD := by
+  intro h
+  cases h with
+  | D_Template _ _ _ _ hB =>
+    cases hB with
+    | T_Return he =>
+      cases he with
+      | T_Req hN _ _ _ => cases names_copyable hN
+      | T_Conv hN _ _ _ => cases names_copyable hN
+      | T_ObjUse _ hm _ hQ _ _ =>
+        simp [copyConstructibleD, copyableD, hasBitFlipD, bitNotD] at hm
+        obtain ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := hm
+        cases hQ with
+        | cons hQ _ =>
+          exact not_hasBitFlip_copyable
+            (by simpa [Constr.subst, Ty.substL, Ty.subst, TSubst.mk, List.lookup] using hQ)
+
+/-- **Not admitted**, at every ranking, although C++ compiles it: the
+constraint of the caller does not name `~` on `T`. -/
+theorem useUnnamed_not_admitted (R : Ranking useUnnamedProg.decls) : ¬ useUnnamedProg.admitted R := by
+  intro h
+  have hok := h.ok
+  simp only [Program.ok, ItemsOK, List.nil_append, List.cons_append] at hok
+  exact flipUnnamed_not_ok hok.2.2.2.2.1
+
 end Listings
 
 end Jlt.Featherweight
