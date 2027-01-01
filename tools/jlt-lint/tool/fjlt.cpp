@@ -18,7 +18,7 @@
 // The check is a whitelist.  It walks the declarations written in the main
 // file, form by form, and every node that is not a form of the grammar, or
 // an implicit node that Clang inserts for one, is a finding: its kind, its
-// place, and the row of tab:kernel-absent or tab:kernel-notyet where one
+// place, and the row of tab:posture-excludes, tab:kernel-absent or tab:kernel-notyet where one
 // applies.  Template patterns are judged as written; their instantiations
 // are derived and are not walked.
 //
@@ -64,19 +64,19 @@ using namespace clang;
 
 // The rows of the paper's tables that a finding names.
 constexpr const char* kAbsAddress =
-    "tab:kernel-absent: a result that depends on an address (1a)";
+    "tab:posture-excludes: a result that depends on an address (1a)";
 constexpr const char* kAbsGlobal =
-    "tab:kernel-absent: reading a mutable global, keeping state between calls (1a)";
+    "tab:posture-excludes: reading a mutable global, keeping state between calls (1a)";
 constexpr const char* kAbsWriteParam =
-    "tab:kernel-absent: writing through a parameter: a reference not to const, an "
+    "tab:posture-excludes: writing through a parameter: a reference not to const, an "
     "rvalue reference, a pointer (1b)";
-constexpr const char* kAbsVoid = "tab:kernel-absent: a function returning void (1b)";
+constexpr const char* kAbsVoid = "tab:posture-excludes: a function returning void (1b)";
 constexpr const char* kAbsThrow =
-    "tab:kernel-absent: input and output, an exception thrown (1b)";
+    "tab:posture-excludes: input and output, an exception thrown (1b)";
 constexpr const char* kAbs2a =
-    "tab:kernel-absent: a template whose body uses what its constraints do not name (2a)";
+    "tab:posture-excludes: a template whose body uses what its constraints do not name (2a)";
 constexpr const char* kAbsLoop =
-    "tab:kernel-absent: a loop on a condition, a recursion without a bound (3)";
+    "tab:posture-excludes: a loop on a condition, a recursion without a bound (3)";
 constexpr const char* kAbsSigned =
     "tab:kernel-absent: arithmetic at a signed or a floating type";
 constexpr const char* kAbsDivision =
@@ -386,7 +386,7 @@ class Checker {
                       kAbsGlobal);
       return refuse(d->getLocation(),
                     "not a form of FJlt: a constant at namespace scope (no row of "
-                    "tab:kernel-absent or tab:kernel-notyet names it)");
+                    "tab:posture-excludes, tab:kernel-absent or tab:kernel-notyet names it)");
     }
     refuse(d->getLocation(),
            std::string("not a form of FJlt: ") + d->getDeclKindName() + " declaration");

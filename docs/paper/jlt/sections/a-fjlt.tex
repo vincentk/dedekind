@@ -3,29 +3,18 @@
 \label{app:fjlt}
 
 \paragraph{The grammar of FJlt.}
-\phantomsection\label{app:grammar}Table~\ref{tab:kernel-absent} lists what the grammar leaves out because it breaks a clause of a rule or because the standard fixes no value for it, and Table~\ref{tab:kernel-notyet} what is only not yet in FJlt.
+\phantomsection\label{app:grammar}Table~\ref{tab:posture-excludes} lists what the grammar leaves out because it breaks a clause of a rule, Table~\ref{tab:kernel-absent} what it leaves out because the standard fixes no value for it, and Table~\ref{tab:kernel-notyet} what is only not yet in FJlt.
 
 \begin{table}[htbp]
-\caption{What the grammar of Figure~\ref{fig:kernel-syntax} leaves out for a reason of principle.}
+\caption{What the grammar of Figure~\ref{fig:kernel-syntax} leaves out because the standard fixes no value for it.}
 \label{tab:kernel-absent}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}Xl>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.4\linewidth}@{}}
 \toprule
-Not in the grammar & Clause & Remark \\
+Not in the grammar & Remark \\
 \midrule
-\multicolumn{3}{@{}l}{\emph{It breaks a clause of a rule}} \\
-A result that depends on an address: comparing addresses, converting one to an integer & 1a & \\
-Reading a mutable global, keeping state between calls & 1a & \\
-Writing through a parameter: a reference not to \texttt{const}, an rvalue reference, a pointer & 1b & \\
-A function returning \texttt{void} & 1b & All it does is an effect. \\
-Input and output, an exception thrown & 1b & An effect that the result carries, as in \texttt{std::expected}, breaks none. \\
-A template whose body uses what its constraints do not name & 2a & \\
-Two definitions of a name that differ where both apply & 2b & \\
-A loop on a condition, a recursion without a bound & 3 & \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{The standard fixes no value for it}} \\
-Arithmetic at a signed or a floating type & & Undefined where the result cannot be represented. \\
-Division and remainder by a variable outside a guard, a shift by a variable & & Undefined at some arguments. Division and remainder behind the guard are in the grammar. \\
-The bits of a struct, the bytes of an atom in sequence & & Padding and byte order are the implementation's. \\
+Arithmetic at a signed or a floating type & Undefined where the result cannot be represented. \\
+Division and remainder by a variable outside a guard, a shift by a variable & Undefined at some arguments. Division and remainder behind the guard are in the grammar. \\
+The bits of a struct, the bytes of an atom in sequence & Padding and byte order are the implementation's. \\
 \bottomrule
 \end{tabularx}
 \end{table}
