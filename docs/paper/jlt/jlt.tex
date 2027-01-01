@@ -36,7 +36,7 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 \begin{abstract}
 % Context
 \Cpp{} is a mainstream systems programming language, chosen where the run-time cost of abstraction must be minimal.
-It is a complex language whose type system is unsound.
+It is a complex language, and its standard leaves the behaviour of many programs undefined.
 % Inquiry
 On which programs of standard \Cpp{23} is a function a function in the mathematical sense, total and with a meaning that can be stated and checked, so that the guarantees of a sound typed calculus apply to them?
 % Approach
@@ -58,9 +58,9 @@ For Jlt, it is mechanised that agreement with the standard at each form gives ag
 The metatheory of System~F is cited.
 % Importance
 A mainstream systems language, as standardised and with a stock compiler, has a total functional core with a mechanised meaning.
-Code in that core keeps the run-time cost for which the language is chosen and gains the guarantees of a typed calculus.
+Code in that core does not leave the language that is chosen for its run-time cost, and gains the guarantees of a typed calculus.
 The criteria say how the core may be widened without losing them.
-Membership in the core is, apart from the agreement of overloads, a syntactic check on the tree that a stock compiler front end resolves.
+Membership in the core is decided on the tree that a stock compiler front end resolves, apart from coherence.
 \end{abstract}
 
 \input{sections/1-introduction}
