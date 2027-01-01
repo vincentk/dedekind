@@ -20,6 +20,12 @@ That a floating value keeps its bits when it is copied, at a NaN too, is an assu
 A member function is read with its class.
 A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
 A name of an entity of the standard library is part of a form, and the entity is not a definition of the program.
+A template of a library that states no constraint is not judged at its definition: the algorithms outside \texttt{std::ranges} state their requirements in the normative text, ``where the template parameters are not constrained, the names of template parameters are used to express type requirements''~\cite[{\texttt{algorithms.requirements}/4}]{cpp23standard}.
+A call of such a template is admitted where it is \emph{parametric at the use}: the code equivalent to the call, put in its place, is a program of Jlt, and so uses a type parameter of the caller only through what the caller's constraints name (clause~2a).
+For an entity of the standard library the equivalent code is the effect the standard specifies, as for \cppinline{ranges::fold_left} and \cppinline{std::cmp_equal}~\cite[{\texttt{alg.fold}/7, \texttt{utility.intcmp}/2}]{cpp23standard}, and where the effect is specified in words, as for \cppinline{std::accumulate}~\cite[{\texttt{accumulate}/2}]{cpp23standard}, the reading transcribes them.
+For a template of any other library it is the template's own definition, which is reachable where the template is instantiated~\cite[{\texttt{temp.pre}/10}]{cpp23standard}, so such a library is read as further units of the program.
+A function that the program has only as object code has neither: the meaning of a call of it is an assumption, stated as the clause of a form of its own (Definition~\ref{def:form}), and \RuleOne{} is not checked of it.
+The programs \texttt{library\_*} of \texttt{docs/\allowbreak paper/\allowbreak jlt/\allowbreak adversarial} write \cppinline{times} of Listing~\ref{lst:loop} with four algorithms of the standard library.
 Name lookup in a unit finds of an imported unit the declarations that it exports~\cite[\texttt{module.interface}, \texttt{module.import}]{cpp23standard}.
 A module partition~\cite[\texttt{module.unit}]{cpp23standard} is read as a unit like any other, since the division of a module into units is not visible outside the module.
 No unit imports itself, directly or through others~\cite[\texttt{module.import}]{cpp23standard}.
