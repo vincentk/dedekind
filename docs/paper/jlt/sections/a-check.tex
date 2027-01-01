@@ -66,6 +66,7 @@ The library is every file of its module directory.
 The standard ranges are the headers of \texttt{\_\_ranges/} of libc++~\cite{libcxx23}, copied as the compiler in use ships them, on every platform.
 Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its headers and its sources apart.
 The ranges library is constrained throughout and written for constant evaluation: its refusals are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned.
+These are verdicts on its definitions read as a program's, and a program that calls them is judged at the call (Appendix~\ref{app:program}).
 The archetype check judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
 For two fifths of the library's undecided templates that gap is the only reason.
 

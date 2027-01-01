@@ -64,7 +64,7 @@ using namespace clang;
 
 // The rows of the paper's tables that a finding names.
 constexpr const char* kAbsAddress =
-    "tab:posture-excludes: a result that depends on an address (1a)";
+    "tab:posture-excludes: a result that depends on where an object is stored (1a)";
 constexpr const char* kAbsGlobal =
     "tab:posture-excludes: reading a mutable global, keeping state between calls (1a)";
 constexpr const char* kAbsWriteParam =
@@ -74,9 +74,9 @@ constexpr const char* kAbsVoid = "tab:posture-excludes: a function returning voi
 constexpr const char* kAbsThrow =
     "tab:posture-excludes: input and output, an exception thrown (1b)";
 constexpr const char* kAbs2a =
-    "tab:posture-excludes: a template whose body uses what its constraints do not name (2a)";
+    "tab:posture-excludes: a template of the program whose body uses what its constraints do not name (2a)";
 constexpr const char* kAbsLoop =
-    "tab:posture-excludes: a loop on a condition, a recursion without a bound (3)";
+    "tab:posture-excludes: a loop on a condition with no bound stated before its first step, a recursion without a bound (3)";
 constexpr const char* kAbsSigned =
     "tab:kernel-absent: arithmetic at a signed or a floating type";
 constexpr const char* kAbsDivision =

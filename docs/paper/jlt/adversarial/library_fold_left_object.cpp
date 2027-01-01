@@ -5,6 +5,7 @@
 // code uses T and F only through what IsEndomorphism names: copying, and f(a).
 // A form of Jlt by its reading as the counted loop (Fold.fold_eval).
 // Refused by: the grammar of FJlt, which has no clause for the call.
+// The includes stand for `import std;`, which the test driver does not build.
 #include <concepts>
 #include <cstddef>
 #include <functional>

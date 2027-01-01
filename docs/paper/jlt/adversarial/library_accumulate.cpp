@@ -6,6 +6,7 @@
 // acc = op(acc, *i), which uses T and F through what IsEndomorphism names.
 // The iterators of the view are addresses of no object of the program.
 // Refused by: the grammar of FJlt (member calls begin and end, the call).
+// The includes stand for `import std;`, which the test driver does not build.
 #include <concepts>
 #include <cstddef>
 #include <functional>

@@ -3,6 +3,7 @@
 // here it yields n copies of f, which a fold then applies.  The pipe is an
 // operator at a type that depends on F and that no constraint names.
 // Refused by: clause 2a at the pipe, and the grammar of FJlt.
+// The includes stand for `import std;`, which the test driver does not build.
 #include <concepts>
 #include <cstddef>
 #include <functional>

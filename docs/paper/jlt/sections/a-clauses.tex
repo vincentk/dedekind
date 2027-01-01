@@ -10,22 +10,22 @@ That a floating value keeps its bits when it is copied, at a NaN too, is an assu
 \begin{enumerate}
 \item[(a)] A form may ask of a part a class of trees decidable on the tree, as that it is a constant expression, and a node that matches a form still matches it when a part is replaced by another tree of the same sort, type and class.
 \item[(b)] The body of a function is a part of the form that defines it, and the tree of a form has no loop and no \cppinline{goto} below its root.
-\item[(c)] A form that is a loop, or that evaluates or calls one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as another of its parts, its \emph{bound}, gives, as the standard does.
+\item[(c)] A form that is a loop, or that evaluates or calls one of its parts a number of times that depends on the values of its parts, has a clause that does so by $\mathit{iter}$, as often as a count that its parts give before the first call, its \emph{bound}, says, as the standard does.
 \item[(d)] No form but a structural one and a template binds a variable over a part.
 \item[(e)] A family counts as one clause, with its terms computed from the index.
 \end{enumerate}
 
 \paragraph{The program and its forms (Definitions~\ref{def:program} and~\ref{def:form}).}
-\phantomsection\label{app:program}A form that is a family is indexed by the number of its parts, as a call has for each number of arguments, by the value of a literal, by a constant operand, or by the required expression that a call is (Definition~\ref{def:dictionary}).
+\phantomsection\label{app:program}A form that is a family is indexed by the number of its parts, as a call has for each number of arguments, by the value of a literal, by a constant operand, by the required expression that a call is (Definition~\ref{def:dictionary}), or by the entity of a library that a call names and the types at which it is resolved.
 A member function is read with its class.
 A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
 A name of an entity of an imported library is part of a form, and the entity is not a definition of the program.
 A template of a library that states no constraint is not judged at its definition: the algorithms outside \texttt{std::ranges} state their requirements in the normative text, ``where the template parameters are not constrained, the names of template parameters are used to express type requirements''~\cite[{\texttt{algorithms.requirements}/4}]{cpp23standard}.
-A call of such a template is sugar (Definition~\ref{def:sugar}) where it is \emph{parametric at the use}: the code equivalent to the call, put in its place, is a program of Jlt, and so uses a type parameter of the caller only through what the caller's constraints name (clause~2a).
+A call of such a template is sugar (Definition~\ref{def:sugar}) where it is \emph{parametric at the use}: the code equivalent to the call, put in its place, is a program of Jlt, and so uses a type parameter of the caller only through what the caller's constraints name (clause~2a), so the free theorems are those of the caller.
 For an entity of the standard library the equivalent code follows from what the standard specifies of it, its effect or its result, as for \cppinline{ranges::fold_left} and \cppinline{std::cmp_equal}~\cite[{\texttt{alg.fold}/1 and~/7, \texttt{utility.intcmp}/2}]{cpp23standard}, and where the effect is specified in words, as for \cppinline{std::accumulate}~\cite[{\texttt{accumulate}/2}]{cpp23standard}, the reading transcribes them.
 For a template of any other library it is the template's own definition, which is reachable where the template is instantiated~\cite[{\texttt{temp.pre}/10}]{cpp23standard}.
-A function that the program has only as object code has neither: the meaning of a call of it is an assumption, stated as the clause of a form of its own (Definition~\ref{def:form}), and \RuleOne{} is not checked of it.
-The programs \texttt{library\_*} of \texttt{docs/\allowbreak paper/\allowbreak jlt/\allowbreak adversarial} write \cppinline{times} of Listing~\ref{lst:loop} with four algorithms of the standard library.
+A function that the program has only as object code has neither: the meaning of a call of it is an assumption, stated as the clause of a form of its own (Definition~\ref{def:form}), whose criteria are assumed and not checked.
+The programs \texttt{library\_*} of \texttt{docs/\allowbreak paper/\allowbreak jlt/\allowbreak adversarial} write \cppinline{times} of Listing~\ref{lst:loop} with four algorithms of the standard library, three of them parametric at the use and one not, at the pipe of \cppinline{views::transform}.
 Name lookup in a unit finds of an imported unit the declarations that it exports~\cite[\texttt{module.interface}, \texttt{module.import}]{cpp23standard}.
 A module partition~\cite[\texttt{module.unit}]{cpp23standard} is read as a unit like any other, since the division of a module into units is not visible outside the module.
 No unit imports itself, directly or through others~\cite[\texttt{module.import}]{cpp23standard}.
@@ -39,7 +39,7 @@ A unit that holds \cppinline{main}~\cite[\texttt{basic.start.main}]{cpp23standar
 \paragraph{The structural clauses (Definition~\ref{def:structural}).}
 A function definition, its parameters by value or by reference to \cppinline{const} and not \cppinline{volatile}, has the abstraction over its parameters of the image of its body, a parameter the variable bound there, and \cppinline{return e;} the image of \cppinline{e}.
 \phantomsection\label{app:clause:reference}The type \cppinline{const T&} of a parameter has the image of \cppinline{T}.
-The reference binds to the argument~\cite[{\texttt{dcl.init.ref}}]{cpp23standard}, no definition changes its argument, and a program of Jlt returns by value, keeps no reference in a field and compares no addresses, so nothing observes the reference (\RuleOne{}).
+The reference binds to the argument~\cite[{\texttt{dcl.init.ref}}]{cpp23standard}, no definition changes its argument, and in a program of Jlt no result depends on where an object is stored, so nothing observes the reference (\RuleOne{}).
 The two differ as types of \Cpp{} and not in their images, and nothing is rewritten, so a later definition that names the function finds it as declared.
 A call of a defined function has that function's name, applied to the images of the arguments.
 A variable is \emph{constant} when it is \cppinline{const} and not \cppinline{volatile}, of a type with no \cppinline{mutable} member~\cite[{\texttt{dcl.type.cv}}]{cpp23standard}, and constant-initialised~\cite[{\texttt{basic.start.static}}]{cpp23standard}, and its definition has the image of its initialiser.
@@ -69,7 +69,7 @@ A form with any other operation on such a value has no clause, nor has one that 
 A class template and a concept give a type at each list of type arguments, which may be type parameters, expanded as abbreviations, so each image is a term of System~F.
 
 \phantomsection\label{app:clause:copy}A value of a type parameter may be copied whether or not a constraint names the copy.
-A type with an image is an atom, a class of Section~\ref{sec:fjlt}, a class of the library with a clause, or a type parameter that stands for one of these.
+The types with an image here are an atom, a class of Section~\ref{sec:fjlt}, a class of the library with a clause, and a type parameter that stands for one of these, and a clause that gives another type an image gives the argument of this paragraph for it.
 An atom is a scalar type, and the standard gives such a class a copy constructor that copies member by member~\cite[{\texttt{class.copy.ctor}}]{cpp23standard}, so a copy has the image of what it copies.
 Its move constructor moves member by member, and to move a scalar is to copy it, so a move has that image too and leaves the original as it was.
 It gives the class an assignment likewise, unless a field is \cppinline{const}~\cite[{\texttt{class.copy.assign}}]{cpp23standard}, and a use that copies or assigns at a type that cannot does not compile, so it is no program.
@@ -145,6 +145,7 @@ The form \cppinline{~e}, with \cppinline{e} of type \cppinline{byte} or of an un
 \mathit{compl}_{w+1} := \lambda p^{\mathit{Bool} \times \mathit{Bits}^w}.\,(\mathit{compl}_1\,(\pi_1\,p),\; \mathit{compl}_w\,(\pi_2\,p)) .
 \end{gather*}
 The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+At another integer or character type the image is $\mathit{compl}_{w'}$ after the promotion, a conversion of Table~\ref{tab:bits}, with $w'$ the width of the promoted type, where the bits of a signed value are those of the unsigned one congruent to it.
 At \cppinline{byte} the standard defines \cppinline{~} through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which reduces modulo $2^w$ through the underlying type and so keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}, {\texttt{conv.integral}}]{cpp23standard}.
 So the clause is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written out.
 

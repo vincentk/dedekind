@@ -4,6 +4,7 @@
 // of the fold.  The mechanised reading of the fold asks that the step be a
 // variable, so this one is stated and tested.
 // Refused by: the grammar of FJlt, which has no clause for the call.
+// The includes stand for `import std;`, which the test driver does not build.
 #include <concepts>
 #include <cstddef>
 #include <functional>
