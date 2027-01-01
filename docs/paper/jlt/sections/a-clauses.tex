@@ -96,6 +96,8 @@ An unsigned type below the rank of \cppinline{unsigned int} is promoted to \cppi
 Division is undefined at a zero divisor, and a shift at a count of the width or more~\cite[{\texttt{expr.mul}}, {\texttt{expr.shift}}]{cpp23standard}, so either has a clause only where that operand is a constant of the form's tree, and so no part, or where the form tests it first, as \cppinline{b == 0u ? c : a % b} does, which has a value at every \cppinline{a}, \cppinline{b} and \cppinline{c}.
 At a floating type $+0$ and $-0$ are two bit sequences that \cppinline{==} identifies, and a NaN equals nothing, so \cppinline{==} is no equivalence there, and FJlt reads the bits, through \cppinline{std::strong_order}, which is IEEE~754's \emph{totalOrder} where the type follows it~\cite[{\texttt{cmp.alg}}]{cpp23standard}.
 The result of \cppinline{std::strong_order} at a floating type is a \cppinline{strong_ordering}, whose image is the data type $\mathit{Unit} + \mathit{Unit} + \mathit{Unit}$ of its three values.
+Where one of two integer operands is signed and the standard converts both to an unsigned type, \cppinline{==} and \cppinline{<} compare the converted bits and not the numbers~\cite[{\texttt{expr.arith.conv}}]{cpp23standard}, and FJlt does not read that conversion, which narrows.
+The comparison of the numbers is written as a test of the sign and then the cast, \cppinline{i < 0 ? false : static_cast<unsigned>(i) == k}, which is the specified effect of \cppinline{std::cmp_equal}~\cite[{\texttt{utility.intcmp}/2}]{cpp23standard}.
 
 \begin{table}[htbp]
 \centering
