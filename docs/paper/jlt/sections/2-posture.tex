@@ -63,7 +63,7 @@ The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in
 A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
 Table~\ref{tab:posture-excludes} lists what each clause excludes.
 \RuleOne{} aims at substitution: a call may be replaced by its value, anywhere (Theorem~\ref{thm:replacement}), also with only some arguments known, which is partial evaluation~\cite[Definition~4.1]{jones1993partial}\cite[{\texttt{basic.start.static}/3}]{cpp23standard}.
-A parameter by value and one by reference to \cppinline{const} then have the same $\mathit{meaning}$, and either may be written for the other (Appendix~\ref{app:posture}).
+A parameter by value and one by reference to \cppinline{const} then have the same $\mathit{meaning}$, and either may be written for the other where the body does not assign to it (\texttt{Mode.eval\_iff}, \texttt{Mode.Program.admitted\_swap}, Appendix~\ref{app:posture}).
 A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
 
 The first \cppinline{flip} of Listing~\ref{lst:flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
@@ -73,7 +73,7 @@ The second reads its argument and returns the result, and its $\mathit{meaning}$
 
 \paragraph{Rule 2, parametric polymorphism: no free names.}
 \phantomsection\label{def:rule2}
-\textbf{(2a)}~A template's body uses a type parameter, and a value of that type, only in the ways its constraints name, and to pass the value on, copy or move it and return it, where the copy or the moved value equals the value it was made from.
+\textbf{(2a)}~A template's body, and the code of a library that it calls, use a type parameter, and a value of that type, only in the ways the template's constraints name, and to pass the value on, copy or move it and return it, where the copy or the moved value equals the value it was made from.
 \textbf{(2b)}~At a use where two definitions of a name both apply, they give the same result.
 
 \begin{listing}[htb]

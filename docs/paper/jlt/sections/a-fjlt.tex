@@ -54,6 +54,8 @@ The general \texttt{for} loop, the range-based \texttt{for}, a lambda, a constra
 A sequence of Figure~\ref{fig:kernel-syntax} is empty only where \Cpp{} allows it: a template has a type parameter, and a concept, a \texttt{requires} clause and a \texttt{requires} expression each have a constraint or a requirement, a program being well formed (Definition~\ref{def:program}).
 The Lean development also admits the empty ones, and declares the two concepts of the library so.
 The last group names no form of the grammar: it is clause~(2b), asked of the definitions of a name.
+The Clause column names the clause that a condition serves.
+The condition reaches it also through Jlt: an admitted program is a program of Jlt (Corollary~\ref{thm:fjlt:member}), whose criteria ask that clause (Section~\ref{sec:jlt:criteria}).
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.66\linewidth}l>{\raggedright\arraybackslash}p{0.17\linewidth}@{}}
 \caption{The conditions on a program of Figure~\ref{fig:kernel-syntax} that its grammar does not express, each with the clause of a rule that asks for it and the field of \texttt{Program.admitted} that states it. A row marked \emph{assumed} is a hypothesis that no field states.}\label{tab:kernel-conditions} \\
