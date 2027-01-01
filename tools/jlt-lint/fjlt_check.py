@@ -121,7 +121,13 @@ def main():
             "compiler error" if "compiler reports an error" in out else short(fs, 2))
         if a.verbose:
             sys.stderr.write(out)
-        print(f"| {f.stem} | {compiler} | {want} | {why} | {cell} |")
+        # Compared wherever the verdict does not rest on coherence, which the
+        # mode lists as an obligation and does not decide.
+        ok = v == want or "not decided" in why
+        if not ok:
+            bad = 1
+        mark = "" if ok else " **MISMATCH**"
+        print(f"| {f.stem} | {compiler} | {want} | {why} | {cell}{mark} |")
     return bad
 
 

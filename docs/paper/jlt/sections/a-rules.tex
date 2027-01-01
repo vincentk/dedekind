@@ -110,7 +110,7 @@ Then $f$ decides $R$ (Corollary~\ref{cor:jlt:decidable}).
 An admitted program is a program of Jlt (Corollary~\ref{thm:fjlt:member}).
 That $f$ has a value at $x$ by the rules, and one only, is also mechanised directly (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, \texttt{Posture.rule1a\_function}, \texttt{Posture.rule1a\_template}), and a value of type \cppinline{bool} is true or false (\texttt{Instances.tests\_boolean}).
 Every test of the program has its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
-Where the result type is an atom, \cppinline{f(x) == y} is an expression of the grammar, so the characteristic function of $R$ is again a function of FJlt.
+Where the result type is an atom with \cppinline{==} in the grammar, \cppinline{f(x) == y} is an expression of the grammar, so the characteristic function of $R$ is again a function of FJlt.
 \end{proof}
 
 \begin{table}[htbp]

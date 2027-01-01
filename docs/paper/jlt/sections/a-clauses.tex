@@ -18,7 +18,7 @@ That a floating value keeps its bits when it is copied, at a NaN too, is an assu
 \paragraph{The program and its forms (Definitions~\ref{def:program} and~\ref{def:form}).}
 \phantomsection\label{app:program}A form that is a family is indexed by the number of its parts, as a call has for each number of arguments, by the value of a literal, by a constant operand, by the required expression that a call is (Definition~\ref{def:dictionary}), or by the entity of a library that a call names and the types at which it is resolved.
 A member function is read with its class.
-A class declared in a function is read as if defined just before that function, over the type parameters of an enclosing template, since it can odr-use no local variable of the function~\cite[{\texttt{class.local}}]{cpp23standard}.
+A class declared in a function that names nothing declared in that function is read as if defined just before it, over the type parameters of an enclosing template.
 A name of an entity of an imported library is part of a form, and the entity is not a definition of the program.
 A template of a library that states no constraint is not judged at its definition: the algorithms outside \texttt{std::ranges} state their requirements in the normative text, ``where the template parameters are not constrained, the names of template parameters are used to express type requirements''~\cite[{\texttt{algorithms.requirements}/4}]{cpp23standard}.
 A call of such a template is sugar (Definition~\ref{def:sugar}) where it is \emph{parametric at the use}: the code equivalent to the call, put in its place, is a program of Jlt, and so uses a type parameter of the caller only through what the caller's constraints name (clause~2a), so the free theorems are those of the caller.
@@ -199,7 +199,7 @@ A template that returns a \cppinline{float} from a call whose constraint states 
 
 \paragraph{Coherence, tested at the template.}
 \phantomsection\label{app:settles}Coherence (Definition~\ref{def:coherent}) is a property of a program with its uses, asked of the definition chosen at each use.
-It can be tested at a template alone where the name is not looked up in the namespaces of its arguments, as a qualified name is not~\cite[{\texttt{basic.lookup.argdep}}]{cpp23standard}, so that its candidates at every use are the functions declared before the template~\cite[{\texttt{temp.res.general}}]{cpp23standard}.
+It can be tested at a template alone where the name is not looked up in the namespaces of its arguments, as a qualified name is not~\cite[{\texttt{basic.lookup.argdep}}]{cpp23standard}, so that its candidates at every use are the functions declared before the template~\cite[{\texttt{temp.res.general}}]{cpp23standard}, and where no candidate is specialised after it.
 The template's constraint then \emph{settles} the choice when each candidate for that number of arguments is a template over the types of its arguments, and the constraint subsumes the candidate's constraint~\cite[{\texttt{temp.constr.order}}]{cpp23standard} or has the negation of it, an atomic constraint~\cite[{\texttt{temp.constr.op}}]{cpp23standard}, as a conjunct.
 The compiler then chooses the same candidate at every use, so a program in which every choice is settled, each name with the clause of the candidate chosen, is coherent.
 
