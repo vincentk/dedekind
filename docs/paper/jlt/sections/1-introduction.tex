@@ -30,7 +30,7 @@ Ironclad \Cpp{} proved memory safety for its subset, without templates~\cite{del
 \end{tikzcd}
 \caption{The languages of this paper and their maps.
 A hooked arrow is the inclusion of a subset, and a half head marks a partial map.
-The left column is three subsets of \Cpp{23}, each included in the next: the posture is the set of programs that keep the three rules, Jlt is the part of it that meets the criteria for having a $\mathit{meaning}$, and a program is \emph{admitted}, into FJlt, when a grammar derives it.
+The left column is three subsets of \Cpp{23}, each included in the next: the posture is the set of programs that keep the three rules, Jlt is the part of it that meets the criteria for having a $\mathit{meaning}$, and a program is \emph{admitted}, into FJlt, when its grammar derives it and it meets its conditions and typing rules (Section~\ref{sec:fjlt}).
 $\mathit{parse}$ reads a resolved program (Definition~\ref{def:program}) as a term over a list of forms, and $\mathit{clauses}$ gives such a term its image in System~F (Definitions~\ref{def:parse} and~\ref{def:clauses}), so the $\mathit{meaning}$ of a program of Jlt is the row through the term.
 On FJlt both stages of the standard are formalised.
 The maps of the top two rows are partial at any limits of an implementation, and those of the bottom two are total.}
