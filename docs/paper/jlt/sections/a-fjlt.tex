@@ -44,7 +44,7 @@ A loop over several variables, nested loops & Written today with a struct and he
 Recursion with a bound & \\
 Division and remainder by a constant without a guard, a shift by a constant & Table~\ref{tab:bits} lists them as forms of Jlt. \\
 \texttt{if} without \texttt{else}, an early return & \\
-Implicit conversions other than of a literal and those in the signature of an operator, casts at floating types and from \texttt{byte} & \\
+Implicit conversions that narrow, other than of a literal that fits and those in the signature of an operator, casts at floating types and from \texttt{byte} & \\
 Disjunction and negation of constraints & A disjunction has an image, a choice between two records. \\
 Type members of a struct & Its image is one more type variable. \\
 A struct template named without its arguments & The standard deduces them at an initialisation, and inside the template supplies its own~\cite[{\texttt{dcl.type.class.deduct}/1, \texttt{temp.local}/1}]{cpp23standard}. \\
@@ -92,7 +92,7 @@ A required expression calls only functions declared before it, and no function o
 \midrule
 \multicolumn{3}{@{}l}{\emph{What the rules need to be the standard's}} \\
 An initialiser, an assignment, an argument and a returned value have exactly the type asked for. &  & \texttt{ok} \\
-An integer literal of type \texttt{int} may stand where the standard converts it to another integral type, if its value fits there. &  & in the source \\
+An integer literal of type \texttt{int} may stand where the standard converts it to another integral type, if its value fits there, and a value of an integral type where the other type represents every value of its own. &  & in the source \\
 A local that a body declares, other than the index of a loop, has a name other than those of the parameters, of the fields and of the locals before it. &  & \texttt{fresh} \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. &  & \texttt{deducible} \\
 An operator that has no value at a zero divisor \texttt{d} occurs only in the branch of a choice or of an \texttt{if} with the condition \texttt{d == 0} or \texttt{d != 0} where \texttt{d} is not zero. &  & \texttt{cond}, \texttt{guarded} \\
@@ -105,7 +105,7 @@ Two definitions of a struct of one name are the same, and likewise of a concept,
 Among the definitions of a name that accept the same argument types and whose constraints hold there, one is better than each of the others~\cite[{\texttt{over.match.viable}/3, \texttt{over.match.best.general}/2, \texttt{temp.func.order}}]{cpp23standard}. & 2b & \texttt{oneBest} \\
 Where two definitions of a name accept the same argument types, they give the same result type. & 2b & \texttt{oneType} \\
 Two definitions of a name give the same result at any arguments that both accept by number and by type, whether or not their constraints hold there. & 2b & \texttt{coherent} \\
-Two definitions of a name that apply at one argument, one of them by the conversion of a literal, agree there, and the conversion between their result types is injective (Equation~\eqref{eq:square}). & 2b & \texttt{coherentSq} \\
+Two definitions of a name that apply at one argument, one of them by the conversion of a literal or of a value, agree there, and the conversion between their result types is injective (Equation~\eqref{eq:square}). & 2b & \texttt{coherentSq} \\
 \end{longtable}
 
 \paragraph{What the grammar reaches.}
@@ -288,6 +288,7 @@ a test & \texttt{dcl.pre}/10, \texttt{expr.const}/5.3, /5.7, /5.8, /5.9 & \textt
 \multicolumn{4}{@{}l}{\emph{Conditions of Table~\ref{tab:kernel-conditions}}} \\
 exact types & \texttt{dcl.init.general}/16.9, \texttt{over.match.best.general}/3 & in every rule & Restricts. \\
 integer literal & \texttt{lex.icon}/3, \texttt{conv.integral}/3, \texttt{expr.arith.conv}/1.3, \texttt{dcl.init.list}/7.4.2, \texttt{temp.deduct.call}/1 & in the resolved program & A reading of the source, not of the rules. \\
+converted value & \texttt{dcl.init.general}/16.9, \texttt{conv.integral}/3, \texttt{dcl.init.list}/7.4 & \texttt{Atoms.Widens}, \texttt{Typed.T\_Widen}, \texttt{Eval.widen} & A reading of the source. Restricts: \Cpp{} also converts where it narrows. \\
 fresh local & \texttt{basic.scope.pdecl}/1, \texttt{basic.scope.block}/2 & \texttt{Decl.Fresh} & \\
 assigns own locals (1b) & \texttt{expr.ass}/1, \texttt{class.mfct.non.static}/2 & \texttt{Decl.Cond}, \texttt{readOnly} & \\
 body through constraints (2a) & \texttt{temp.res.general}/6.1, \texttt{temp.inst}/17 & \texttt{D\_Template}, \texttt{T\_Use} & \\
@@ -336,6 +337,8 @@ That is the declaration the standard finds, because a local's name is not in sco
 In a call operator a field is read as \texttt{(*this).y}~\cite[{\texttt{class.mfct.non.static}/2}]{cpp23standard}, and a parameter of the same name is found first, as in $\Gamma$.
 \textsc{T-Const} gives a literal the type of its table~\cite[{\texttt{lex.icon}/3}]{cpp23standard}.
 Where the standard converts a literal of type \texttt{int} to the type asked for, the resolved program writes the constant of that type, which is the converted value~\cite[{\texttt{conv.integral}/3, \texttt{expr.arith.conv}/1.3}]{cpp23standard}.
+Where it converts a value of an integral type to one that represents every value of that type, the resolved program writes the cast, which keeps the value (\texttt{Eval.\allowbreak widen}).
+A conversion of a value that narrows is not read, though copy-initialisation makes it~\cite[{\texttt{dcl.init.general}/16.9}]{cpp23standard}: there the cast is written.
 At a deduced parameter the standard does not convert, so there the literal stays \texttt{int}~\cite[{\texttt{temp.deduct.call}/1}]{cpp23standard}.
 A constant of \texttt{byte} is written \texttt{byte\{c\}}, which is list-initialisation of an enumeration and not a literal~\cite[{\texttt{dcl.init.list}/3.8}]{cpp23standard}, and Table~\ref{tab:plugs} reads it as a constant.
 
@@ -367,7 +370,7 @@ In \textsc{T-Use} the types $\overline{\sigma}$ are those of deduction: every $\
 The constraints of the callee are checked at the caller's arguments, as the standard checks them at deduction~\cite[{\texttt{temp.deduct.general}/5, \texttt{temp.inst}/17}]{cpp23standard}.
 \textsc{T-Obj} and \textsc{T-ObjUse} take the call operator, a candidate of the call~\cite[{\texttt{over.call.object}/1}]{cpp23standard}, and the only one of the grammar's struct.
 \textsc{T-Agg} is aggregate initialisation, since a struct of the grammar has no constructor, no private member and no virtual function~\cite[{\texttt{dcl.init.aggr}/1, \texttt{dcl.init.list}/3.4}]{cpp23standard}.
-Each field is copy-initialised from its element~\cite[{\texttt{dcl.init.aggr}/4.2}]{cpp23standard}, which under exact types is no conversion, and a literal that fits is not narrowed~\cite[{\texttt{dcl.init.list}/7.4.2}]{cpp23standard}.
+Each field is copy-initialised from its element~\cite[{\texttt{dcl.init.aggr}/4.2}]{cpp23standard}, which under exact types is no conversion, and neither a literal that fits nor a value whose type the field's represents in full is narrowed~\cite[{\texttt{dcl.init.list}/7.4}]{cpp23standard}.
 \textsc{T-Mem} is member access at a field~\cite[{\texttt{expr.ref}/6.2}]{cpp23standard}.
 
 \textsc{T-Req} and \textsc{T-Conv} type in a template's body what its constraints name.
@@ -376,6 +379,8 @@ At an instance whose arguments satisfy the constraints, the required expression 
 The required-expression condition makes $E$ an operator of the atoms or a call that returns by value, so it is a prvalue, and \texttt{decltype((E))} is its type without a reference~\cite[{\texttt{dcl.type.decltype}/1.6, \texttt{expr.type}/2}]{cpp23standard}.
 The expression of the body has the same shape at arguments of the same types, so it has that type too, and Theorem~\ref{thm:fjlt:templates} is that the instance is typed.
 \textsc{T-Conv} writes the cast that \texttt{convertible\_to} makes valid~\cite[{\texttt{concept.convertible}/1}]{cpp23standard}.
+The body does not know the type converted from, so the conversion may narrow and the cast stays written.
+A conversion that does not narrow is among those the requirement accepts, and there the field keeps the value (\texttt{Converts.\allowbreak of\_widens}, \texttt{Req.\allowbreak out\_widen}).
 A body that uses such a result without the cast is well-formed \Cpp{} and not ok, which restricts and does not contradict.
 
 \paragraph{Types of bodies and steps.}

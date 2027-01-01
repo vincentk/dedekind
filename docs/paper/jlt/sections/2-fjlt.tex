@@ -63,7 +63,7 @@ In a step, the three $x$ are one variable, that of the \texttt{return}.}
 The rules are stated on the resolved program.
 There a call carries the types of the parameters of the definition it reaches, $f^{\overline{\tau}}\tc{(}\overline{e}\tc{)}$, and a call of an object and a member access carry the type of the object, $e^{\tau}\tc{(}\overline{e}\tc{)}$ and $e^{\tau}\tc{.}y$.
 The source does not write these types, and the translation supplies them.
-An integer literal that takes another type stands there as the constant of that type, which is the value the standard converts it to~\cite[{\texttt{conv.integral}, \texttt{expr.arith.conv}}]{cpp23standard}.
+Where the standard converts an integer literal that fits, or a value to a type that represents every value of its own, the constant or the cast stands there~\cite[{\texttt{conv.integral}, \texttt{expr.arith.conv}}]{cpp23standard}.
 
 The judgement $\Delta;\Gamma \vdash e : \tau$ types an expression under the constraints $\Delta$ of the enclosing template and the types $\Gamma$ of the variables in scope (Figure~\ref{fig:fjlt-static}).
 $\Delta;\Gamma \vdash B : \tau$ types a body, and $\Delta \Vdash Q$ says that a constraint holds (Figure~\ref{fig:fjlt-static-decl}).
