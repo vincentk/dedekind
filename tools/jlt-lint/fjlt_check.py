@@ -10,18 +10,14 @@ fixtures/fjlt/*.cpp: the first line is "// expect: admitted" or
 
 docs/paper/jlt/adversarial/*.cpp: their first line is the compiler's verdict,
 not FJlt's.  The verdict FJlt should give is the table EXPECTED below, read
-off each program's comment ("Refused by: ..."); each program is run as
-written and, where it writes `using std::same_as;`, once more with that
-using-declaration expanded (a using-declaration is no form of the grammar and
-no row of tab:sugar), so that the table shows what the intended condition
-does.  Exit status 1 if a fixture's verdict or finding differs.
+off each program's comment ("Refused by: ...").  Exit status 1 if a
+fixture's verdict or finding differs.
 """
 import argparse
 import pathlib
 import re
 import subprocess
 import sys
-import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -73,13 +69,6 @@ def run(tool, path, extra):
     return verdict, obligations, findings, out
 
 
-def expand_using(text):
-    if "using std::same_as;" not in text:
-        return None
-    text = text.replace("using std::same_as;", "")
-    return re.sub(r"(?<![:\w])same_as<", "std::same_as<", text)
-
-
 def short(findings, n=3):
     msgs = [f.split(": fjlt: ", 1)[1] for f in findings]
     line = "; ".join(msgs[:n])
@@ -113,29 +102,18 @@ def main():
         if a.verbose or not ok:
             sys.stderr.write(out)
     print("\n## docs/paper/jlt/adversarial (first line is the compiler's verdict)\n")
-    print("| program | compiler | FJlt should | by | mode, as written | mode, using-declaration expanded |")
-    print("|---|---|---|---|---|---|")
-    with tempfile.TemporaryDirectory() as tmp:
-        for f in sorted(ADVERSARIAL.glob("*.cpp")):
-            text = f.read_text()
-            compiler = text.splitlines()[0].removeprefix("// expect: ").strip()
-            want, why = EXPECTED.get(f.stem, ("?", "?"))
-            v, o, fs, out = run(a.tool, f, extra)
-            cell = f"{v} ({o} obl.)" if v == "admitted" else f"{v}: " + (
-                "compiler error" if "compiler reports an error" in out else short(fs, 2))
-            exp = expand_using(text)
-            cell2 = "(no using-declaration)"
-            if exp is not None:
-                g = pathlib.Path(tmp) / f.name
-                g.write_text(exp)
-                v2, o2, fs2, out2 = run(a.tool, g, extra)
-                cell2 = f"{v2} ({o2} obl.)" if v2 == "admitted" else f"{v2}: " + (
-                    "compiler error" if "compiler reports an error" in out2 else short(fs2, 2))
-                if a.verbose:
-                    sys.stderr.write(out2)
-            if a.verbose:
-                sys.stderr.write(out)
-            print(f"| {f.stem} | {compiler} | {want} | {why} | {cell} | {cell2} |")
+    print("| program | compiler | FJlt should | by | mode |")
+    print("|---|---|---|---|---|")
+    for f in sorted(ADVERSARIAL.glob("*.cpp")):
+        text = f.read_text()
+        compiler = text.splitlines()[0].removeprefix("// expect: ").strip()
+        want, why = EXPECTED.get(f.stem, ("?", "?"))
+        v, o, fs, out = run(a.tool, f, extra)
+        cell = f"{v} ({o} obl.)" if v == "admitted" else f"{v}: " + (
+            "compiler error" if "compiler reports an error" in out else short(fs, 2))
+        if a.verbose:
+            sys.stderr.write(out)
+        print(f"| {f.stem} | {compiler} | {want} | {why} | {cell} |")
     return bad
 
 
