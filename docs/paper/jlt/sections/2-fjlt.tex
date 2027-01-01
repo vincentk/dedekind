@@ -323,7 +323,7 @@ Evaluated by value, it gives a term that encodes $v$, the encoding of $v$ itself
 \end{lemma}
 \begin{proof}
 The statement with primitive types is checked in Lean (\texttt{Subst.agreement\_subst} and \texttt{Subst.EvS.reds}, and \texttt{Subst.program\_tests\_reduce} for the tests of a program)~\cite{Krautler_dedekind_2026}.
-It rests on Theorem~\ref{thm:fjlt:agreement} and on evaluation with environments and evaluation by substitution giving the same value, which is Plotkin's Theorem~1~\cite[p.~131]{plotkin1975callbyname} for a calculus with abstractions of several arguments, abstraction over types, tuples, a conditional, operators and the count.
+It rests on Theorem~\ref{thm:fjlt:agreement} and on evaluation with environments and evaluation by substitution giving the same value, which is a theorem of the call-by-name calculus~\cite[Theorem~1, p.~131]{plotkin1975callbyname} for a calculus with abstractions of several arguments, abstraction over types, tuples, a conditional, operators and the count.
 The statement without primitives is checked in Lean for the terms with their types erased, at any coding of the atoms in bits of one width (\texttt{Pure.pur\_pure}, \texttt{Pure.pur\_sim}, \texttt{Pure.pur\_const}, and \texttt{Pure.program\_tests\_pure} for the tests of a program), and the atoms of the listings are so coded (\texttt{Pure.s4\_operators\_pure}).
 The Lean evaluates by value, and so delays the branches of its conditional, which the conditional of Figure~\ref{fig:fiter} need not.
 That the terms have the types of Figure~\ref{fig:fiter} is on paper (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}).

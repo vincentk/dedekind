@@ -1,7 +1,7 @@
 \subsection{Clauses, in full}
 \label{app:kernel}
 
-The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}; $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
+The width $w$ of a type is the implementation's, within the bounds the standard sets~\cite[{\texttt{intro.memory}, \texttt{basic.fundamental}}]{cpp23standard}, and $0_w$ is the bit sequence of $w$ times $\mathit{false}$.
 The standard reads the bits of an atom as a value, a signed integer as the unsigned one congruent to it, and a floating type as IEEE~754 does where the type follows it.
 That a floating value keeps its bits when it is copied, at a NaN too, is an assumption on the implementation.
 
@@ -94,7 +94,7 @@ The form is recognised by its operator and the atoms of its parts, which resolut
 It is adequate because its term is the standard's function.
 \end{proof}
 
-\noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists; where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
+\noindent The term of the lemma has a size exponential in the width, so it shows that a clause exists, and where the paper writes a term out, as $\mathit{compl}_w$ and $\mathit{eq}_w$ below, it is linear in the width.
 Table~\ref{tab:bits} lists the operators at which the standard meets the hypothesis, by their signatures.
 The hypothesis is the standard's, not IEEE~754's.
 At a floating type IEEE~754 makes \cppinline{+} total, with NaN and the infinities as values, but the standard, as the paper reads it, leaves a result that is not mathematically defined undefined~\cite[{\texttt{expr.pre}}]{cpp23standard}.
@@ -131,26 +131,26 @@ floating types & \texttt{+ - * /}; a conversion to an integer or character type;
 floating types & \texttt{== != < <= > >=}; a conversion to \texttt{bool}, to a floating type of no lesser range, or from an integer type within its range & \texttt{expr.eq}, \texttt{expr.rel}, \texttt{conv.fpint}, \texttt{conv.double} \\
 \bottomrule
 \end{tabularx}
-\caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts; the conditional's branches are of one atom, and \texttt{bool} and the character types are named apart from the integer types.
+\caption{The operators of Lemma~\ref{lem:bits}, by the atoms of their parts. The conditional's branches are of one atom, and \texttt{bool} and the character types are named apart from the integer types.
 Below them, forms that no translation gives an adequate clause, and forms that have a value at every value and that FJlt leaves out.}
 \label{tab:bits}
 \end{table}
 
 \paragraph{The complement.}
 \phantomsection\label{app:clause:compl}
-The form \cppinline{~e}, with \cppinline{e} of type \cppinline{byte} or of an unsigned type of width $w$ and of at least the rank of \cppinline{unsigned int}, has the image $\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term, typed by Girard's rules for the conditional, pairs and projections~\cite[Section~11.3]{girard1989proofs}:
+The form \cppinline{~e}, with \cppinline{e} of type \cppinline{byte} or of an unsigned type of width $w$ and of at least the rank of \cppinline{unsigned int}, has the image $\mathit{compl}_w\;\llbracket e\rrbracket$, where $\mathit{compl}_w : \mathit{Bits}^w \to \mathit{Bits}^w$ is defined by recursion on $w$ outside the program, so that each $w$ gives one closed term, typed by the rules for the conditional, pairs and projections~\cite[Section~11.3]{girard1989proofs}:
 \begin{gather*}
 \mathit{compl}_1 := \lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;b\;\mathit{false}\;\mathit{true}
 \\
 \mathit{compl}_{w+1} := \lambda p^{\mathit{Bool} \times \mathit{Bits}^w}.\,(\mathit{compl}_1\,(\pi_1\,p),\; \mathit{compl}_w\,(\pi_2\,p)) .
 \end{gather*}
-The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}; a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
+The operator \cppinline{~} promotes its operand and gives the complement of each bit of the promoted value~\cite[{\texttt{expr.unary.op}}]{cpp23standard}, and a type of at least the rank of \cppinline{unsigned int} is not promoted~\cite[{\texttt{conv.prom}}]{cpp23standard}.
 At another integer or character type the image is $\mathit{compl}_{w'}$ after the promotion, a conversion of Table~\ref{tab:bits}, with $w'$ the width of the promoted type, where the bits of a signed value are those of the unsigned one congruent to it.
 At \cppinline{byte} the standard defines \cppinline{~} through \cppinline{unsigned int} and a conversion back~\cite[{\texttt{support.types.byteops}}]{cpp23standard}, which reduces modulo $2^w$ through the underlying type and so keeps the complement of the low $w$ bits~\cite[{\texttt{expr.static.cast}}, {\texttt{conv.integral}}]{cpp23standard}.
 So the clause is Lemma~\ref{lem:bits} at \cppinline{~}, with its term written out.
 
 \paragraph{Equality.}
-At two operands of one integer or character type \cppinline{==} compares values, which are equal where the bits are, and at two types it converts them first, so that its clause there is the function of Lemma~\ref{lem:bits}; a \cppinline{byte}, as a scoped enumeration, is not converted first~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}.
+At two operands of one integer or character type \cppinline{==} compares values, which are equal where the bits are, and at two types it converts them first, so that its clause there is the function of Lemma~\ref{lem:bits}, and a \cppinline{byte}, as a scoped enumeration, is not converted first~\cite[{\texttt{expr.eq}}, {\texttt{expr.arith.conv}}]{cpp23standard}.
 At one type it gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \mathit{Bool}$, defined by recursion on $w$ as $\mathit{compl}_w$ is:
 \begin{gather*}
 \mathit{eq}_1 := \lambda a^{\mathit{Bool}}.\,\lambda b^{\mathit{Bool}}.\,\mathit{if}_{\mathit{Bool}}\;a\;b\;(\mathit{compl}_1\,b)
@@ -170,7 +170,7 @@ At one type it gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \m
 \mathit{inc}_{w+1} := \lambda p^{\mathit{Bits}^{w+1}}.\,\mathit{if}_{\mathit{Bits}^{w+1}}\;(\pi_1\,p)\;(\mathit{false}, \mathit{inc}_w\,(\pi_2\,p))\;(\mathit{true}, \pi_2\,p) .
 \end{gather*}
 
-\noindent This is Girard's recursion from iteration~\cite[Section~11.5.1]{girard1989proofs}.
+\noindent This is recursion from iteration~\cite[Section~11.5.1]{girard1989proofs}.
 For \cppinline{times} of Listing~\ref{lst:loop} the image is
 \[
 \pi_1\,(\mathit{iter}\;(\mathit{nat}_w\,n)\;(\lambda p.\,(q.\mathit{call}\;f\;(\pi_1\,p),\ \mathit{inc}_w\,(\pi_2\,p)))\;(x, 0)) .

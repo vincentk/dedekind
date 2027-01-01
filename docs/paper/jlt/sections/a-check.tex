@@ -19,7 +19,7 @@ So the numbers below show that such a check is feasible on code not written for 
 For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
 For \RuleTwo{} they ask that a generic body calls on its type parameters only what its constraints name, and observes no type except through a concept.
 For \RuleThree{} they find a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
-Most of the deny-rules are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file; the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
+Most of the deny-rules are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file, and the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
 Seven of the rules refuse: four of \RuleOne{}, on a mutable global, a static local, \cppinline{volatile} and a throw, and three of \RuleTwo{}.
 A rule that finds more than it can prove leaves a definition undecided, as each rule of \RuleThree{} does: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
 The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
@@ -39,7 +39,7 @@ Each rule has a fixture of cases it must find and cases it must pass.
 \bottomrule
 \end{tabular}
 \caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them that the linter admits, by its own table, which predates the grammar of Section~\ref{sec:fjlt}, refuses and leaves undecided, in per cent, and of its function templates, constrained or not, the number the archetype check passes, fails and cannot judge.
-The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler; Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
+The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler. Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
 The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.}
 \label{tab:summary}
 \end{table}
@@ -86,6 +86,6 @@ On $131$ programs written for it, and on the programs of Section~\ref{sec:fjlt} 
 Its first run found places where the grammar and the conditions as printed differed from the Lean development, which are repaired here.
 
 \paragraph{The nearest tool.}
-Ding and Zhang synthesise the constraints of a \Cpp{} function template from its body, in Clang~\cite{ding2025constraint}.
+The constraints of a \Cpp{} function template have been synthesised from its body, in Clang~\cite{ding2025constraint}.
 It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
 The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings is left to later work.

@@ -61,7 +61,7 @@ A term is \emph{strongly normalisable} when no infinite sequence of $\beta$-step
 In Lean~4, confluence and strong normalisation are mechanised for the simply typed calculus with products and sums~\cite{ramos2025metatheory}, the nearest to System~F the author found, so the theorems of System~F are cited as stated.
 
 \begin{proof}[Proof of Theorem~\ref{thm:canonical} at nested data types]
-Girard, and B\"ohm and Berarducci, prove it at $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$, and B\"ohm and Berarducci for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
+At $\mathit{Bool}$, $\mathit{Unit}$ and $\mathit{Nat}$ the theorem is proved in the literature~\cite{girard1989proofs,bohm1985automatic}, and so it is for a type whose body under its outer quantifiers has no quantifier~\cite[Proposition~6.2]{bohm1985automatic}.
 Their argument is extended here to the products and sums of Figure~\ref{fig:fiter}, which nest data types.
 By induction on the data type $D$ more is proved: a normal term $t$ of type $D$ whose free variables are term variables, each of a type $\rho_1 \to \cdots \to \rho_m \to Z$ with $Z$ a type variable, is a constructor term.
 A normal term is in head normal form: abstractions, of terms or of types, around a variable applied to normal arguments~\cite[Sections~3.4 and~15.1.1]{girard1989proofs}.
@@ -109,12 +109,12 @@ Relate the types of the functions by the terms $\beta\eta$-equal to $f$ and to $
 \label{eq:free}
 h\,(\mathit{times}_f\;x\;n) \;=_{\beta\eta}\; \mathit{times}_g\;(h\,x)\;n ,
 \end{equation}
-a free theorem in Wadler's sense~\cite{wadler1989theorems}.
+a free theorem~\cite{wadler1989theorems}.
 At closed $x$ and $n$ the equation also follows without parametricity, from Theorem~\ref{thm:canonical} and $n$ uses of the premise.
 What parametricity adds is that it holds for every body of that signature.
 
 \paragraph{Free theorems at a data type.}
-At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal in Girard's order of arguments, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
+At a data type the two sides of a free theorem (Theorem~\ref{thm:param}) have the same normal form: the constructor terms of Theorem~\ref{thm:canonical} are $\eta$-normal with the arguments in this order, where in the other order the numeral~$1$ has a second normal form~\cite[Section~15.1.1]{girard1989proofs}, and $\beta\eta$-confluence~\cite[Corollary~5.3]{czajka2022parametricity} makes the two normal forms equal.
 
 \paragraph{The cited theorems and evaluation.}
 \phantomsection\label{sec:meaning:fiter}
@@ -144,6 +144,6 @@ Each value is read off exactly one constructor term.
 
 \begin{definition}[Named terms]
 \label{def:named}
-A \emph{named term} is a name defined to be a term of System~F, as Girard defines $\mathit{true}$ and $\mathit{false}$~\cite[Section~11.3.1]{girard1989proofs}, whose only free names are those of named terms before it, so that, with each name replaced by what it is defined to be, it is a closed term.
+A \emph{named term} is a name defined to be a term of System~F, as $\mathit{true}$ and $\mathit{false}$ are defined~\cite[Section~11.3.1]{girard1989proofs}, whose only free names are those of named terms before it, so that, with each name replaced by what it is defined to be, it is a closed term.
 A \emph{type abbreviation} is a name for a type, over type arguments where it has them, replaced likewise.
 \end{definition}
