@@ -24,12 +24,13 @@ SCOPES = [
 
 
 def admission():
+    """{kind: class}, from admission.txt: one line per kind and its class."""
     table = {}
     for line in (HERE / "admission.txt").read_text().splitlines():
         if line.strip() and not line.startswith("#"):
-            kind, cls = line.split()
-            assert cls in CLASSES, line
-            table[kind] = cls
+            fields = line.split()
+            assert len(fields) == 2 and fields[1] in CLASSES, line
+            table[fields[0]] = fields[1]
     return table
 
 

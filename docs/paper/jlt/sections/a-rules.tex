@@ -1,0 +1,129 @@
+% Appendix: universal algebra, the three theorems that the rules aim at.
+\section{Universal algebra}
+\label{app:rules}
+
+A function from a set $A$ to a set $B$ is a relation $R \subseteq A \times B$ such that
+\begin{equation}
+\label{eq:total}
+\forall x \in A\;\; \exists!\, y \in B .\;\; R(x, y)
+\end{equation}
+\cite[p.~1]{burris1981universalalgebra}\cite[p.~384]{codd1970relational}.
+The condition has two parts.
+$R$ is \emph{single-valued} when $R(x, y)$ and $R(x, y')$ imply $y = y'$.
+$R$ is \emph{defined} when every $x$ has a $y$ with $R(x, y)$.
+Read as a table with a row for each pair of $R$~\cite[p.~379]{codd1970relational}, the arguments are a key~\cite[p.~380]{codd1970relational}, and every key occurs.
+In the elementary theory of the category of sets a function is a primitive concept, with a value at each element of its domain~\cite[Figure~1]{leinster2014rethinking}\cite{lawvere2005elementary}.
+An operation that is partial on a set is there a function on a subset of it (Definition~\ref{def:domain}).
+In order-sorted algebra it is total on a subsort, as division is on the rationals that are not zero~\cite[Section~1.4]{goguen1992order}.
+
+\begin{definition}[Total]
+\label{def:total}
+A function of a program is \emph{total} when the relation that the standard's execution gives between its arguments and its results meets Equation~\eqref{eq:total}, and a call does nothing else.
+A program is total when each of its functions is.
+A template with the constraints $\overline{Q}$ is \emph{total under its constraints} when, at all types $\overline{\sigma}$,
+\begin{equation}
+\label{eq:generic}
+\overline{Q}(\overline{\sigma}) \quad\Longrightarrow\quad \forall x\;\; \exists!\, y .\;\; R_{\overline{\sigma}}(x, y) ,
+\end{equation}
+and \emph{generic} when $R_{\overline{\sigma}}$ is, at every such $\overline{\sigma}$, the value of one term over what the constraints name.
+\end{definition}
+
+\noindent This is what total functional programming asks of a functional language~\cite[Sections~2 and~3.1]{turner2004total}.
+An effect that is structured as a value~\cite{moggi1991notions} is outside this sense.
+
+Three theorems of universal algebra give the three parts, each as an implication.
+Theorem~\ref{thm:replacement} gives \emph{single-valued}: read at the relation of an operation, equal arguments have equal results.
+Theorem~\ref{thm:initial} gives \emph{defined}: a term over operations that are defined has a value, by recursion on the term.
+Theorem~\ref{thm:homalg} gives \emph{generic}: the one term commutes with every homomorphism between two types that meet the constraints.
+Each rule of Section~\ref{sec:posture} aims at one of them.
+There a function is an operation of an algebra, a concept is a signature, a type that meets it is an algebra of that signature, and a datum is a term~\cite{birkhoff1935structure,burris1981universalalgebra,goguen1977initial}.
+The posture is a practice and proves none of the three.
+A program of Jlt has them by its criteria and a program of FJlt by its grammar, in the form that System~F gives them (Appendix~\ref{app:fiter}), as Table~\ref{tab:aims} lists.
+
+\begin{citedtheorem}[Replacement, \RuleOne{}]
+\label{thm:replacement}
+For every operation $f$ of an algebra,
+\begin{equation}
+\label{eq:replacement}
+a_i = a'_i \ \text{for each $i$} \quad\Longrightarrow\quad f(a_1, \ldots, a_n) = f(a'_1, \ldots, a'_n) ,
+\end{equation}
+and so for every term: equal terms may replace each other inside any term.
+This is the rule of inference for equations which, with the substitution of terms for variables, is complete~\cite[Theorems~7 and~10]{birkhoff1935structure}\cite[Definition~II.14.14 and Theorem~II.14.19]{burris1981universalalgebra}.
+\end{citedtheorem}
+
+\noindent Clause~(1a) asks Equation~\eqref{eq:replacement} of a function.
+Together the two clauses give \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
+With some arguments fixed, the call is a residual program of the function, which exists in general by the s-m-n theorem~\cite[Definition~4.1 and Section~4.2.2]{jones1993partial}.
+The standard lets an implementation initialise a variable early on the two conditions of \RuleOne{}, that no other object changes and that the value is the same~\cite[{\texttt{basic.start.static}/3}]{cpp23standard}, and in general lets it do anything that the observable behaviour does not show~\cite[{\texttt{intro.abstract}/1}]{cpp23standard}.
+Which values count as equal is a question of its own~\cite[p.~236]{leibniz1890schriften}\cite[Section~1]{mazur2008equal}\cite{stepanov2009elements}.
+A compiler relies on the same principle when it folds a constant or eliminates a common subexpression~\cite[Section~9.1]{aho2006compilers}.
+In System~F, $\beta$-equality is closed under contexts, a $\beta$-step being taken anywhere in a term (Appendix~\ref{app:fiter}).
+
+\begin{citedtheorem}[Homomorphism, \RuleTwo{}]
+\label{thm:homalg}
+For a term $p$ over a signature and a homomorphism $h : A \to B$ between two algebras of that signature,
+\begin{equation}
+\label{eq:homalg}
+h\bigl(p^A(a_1, \ldots, a_n)\bigr) \;=\; p^B(h\,a_1, \ldots, h\,a_n)
+\end{equation}
+\cite[Theorem~II.10.3(b)]{burris1981universalalgebra}.
+The source has one sort.
+With several, the two sides are the values at $p$ of two homomorphisms from the terms into $B$ that agree on the variables, and there is one such~\cite[Proposition~2.6]{goguen1977initial}.
+\end{citedtheorem}
+
+\noindent The rule gives \emph{parametricity}~\cite[Sections~7 and~8]{reynolds1983types}\cite{wadler1989theorems}: choose any relation between two types, such that what the constraints name at the one is related to what they name at the other, and then the template takes related arguments to related results.
+Where the relation is a function it is a homomorphism, and the template commutes with it: an equation that follows from the signature alone.
+Overloading, the ad hoc kind of polymorphism~\cite[Section~3.6.4]{strachey2000fundamental}, is confined to what the constraints name, as in a type class~\cite{wadler1989adhoc}, or changes no value, and that is what keeps the theorem~\cite[Section~3.4]{wadler1989theorems}.
+In System~F the theorem is parametricity (Theorem~\ref{thm:param}), read at the graphs of functions (Lemma~\ref{cor:signature}).
+It holds there also of a template that takes a function as an argument, as \cppinline{times} of Listing~\ref{lst:loop} does, which is no term over a signature of first order.
+
+\begin{citedtheorem}[Initiality, \RuleThree{}]
+\label{thm:initial}
+The terms over a signature are its initial algebra: to every algebra $A$ of the signature there is exactly one homomorphism $h$ from them~\cite[Proposition~2.1]{goguen1977initial},
+\begin{equation}
+\label{eq:initial}
+h\bigl(\sigma(t_1, \ldots, t_n)\bigr) \;=\; \sigma_A(h\,t_1, \ldots, h\,t_n) ,
+\end{equation}
+which defines it by recursion on the term.
+A term is an operator applied to terms, in exactly one way~\cite[Proposition~2.2]{goguen1977initial}\cite[the dual of Lemma~2.2]{lambek1968fixpoint}, so the recursion is a definition, and it ends.
+A property that every operator preserves holds of every term,
+\begin{equation}
+\label{eq:induction}
+\bigl(\forall \sigma.\; P(t_1) \wedge \ldots \wedge P(t_n) \Rightarrow P(\sigma(t_1, \ldots, t_n))\bigr) \quad\Longrightarrow\quad \forall t.\; P(t) ,
+\end{equation}
+since the terms are the least set closed under the operators~\cite[Definition~II.10.1]{burris1981universalalgebra}.
+For one operation of one argument this is the theorem of complete induction on a chain~\cite[items~59 and~60]{dedekind1888zahlen}, and for the terms of a program it is structural induction~\cite[p.~42]{burstall1969proving}.
+\end{citedtheorem}
+
+\noindent It cannot be decided of a machine whether it ever prints a given symbol~\cite[Section~8]{turing1936computable}, and so not of a program whether it stops~\cite{rice1953classes}, and so the rule asks that the bound be stated.
+A stated bound is a quantity that decreases and vanishes when the machine stops~\cite[p.~68]{turing1949checking}\cite{morris1984early}, with values in a well-ordered set~\cite[pp.~30--31]{floyd1967assigning}.
+The bound is a variant function~\cite{dijkstra1975guarded,dijkstra1976discipline}, and where it is the size of an argument the recursion is structural: a fold over data, which is finite, as opposed to codata~\cite[Sections~3.1 and~4]{turner2004total}\cite{meijer1991functional}.
+Every such fold has a term in System~F~\cite{bohm1985automatic}, and for the count of a loop~\cite{meyer1967loop} it is the iteration of a Church numeral, $\mathit{iter}\;n\;s\;z$, which applies the step $s$ to $z$, $n$ times~\cite[Section~11.5.1]{girard1989proofs}.
+Every well-typed term of System~F has a normal form (Theorem~\ref{thm:sn}).
+
+\begin{corollary}[Decidable, on FJlt]
+\label{cor:decidable}
+Let $f$ be a function of an admitted program of FJlt (Section~\ref{sec:fjlt}), or the instance of a template at closed, formed types that satisfy its constraints, and $R$ its relation.
+Then $f$ decides $R$ (Corollary~\ref{cor:jlt:decidable}).
+\end{corollary}
+\begin{proof}
+An admitted program is a program of Jlt (Corollary~\ref{thm:fjlt:member}).
+That $f$ has a value at $x$ by the rules, and one only, is also mechanised directly (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}, \texttt{Posture.rule1a\_function}, \texttt{Posture.rule1a\_template}), and a value of type \cppinline{bool} is true or false (\texttt{Instances.tests\_boolean}).
+Every test of the program has a derivation of its value within a finite depth of calls and a finite number of steps (\texttt{Bound.within\_bound}).
+Where the result type is an atom with \cppinline{==} in the grammar, \cppinline{f(x) == y} is an expression of the grammar, so the characteristic function of $R$ is again a function of FJlt.
+\end{proof}
+
+\begin{table}[htbp]
+\caption{The theorem that each rule aims at, and how a program of Jlt and of FJlt has it.
+An admitted program of FJlt is a program of Jlt (Corollary~\ref{thm:fjlt:member}), so it has the theorem also as the column of Jlt says.}
+\label{tab:aims}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Rule & Theorem & Jlt & FJlt \\
+\midrule
+1 & \ref{thm:replacement}, replacement & Theorem~\ref{thm:jlt:onevalue}. & Mechanised: a call has one value, which depends on its arguments alone (\texttt{Posture.rule1a\_function}, \texttt{Posture.rule1a\_template}). \\
+2 & \ref{thm:homalg}, homomorphism, and \ref{thm:param}, parametricity & Theorem~\ref{thm:jlt:sufficient}, and Corollary~\ref{cor:meaning} by (C2). & The image is well typed, mechanised (Lemma~\ref{lem:fjlt:typing}), and the primitives are terms of System~F, on paper (Lemma~\ref{lem:bits}): Corollary~\ref{thm:homomorphism}. \\
+3 & \ref{thm:initial}, initiality, and \ref{thm:sn}, normalisation & Lemma~\ref{thm:compositional} and Theorem~\ref{cor:stddefined}. & Mechanised: every call has a value (Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates}). On paper: decidable (Corollary~\ref{cor:decidable}). \\
+\bottomrule
+\end{tabularx}
+\end{table}

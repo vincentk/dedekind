@@ -1,14 +1,19 @@
-# grade: Π, rejecting: a finding refutes that the definition shows the rule's condition, as written; silence affirms nothing.
+# grade: ⊥, undeciding: a finding leaves the definition undecided, not refused: the pattern over-approximates, and does not prove the definition outside Jlt (a rule of the posture broken, or a form with no value) (levels.py).
 # Rule 3: a loop is a fold only when its end is stated before it starts (Table
 # 7: a counted for, or a range-for over a sized range, read as fold_left over
 # iota(0uz, n) or over the range, its locals the state; Meyer and Ritchie
 # 1967, the LOOP language, whose count is fixed on entry).  Every other loop
 # is a finding: a while, a do, a for that is not counted, a range-for over
-# anything but an array.  Conservative: a jump in a nested statement or a
-# closure counts, a non-const local bound and a sized range other than an
-# array do not pass.  AsIs, because the counter's type in the comparison is
-# read off its implicit casts, which only this traversal shows; a loop is
-# judged once, as written, not in each instantiation of its template.
+# anything but an array.  A counted for with an early exit, i < N && c, is
+# the counted loop with the step x = c ? s : x (Sugar:early-exit in
+# admission.txt; docs/paper/jlt/lean/Jlt/Exit.lean): it passes where its
+# body is one assignment x = s and c names no counter and writes nothing,
+# so that once c is false it stays false.  Conservative: a jump in a nested
+# statement or a closure counts, a non-const local bound and a sized range
+# other than an array do not pass.  AsIs, because the counter's type in the
+# comparison is read off its implicit casts, which only this traversal
+# shows; a loop is judged once, as written, not in each instantiation of its
+# template.
 set traversal AsIs
 
 # The counter: one integer variable, initialised in the loop's head.
@@ -29,6 +34,17 @@ let condition binaryOperator(hasOperatorName("<"),
         hasSourceExpression(ignoringParens(theCounter))))),
     hasRHS(ignoringParenImpCasts(bound)))
 
+# The early exit's test, c in i < N && c: it does not name the counter, so
+# once false it stays false, and it writes nothing.
+let write stmt(anyOf(binaryOperator(isAssignmentOperator()), cxxOperatorCallExpr(isAssignmentOperator()),
+    unaryOperator(hasAnyOperatorName("++", "--")), lambdaExpr()))
+let exit expr(unless(theCounter), unless(hasDescendant(theCounter)), unless(write), unless(hasDescendant(write)))
+let exitCondition binaryOperator(hasOperatorName("&&"), hasLHS(ignoringParens(condition)), hasRHS(exit))
+# Its body: one assignment x = s, braced or not.
+let assignment expr(ignoringImplicit(anyOf(binaryOperator(hasOperatorName("=")),
+    cxxOperatorCallExpr(hasOverloadedOperatorName("=")))))
+let oneAssignment stmt(anyOf(assignment, compoundStmt(statementCountIs(1), has(assignment))))
+
 let increment unaryOperator(hasOperatorName("++"), hasUnaryOperand(ignoringParenImpCasts(theCounter)))
 
 # What the body may not do: jump out, or write the counter or the bound,
@@ -45,7 +61,8 @@ let forbidden stmt(anyOf(breakStmt(), returnStmt(), gotoStmt(),
 let alias varDecl(hasType(referenceType()), hasInitializer(ignoringParenImpCasts(counterOrBound)))
 
 let counted forStmt(hasLoopInit(declStmt(hasSingleDecl(counter))),
-    hasCondition(condition), hasIncrement(increment),
+    anyOf(hasCondition(condition), allOf(hasCondition(exitCondition), hasBody(oneAssignment))),
+    hasIncrement(increment),
     hasBody(allOf(unless(forbidden), unless(hasDescendant(forbidden)), unless(hasDescendant(alias)))))
 
 # A range-for over an array or a std::array, whose size is its type's.

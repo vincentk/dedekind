@@ -1,0 +1,7 @@
+# The Lean development of the Jlt paper: proofs of its theorems, checked by
+# CI (.github/workflows/lean.yml).  Core Lean only, no Mathlib.
+name = "jlt"
+defaultTargets = ["Jlt"]
+
+[[lean_lib]]
+name = "Jlt"

@@ -1,0 +1,27 @@
+# The clang-tidy checks measured beside the linter (summary.py --tidy), each
+# with what it speaks to: a rule of the posture, or a form with no value.
+# A check is listed when its finding bears on one of these; style, naming,
+# modernisation and magic numbers are not, nor misc-const-correctness, since
+# the posture lets a function assign to its own locals.  Rule 2 has no
+# check: clang-tidy does not check a template's body against its constraint.
+# Names as clang-tidy 23 lists them (clang-tidy --list-checks -checks='*');
+# every check at its default options.
+cppcoreguidelines-avoid-non-const-global-variables rule1
+concurrency-mt-unsafe rule1
+cert-msc50-cpp rule1
+cppcoreguidelines-pro-type-const-cast rule1
+cppcoreguidelines-no-malloc rule1
+cppcoreguidelines-owning-memory rule1
+misc-no-recursion rule3
+bugprone-infinite-loop rule3
+cppcoreguidelines-avoid-goto rule3
+bugprone-unchecked-optional-access value
+bugprone-undefined-memory-manipulation value
+cppcoreguidelines-pro-bounds-pointer-arithmetic value
+cppcoreguidelines-pro-bounds-constant-array-index value
+cppcoreguidelines-pro-bounds-avoid-unchecked-container-access value
+cppcoreguidelines-pro-type-reinterpret-cast value
+cppcoreguidelines-pro-type-cstyle-cast value
+cppcoreguidelines-pro-type-union-access value
+cppcoreguidelines-pro-type-vararg value
+cppcoreguidelines-narrowing-conversions value

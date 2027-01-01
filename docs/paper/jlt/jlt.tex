@@ -8,19 +8,19 @@
 \graphicspath{{../figures/}}
 
 \paperdetails{
-  perspective=art,
+  perspective=theoretical-science,
   area={Systems programming, Type systems, Generic programming},
 }
 
 \title{The Juliet Posture}
-\subtitle{Structurally Typed Functional Programming in Standard \Cpp{23}}
+\subtitle{Total Generic Programming in Standard \texorpdfstring{\Cpp{23}}{C++23} with a Meaning in System~F}
 \titlerunning{The Juliet Posture}
 \author{Vincent Kräutler}[https://orcid.org/0009-0006-7317-3502]
 \affiliation{Unaffiliated}
-\authorinfo{holds a PhD in computational biophysics from ETH Z\"urich, Switzerland, and enjoys working on software that has to be fast.
+\authorinfo{holds a PhD in computational biophysics from ETH Z\"urich, Switzerland.
 Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 
-\keywords{C++ concepts, type classes, System F, parametricity, structural recursion}
+\keywords{total functional programming, C++ concepts, type classes, System F, structural recursion}
 
 \ccsdesc[500]{Software and its engineering~Polymorphism}
 \ccsdesc[500]{Theory of computation~Type theory}
@@ -34,67 +34,57 @@ Contact him at \email{vincent.kraeutler@alumni.ethz.ch}.}
 \maketitle
 
 \begin{abstract}
-% THE ABSTRACT was redrafted on 2026-11-25 in the shape of the Featherweight
-% line of abstracts, one move a sentence, each statement once: lineage, the
-% reduction, kernel and sugar, what is established and how, utility (laws,
-% the linter, where it was run), what is new.  The promise below is no longer
-% its opening sentence; it is carried by the last two paragraphs.
-%
-% THE PROMISE (agreed 2026-11-20).  The sentence was what the paper offers
-% its reader, a C++ programmer who knows the theory and cannot use it at work.
-% If the paper strays from it, the sentence is false and must not stay.
-%
-% Keeping the three rules is a discipline: a value can be replaced by its
-% equal, a generic function depends on a type only through what its
-% declaration names, and every computation has a bound read off before it
-% starts.  That much rests on the programmer's care.
-\Cpp{} is a mainstream language with zero-overhead abstraction but few guarantees about generic code; System~F offers those guarantees, and Haskell's type classes are the established way for overloading to reach it.
-
-We restrict \Cpp{23} to what can be evaluated at compile time under three rules: values are copyable data and functions are pure; generic code varies with a type only through that type's concepts and traits; and recursion is bounded before its first step.
-This drops input and output, state that outlives a call, and unbounded data and computation.
-What remains, the Juliet Posture, is ordinary \Cpp{23} with templates, concepts and overloading, and needs no extension and no tool to compile.
-
-Jlt is the part of the posture in which every definition also has a meaning in System~F.
-Its kernel, Featherweight Jlt (FJlt), translates into System~F by dictionary passing, and the rest of Jlt is sugar, such as local state and loops, that desugars into the kernel.
-The translation is defined on every well-formed kernel program and proved on paper, under stated assumptions, to preserve types and values.
-The desugaring is argued and tested, not proved.
-That \Cpp{} evaluates a kernel program as the calculus does is assumed, with constant evaluation, which every compiler performs, as the reference it is tested against.
-
-Laws are stated as plain \Cpp{} traits, and a declared law licenses a faster program through specialisation and constant folding.
-We present a linter with an extensible rule book.
-It scans a \Cpp{} code base and classifies each definition, with its reason, as shown to be in Jlt, not shown to be, or undecided, and it lists the laws the code takes on trust.
-We apply it to the library whose development motivated Jlt and to Catch2, a well-known third-party library.
-
-\Cpp{23} already contains a language that reads as System~F, and a code base can enter it gradually, checked by a linter in continuous integration, not by a new compiler.
+% Context
+\Cpp{} is a mainstream systems programming language, chosen where the run-time cost of abstraction must be minimal.
+It is a complex language, and its standard leaves the behaviour of many programs undefined.
+% Inquiry
+On which programs of standard \Cpp{23} is a function a function in the mathematical sense, total and with a meaning that can be stated and checked, so that the guarantees of a sound typed calculus apply to them?
+% Approach
+The posture is a way of writing \Cpp{23} that aims at totality: functions are pure, a template of the program uses its type parameters only through its constraints, and every loop has a bound stated before its first step.
+Within the posture, Jlt is defined by criteria and not by a grammar: a program belongs to it when each of its forms has a translation into System~F that agrees with the standard.
+Featherweight Jlt is one grammar that meets the criteria, small enough for its proofs to be mechanised.
+% Knowledge
+A program of Jlt is total: each of its expressions has exactly one value, and that value is the value of its image in System~F, where a template is a polymorphic function and a concept the type of a record of functions.
+This is mechanised in Lean~4 for any grammar in Jlt, as an induction from its forms to its programs, and that the rules of Featherweight Jlt meet the criteria is mechanised as well.
+There a template is total at every type that satisfies its constraints and is checked once, at its definition.
+The image is well typed, so its evaluation ends and a function decides its relation, and the image of a template has the theorems of System~F, among them the free theorems that follow from its type alone, which through the agreement hold of the template at each of its uses.
+% Grounding
+For Featherweight Jlt, totality, the agreement with System~F and the typing of the image are mechanised in Lean~4, with the arithmetic types of the standard added to System~F as primitives.
+That these are definable in System~F is mechanised as well, for the defining terms without their types, which are given on paper.
+That each formalised rule says what the clauses it cites say is proved on paper, rule by rule.
+That no other clause bears on it is argued, and tested with programs written to break it.
+What the standard leaves open is settled by a theorem or stated as a hypothesis.
+For Jlt, it is mechanised that agreement with the standard at each form gives agreement for every program, and that a given form agrees is argued and tested.
+The metatheory of System~F is cited.
+% Importance
+A mainstream systems language, as standardised and with a stock compiler, has a total functional core with a mechanised meaning.
+Code in that core does not leave the language that is chosen for its run-time cost, and gains the guarantees of a typed calculus.
+The criteria say how the core may be widened without losing them.
+Membership in the core is decided on the tree that a stock compiler front end resolves, apart from coherence.
 \end{abstract}
 
-% Section skeleton (#981).  Each section names what it must establish; prose
-% follows once the calculus (appendix) is drafted.
-
 \input{sections/1-introduction}
-\input{sections/2-three-examples}
-\input{sections/3-kernel}
-\input{sections/4-check}
-\input{sections/6-partial-evaluation}
-\section{Discussion}
-\label{sec:discussion}
-
-\input{sections/7-limitations}
-\input{sections/8-related-work}
-\input{sections/9-conclusion}
+\input{sections/2-posture}
+\input{sections/2-jlt}
+\input{sections/2-fjlt}
+\input{sections/5-discussion}
 \acks
 The author wishes to thank Bernhard Kräutler, Gisela Reichmuth, Simon Schwarz, and Ivanna Smolyana for interesting discussions and critical feedback.
 
 \input{sections/disclosure}
 \newpage
 \appendix
-\input{sections/a2-sugar}
-\input{sections/a3-typing}
-\input{sections/a4-translation}
-\input{sections/a5-evaluation}
-\input{sections/a6-theorems}
-\input{sections/a7-compiler-language}
-\input{sections/a9-lint}
+\input{sections/a-rules}
+\input{sections/a-posture}
+\input{sections/a-fiter}
+\input{sections/a-meaning}
+\input{sections/a-clauses}
+\input{sections/a-jlt}
+\input{sections/a-fjlt}
+\input{sections/a-check}
+\input{sections/a-lean}
 
-\printbibliography
+\clearpage % the last table of the appendices stays before the references
+% The entries are set with some stretch, so that a long title or name breaks.
+{\emergencystretch=2em\printbibliography}
 \end{document}

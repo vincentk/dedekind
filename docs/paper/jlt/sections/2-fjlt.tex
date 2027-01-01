@@ -1,0 +1,387 @@
+% !TEX root = ../jlt.tex
+% A featherweight presentation. The syntax and the rules are those of lean/Jlt/Featherweight.lean,
+% where struct templates have constructors of their own that the captions here cover.
+\providecommand{\rl}[3]{\dfrac{#2}{#3}\;\textsc{\scriptsize #1}}
+\providecommand{\ev}{\Downarrow}
+\providecommand{\tc}[1]{\texttt{#1}}
+\section{Featherweight Jlt}
+\label{sec:fjlt}
+
+\noindent FJlt is a subset of Jlt given by a grammar, with rules for its translation and its execution that are the standard's, formalised.
+That it lies in Jlt is Corollary~\ref{thm:fjlt:member}.
+
+\subsection{Syntax}
+\label{sec:fjlt:syntax}
+
+A program of one module unit is \emph{admitted} when the grammar of Figure~\ref{fig:kernel-syntax} derives it, it meets the conditions of Table~\ref{tab:kernel-conditions} (Appendix~\ref{app:fjlt}), and its definitions and tests are typed by the rules of Figures~\ref{fig:fjlt-static} and~\ref{fig:fjlt-static-decl}.
+The conditions are of three kinds: what a clause of the posture asks at a form of the grammar, what the rules need to be the standard's, and coherence, which is asked of the names of a program and not of its forms.
+Apart from the rows of clause~(2b) on the better function and on the value, whether a program is admitted is decided on its resolved tree: the grammar and the other conditions are read off the tree, and the static rules are directed by the syntax, so a linter can decide it (Appendix~\ref{sec:check}).
+The programs of Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch} that have a meaning are admitted, which is mechanised (\texttt{Instances.\allowbreak listing1\_admitted}, \texttt{Instances.\allowbreak listing2\_admitted}, \texttt{Instances.\allowbreak listing3\_admitted} and \texttt{listing4\_admitted})~\cite{Krautler_dedekind_2026}.
+They are admitted as their resolved trees and through the readings of Table~\ref{tab:sugar}, each in a namespace that the print leaves out, as it does the qualifier \texttt{std::}.
+The Lean program declares the entities of the library that the listings name.
+
+\begin{figure}[htbp]
+\centering\fitwidth{$\displaystyle
+\begin{array}{lcl@{\hspace{0.6em}}l}
+P &::=& \overline{D \mid t \mid N} & \text{program} \\
+N &::=& \texttt{namespace } n \texttt{ \{ } \overline{D \mid t \mid N} \texttt{ \}} & \text{namespace} \\[3pt]
+D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{Q}\texttt{;} & \text{concept} \\
+  & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{function, template} \\
+  &   & \qquad \texttt{constexpr } \tau\; f\texttt{(}\overline{p}\texttt{) \{ } B \texttt{ \}} & \\
+  & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{struct, its call} \\
+  &   & \qquad \texttt{struct } O \texttt{ \{ } \overline{\tau\; y\texttt{;}}\ \ [\,\texttt{constexpr } \tau \texttt{ operator()(}\overline{p}\texttt{) const \{ } B \texttt{ \}}\,] \texttt{ \};} & \\[3pt]
+Q &::=& C\texttt{<}\overline{\tau}\texttt{>} \;\mid\; \texttt{requires (}\overline{p}\texttt{) \{ } \overline{\texttt{\{ }e\texttt{ \} -> }R\texttt{<}\tau\texttt{>;}} \texttt{ \}} & \text{constraint} \\[3pt]
+R &::=& \texttt{same\_as} \;\mid\; \texttt{convertible\_to} & \text{required result} \\[3pt]
+p &::=& \tau\; x \;\mid\; \texttt{const } \tau\; x \;\mid\; \texttt{const } \tau\texttt{\& } x & \text{parameter} \\[3pt]
+B &::=& \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{return } e\texttt{;} & \text{body} \\
+  & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{if (} e \texttt{) return } e\texttt{; else return } e\texttt{;} & \text{body with a branch} \\
+  & \mid & \overline{\tau\; x \texttt{ = } e\texttt{;}}\ \ \texttt{for (size\_t } i \texttt{ = 0; } i \texttt{ < } n\texttt{; ++}i\texttt{) } s\ \ \texttt{return } x\texttt{;} & \text{body with a bound} \\[3pt]
+s &::=& x \texttt{ = } e\texttt{;} \;\mid\; \texttt{if (} e \texttt{) } x \texttt{ = } e\texttt{; else } x \texttt{ = } e\texttt{;} & \text{step} \\[3pt]
+e &::=& x \;\mid\; c \;\mid\; \ominus e \;\mid\; e \oplus e \;\mid\; e \oslash e \;\mid\; e \texttt{ ? } e \texttt{ : } e & \text{operators, choice} \\
+  & \mid & f\texttt{(}\overline{e}\texttt{)} \;\mid\; e\texttt{(}\overline{e}\texttt{)} \;\mid\; \tau\texttt{\{}\overline{e}\texttt{\}} \;\mid\; e\texttt{.}y \;\mid\; \texttt{static\_cast<}\tau\texttt{>(}e\texttt{)} & \text{calls, structs, cast} \\
+  & \mid & C\texttt{<}\overline{\tau}\texttt{>} & \text{concept, as a truth value} \\[3pt]
+t &::=& \texttt{static\_assert(}e\texttt{);} & \text{test} \\[3pt]
+\tau &::=& \alpha \;\mid\; b \;\mid\; O \;\mid\; O\texttt{<}\overline{\tau}\texttt{>} & \text{type} \\[3pt]
+b &::=& \texttt{byte} \;\mid\; \text{a fundamental arithmetic type} & \text{atom} \\
+\end{array}
+$}
+\caption{The grammar of FJlt, a subset of \Cpp{23}.
+$n$ are names of namespaces, and the name of a function, a struct or a concept may be written qualified, $n\texttt{::}f$.
+Terminals are upright and nonterminals italic, an overbar is a sequence, possibly empty, and brackets enclose a part that may be absent.
+The constraints $\overline{Q}$ are joined by \texttt{\&\&}.
+$\alpha$ are type variables, $C$ names of concepts, $O$ names of structs, $c$ a constant of an atom written at its type, and $\ominus$ and $\oplus$ the unary and binary operators of Table~\ref{tab:bits} that have a value at every argument and an atom as result, at the atoms listed there.
+$\oslash$ are \texttt{/} and \texttt{\%} at the atoms it lists behind a guard, which have no value only at a zero divisor.
+In a step, the three $x$ are one variable, that of the \texttt{return}.}
+\label{fig:kernel-syntax}
+\end{figure}
+
+
+
+\subsection{Translation: types, constraints and instances}
+\label{sec:fjlt:static}
+
+The rules are stated on the resolved program.
+There a call carries the types of the parameters of the definition it reaches, $f^{\overline{\tau}}\tc{(}\overline{e}\tc{)}$, and a call of an object and a member access carry the type of the object, $e^{\tau}\tc{(}\overline{e}\tc{)}$ and $e^{\tau}\tc{.}y$.
+The source does not write these types, and the translation supplies them.
+Where the standard converts an integer literal that fits, or a value to a type that represents every value of its own, the constant or the cast stands there~\cite[{\texttt{conv.integral}, \texttt{expr.arith.conv}}]{cpp23standard}.
+
+The judgement $\Delta;\Gamma \vdash e : \tau$ types an expression under the constraints $\Delta$ of the enclosing template and the types $\Gamma$ of the variables in scope (Figure~\ref{fig:fjlt-static}).
+$\Delta;\Gamma \vdash B : \tau$ types a body, and $\Delta \Vdash Q$ says that a constraint holds (Figure~\ref{fig:fjlt-static-decl}).
+$\Delta$ \emph{names} a constraint that is one of its own, or one of those of a concept that $\Delta$ names, at that concept's arguments.
+
+A type \emph{converts} to itself, and an integral atom converts to every integral atom, by the standard's promotions, integral conversions and conversions to \texttt{bool}~\cite[{\texttt{conv.prom}, \texttt{conv.integral}, \texttt{conv.bool}}]{cpp23standard}.
+A type \emph{casts} to a type that it converts to, and an integral atom casts to \texttt{byte}~\cite[{\texttt{expr.static.cast}}]{cpp23standard}.
+The converted value $\mathit{conv}_{\tau}(v)$ is $v$ at the type of $v$, at \texttt{bool} it is whether $v$ is not zero, and at any other atom it is the value congruent to $v$ modulo $2^{N}$, with $N$ the width of the atom, \texttt{false} as $0$ and \texttt{true} as $1$.
+
+\begin{figure}[htbp]
+\centering
+\begin{gather*}
+\rl{T-Var}{\Gamma(x) = \tau}{\Delta;\Gamma \vdash x : \tau}
+\qquad
+\rl{T-Const}{c \text{ a constant of } b}{\Delta;\Gamma \vdash c : b}
+\qquad
+\rl{T-Un}{\ominus : b_1 \to b \quad \Delta;\Gamma \vdash e : b_1}{\Delta;\Gamma \vdash \ominus e : b}
+\\[8pt]
+\rl{T-Op}{\oplus : b_1 \times b_2 \to b \quad \Delta;\Gamma \vdash e_i : b_i}{\Delta;\Gamma \vdash e_1 \oplus e_2 : b}
+\qquad
+\rl{T-Cast}{\Delta;\Gamma \vdash e : \tau' \quad \tau' \text{ casts to } \tau}{\Delta;\Gamma \vdash \tc{static\_cast<}\tau\tc{>(}e\tc{)} : \tau}
+\\[8pt]
+\rl{T-Cid}{\tc{template<}\overline{\alpha}\tc{> concept } C \tc{ = } \overline{Q} \quad |\overline{\sigma}| = |\overline{\alpha}|}{\Delta;\Gamma \vdash C\tc{<}\overline{\sigma}\tc{>} : \tc{bool}}
+\\[8pt]
+\rl{T-Choice}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 : \tau}
+\\[8pt]
+\rl{T-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} : \tau}
+\\[8pt]
+\rl{T-Obj}{\Delta;\Gamma \vdash e : O \quad \tau \tc{ operator()(}\overline{\tau\; x}\tc{)} \text{ of } O \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash e^{O}\tc{(}\overline{e}\tc{)} : \tau}
+\\[8pt]
+\rl{T-Use}{\tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{)} \quad |\overline{\sigma}| = |\overline{\alpha}| \quad \Delta \Vdash \overline{Q}\theta \quad \Delta;\Gamma \vdash e_i : \tau_i\theta}{\Delta;\Gamma \vdash f^{\overline{\tau\theta}}\tc{(}\overline{e}\tc{)} : \tau\theta}
+\\[8pt]
+\rl{T-Req}{\Delta \text{ names } \tc{requires (}\overline{\tau\; a}\tc{) \{ } \ldots \tc{\{ } r \tc{ \} -> same\_as<}\tau\tc{>;} \ldots \tc{ \}} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash r[\overline{e}/\overline{a}] : \tau}
+\\[8pt]
+\rl{T-Conv}{\Delta \text{ names } \tc{requires (}\overline{\tau\; a}\tc{) \{ } \ldots \tc{\{ } r \tc{ \} -> convertible\_to<}\tau\tc{>;} \ldots \tc{ \}} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash \tc{static\_cast<}\tau\tc{>(}r[\overline{e}/\overline{a}]\tc{)} : \tau}
+\\[8pt]
+\rl{T-Agg}{\tc{struct } O \tc{ \{ } \overline{\tau\; y\tc{;}} \ldots \tc{ \}} \quad \Delta;\Gamma \vdash e_i : \tau_i}{\Delta;\Gamma \vdash O\tc{\{}\overline{e}\tc{\}} : O}
+\qquad
+\rl{T-Mem}{\Delta;\Gamma \vdash e : O \quad \tau\; y \text{ a field of } O}{\Delta;\Gamma \vdash e^{O}\tc{.}y : \tau}
+\end{gather*}
+\caption{The static rules of FJlt for expressions.
+In \textsc{T-Use}, $\theta = [\overline{\sigma}/\overline{\alpha}]$.
+\textsc{T-Div} types $\oslash$ as $\oplus$.
+\textsc{T-Cid} types a concept as a truth value, a prvalue of type \tc{bool}~\cite[{\texttt{temp.names}}]{cpp23standard}.
+\textsc{T-Conv} is the only rule that types an expression required with \tc{convertible\_to}, so a body uses its result only under the cast.
+At a struct template, \textsc{T-Agg}, \textsc{T-Mem} and \textsc{T-Obj} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$ and the declaration's types under $\theta$, \textsc{T-Agg} and \textsc{T-Obj} ask for $\Delta \Vdash \overline{Q}\theta$ as \textsc{T-Use} does, and \textsc{T-Agg} for formed $\overline{\sigma}$.
+At an abstract type no operator is typed, so a value of a type parameter is used by \textsc{T-Req} or passed on.}
+\label{fig:fjlt-static}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{gather*}
+\rl{T-Decl}{\Delta;\Gamma \vdash e : \sigma \quad \Delta;\Gamma, x : \sigma \vdash B : \tau}{\Delta;\Gamma \vdash \sigma\; x \tc{ = } e\tc{; } B : \tau}
+\qquad
+\rl{T-Return}{\Delta;\Gamma \vdash e : \tau}{\Delta;\Gamma \vdash \tc{return } e\tc{;} : \tau}
+\\[8pt]
+\rl{T-Branch}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash \tc{if (} e_0 \tc{) return } e_1\tc{; else return } e_2\tc{;} : \tau}
+\\[8pt]
+\rl{T-Loop}{\Gamma(n) = \tc{size\_t} \quad \Gamma(x) = \tau \quad \Delta;\Gamma, i : \tc{size\_t} \vdash s : \tau}{\Delta;\Gamma \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } s \tc{ return } x\tc{;} : \tau}
+\\[8pt]
+\rl{T-Assign}{\Delta;\Gamma \vdash e : \tau}{\Delta;\Gamma \vdash x \tc{ = } e\tc{;} : \tau}
+\qquad
+\rl{T-StepIf}{\Delta;\Gamma \vdash e_0 : \tc{bool} \quad \Delta;\Gamma \vdash e_1 : \tau \quad \Delta;\Gamma \vdash e_2 : \tau}{\Delta;\Gamma \vdash \tc{if (} e_0 \tc{) } x \tc{ = } e_1\tc{; else } x \tc{ = } e_2\tc{;} : \tau}
+\\[8pt]
+\rl{Q-Named}{\Delta \text{ names } Q}{\Delta \Vdash Q}
+\\[8pt]
+\rl{Q-Concept}{\tc{template<}\overline{\alpha}\tc{> concept } C \tc{ = } \overline{Q} \quad |\overline{\sigma}| = |\overline{\alpha}| \quad \Delta \Vdash \overline{Q}[\overline{\sigma}/\overline{\alpha}]}{\Delta \Vdash C\tc{<}\overline{\sigma}\tc{>}}
+\\[8pt]
+\rl{Q-Req}{\Delta;\overline{a : \tau} \vdash r_j : \tau_j}{\Delta \Vdash \tc{requires (}\overline{\tau\; a}\tc{) \{ } \overline{\tc{\{ } r \tc{ \} -> same\_as<}\tau\tc{>;}} \tc{ \}}}
+\\[8pt]
+\rl{Q-Conv}{\Delta;\overline{a : \tau} \vdash r : \tau' \quad \tau' \text{ converts to } \tau}{\Delta \Vdash \tc{requires (}\overline{\tau\; a}\tc{) \{ \{ } r \tc{ \} -> convertible\_to<}\tau\tc{>; \}}}
+\\[8pt]
+\rl{D-Fun}{\emptyset;\overline{x : \tau} \vdash B : \tau}{\vdash \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
+\qquad
+\rl{D-Struct}{\emptyset;\overline{x : \tau}, \overline{y : \tau'} \vdash B : \tau}{\vdash \tc{struct } O \tc{ \{ } \overline{\tau'\; y\tc{;}}\;\; \tau \tc{ operator()(}\overline{\tau\; x}\tc{) \{ } B \tc{ \} \}} \;\text{ok}}
+\\[8pt]
+\rl{D-Template}{\overline{Q};\overline{x : \tau} \vdash B : \tau \quad \overline{\alpha} \text{ abstract}}{\vdash \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \;\text{ok}}
+\end{gather*}
+\caption{The static rules of FJlt for bodies, steps, constraints and declarations, which with Figure~\ref{fig:fjlt-static} are $\mathit{translate}_{\mathrm{FJlt}}$.
+$\overline{\alpha}$ abstract: the $\overline{\alpha}$ are distinct, and every type and constraint of the declaration is formed from them, the atoms, and the structs and concepts declared before.
+The judgement \emph{ok} is that of Featherweight Java~\cite{igarashi2001featherweight}.
+\textsc{D-StructTemplate} is \textsc{D-Struct} under its constraints, as \textsc{D-Template}, and \textsc{D-Concept} asks for distinct parameters and formed constraints.
+The types that a declaration without $\overline{\alpha}$ writes are formed likewise, and a struct without a call is ok where its field types are.
+A declaration is ok, and a test is typed at \tc{bool} and evaluated, among the declarations before it.
+Each required expression of a \tc{requires} is judged by \textsc{Q-Req} or by \textsc{Q-Conv}, as its result is required.}
+\label{fig:fjlt-static-decl}
+\end{figure}
+
+\noindent Two rules are where the clauses of \RuleTwo{} enter.
+\textsc{D-Template} checks a body once, against its constraints alone (clause~2a).
+\textsc{T-Use} asks that the caller's constraints give the callee's.
+The \emph{instance} of a template at types $\overline{\sigma}$ is its declaration with $\overline{\sigma}$ put for $\overline{\alpha}$, in the types that its calls carry as elsewhere, which resolves each required expression at $\overline{\sigma}$.
+Where several definitions of a name apply, any of them is taken (clause~2b).
+
+\textsc{D-Template} is the definition check of the \Cpp{0x} design~\cite{gregor2006concepts}.
+The standard resolves a call in the body again at each instance~\cite[{\texttt{temp.res.general}/1}]{cpp23standard}, where it may reach a more specialised definition than the check saw.
+The conditions of clause~2b in Table~\ref{tab:kernel-conditions} make the second resolution agree with the first, as Equation~\eqref{eq:coherent} asks.
+One definition is better than each of the others, so the choice is not ambiguous.
+The definitions give one type, so an expression has one type (Lemma~\ref{lem:erasure}).
+They give one value.
+
+\subsection{Execution: values}
+\label{sec:fjlt:dynamic}
+
+$\mathit{translate}_{\mathrm{FJlt}}$ ends in the tree of a resolved program (Definition~\ref{def:program}), where every expression has a type.
+$\mathit{execute}_{\mathrm{FJlt}}$ erases the types: a value is a constant of an atom or a tuple of values, $v ::= c \mid \tc{(}\overline{v}\tc{)}$, and a tuple does not say of which struct it is.
+The judgement $\eta \vdash e \ev v$ gives an expression its value under the values $\eta$ of the variables in scope, and $\eta \vdash B \ev v$ a body (Figure~\ref{fig:fjlt-dynamic}).
+
+\begin{figure}[htbp]
+\centering
+\begin{gather*}
+\rl{E-Var}{\eta(x) = v}{\eta \vdash x \ev v}
+\qquad
+\rl{E-Const}{}{\eta \vdash c \ev c}
+\\[8pt]
+\rl{E-Un}{\eta \vdash e \ev v_1 \quad v = \ominus v_1}{\eta \vdash \ominus e \ev v}
+\qquad
+\rl{E-Op}{\eta \vdash e_i \ev v_i \quad v = v_1 \oplus v_2}{\eta \vdash e_1 \oplus e_2 \ev v}
+\\[8pt]
+\rl{E-True}{\eta \vdash e_0 \ev \tc{true} \quad \eta \vdash e_1 \ev v}{\eta \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 \ev v}
+\qquad
+\rl{E-False}{\eta \vdash e_0 \ev \tc{false} \quad \eta \vdash e_2 \ev v}{\eta \vdash e_0 \tc{ ? } e_1 \tc{ : } e_2 \ev v}
+\\[8pt]
+\rl{E-Call}{\tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}] \vdash B \ev v}{\eta \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} \ev v}
+\\[8pt]
+\rl{E-Use}{\tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \text{ an instance of } f \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}] \vdash B \ev v}{\eta \vdash f^{\overline{\tau}}\tc{(}\overline{e}\tc{)} \ev v}
+\\[8pt]
+\rl{E-Obj}{\begin{array}{c}\tau \tc{ operator()(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \text{ of } O \text{, with fields } \overline{y} \\ \eta \vdash e \ev \tc{(}\overline{w}\tc{)} \quad \eta \vdash e_i \ev v_i \quad [\overline{x \mapsto v}, \overline{y \mapsto w}] \vdash B \ev v\end{array}}{\eta \vdash e^{O}\tc{(}\overline{e}\tc{)} \ev v}
+\\[8pt]
+\rl{E-Agg}{\eta \vdash e_i \ev v_i}{\eta \vdash \tau\tc{\{}\overline{e}\tc{\}} \ev \tc{(}\overline{v}\tc{)}}
+\qquad
+\rl{E-Mem}{\eta \vdash e \ev \tc{(}\overline{v}\tc{)} \quad y \text{ the } k\text{th field of } O}{\eta \vdash e^{O}\tc{.}y \ev v_k}
+\\[8pt]
+\rl{E-Cast}{\eta \vdash e \ev v}{\eta \vdash \tc{static\_cast<}\tau\tc{>(}e\tc{)} \ev \mathit{conv}_{\tau}(v)}
+\qquad
+\rl{E-Assign}{\eta \vdash e \ev v}{\eta \vdash x \tc{ = } e\tc{;} \ev v}
+\\[8pt]
+\rl{E-Cid}{c \text{ is } \tc{true} \text{ where } \emptyset \Vdash C\tc{<}\overline{\sigma}\tc{>}, \text{ and } \tc{false} \text{ otherwise}}{\eta \vdash C\tc{<}\overline{\sigma}\tc{>} \ev c}
+\\[8pt]
+\rl{E-Decl}{\eta \vdash e \ev v \quad \eta[x \mapsto v] \vdash B \ev w}{\eta \vdash \sigma\; x \tc{ = } e\tc{; } B \ev w}
+\qquad
+\rl{E-Return}{\eta \vdash e \ev v}{\eta \vdash \tc{return } e\tc{;} \ev v}
+\\[8pt]
+\rl{E-Loop}{\eta(n) = c \quad w_0 = \eta(x) \quad \eta[x \mapsto w_k, i \mapsto \underline{k}] \vdash s \ev w_{k+1} \;\; (k < |c|)}{\eta \vdash \tc{for (size\_t } i \tc{ = 0; } i \tc{ < } n\tc{; ++}i\tc{) } s \tc{ return } x\tc{;} \ev w_{|c|}}
+\end{gather*}
+\caption{The dynamic rules of FJlt, $\mathit{execute}_{\mathrm{FJlt}}$.
+$|c|$ is the number that a constant $c$ of \tc{size\_t} stands for, and $\underline{k}$ the constant that stands for $k$.
+\textsc{E-Div} evaluates $\oslash$ as $\oplus$, where it has a value.
+\textsc{E-BranchTrue}, \textsc{E-BranchFalse}, \textsc{E-StepTrue} and \textsc{E-StepFalse} evaluate a branch as \textsc{E-True} and \textsc{E-False} do.
+At a struct template, \textsc{E-Obj} and \textsc{E-Mem} read $O\tc{<}\overline{\sigma}\tc{>}$ for $O$, \textsc{E-Obj} takes the instance of its declaration, and \textsc{E-Use} takes an instance at any types.
+No rule writes a variable of the caller.}
+\label{fig:fjlt-dynamic}
+\end{figure}
+
+\subsection{Totality}
+\label{sec:fjlt:total}
+
+\begin{theorem}[The forms are total]
+\label{thm:fjlt:forms-total}
+Each form of FJlt, with its typing, meets (C3) by its rules.
+In an admitted program, where the parts of a form have values of their types, the constraints in scope hold, no guarded divisor is zero and the declarations before it are total, the rules of FJlt give the form exactly one value, of the type of the form.
+\end{theorem}
+\begin{proof}
+Mechanised in Lean, form by form (\texttt{Defined.\allowbreak tjlt\_formOK})~\cite{Krautler_dedekind_2026}.
+\end{proof}
+
+\begin{corollary}[Total programs]
+\label{cor:fjlt:total}
+In an admitted program every function, and every template at closed, formed types that meet its constraints, has exactly one value at any values of the types of its parameters, and so has every test.
+\end{corollary}
+\begin{proof}
+By the inductions of Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, on a body and on the sequence of declarations (\texttt{Member.\allowbreak fjlt\_functions\_total}, \texttt{Member.\allowbreak fjlt\_templates\_total}, \texttt{Defined.\allowbreak tests\_value}), with an admitted program a term over the forms (\texttt{Defined.\allowbreak cov\_prog}).
+Appendix~\ref{app:direct} proves this, and Equation~\eqref{eq:agreement}, without the criteria.
+\end{proof}
+
+\subsection{The rules of FJlt are the standard's}
+\label{sec:fjlt:transcription}
+
+\begin{proposition}[Transcription of FJlt]
+\label{prop:transcription}
+Read with Table~\ref{tab:plugs} (Appendix~\ref{app:transcription}), the rules of Figures~\ref{fig:fjlt-static}, \ref{fig:fjlt-static-decl} and~\ref{fig:fjlt-dynamic} transcribe the standard (Definition~\ref{def:transcribe}) on an admitted program $p$, at limits no smaller than $\mathit{bound}(p)$.
+So the standard's translation gives an expression of $p$ the type that the rules derive, and its execution gives a test of $p$ the value that they derive (Proposition~\ref{prop:jlt:transcription}).
+The rules derive a value for every test (Corollary~\ref{cor:fjlt:total}), and the standard gives it no other, so there the two agree (Equation~\eqref{eq:transcription}).
+\end{proposition}
+\begin{proof}
+Rule by rule, each against the clauses that Table~\ref{tab:transcription} lists for it (Appendix~\ref{app:transcription}).
+That no other clause bears on a rule is argued, and tested with programs written to break it (\texttt{docs/\allowbreak paper/\allowbreak jlt/\allowbreak adversarial})~\cite{Krautler_dedekind_2026}.
+\end{proof}
+
+\subsection{Meaning}
+\label{sec:fjlt:meaning}
+
+The $\mathit{meaning}$ of a program is its image in System~F (Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}): a template is an abstraction over its types and over a record for each of its constraints, and a required expression is a field of that record.
+
+\begin{figure}[htbp]
+\centering\fitwidth{$\displaystyle
+\begin{array}{@{}r@{\;=\;}l@{\qquad}r@{\;=\;}l@{}}
+\llbracket b \rrbracket & \mathit{Bits}^{w} & \llbracket O \rrbracket & \{\overline{y : \llbracket\tau\rrbracket}\} \\
+\llbracket \alpha \rrbracket & \alpha & \llbracket O\tc{<}\overline{\sigma}\tc{>} \rrbracket & \llbracket O\rrbracket[\llbracket\overline{\sigma}\rrbracket/\overline{\alpha}]
+\end{array}
+$}\\[4pt]
+\fitwidth{$\displaystyle\begin{array}{@{}r@{\;=\;}l@{}}
+\llbracket C\tc{<}\overline{\sigma}\tc{>} \rrbracket & (\llbracket Q_1\rrbracket \times \cdots \times \llbracket Q_m\rrbracket)[\llbracket\overline{\sigma}\rrbracket/\overline{\alpha}] \\
+\llbracket \tc{requires (}\overline{\tau\; a}\tc{) \{}\ldots\tc{\}} \rrbracket & \{\overline{r : \llbracket\overline{\tau}\rrbracket \to \llbracket\tau_r\rrbracket}\} \\[4pt]
+\mathit{rec}(Q) & q \text{ or its component, where the template names } Q \\
+\mathit{rec}(C\tc{<}\overline{\sigma}\tc{>}) & (\mathit{rec}(Q_1[\overline{\sigma}/\overline{\alpha}]),\ldots,\mathit{rec}(Q_m[\overline{\sigma}/\overline{\alpha}])) \\
+\mathit{rec}(\tc{requires (}\overline{\tau\; a}\tc{) \{}\ldots\tc{\}}) & \{\overline{r = \lambda \overline{a^{\llbracket\tau\rrbracket}}.\;\llbracket r\rrbracket}\}
+\end{array}$}
+\caption{The image of the types and constraints of FJlt in System~F, in the notation of Figure~\ref{fig:fiter}, and the record $\mathit{rec}$ that a use passes for a constraint.
+Where the enclosing template names $Q$ among its constraints, the record is its parameter $q$, or the component of $q$ that holds $Q$.
+$C$ is $\tc{concept } C \tc{ = } Q_1 \tc{ \&\& } \ldots \tc{ \&\& } Q_m$ over $\overline{\alpha}$.
+A field whose result is required by \tc{convertible\_to} converts it.}
+\label{fig:fjlt-image-types}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering\fitwidth{$\displaystyle
+\begin{array}{@{}r@{\;=\;}l@{\qquad}r@{\;=\;}l@{}}
+\llbracket x \rrbracket & x & \llbracket c \rrbracket & \text{the bits of } c \\
+\llbracket \ominus e \rrbracket & \mathit{op}_{\ominus}\;\llbracket e\rrbracket & \llbracket e_1 \oplus e_2 \rrbracket & \mathit{op}_{\oplus}\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
+\llbracket \tc{static\_cast<}\tau\tc{>(}e\tc{)} \rrbracket & \mathit{cast}_{\tau}\;\llbracket e\rrbracket & \llbracket e_0 \tc{ ? } e_1 \tc{ : } e_2 \rrbracket & \mathit{if}\;\llbracket e_0\rrbracket\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
+\llbracket O\tc{\{}\overline{e}\tc{\}} \rrbracket & \{\overline{y = \llbracket e\rrbracket}\} & \llbracket e\tc{.}y \rrbracket & \llbracket e\rrbracket.y \\
+\llbracket f\tc{(}\overline{e}\tc{)} \rrbracket & f\;\overline{\llbracket e\rrbracket} & \llbracket f\tc{(}\overline{e}\tc{)} \rrbracket_{\text{use at }\overline{\sigma}} & f\;\overline{\llbracket\sigma\rrbracket}\;\overline{q}\;\overline{\llbracket e\rrbracket} \\
+\llbracket r[\overline{e}/\overline{a}] \rrbracket & q.r\;\overline{\llbracket e\rrbracket} & \llbracket e^{O}\tc{(}\overline{e}\tc{)} \rrbracket & \mathit{call}_O\;\overline{\llbracket e\rrbracket}\;\overline{\llbracket e\rrbracket.y}
+\end{array}
+$}\\[6pt]
+\fitwidth{$\displaystyle\begin{array}{@{}r@{\;=\;}l@{}}
+\llbracket \tau\; x \tc{ = } e\tc{; } B \rrbracket & (\lambda x^{\llbracket\tau\rrbracket}.\;\llbracket B\rrbracket)\;\llbracket e\rrbracket \\
+\llbracket \tc{return } e\tc{;} \rrbracket \;=\; \llbracket x \tc{ = } e\tc{;} \rrbracket & \llbracket e\rrbracket \\
+\llbracket \tc{if (}e_0\tc{) return } e_1\tc{; else return } e_2\tc{;} \rrbracket & \mathit{if}\;\llbracket e_0\rrbracket\;\llbracket e_1\rrbracket\;\llbracket e_2\rrbracket \\
+\llbracket \text{loop with step } s \rrbracket & \pi_1\,(\mathit{iter}\;(\mathit{nat}\;n)\;\mathit{step}\;(x, 0)) \\
+\mathit{step} & \lambda p.\,(\llbracket s\rrbracket[\pi_1 p / x, \pi_2 p / i],\, \mathit{inc}\,(\pi_2 p)) \\[4pt]
+\llbracket \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \rrbracket & \lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\llbracket B\rrbracket \\
+\llbracket \tc{template<}\overline{\alpha}\tc{> requires } \overline{Q}\;\; \tau\; f\tc{(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}} \rrbracket & \Lambda \overline{\alpha}.\;\lambda \overline{q^{\llbracket Q\rrbracket}}.\;\lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\llbracket B\rrbracket \\
+\mathit{call}_O & \lambda \overline{x^{\llbracket\tau\rrbracket}}.\;\lambda \overline{y^{\llbracket\tau'\rrbracket}}.\;\llbracket B\rrbracket \\
+\llbracket D_0 \ldots D_k\;\; t \rrbracket & (\lambda f_0.\;\ldots\,(\lambda f_k.\;\llbracket t\rrbracket)\;\llbracket D_k\rrbracket\,\ldots)\;\llbracket D_0\rrbracket
+\end{array}$}
+\caption{The image of the expressions, bodies and definitions of FJlt, over the types of Figure~\ref{fig:fjlt-image-types}.
+The image of a value is its bits at an atom and the record of the images of its fields at a struct.
+As an expression $C\tc{<}\overline{\sigma}\tc{>}$ has the image $\mathit{true}$ or $\mathit{false}$, as it holds, and a cast at a type that is no atom is the image of its operand.
+A step with a branch has the image of the branch of a body.
+At a use, $\overline{q}$ are the records $\mathit{rec}(Q[\overline{\sigma}/\overline{\alpha}])$ of the constraints of $f$.
+The struct $O$ has fields $\overline{\tau'\; y}$ and the call $\tau \tc{ operator()(}\overline{\tau\; x}\tc{) \{ } B \tc{ \}}$.
+A struct template has its $\mathit{call}_O$ under $\Lambda\overline{\alpha}.\,\lambda\overline{q}$, as a template has, and a concept and a struct without a call have the image $()$.
+At a zero divisor $\mathit{op}_{\oslash}$ is any value, which a guarded program does not reach.}
+\label{fig:fjlt-image}
+\end{figure}
+
+\begin{lemma}[Primitive types]
+\label{lem:fjlt:primitive}
+Let $e$ be an expression as in Theorem~\ref{thm:fjlt:agreement}, with value $v$.
+In System~F with primitive types, the atoms are types, their values are constants, and their operators and the count are constants that reduce by their functions~\cite[Section~3]{plotkin1975callbyname}.
+There the image of $e$, with the images of the values of its variables and of the definitions of the program substituted in, is a closed term that reduces to $\llbracket v\rrbracket$, and evaluation by value gives it no other value.
+With each atom coded in bits of one width, and its operators and the count replaced by the terms of Lemma~\ref{lem:bits} and Figure~\ref{fig:fiter} at that coding, the image with its types erased is a term of abstraction and application alone.
+Evaluated by value, it gives a term that encodes $v$, the encoding of $v$ itself where $v$ is a constant, and no other value.
+\end{lemma}
+\begin{proof}
+The statement with primitive types is checked in Lean (\texttt{Subst.agreement\_subst} and \texttt{Subst.EvS.reds}, and \texttt{Subst.program\_tests\_reduce} for the tests of a program)~\cite{Krautler_dedekind_2026}.
+It rests on Theorem~\ref{thm:fjlt:agreement} and on evaluation with environments and evaluation by substitution giving the same value, which is a theorem of the call-by-name calculus~\cite[Theorem~1, p.~131]{plotkin1975callbyname} for a calculus with abstractions of several arguments, abstraction over types, tuples, a conditional, operators and the count.
+The statement without primitives is checked in Lean for the terms with their types erased, at any coding of the atoms in bits of one width (\texttt{Pure.pur\_pure}, \texttt{Pure.pur\_sim}, \texttt{Pure.pur\_const}, and \texttt{Pure.program\_tests\_pure} for the tests of a program), and the atoms of the listings are so coded (\texttt{Pure.s4\_operators\_pure}).
+The Lean evaluates by value, and so delays the branches of its conditional, which the conditional of Figure~\ref{fig:fiter} need not.
+That the terms have the types of Figure~\ref{fig:fiter} is on paper (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}).
+A typed term has one normal form, whatever the order of reduction (Theorem~\ref{thm:sn}), so the value is that normal form.
+\end{proof}
+
+\noindent So what System~F proves of the value of the image holds of the value of the program.
+
+A concept is a signature, in the sense of universal algebra~\cite{goguen1985completeness}.
+A record of it at a type is an algebra, and a function that carries one record to another is a homomorphism.
+By parametricity (\RuleTwo{}), a template of FJlt commutes with every homomorphism of its concept, whatever its body.
+
+\noindent A \emph{free theorem} is a $\beta\eta$-equation that Theorem~\ref{thm:param} gives with the graph of a function as the relation (Lemma~\ref{cor:signature}).
+At a data type its two sides have the same normal form (Appendix~\ref{app:fiter}).
+
+\begin{lemma}[Typing of the image]
+\label{lem:fjlt:typing}
+Let $d$ be a definition of an admitted program.
+Its image, with its binders left without types, is well typed in System~F with primitive types, at the type that Definition~\ref{def:dictionary} gives it, in the context of the types of the definitions before it, and that type is closed.
+Bound to the images of those definitions, the image is a closed term.
+\end{lemma}
+\begin{proof}
+Checked in Lean (\texttt{Typing.ty\_decl}, \texttt{Typing.dImg\_closed} and \texttt{Typing.decls\_typed}, and \texttt{Typing.expr\_typed} for an expression)~\cite{Krautler_dedekind_2026}.
+That a struct and a concept are each defined once is the standard's~\cite[\texttt{basic.def.odr}/2]{cpp23standard}.
+\end{proof}
+
+\begin{theorem}[The forms agree]
+\label{thm:fjlt:forms-agree}
+Each form of FJlt has an image (Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}) that meets (C1) and (C2), and (C4) by its rules.
+\end{theorem}
+\begin{proof}
+The image is a clause over the images of the parts, which is (C1), and it is well typed, which is (C2), mechanised up to the types of binders and the primitives (Lemma~\ref{lem:fjlt:typing}).
+That the form agrees with it is mechanised, form by form, for any evaluator with environments that meets the laws of \texttt{Agreement.Target} (\texttt{Criteria.\allowbreak fjlt\_adequate})~\cite{Krautler_dedekind_2026}.
+\end{proof}
+
+\begin{corollary}[FJlt is in Jlt]
+\label{thm:fjlt:member}
+An admitted program of FJlt is a program of Jlt: its forms meet the criteria by their rules (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}, mechanised), and the rules are the standard's (Proposition~\ref{prop:transcription}, on paper).
+So Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined} and Corollary~\ref{cor:jlt:total} hold of it, and Theorem~\ref{thm:jlt:sufficient} at it is Equation~\eqref{eq:agreement} through Equation~\eqref{eq:transcription}.
+\end{corollary}
+\begin{proof}
+The rules of FJlt keep clauses~(1a), (1b) and~(3) of the posture as theorems, clause~(2a) is the typing judgement, and clause~(2b) is a condition of admission, which is proved of the listings (\texttt{Posture}, Appendix~\ref{app:lean}).
+The theorems hold of the rules by their inductions, where the constraints in scope hold and the divisors are guarded (\texttt{Member.\allowbreak fjlt\_one\_value}, \texttt{Member.\allowbreak fjlt\_agreement}, \texttt{Member.\allowbreak fjlt\_tests\_agreement}).
+\end{proof}
+
+\begin{corollary}[Homomorphism]
+\label{thm:homomorphism}
+With its binders typed as the derivation gives them, and each primitive replaced by its term (Lemma~\ref{lem:bits}, Appendix~\ref{app:clause:fold}, Figure~\ref{fig:fiter}), the image $t$ of a template of FJlt is a closed term of System~F at the type of Definition~\ref{def:dictionary}, which is proved on paper.
+So Lemma~\ref{cor:signature} holds of it: $t$ takes related records and arguments to related results (Equation~\eqref{eq:signature}), and commutes with functions (Equation~\eqref{eq:homomorphism}, Theorem~\ref{thm:homalg}).
+\end{corollary}
+
+\noindent For \cppinline{times} of Listing~\ref{lst:loop}, with $\mathit{times}_f$ its image at a function $f$, the corollary gives $h\,(\mathit{times}_f\;x\;n) =_{\beta\eta} \mathit{times}_g\;(h\,x)\;n$ for closed $x$ and $n$ wherever $h\,(f\,x) =_{\beta\eta} g\,(h\,x)$, whatever the body of \cppinline{times} (Appendix~\ref{app:free-times}).
+All of this is about the image: it reaches \Cpp{} only through Theorem~\ref{thm:jlt:sufficient}.
+
+\noindent An overload of \cppinline{times} for the bitwise negation of a byte answers by one branch where the template counts (Listing~\ref{lst:branch}, Appendix~\ref{app:settles}).
+The program with both is admitted: the overload and the template derive the same value at every argument, which is mechanised (\texttt{Instances.\allowbreak listing4\_admitted}, \texttt{Instances.\allowbreak coherent4}, \texttt{Featherweight.\allowbreak listing4\_both})~\cite{Krautler_dedekind_2026}.
+
+\paragraph{What the grammar reaches.}
+FJlt has one loop, over a count, and recursion over data, where a type spells the data.
+For every term, the call operators of nested struct templates give the value of its fold, at a depth of calls of its height and one (\texttt{Tree.\allowbreak tree\_eval}, \texttt{Tree.\allowbreak tree\_depth}).
+Every Loop program~\cite{meyer1967loop} has a translation into FJlt, so FJlt computes every primitive recursive function, up to the width of \texttt{size\_t} (Proposition~\ref{prop:lower}).

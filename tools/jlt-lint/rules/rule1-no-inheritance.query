@@ -1,8 +1,10 @@
-# grade: Π, rejecting: a finding refutes that the definition shows the rule's condition, as written; silence affirms nothing.
-# Jlt has no subtyping: the grammar has no base clause and no derived-to-base
-# conversion, and a value is known by its concepts, not by a class it derives
-# from.  A class with a base that is not an empty class, or with a virtual
-# function, is a finding.  An empty base is a registration spelled by
+# grade: ⊥, undeciding: a finding leaves the definition undecided, not refused: the pattern over-approximates, and does not prove the definition outside Jlt (a rule of the posture broken, or a form with no value) (levels.py).
+# The paper's list has no clause for a base that holds fields: a base neither
+# virtual nor with virtual functions extends the class's record, which no rule
+# of the posture excludes (Section 3), so a finding leaves the definition
+# undecided.  A virtual function or base is dispatch and indirection, not a
+# product, and stays out.  A class with a base that is not an empty class, or
+# with a virtual function, is a finding.  An empty base is a registration spelled by
 # inheritance (`struct is_x<T> : std::true_type`), read as the fact it
 # states; a dependent base is judged by its template's primary definition.
 tool inheritance

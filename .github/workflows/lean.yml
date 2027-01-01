@@ -1,0 +1,38 @@
+# The Lean development of the Jlt paper (docs/paper/jlt/lean): its proofs
+# built, re-checked by Lean's independent checker, and audited for axioms, so
+# that no theorem rests on an unfinished proof or an axiom of our own.
+#
+# The path filter means a PR may have no such run, so this can't be a required
+# check; a red one is visible on the PR.
+name: Lean
+
+on:
+  push:
+    branches: [ "stable-*" ]
+  pull_request:
+    branches: [ "main", "stable-*" ]
+    paths:
+    - "docs/paper/jlt/lean/**"
+    - ".github/workflows/lean.yml"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  lean:
+    runs-on: ubuntu-26.04  # the latest LTS, named: ubuntu-latest lags it
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Build, check and audit the proofs
+      uses: leanprover/lean-action@v1
+      with:
+        lake-package-directory: docs/paper/jlt/lean
+        build: true
+        test: false
+        lint: false
+        leanchecker: true
+        axiom-audit: true  # allowed: propext, Classical.choice, Quot.sound

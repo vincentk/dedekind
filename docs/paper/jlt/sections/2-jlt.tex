@@ -1,0 +1,244 @@
+% !TEX root = ../jlt.tex
+% Jlt by criteria: forms, clauses, adequacy, sugar, and the theorem that the criteria suffice.
+\section{Jlt}
+\label{sec:jlt}
+
+Jlt is the part of the posture whose programs have a $\mathit{meaning}$ in System~F (Figure~\ref{fig:arrows}).
+It is defined by criteria on the forms of a program, and not by a grammar.
+The target and its cited theorems are in Appendix~\ref{app:fiter}, and the definitions that this section leaves out in Appendix~\ref{sec:meaning}.
+
+\begin{definition}[Program]
+\label{def:program}
+A \emph{program} is a well-formed program~\cite[\texttt{defns.well.formed}]{cpp23standard} of \Cpp{23}, read as its abstract syntax tree~\cite{clangast}, of nodes and their child nodes, with every name, overload and template argument resolved, and a name that depends on a template parameter resolved at each use of the template~\cite{brick2026}.
+It is a \emph{resolved program}: what the standard's translation yields, with each expression typed, as elaboration yields it in the Definition of Standard~ML~\cite{milner1997definition}.
+Its source is a set of module units~\cite[\texttt{module.unit}]{cpp23standard} that name one another, and the libraries they use, the standard library as \cppinline{std}~\cite[\texttt{std.modules}]{cpp23standard}, only by an import declaration of a module or a partition~\cite[\texttt{module.import}]{cpp23standard}, never by \texttt{\#include} or as a header unit~\cite[\texttt{cpp.include}]{cpp23standard}.
+Below the root of a unit are its \emph{definitions}~\cite[\texttt{basic.def}]{cpp23standard}, type aliases and \emph{tests}, the \cppinline{static_assert}s, at namespace scope, in the order the standard gives them~\cite[\texttt{basic.scope.pdecl}]{cpp23standard}.
+Appendix~\ref{app:program} has how imports, member functions, local classes and names of a library are read.
+\end{definition}
+
+\begin{definition}[Syntax tree]
+\label{def:syntax}
+The grammar of that tree is a many-sorted signature~\cite[Section~3.1]{goguen1977initial}, with a sort for definitions, one for types and one for expressions, a statement counting as an expression, and with variables bound as in abstract binding trees~\cite[Section~1.2]{harper2016practical}.
+The tree is a term of it: a node is an operator~\cite[Section~1.1]{harper2016practical} applied to its child nodes.
+\end{definition}
+
+\begin{definition}[Form]
+\label{def:form}
+A \emph{form} is a term $u$ of the signature (Definition~\ref{def:syntax}) over variables $x_1, \ldots, x_n$, with a decidable condition on the trees put for them.
+A node $a$ \emph{matches} the form when
+\begin{equation}
+\label{eq:form}
+a \;=\; u\,[p_1 / x_1, \ldots, p_n / x_n]
+\end{equation}
+for trees $p_1, \ldots, p_n$ that meet the condition.
+These are its \emph{parts}, and there is at most one such choice.
+A matcher of Clang states a form~\cite{clangmatching}.
+The conditions on a form, and the forms that are families, are in Appendix~\ref{app:translation}.
+\end{definition}
+
+\begin{definition}[Clause]
+\label{def:clause}
+A \emph{clause} is a pair of a form $\varphi$, with parts $p_1, \ldots, p_n$, and a term $c$ of System~F over variables $x_1, \ldots, x_n$, one for each part, with its types written out, a derived operator~\cite[p.~73]{goguen1977initial}.
+It is read as an equation, which gives a node that matches the form its term:
+\begin{equation}
+\label{eq:clause}
+\llbracket \varphi(p_1, \ldots, p_n) \rrbracket \;=\; c\,[\llbracket p_1 \rrbracket / x_1, \ldots, \llbracket p_n \rrbracket / x_n] ,
+\end{equation}
+where a part under a binder is taken together with the variables bound over it (Appendix~\ref{app:clause:binder}).
+So \cppinline{~e}, at an \cppinline{e} of type \cppinline{byte}, has the clause $\llbracket{\sim}e\rrbracket = \mathit{compl}_8\;\llbracket e\rrbracket$, with the term $\mathit{compl}_8\;x$, and a form without parts has a closed term.
+\end{definition}
+
+\begin{definition}[parse]
+\label{def:parse}
+Let $\varphi_1,\dots,\varphi_m$ be a finite sequence of distinct forms (Definition~\ref{def:form}).
+$\mathit{parse}$ reads a tree, from the root down, as a term with these forms as its operators:
+\begin{equation}
+\label{eq:parse}
+\mathit{parse}(a) \;=\; \varphi_i(\mathit{parse}(p_1),\dots,\mathit{parse}(p_n)),
+\end{equation}
+where $\varphi_i$ is the first form of the sequence that the node $a$ matches, and $p_1,\dots,p_n$ are its parts.
+It is undefined where a node matches none of the forms.
+\end{definition}
+
+\begin{definition}[clauses]
+\label{def:clauses}
+A \emph{list of clauses} is a finite sequence of clauses with distinct forms, $(\varphi_1,c_1),\dots,(\varphi_m,c_m)$.
+$\mathit{clauses}$ gives a term over its forms a term of System~F, from the leaves up:
+\begin{equation}
+\label{eq:clauses}
+\mathit{clauses}(\varphi_i(t_1,\dots,t_n)) \;=\; c_i[\mathit{clauses}(t_1)/x_1,\dots,\mathit{clauses}(t_n)/x_n] .
+\end{equation}
+The term of a definition is a named term (Definition~\ref{def:named}) under the definition's name, and overloads have distinct names.
+\end{definition}
+
+\begin{definition}[check]
+\label{def:check}
+$\mathit{check}$ keeps the term $t$ of a definition where it is closed and has the image of the type $\tau$ that the declaration states:
+\begin{equation}
+\label{eq:check}
+\mathit{check}(t) \;=\; t \quad\text{if $t$ is closed and of type } \llbracket\tau\rrbracket \text{, and is undefined otherwise.}
+\end{equation}
+The term of a test is that of its operand, kept at the type $\mathit{Bool}$.
+A term is closed only if its definition uses only definitions before it.
+\end{definition}
+
+\begin{definition}[Translation]
+\label{def:translation}\label{def:image}
+The \emph{translation} given by a list of clauses is the partial map from programs to sequences of named terms and type abbreviations (Definition~\ref{def:named})
+\begin{equation}
+\label{eq:translation}
+\llbracket\cdot\rrbracket \mathrel{:=} \mathit{check} \circ \mathit{clauses} \circ \mathit{parse} ,
+\end{equation}
+and $\llbracket P\rrbracket$ is the \emph{image} of a program $P$.
+Below a definition, the image $\llbracket a\rrbracket$ of a node $a$ is $\mathit{clauses}(\mathit{parse}(a))$, which need not be closed.
+The list has the clauses of Definitions~\ref{def:structural} to~\ref{def:choice}, may have a clause for any other form, and meets the conditions of Appendix~\ref{app:translation}.
+\end{definition}
+
+\begin{lemma}[Compositional]
+\label{thm:compositional}
+$\mathit{clauses}$ (Definition~\ref{def:clauses}) is the unique homomorphism from the terms over the forms of the list to the algebra that the clauses make of the types and terms of System~F.
+So the image of a program is the sequence of the images of its definitions, in their order, each built from the images of its parts by Equation~\eqref{eq:clause}.
+\end{lemma}
+\begin{proof}
+The terms over the forms are an initial algebra, with exactly one homomorphism~\cite[Proposition~2.1]{goguen1977initial}, with binders~\cite[Theorem~2.1 and Section~4]{fiore1999abstract}.
+\end{proof}
+
+\begin{definition}[Image of a value]
+\label{def:value}
+The image of a value of an atom is its bits (Definition~\ref{def:atom}), and that of an object the record of the images of its fields.
+So the image of a value is a constructor term (Appendix~\ref{app:adequate}).
+\end{definition}
+
+\begin{definition}[Value of a form]
+\label{def:formvalue}
+A \emph{value part} of a form is a part that is an expression or a statement, and the value of a statement is the one it returns.
+The value of a form $\varphi$, with the term $u$, at values $v_1, \ldots, v_n$ of its value parts is
+\begin{equation}
+\label{eq:formvalue}
+\mathit{std}\,\varphi(v_1, \ldots, v_n) \;\mathrel{:=}\; \mathit{std}\;u\,[x_1 \mapsto v_1, \ldots, x_n \mapsto v_n] .
+\end{equation}
+The form \emph{has a value} there when the standard defines the evaluation of $u$ at them.
+\end{definition}
+
+\begin{definition}[Adequate]
+\label{def:adequate}
+A clause, of a form $\varphi$ with the term $c$, is \emph{adequate} when the standard gives the form no effect and, at any values $v_1, \ldots, v_n$ of its value parts and in every evaluation, constant or not, a value (Definition~\ref{def:formvalue}) with
+\begin{equation}
+\label{eq:adequate}
+\llbracket\, \mathit{std}\,\varphi(v_1, \ldots, v_n) \,\rrbracket \;=\; \mathit{eval}\; c\,[\llbracket v_1 \rrbracket / x_1, \ldots, \llbracket v_n \rrbracket / x_n] .
+\end{equation}
+A translation is adequate when its clauses are.
+Appendix~\ref{app:adequate} reads this at a structural form, at a call of a function object, and in a template, at all types of a use with an image.
+\end{definition}
+
+\begin{definition}[Sugar]
+\label{def:sugar}\label{def:kernelform}
+With a list of clauses, a form that has a clause is a \emph{kernel form}.
+A form without a clause is \emph{sugar} when it has a \emph{reading}: a tree $r$ of \Cpp{} over variables $x_1,\dots,x_n$, one for each of its parts, which by the standard is equivalent to the form, and which is put for a node that matches the form,
+\begin{equation}
+\label{eq:reading}
+\varphi(p_1,\dots,p_n) \;\mapsto\; r[p_1/x_1,\dots,p_n/x_n],
+\end{equation}
+and which may depend, computably, on the declarations in scope at the node and on the variables that its parts name.
+This is macro elimination~\cite[Definitions~3.3 and~3.11]{felleisen1991expressive} with the kernel as the smaller language, except for that dependence.
+Sugar has the \emph{derived clause} $\llbracket\varphi(p_1,\dots,p_n)\rrbracket = \llbracket r[p_1/x_1,\dots,p_n/x_n]\rrbracket$ (Table~\ref{tab:derived}).
+\end{definition}
+
+\begin{definition}[Domain]
+\label{def:domain}
+Let an operation take arguments of the types $T_1, \ldots, T_n$.
+Its \emph{domain} is $T_1 \times \cdots \times T_n$ where it is total there, and otherwise $(T_1 \times \cdots \times T_n) \mathbin{\&} p$, the arguments at which a decidable predicate $p$ holds~\cite[Definition~5 and Theorem~5]{lawvere2005elementary}\cite[Axiom~8]{leinster2014rethinking}, where the operation has a value exactly where $p$ holds.
+A node is an operation on the types of its variables, and its domain is the values of its variables at which the constraints in scope and the guards above it hold.
+\end{definition}
+
+\phantomsection\label{sec:jlt:criteria}
+\begin{definition}[Admissible form]
+\label{def:admissible}
+A form of a resolved program (Figure~\ref{fig:arrows}) is \emph{admissible} when it has an \emph{image}, a term of System~F, such that
+(C1)~the image is built from the images of the form's parts,
+(C2)~the image of a well-typed form is well typed, at the image of its type,
+(C3)~the form has no effect and is total (Definition~\ref{def:total}) as an operation on its domain (Definition~\ref{def:domain}), and
+(C4)~on that domain, where each part has the value of its image, the form has the value of its image.
+\end{definition}
+
+\noindent Criterion (C4) is Equation~\eqref{eq:adequate} asked of the parts as programs.
+The domain of a division is its operands with a divisor that is not zero.
+The equation compares at a point, with values put for the parts, and it is what a test checks.
+Where a form does not evaluate all of its parts in place, as a choice, a declaration or a call, (C3) and (C4) are asked of the form given them of each part on the domain of that part.
+
+\begin{definition}[Jlt]
+\label{def:jlt:criteria}
+A program of the posture (Definition~\ref{def:posture}) is in \emph{Jlt} when its forms are all admissible.
+Its $\mathit{meaning}$ is the image of its resolved program.
+\end{definition}
+
+\begin{theorem}[One value, \RuleOne{}]
+\label{thm:jlt:onevalue}
+A node of a program of Jlt has at most one value at each point of its domain, so equal arguments give a call equal values (Equation~\eqref{eq:replacement}).
+\end{theorem}
+
+\begin{theorem}[Meaning, \RuleTwo{}]
+\label{thm:jlt:sufficient}
+Let $a$ be a node of a program of Jlt, and $\eta$ a point of its domain at which the standard gives $a$ a value $v$.
+Then $\mathit{eval}\;\llbracket a\rrbracket[\llbracket\eta\rrbracket] = \llbracket v\rrbracket$, which is Equation~\eqref{eq:homalg} with $h$ the image of a value.
+At a test, which has no variables, this is Equation~\eqref{eq:paths}.
+\end{theorem}
+
+\begin{theorem}[Defined, \RuleThree{}]
+\label{cor:stddefined}\label{prop:defined}
+Without the limits of an implementation, both sides are defined at every node $a$ of a program of Jlt and every point $\eta$ of its domain, at translation and at run time:
+\begin{equation}
+\label{eq:defined}
+\llbracket \mathit{std}_{\eta}\;a \rrbracket \;=\; \mathit{eval}\;\llbracket a \rrbracket[\llbracket\eta\rrbracket] .
+\end{equation}
+So no undefined behaviour of the core language arises in it.
+\end{theorem}
+\begin{proof}[Proof of Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined}]
+Each is the induction of Theorem~\ref{thm:initial} on the program as a term over its forms (Lemma~\ref{thm:compositional}), at what a criterion asks of each form: the two halves of total in (C3), at most one value and a value, for Theorems~\ref{thm:jlt:onevalue} and~\ref{cor:stddefined}, and (C4) for Theorem~\ref{thm:jlt:sufficient}.
+The three inductions are mechanised in Lean~4 for any signature of forms and any clauses with the property (\texttt{Closure.singleValued\_all}, \texttt{Closure.adequacy}, \texttt{Closure.defined\_all})~\cite{Krautler_dedekind_2026}.
+The right side of Equation~\eqref{eq:defined} is defined by Corollary~\ref{cor:meaning}.
+\end{proof}
+
+\noindent\phantomsection\label{par:criteria:clauses}Clause by clause, (C3) asks (1b) of a form where it asks no effect, and (1a) and (3) in the two halves of total.
+Clause (2a) is what (C1) and (C2) ask of a template, whose image reaches its type parameter only through the record of its constraints (Definition~\ref{def:dictionary}), and (2b) is Definition~\ref{def:coherent}.
+
+\begin{corollary}[Total]
+\label{cor:jlt:total}
+A program of Jlt is total (Definition~\ref{def:total}): every node has exactly one value at each point of its domain (\texttt{Closure.formOK\_all}).
+\end{corollary}
+
+\begin{corollary}[Decidable]
+\label{cor:jlt:decidable}
+In a program of Jlt, the relation between the values of the variables of an expression and its value is decidable: the evaluation of its image ends, and it ends in the image of the value.
+Where the type is \cppinline{bool}, the expression decides the set of values at which it is true.
+\end{corollary}
+\begin{proof}
+The expression has exactly one value (Corollary~\ref{cor:jlt:total}), and it is the value of its image (Theorem~\ref{thm:jlt:sufficient}).
+The image is well typed, by (C2), so its reduction ends in whatever order it is done (Theorem~\ref{thm:sn}), and the image of a value determines the value (Definition~\ref{def:value}).
+That reduction is a procedure is on paper: the Lean development has no evaluator that runs.
+\end{proof}
+
+\begin{definition}[Transcription]
+\label{def:transcribe}
+A \emph{rule} for a form concludes its type or its value from premises that state those of its parts.
+Rules for a form \emph{transcribe} the standard when, wherever the standard gives the parts what the premises state, it gives the form what the conclusion states.
+A form meets a criterion \emph{by its rules} when the criterion holds with the value of the rules put for the standard's.
+\end{definition}
+
+\begin{proposition}[Transcription]
+\label{prop:jlt:transcription}
+Let the standard give each form of a program its type and its value from those of its parts, and let each form have rules that transcribe it.
+Then the standard gives each node the type and the value that the rules derive.
+Where the standard moreover gives a form at most one value, the form meets (C3) and (C4) where it meets them by its rules.
+\end{proposition}
+\begin{proof}
+By induction on the program as a term, mechanised for any signature of forms (\texttt{Closure.\allowbreak transcription}, \texttt{Closure.\allowbreak transcription\_agree}, \texttt{Closure.\allowbreak formOK\_std})~\cite{Krautler_dedekind_2026}.
+Both hypotheses on the standard are argued on paper, form by form.
+\end{proof}
+
+\noindent The theorems hold of any selection of forms that meet the criteria: a form is argued once, and the argument holds in every program.
+A call is argued given that the definitions it reaches have the properties, and that they have them is the same induction, on the program as a sequence of declarations, here and in Proposition~\ref{prop:jlt:transcription}.
+That rules transcribe the standard is proved on paper against the clauses cited (Appendix~\ref{app:transcription}), and that they meet the criteria is mechanised for the forms of FJlt (Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree}).
+
+\noindent The standard's evaluation of a test of a program $p$ of Jlt ends, so $\mathit{bound}(p)$, what that evaluation asks of each quantity an implementation may limit~\cite[{\texttt{implimits}}]{cpp23standard}, is finite, and the theorems hold at limits no smaller.
+What remains is what every implementation of a total language meets: the limits of its resources~\cite[{\texttt{intro.compliance}}]{cpp23standard}, and trust in the implementation itself~\cite{thompson1984reflections}, which even the kernel of a proof assistant can betray~\cite{demoura2026postmortem}.

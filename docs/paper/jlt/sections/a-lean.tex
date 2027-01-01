@@ -1,0 +1,51 @@
+% !TEX root = ../jlt.tex
+\clearpage
+\section{What Lean Checks}
+\label{app:lean}
+
+The Lean development~\cite{Krautler_dedekind_2026} states FJlt as Section~\ref{sec:fjlt} does: its grammar as data types, its static and dynamic rules as relations, and its image as a relation to the terms of a target, System~F with the atoms as primitive types and their operators and the count as constants.
+Against Figures~\ref{fig:fjlt-image-types} and~\ref{fig:fjlt-image}, it writes a field as its position in the order of declaration, and an abstraction takes its arguments together.
+Its typing judgement leaves the binders of a term without types, and the derivation supplies them.
+Table~\ref{tab:lean} lists its modules with the results of the paper that cite them.
+A name is cited as \texttt{M.x} for the declaration \texttt{x} of the file \texttt{Jlt/M.lean}, and those of \texttt{Machine}, \texttt{Temp} and \texttt{Record} are in \texttt{Objects}.
+No theorem uses \texttt{sorry} or an axiom other than the three of Lean's library, \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+The atoms and the target are parameters, each a structure with its laws, and both have an instance, so the laws can be met together.
+Of the library it declares \cppinline{copy_constructible} and \cppinline{copyable} without a required expression, since every type of FJlt can be copied, and \cppinline{bit_not} under \cppinline{HasBitFlip}, as it is read at its uses.
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.46\linewidth}>{\raggedright\arraybackslash}p{0.30\linewidth}@{}}
+\caption{The modules of the Lean development and the results of the paper that cite them.}
+\label{tab:lean} \\
+\toprule
+module & what it holds & cited by \\
+\midrule
+\endfirsthead
+\toprule
+module & what it holds & cited by \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{Featherweight} & the grammar, the conditions read off the tree, the static and dynamic rules, the listings as programs & Section~\ref{sec:fjlt} \\
+\texttt{Total}, \texttt{Instances} & the conditions on the definitions of a name, admission (\texttt{Program.admitted}), and that every call of an admitted program has a value, at every instance of a template & Theorems~\ref{thm:fjlt:functions} and~\ref{thm:fjlt:templates} \\
+\texttt{Agreement}, \texttt{Typing} & the image, that the value of a test is that of its image under any target that meets its laws, and that the image is well typed & Theorem~\ref{thm:fjlt:agreement}, Lemma~\ref{lem:fjlt:typing} \\
+\texttt{Subst} & evaluation of the target with environments and by substitution give the same value, and the image of a test that holds reduces to \texttt{true} & Lemma~\ref{lem:fjlt:primitive} \\
+\texttt{Bound} & the depth of calls and the number of steps of an evaluation, that every test has a derivation of its value within a finite bound, that a derivation through the definition the standard selects can be deeper than another of the same value, and that the depth follows the depth of a type and is not bounded by the number of definitions & Sections~\ref{sec:intro} and~\ref{sec:jlt} \\
+\texttt{Ordered} & evaluation in which a call by name finds only the definitions declared before the one that contains it, that every test has a value so and that it is the value of the rules & Appendix~\ref{app:transcription} \\
+\texttt{Admitted} & the viable definitions of a call and their ranking, that a call of an admitted program has one best definition, whose body gives the value of the rules, and that an expression has one type & Table~\ref{tab:kernel-conditions} \\
+\texttt{OneType} & that the definitions of a name may give one value and an expression two types, and that an expression has one type where they give one result type & Lemma~\ref{lem:erasure} \\
+\texttt{Pure} & the atoms, their operators, tuples, the conditional and the count as terms of abstraction and application alone, with their types erased, at a coding of the atoms in bits of one width, and that the image so written evaluates to a term that encodes its value & Lemma~\ref{lem:fjlt:primitive} \\
+\texttt{Objects} & a machine with a store, objects and references, which gives the values of the dynamic rules & Proposition~\ref{prop:transcription} \\
+\texttt{Closure} & for any signature of forms, with no reference to a grammar: a property that every form preserves holds of every term, and so agreement, one value, a value and totality, of the whole signature and of any selection of its forms, and that where every form transcribes a standard given as a second source, the values of the rules are the standard's, and equal to them where the standard has at most one & Theorems~\ref{thm:jlt:onevalue} to~\ref{cor:stddefined}, Corollary~\ref{cor:jlt:total}, Proposition~\ref{prop:jlt:transcription} \\
+\texttt{Criteria} & that the forms of FJlt agree with their images and have at most one value & Theorems~\ref{thm:fjlt:forms-total} and~\ref{thm:fjlt:forms-agree} \\
+\texttt{Defined} & that the forms of FJlt, with the typing in their sorts, each have a value where the declarations before them are total, that these are total by the same induction on the program, and so every typed expression and every test of an admitted program has exactly one value & Theorem~\ref{thm:fjlt:forms-total}, Corollary~\ref{cor:fjlt:total} \\
+\texttt{Member} & of an admitted program of FJlt, from the lemmas of its forms and the inductions of \texttt{Closure}: one value, total functions and templates, and agreement with its image, where the cover of an expression by forms uses a lemma of \texttt{Instances} & Corollaries~\ref{cor:fjlt:total} and~\ref{thm:fjlt:member} \\
+\texttt{Conv} & at the signature of the listings, when a conversion between two atoms is injective, when it does not narrow, and which operators commute with which conversions, at all values, at the values both atoms represent, or not at all & Definition~\ref{def:agreement} \\
+\texttt{Compose} & a program in two parts: when the whole is admitted, that the first part keeps its values, and that a definition out of view changes none & Appendix~\ref{app:program} \\
+\texttt{Posture} & the five clauses of the three rules, each as it holds of an admitted program, clause~(2b) of the listings & Section~\ref{sec:fjlt}, Corollary~\ref{thm:fjlt:member} \\
+\texttt{Readings}, \texttt{Sugar}, \texttt{Fold}, \texttt{Lambda}, \texttt{Exit} & readings, each typed and with the value of its form: those that the listings use, a body with a branch read as a choice, \texttt{fold\_left} over the counts, a lambda that captures by copy, a counted loop with an exit and a result read after it & Appendix~\ref{app:jlt} \\
+\texttt{Euclid} & \texttt{gcd} of Listing~\ref{lst:loop} at $32$ bits computes the greatest common divisor & Section~\ref{sec:posture} \\
+\texttt{Mode} & a program has the same typing, values, image and run of the machine whether a parameter is by value or by reference to \texttt{const}, and stays admitted where no body assigns to a parameter made a reference & Section~\ref{sec:posture} \\
+\texttt{Loop} & Loop programs over any number of registers, their translation into FJlt, that it is admitted, that its call has the value of the run modulo $2^{64}$, and that this is the run over the natural numbers where the counts fit & Appendix~\ref{app:reach} \\
+\texttt{Tree} & a term over a leaf and three operators, spelled by a type of nested struct templates: for every term the program is admitted, its call has the value of the fold of the term, at a depth of calls of the height of the term and one, and its image has that value & Section~\ref{sec:fjlt}, Appendix~\ref{app:reach} \\
+\end{longtable}}

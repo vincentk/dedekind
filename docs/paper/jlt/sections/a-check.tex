@@ -1,0 +1,91 @@
+% Appendix D: the linter, outlined, and its runs.
+\section{The Linter}
+\label{sec:check}
+
+\Cpp{} holds a program to part of the three rules, and a tool holds it to more.
+The repository of this paper has such a tool: a linter, \texttt{jlt-lint}, built, like clang-tidy~\cite{clangtidy,cppcoreguidelines}, on Clang's own libraries, and run in continuous integration.
+It parses a file with the compiler's front end, so what it reads is the program of Definition~\ref{def:program}, and it classifies one definition at a time: its verdicts are per definition.
+
+The linter gives a definition one of three verdicts, admitted, refused or undecided.
+It classes each node of Clang's syntax tree by its \emph{kind}~\cite{clangast}, through a table that names a clause or a reading for each kind it admits.
+It runs the \emph{deny-rules}, the patterns of its rule book, over the tree.
+It compiles a template at the \emph{archetypes} of its concepts, types with the calls a concept names and no others~\cite[\S5]{siek2000concept}.
+A definition is refused where a kind, or a rule whose finding proves it, shows a breach of one of the three rules, or a form with no value at some value of its parts, or where a template fails at its archetypes.
+It is admitted where each of its kinds has a clause or a reading in the table, and undecided otherwise.
+The linter is older than FJlt and does not yet follow its grammar: its table has clauses and readings of its own, argued in the repository, and that an admitted definition is in Jlt is not proved.
+So the numbers below show that such a check is feasible on code not written for it, and no more.
+
+\paragraph{The rule book.}
+For \RuleOne{} the deny-rules ask that call operators are \cppinline{const} and that nothing is thrown, and that each mutable local is reached through its own name only, so that local state reads as a fold of states.
+For \RuleTwo{} they ask that a generic body calls on its type parameters only what its constraints name, and observes no type except through a concept.
+For \RuleThree{} they find a function that calls itself, a loop whose end is not stated before it starts, and a fold over a range with no bound.
+Most of the deny-rules are patterns in the matcher language of \texttt{clang-query}~\cite{clangastmatchers}, kept one to a file, and the rest, which follow calls or compile a definition again, are written in \Cpp{} against Clang's libraries.
+Seven of the rules refuse: four of \RuleOne{}, on a mutable global, a static local, \cppinline{volatile} and a throw, and three of \RuleTwo{}.
+A rule that finds more than it can prove leaves a definition undecided, as each rule of \RuleThree{} does: the rule that a function does not call itself finds a bounded recursion too, which \RuleThree{} allows, so its findings are undecided, not refused.
+The rule book changes as clauses and readings are added, and the repository holds it in full~\cite{Krautler_dedekind_2026}.
+Each rule has a fixture of cases it must find and cases it must pass.
+
+\makeatletter\let\lintinput\@@input\makeatother
+\begin{table}[!htb]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l rrrr c@{}}
+\toprule
+ & definitions & admitted & refused & undecided & templates \\
+ & & \multicolumn{3}{c}{in per cent of the definitions} & passes / fails / unjudged \\
+\midrule
+\lintinput generated/summary-table.tex
+\bottomrule
+\end{tabular}
+\caption{For each body of code the number of its definitions and aliases, tests not counted, the share of them that the linter admits, by its own table, which predates the grammar of Section~\ref{sec:fjlt}, refuses and leaves undecided, in per cent, and of its function templates, constrained or not, the number the archetype check passes, fails and cannot judge.
+The standard ranges are the ranges library of libc++~23~\cite{libcxx23}, the standard library that ships with the compiler. Catch2, a \Cpp{14} library, constrains its templates by \texttt{enable\_if} where it constrains them, and none by a concept.
+The numbers come from \texttt{tools/jlt-lint/scope} and the report of the build.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{At scale.}
+\label{sec:check:setup}
+The code of the paper is built and tested in the repository's continuous integration, with Clang~23 at \texttt{-O2}, on Linux and on macOS.
+Table~\ref{tab:summary} counts the verdicts over the listings of the paper and three code bases: the author's library dedekind (the row \emph{library}), written under the rules in part, and two written without regard to them, the ranges library of the standard library~\cite{libcxx23} and Catch2~\cite{catch2v3}, its headers and its sources apart.
+The row \emph{listings} counts the program that holds the paper's listings and the fixtures of the linter, small programs that set a rule beside a case it must find or a form beside its reading.
+Every build checks the library and compares this table with its own.
+The table gives shares of definitions, each judged given what it uses, and is to be read as a figure of test coverage is.
+The paper reports these shares at one commit, and the build holds by a ratchet the findings of every rule and the number admitted in each body of code, so that neither moves the wrong way without a written reason.
+Were the linter's table adequate, a share admitted would be a lower bound on what is written in the fragment, as an undecided definition may be in it, and it is not the share that has a meaning, which needs the definitions used to be in as well.
+The lists are those of the paper with the linter's own, and they are open: most admitted definitions of the library use at least one clause or reading that is argued in the repository and not in the paper, and adding one there raises the share, which is the intended use.
+Each rule is tested on cases it must find and cases it must pass, and the verdict of every definition of the listings is pinned and was read by hand.
+No sample of the admitted definitions of the code bases was read.
+Whether the three code bases are coherent was not examined, beyond the choices that the linter reports as unsettled.
+About half of the library's definitions are undecided, nine in ten of them templates that the archetype check does not judge, a gap in the tool.
+Where a definition is undecided, that it means what its signature says rests on deny-rules and review.
+
+\paragraph{The code bases.}
+The rows of Table~\ref{tab:summary} are sets of files, and a definition is counted in the file that holds it, once, however many files include that one.
+The listings are the linter's fixture that holds the listings of the paper and the library's test of them.
+The library is every file of its module directory.
+The standard ranges are the headers of \texttt{\_\_ranges/} of libc++~\cite{libcxx23}, copied as the compiler in use ships them, on every platform.
+Catch2 is the source tree of the release the build pins~\cite{catch2v3}, its headers and its sources apart.
+The ranges library is constrained throughout and written for constant evaluation: its findings are nearly all \RuleOne{}'s, for forwarding references, member functions that are not \cppinline{const} and references returned, and these leave a definition undecided.
+These are verdicts on its definitions read as a program's, and a program that calls them is judged at the call (Appendix~\ref{app:program}).
+The archetype check judges about a fifth of its templates, as it does not read the member functions of class templates, where this library does its work.
+For two fifths of the library's undecided templates that gap is the only reason.
+
+\paragraph{The membership check.}
+\phantomsection\label{app:fjltmode}An experimental mode of the linter, \texttt{-{}-fjlt}, asks of a file whether it is a program of FJlt.
+It reads Clang's resolved tree against the grammar of Figure~\ref{fig:kernel-syntax} as a list of the nodes allowed, and refuses every other node with its place and, where one applies, its row of Table~\ref{tab:posture-excludes}, \ref{tab:kernel-absent} or~\ref{tab:kernel-notyet}.
+Of Table~\ref{tab:kernel-conditions} it decides the conditions on loops, guards, casts, exact types and literals, on qualified and earlier calls, on the shape and the result types of requirements, on type parameters that can be deduced, on the names of locals and on closed concepts.
+It checks two conditions only in part: that the body of a template uses a value of a type parameter through what its constraints name, by the shape of the requirement and not by typing, and that a constraint the compiler finds satisfied holds by the rules, for the definition the compiler selects, at the operators of the atoms.
+It does not check that a called template requires no more than its caller, nor the static rules beyond these conditions.
+It refuses the implicit conversion of a value that narrows.
+Of the row on two definitions related by the conversion of a literal or of a value (Equation~\eqref{eq:square}) it decides that the conversion of their result types is injective, and it evaluates both definitions with Clang's constant evaluator at each call of the file at a literal that the other represents, and at the values $0$, $1$ and the two largest that both represent, with the two least where a signed value converts, where both bodies are a single \texttt{return}: it refuses where they differ, and lists the pair otherwise.
+Two definitions that apply at equal types it tests in the same way, at those values and the least of a signed type, where an instance of each is defined.
+A test is no decision: a pair that passes is listed, so its verdict is \emph{admitted up to coherence} or \emph{refused}.
+It admits Listings~\ref{lst:flip}, \ref{lst:guess}, \ref{lst:loop} and~\ref{lst:branch}, the last with one such pair, and refuses the loop of Listing~\ref{lst:loop} that has no bound.
+On $131$ programs written for it, and on the programs of Section~\ref{sec:fjlt} written to break a rule, it gives the verdict expected wherever that verdict does not rest on coherence.
+Its first run found places where the grammar and the conditions as printed differed from the Lean development, which are repaired here.
+
+\paragraph{The nearest tool.}
+The constraints of a \Cpp{} function template have been synthesised from its body, in Clang~\cite{ding2025constraint}.
+It runs the other way from this paper's linter: from a body to the constraints it needs, where the linter checks a body against the constraints it has, and the two would compose.
+The build can run the Core Guidelines checks of clang-tidy beside the linter, and a comparison of their findings is left to later work.

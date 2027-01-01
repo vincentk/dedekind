@@ -1,4 +1,4 @@
-# grade: Δ, both: every use of a mutable local is checked against a list of allowed positions, so a finding refutes that the definition shows the condition of Table 7's rows for local state, as written, and silence affirms it.
+# grade: ⊥, undeciding: a finding leaves the definition undecided, not refused: the pattern over-approximates, and does not prove the definition outside Jlt (a rule of the posture broken, or a form with no value) (levels.py).
 # Rule 1: local state read as a pure function.  Every mutable local of a
 # judged function is reached through its own name only, at any moment, so
 # that the function is a fold of states (Table 7's rows for local state; an

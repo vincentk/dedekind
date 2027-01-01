@@ -234,7 +234,7 @@ constexpr bool idem = false;
 template <typename E>
   requires Mon<E> && (!idem<E>)
 constexpr carrier_t<E> twice_strict(carrier_t<E> x) {
-  return op_t<E>{}(x, x);  // undecided: a negated constraint, not read
+  return op_t<E>{}(x, x);  // admitted: the negation is assumed, Mon grants op
 }
 template <typename E>
   requires Mon<E>
@@ -355,7 +355,7 @@ constexpr carrier_t<E> via_member(carrier_t<E> x) {
 // Two requirements no rule reads: the first decides, the survey names both.
 template <typename E>
   requires(!std::same_as<E, bool>) && (Mon<E> || assoc<E>)
-constexpr int twice_unread(E) {  // undecided: a negation, also a disjunction
+constexpr int twice_unread(E) {  // admitted: each clause, the negation assumed
   return 0;
 }
 
@@ -478,7 +478,7 @@ constexpr carrier_t<E> doubled_overloaded(carrier_t<E> x) {
 }
 template <typename E>
   requires Mon<E> || assoc<E>
-constexpr int either_overloaded(E) {  // undecided: a disjunction, overloaded
+constexpr int either_overloaded(E) {  // admitted: each clause, the law a carrier
   return 0;
 }
 // A disjunction read clause by clause: each clause its own archetypes, the
@@ -1223,6 +1223,203 @@ constexpr typename F::Codomain value_or_int(const F& f, const typename F::Domain
   return f(d);  // undecided
 }
 
+
+// ---- An arrow between plain carriers: a required call at a value of a
+// parameter that is a carrier itself (copyable and no more), by a
+// constructed parameter, F{}(a), or by a variable, f(a).  The kernel's own
+// form of a required call.
+template <typename F, typename T>
+concept Endo = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires Endo<F, T>
+constexpr T endo_twice(T x) {
+  return F{}(F{}(x));  // admitted
+}
+// The body compares two values of T, which Endo does not name.
+template <typename F, typename T>
+  requires Endo<F, T>
+constexpr bool endo_fixes(T x) {
+  return F{}(x) == x;  // not admitted
+}
+template <typename F, typename T>
+concept EndoVar = std::copyable<T> && requires(F f, T a) {
+  { f(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoVar<F, T>
+constexpr T endo_var(F f, T x) {
+  return f(f(x));  // admitted
+}
+// Two arrows on one carrier are two types: a law of (F, G) is not a law of
+// (G, F), so the second function, which needs it, is not admitted.
+template <typename F, typename G, typename T>
+constexpr bool undoes_first = false;
+template <typename F, typename G, typename T>
+concept Undo = Endo<F, T> && Endo<G, T> && undoes_first<F, G, T>;
+template <typename F, typename G, typename T>
+  requires Undo<F, G, T>
+constexpr T undo_once(T x) {
+  return G{}(F{}(x));  // admitted
+}
+template <typename F, typename G, typename T>
+  requires Undo<F, G, T>
+constexpr T undo_swapped(T x) {
+  return undo_once<G, F, T>(x);  // not admitted: Undo<G, F, T> is not given
+}
+// Near-misses, each undecided.  No result type: the arrow has no codomain.
+template <typename F, typename T>
+concept EndoBare = std::copyable<T> && requires(T a) { F{}(a); };
+template <typename F, typename T>
+  requires EndoBare<F, T>
+constexpr T endo_bare(T x) {
+  F{}(x);
+  return x;
+}
+// Two arguments: an operation, which this rule does not read.
+template <typename F, typename T>
+concept Binary = std::copyable<T> && requires(T a, T b) {
+  { F{}(a, b) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires Binary<F, T>
+constexpr T binary_once(T x) {
+  return F{}(x, x);
+}
+// Nothing says T is a carrier.
+template <typename F, typename T>
+concept EndoLoose = requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoLoose<F, T>
+constexpr T endo_loose(T x) {
+  return F{}(x);
+}
+// T is a count, not a plain carrier.
+template <typename F, typename T>
+concept EndoCount = std::unsigned_integral<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires EndoCount<F, T>
+constexpr T endo_count(T x) {
+  return F{}(x);
+}
+// One constructed parameter called at two types.
+template <typename F, typename T, typename U>
+concept EndoTwice = std::copyable<T> && std::copyable<U> && requires(T a, U b) {
+  { F{}(a) } -> std::same_as<T>;
+  { F{}(b) } -> std::same_as<U>;
+};
+template <typename F, typename T, typename U>
+  requires EndoTwice<F, T, U>
+constexpr T endo_two_types(T x, U) {
+  return F{}(x);
+}
+// One constructed parameter read as a unit and as an arrow.
+template <typename F, typename T>
+concept UnitAndArrow = std::copyable<T> && requires(T a) {
+  { F{}() } -> std::same_as<T>;
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires UnitAndArrow<F, T>
+constexpr T unit_and_arrow(T x) {
+  return F{}(x);
+}
+
+// ---- An associated type read as an unknown type of its own: called as an
+// arrow, other_of<F>::type{}(a), and a side of an equation with a parameter
+// or with another associated type.  The translation gives it a type
+// parameter, and its equations to the unifier.
+template <typename F>
+struct other_of {};
+template <typename F>
+using other = typename other_of<F>::type;
+// F and its other are arrows on T, and the other of the other is F.
+template <typename F, typename T>
+concept Mated = std::copyable<T> && std::same_as<other<other<F>>, F> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+  { other<F>{}(a) } -> std::same_as<T>;
+};
+// The other is F itself.
+template <typename F, typename T>
+concept SelfMated = Mated<F, T> && std::same_as<other<F>, F>;
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T forth_and_back(T x) {
+  return other<F>{}(F{}(x));  // admitted
+}
+// The other of a mated arrow is mated: its other is F.
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T back_and_forth(T x) {
+  return forth_and_back<other<F>, T>(x);  // admitted
+}
+template <typename F, typename T>
+  requires SelfMated<F, T>
+constexpr T self_twice(T x) {
+  return F{}(F{}(x));  // admitted
+}
+// Under SelfMated the other is F, so it may stand where F is asked.
+template <typename F, typename T>
+  requires SelfMated<F, T>
+constexpr T self_by_other(T x) {
+  return self_twice<other<F>, T>(x);  // admitted
+}
+// Mated does not say that the other is F: SelfMated is not given.
+template <typename F, typename T>
+  requires Mated<F, T>
+constexpr T assumes_self(T x) {
+  return self_twice<F, T>(x);  // not admitted
+}
+// Near-misses, each undecided.  The other is called, with no result type.
+template <typename F, typename T>
+concept OtherBare = std::copyable<T> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+  other<F>{}(a);
+};
+template <typename F, typename T>
+  requires OtherBare<F, T>
+constexpr T other_bare(T x) {
+  other<F>{}(x);
+  return x;
+}
+// The other of the other is named, and nothing says what the other is.
+template <typename F, typename T>
+concept OtherUnread = std::copyable<T> && std::same_as<other<other<F>>, F> && requires(T a) {
+  { F{}(a) } -> std::same_as<T>;
+};
+template <typename F, typename T>
+  requires OtherUnread<F, T>
+constexpr T other_unread(T x) {
+  return F{}(x);
+}
+// An equation between two arrows of different ends.
+template <typename F, typename T, typename U>
+concept OtherEnds = std::copyable<T> && std::copyable<U> && std::same_as<other<F>, F> &&
+                    requires(T a, U b) {
+                      { F{}(a) } -> std::same_as<T>;
+                      { other<F>{}(b) } -> std::same_as<U>;
+                    };
+template <typename F, typename T, typename U>
+  requires OtherEnds<F, T, U>
+constexpr T other_ends(T x, U) {
+  return F{}(x);
+}
+// An equation joining the other with a count.
+template <typename F, typename T, typename U>
+concept OtherCount = std::unsigned_integral<T> && std::copyable<U> &&
+                     std::same_as<other<F>, T> && requires(U a) {
+                       { F{}(a) } -> std::same_as<U>;
+                     };
+template <typename F, typename T, typename U>
+  requires OtherCount<F, T, U>
+constexpr T other_count(T x, U) {
+  return x;
+}
 // 12. Required operators (#1224): an operator a shape asks of values of a
 // plain parameter is declared at the parameter's archetype, and no other.
 template <typename T>
@@ -1575,5 +1772,138 @@ template <typename T>
 constexpr T sum_at_const(T a, T b, T c) {
   return (a + b) + c;  // undecided
 }
+
+// Alias, variable and class templates are judged at the archetypes too (the
+// paper's admit, Section 4): each is instantiated there, a class with all its
+// members.  Under a concept that grants +, a use of * is not admitted.
+template <class T>
+concept AddsTo = requires(const T a, const T b) {
+  { a + b } -> std::same_as<T>;
+};
+template <AddsTo T>
+using sum_type_t = decltype(std::declval<const T&>() + std::declval<const T&>());  // admitted
+template <AddsTo T>
+using product_type_t = decltype(std::declval<const T&>() * std::declval<const T&>());  // not admitted
+template <AddsTo T>
+inline constexpr bool sum_closed_v = std::same_as<sum_type_t<T>, T>;  // admitted
+template <AddsTo T>
+inline constexpr std::size_t product_size_v =
+    sizeof(std::declval<const T&>() * std::declval<const T&>());  // not admitted
+template <AddsTo T>
+struct SumHolder {
+  T a;
+  constexpr T doubled() const { return a + a; }  // admitted
+};
+template <AddsTo T>
+struct ProductHolder {
+  T a;
+  constexpr T squared() const { return a * a; }  // not admitted
+};
+// 18. A law alone constrains the parameter: in a constraint it is a predicate
+// like a concept, with an empty record.  The archetype is a fresh carrier with
+// the law declared and no operation.
+template <typename R>
+constexpr bool right_unique_at = false;
+template <typename R>
+  requires right_unique_at<R>
+constexpr bool certified_function(const R&) {
+  return true;  // admitted: the type is the certificate, the body reads it
+}
+template <typename R>
+  requires right_unique_at<R>
+constexpr R doubled_relation(R r) {
+  return r + r;  // not admitted: the law grants no operation
+}
+
+// 19. A parameter met only inside a class template that constrains nothing:
+// the class is used as written and the parameter is as free as when bare.
+template <typename T>
+struct Perhaps {
+  T value;
+  bool there;
+};
+template <typename T>
+constexpr bool present(const Perhaps<T>& p) {
+  return p.there;  // admitted: nothing of T is used
+}
+template <typename T>
+constexpr T twice_present(const Perhaps<T>& p) {
+  return p.value + p.value;  // not admitted: nothing grants T an operation
+}
+template <typename T>
+constexpr bool has_size(const Perhaps<T>& p) {
+  return p.value.size() > 0;  // not admitted: nothing grants T a member
+}
+template <typename A, typename B>
+struct Both {
+  A first;
+  B second;
+};
+template <typename A, typename B>
+constexpr B second_of(const Both<Perhaps<A>, B>& b) {
+  return b.second;  // admitted: at any depth
+}
+template <typename A, typename B>
+constexpr Both<B, A> swapped(const Both<A, B>& b) {
+  return {b.second, b.first};  // admitted: the result's class constrains nothing
+}
+// 20. A negation among the conjuncts of a constraint, the template's own or
+// one a class argument implies: an assumption that bounds the domain.  It
+// grants no operation, and the compiler checks it at the archetype.
+template <typename F>
+  requires std::semiregular<F> && (!std::floating_point<F>)
+struct Twofold {
+  F val{};
+  F der{};
+};
+template <typename F>
+constexpr F primal(const Twofold<F>& d) {
+  return d.val;  // admitted: the class's constraint, its negation passed over
+}
+template <typename F>
+constexpr F primal_sum(const Twofold<F>& d) {
+  return d.val + d.der;  // not admitted: neither constraint grants +
+}
+template <typename T>
+concept Doubles = requires(T a) {
+  { a + a } -> std::same_as<T>;
+};
+template <typename T>
+concept Squares = requires(T a) {
+  { a * a } -> std::same_as<T>;
+};
+template <typename T>
+  requires Doubles<T> && (!Squares<T>)
+constexpr T doubled_only(T a) {
+  return a + a;  // admitted: the positive conjunct grants +
+}
+template <typename T>
+  requires Doubles<T> && (!Squares<T>)
+constexpr T squared_anyway(T a) {
+  return a * a;  // not admitted: the negation grants nothing
+}
+template <typename T>
+  requires Doubles<T> && (!Doubles<T>)
+constexpr T never(T a) {
+  return a;  // undecided: no type is in the domain, the archetype neither
+}
+template <typename T>
+  requires(!right_unique_at<T>)
+constexpr bool uncertified(const T&) {
+  return true;  // admitted: the law is not declared at the archetype
+}
+template <typename T>
+  requires(!Squares<T>)
+constexpr bool unsquared(const T&) {
+  return true;
+}
+template <typename T>
+  requires Doubles<T> && (!Squares<T>)
+constexpr bool asks_callee(const T& a) {
+  return unsquared(a);  // undecided: the callee's negation is an obligation
+}
+
+static_assert(sum_closed_v<int> && product_size_v<int> == sizeof(int) &&
+              SumHolder<int>{2}.doubled() == 4 && ProductHolder<int>{3}.squared() == 9);
 
 }  // namespace jlt_listing

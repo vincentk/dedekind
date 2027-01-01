@@ -1,0 +1,206 @@
+% CLAIM (R): three rules delimit the fragment, each stated with what the
+% compiler checks of it and what it leaves to the author.
+% EVIDENCE: three short listings, one for each rule, shared with Section 3
+% (which adds a fourth, the case of times for ~ at a byte)
+% (decided on #1110): each shows a definition with no meaning, which the
+% linter refuses (Section 4), and beside it the definition that has one.
+% ~ at a byte is an involution, which the listings observe and do not
+% declare; the trait and the case it selects are in the fixture, not printed.
+% The code is tools/jlt-lint/fixtures/involution.cpp, which CI lints and tests.
+% BUDGET: 3.5 pages; a listing has at most twelve lines and makes two points.
+\section{The Posture in \texorpdfstring{\Cpp{23}}{C++23}}
+\label{sec:posture}
+\label{sec:examples}
+
+\begin{definition}[The posture]
+\label{def:posture}
+A program of \Cpp{23} is in the \emph{posture} (Figure~\ref{fig:arrows}) when its definitions keep three rules: the first forbids free state, the second free names, and the third makes every evaluation end.
+\end{definition}
+
+\noindent A program seen to break a rule is outside the posture.
+The rules are there so that a function of Jlt is a function in the mathematical sense: its $\mathit{meaning}$ (Equation~\eqref{eq:meaning}) is a map that gives every argument exactly one value.
+
+\paragraph{Rule 1, pure functions: no free state.}
+\phantomsection\label{def:rule1}
+A function has no input but its arguments and no effect but its result.
+\textbf{(1a)}~Equal arguments give equal results.
+\textbf{(1b)}~A call changes nothing that outlives it.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr void flip(byte& x)
+  { x = ~x; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+flip : no meaning
+\end{sysf}
+\end{minipage}
+
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr byte flip(const byte& x)
+  { return ~x; }
+static_assert(flip(flip(0_b)) == 0_b);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+flip = λx : Bits⁸. compl₈ x
+\end{sysf}
+\end{minipage}
+\caption{A bit flip, in place (top) and pure (bottom).
+Right: their $\mathit{meaning}$ in System~F.
+A bit flip is an involution: flipping twice gives the argument back.
+The right column is written in the notation of Figure~\ref{fig:fiter} (Appendix~\ref{app:fiter}), and Appendix~\ref{app:clause:bits} defines $\mathit{compl}_8$.
+Here \texttt{0\_b} is \texttt{byte\{0\}}.}
+\label{lst:flip}
+\end{listing}
+
+The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in general~\cite[F.8]{cppcoreguidelines}.
+A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
+Table~\ref{tab:posture-excludes} lists what each clause excludes.
+\RuleOne{} aims at substitution: a call may be replaced by its value, anywhere (Theorem~\ref{thm:replacement}), also with only some arguments known, which is partial evaluation~\cite[Definition~4.1]{jones1993partial}\cite[{\texttt{basic.start.static}/3}]{cpp23standard}.
+In FJlt a parameter by value and one by reference to \cppinline{const} then have the same $\mathit{meaning}$, and either may be written for the other where the body does not assign to it (\texttt{Mode.eval\_iff}, \texttt{Mode.Program.admitted\_swap}, Appendix~\ref{app:posture}).
+A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
+
+The first \cppinline{flip} of Listing~\ref{lst:flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
+So a call has no value to be replaced by, and what it does cannot be read off the function alone: it has no $\mathit{meaning}$.
+A caller that owns the variable may still be pure, the state being enclosed by its call, but that is a fact about the caller.
+The second reads its argument and returns the result, and its $\mathit{meaning}$ is a function.
+
+\paragraph{Rule 2, parametric polymorphism: no free names.}
+\phantomsection\label{def:rule2}
+\textbf{(2a)}~A template's body, and the code of a library that it calls, use a type parameter, and a value of that type, only in the ways the template's constraints name, and to pass the value on, copy or move it and return it, where the copy or the moved value equals the value it was made from.
+\textbf{(2b)}~At a use where two definitions of a name both apply, they give the same result.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename T>
+constexpr T flip(T x) { return ~x; }
+static_assert(flip(true) == flip(false));
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+flip : no meaning
+\end{sysf}
+\end{minipage}
+
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename T>
+concept HasBitFlip =
+  copy_constructible<T> &&
+  requires(T a) { { ~a } -> same_as<T>; };
+template <HasBitFlip T>
+constexpr T flip(T x) { return ~x; }
+static_assert(
+  flip<byte>(flip<byte>(0_b)) == 0_b &&
+  !HasBitFlip<bool>);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+HasBitFlip T = { compl : T → T }
+
+
+
+flip = ΛT. λq : HasBitFlip T.
+  λx : T. q.compl x
+\end{sysf}
+\end{minipage}
+\caption{A flip for other types, without a constraint (top) and with one (bottom).
+Right: their $\mathit{meaning}$ in System~F.
+A factor of a concept's record that has no field, as that of \texttt{copy\_constructible}, is left out.}
+\label{lst:guess}
+\end{listing}
+
+The \Cpp{} Core Guidelines recommend a concept for every template argument~\cite[T.10]{cppcoreguidelines}.
+A \mbox{\cppinline{concept}} is a predicate on types that the compiler decides~\cite[{\texttt{temp.concept}}]{cpp23standard}\cite[Section~6.3]{stroustrup2020thriving}.
+The standard does not check a template's body against its constraints (Section~\ref{sec:intro}).
+The definitions of a name are its overloads~\cite[{\texttt{over.pre}/1}]{cpp23standard}, functions and templates, and here also what a constraint requires.
+\RuleTwo{} aims at parametricity: a template takes related arguments to related results, and commutes with a homomorphism (Theorem~\ref{thm:homalg}).
+
+The first \cppinline{flip} of Listing~\ref{lst:guess} asks nothing of \cppinline{T}, and the \cppinline{~} of its body is free: nothing in its signature binds it.
+So its body is not closed, and it has no $\mathit{meaning}$.
+At \cppinline{bool} the result of \cppinline{~} always converts to \cppinline{true}~\cite[{\texttt{conv.prom}, \texttt{expr.unary.op}, \texttt{conv.bool}}]{cpp23standard}.
+In the second the constraint binds the \cppinline{~}: in its $\mathit{meaning}$ the concept is a type of records, the constraint one more parameter, and the operator a field of that record.
+
+\paragraph{Rule 3, structural recursion: no unbounded recursion.}
+\phantomsection\label{def:rule3}
+Every loop or recursion has an explicit bound, stated before its first step, that no step changes, and a counter that no step assigns and whose type holds the bound.
+
+\begin{listing}[htb]
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+template <typename F, typename T>
+concept IsEndomorphism =
+  copy_constructible<F> && copyable<T> &&
+  requires(const F f, T a) {
+    { f(a) } -> same_as<T>; };
+template <typename F, typename T>
+  requires IsEndomorphism<F, T>
+constexpr T times(const F f, T x, size_t n) {
+  for (size_t i = 0; i < n; ++i)
+    x = f(x);
+  return x; }
+static_assert(
+  times(bit_not<byte>{}, 0_b, 2uz) == 0_b);
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{sysf}
+IsEndomorphism F T =
+  { call : F → T → T }
+
+
+
+times = ΛF. ΛT. λq : IsEndomorphism F T.
+  λf : F. λx : T. λn : Bitsʷ.
+  iter (nat n) (q.call f) x
+\end{sysf}
+\end{minipage}
+
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+constexpr unsigned gcd_loop(
+    unsigned a, unsigned b) {
+  while (b != 0u) {
+    unsigned r = a % b;
+    a = b;
+    b = r; }
+  return a; }
+\end{cpp}
+\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{0.48\linewidth}
+\begin{cpp}
+struct Pair { unsigned a; unsigned b; };
+constexpr unsigned gcd(
+    unsigned a, unsigned b) {
+  Pair p{a, b};
+  for (size_t i = 0;
+       i < b && p.b != 0u; ++i)
+    p = Pair{p.b, p.a % p.b};
+  return p.a; }
+static_assert(gcd(12u, 18u) == 6u);
+\end{cpp}
+\end{minipage}
+\caption{Top: a function applied $n$ times, and its $\mathit{meaning}$ in System~F without the loop's counter, which the step does not read, with $\mathit{nat}$ at the width $w$ of \texttt{size\_t} (Appendix~\ref{app:clause:fold}).
+Bottom: Euclid's algorithm without a stated bound, which has no $\mathit{meaning}$ (left), and with one (right).}
+\label{lst:loop}
+\end{listing}
+
+The \Cpp{} Core Guidelines prefer a loop whose logic is visible up front~\cite[ES.72]{cppcoreguidelines}, and coding standards for safety-critical software ask for a fixed bound on every loop~\cite{holzmann2006power}.
+\RuleThree{} aims at termination: every evaluation ends (Theorem~\ref{thm:initial}).
+So Jlt gives a loop or recursion a $\mathit{meaning}$ only where it can be read as a fold.
+
+In Listing~\ref{lst:loop}, \cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
+\cppinline{gcd_loop} ends at every argument, but that takes a proof, and it states no bound, so it has no $\mathit{meaning}$.
+\cppinline{gcd} states one, its argument \cppinline{b}: each step makes \cppinline{p.b} smaller while it is not zero, so \cppinline{b} steps bring it to $0$, where the loop stops, and \cppinline{gcd} gives the greatest common divisor at every argument (\texttt{Euclid.gcd\_eq}, checked in Lean for a transcription of the listing~\cite{Krautler_dedekind_2026}).
+The exit and the result read after the loop are sugar (Table~\ref{tab:sugar}).
+A call of the library's \cppinline{std::gcd} is a form of its own (Definition~\ref{def:form}), and a translation may give it the image of this \cppinline{gcd}.
+\Cpp{} accepts all three listings, and three of their definitions have no $\mathit{meaning}$.

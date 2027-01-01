@@ -3,6 +3,10 @@
 # would keep the count (it did once); outcomes.py compares these.  After
 # " | ", words the reason must contain: a right outcome for a wrong reason
 # fails too.
+assoc admitted
+op_of admitted
+carrier_t not admitted | deleted constructor
+op_t not admitted | no type named 'type'
 twice admitted
 doubled not admitted | invalid operands
 either undecided | a disjunction
@@ -11,6 +15,8 @@ counted not admitted
 branching undecided | if constexpr
 pick undecided | resolved to another overload
 pick admitted
+comm admitted
+Commuted admitted
 swapped admitted
 commuted not admitted | the result type Commuted asks more
 thrice admitted
@@ -18,6 +24,7 @@ nested not admitted | convertible_to<T> used other than
 kept not admitted
 summed not admitted | narrowed
 cast_sum admitted
+Boxed admitted
 boxed not admitted | convertible_to<T> used other than
 zeros not admitted | countr_zero
 listed undecided | resolved to another overload
@@ -25,7 +32,8 @@ listed admitted
 moved not admitted | convertible_to<T> used other than
 smaller undecided | several integer parameters
 same_through admitted
-twice_strict undecided | UnaryOperator
+idem admitted
+twice_strict admitted
 via_strict undecided | negated constraint
 fresh admitted
 fresh_copyable not admitted | deleted constructor
@@ -33,13 +41,15 @@ branched not admitted | convertible_to<T> used other than
 compared not admitted | convertible_to<T> used other than
 applied_once admitted
 wide admitted
+Either undecided
 either_value admitted
 halved admitted
 as_int not admitted | bit_cast
-twice_plain undecided | UnaryOperator
+twice_plain admitted
 via_plain undecided | negated constraint
+Strict admitted
 via_member undecided | negated constraint
-twice_unread undecided | also: a disjunction
+twice_unread admitted
 passed admitted
 added not admitted | invalid operands
 inside admitted
@@ -50,13 +60,14 @@ three_way not admitted
 zero_of not admitted
 smaller_or_default admitted
 step admitted
+Run undecided | the appendix did not compile
 run_at undecided | miss a stated constraint
 commuted_other not admitted | asks more
 operator&& admitted
 operator|| admitted
 twice_overloaded admitted
 doubled_overloaded not admitted | invalid operands
-either_overloaded undecided | a disjunction
+either_overloaded admitted
 twice_either admitted
 doubled_either not admitted | clause 1 of 2 of a disjunction
 doubled_late not admitted | clause 2 of 2 of a disjunction
@@ -72,28 +83,32 @@ paired_sum not admitted | invalid operands
 paired_count undecided | did not compile
 paired_ordered undecided | did not compile
 paired_size admitted
-h undecided
+idem_h admitted
+h admitted
 h admitted
 use_h undecided | negated constraint
+wrapped admitted
 operator+ admitted
 add_size undecided | a required operator + with a result constraint other than
 add_size_plain undecided | a required operator + without a result type
 run_weird undecided | without a result type
 run_crossed undecided | without a result type
-k undecided
+k admitted
 k undecided
 use_k undecided | negated constraint
-kint undecided
+kint admitted
 kint undecided | overloaded name with an integer parameter
 use_kint undecided | negated constraint
-hu undecided
+idem_u admitted
+hu admitted
 hu admitted
 use_hu undecided | negated constraint
+Disp admitted
 use_disp undecided | negated constraint
 ks undecided
 ks undecided
 use_ks undecided | negated constraint
-tb undecided
+tb admitted
 tb admitted
 use_tb undecided | negated constraint
 cw undecided | overloaded name with an integer parameter
@@ -103,9 +118,9 @@ use_cw undecided | overloaded name with an integer parameter
 use_tbo undecided | negated constraint
 ce admitted
 use_ce undecided | negated constraint
-cs undecided
+cs admitted
 use_cs undecided | negated constraint
-cr undecided
+cr admitted
 use_cr undecided | negated constraint
 refuted undecided | reached through a member type or a range's elements
 refuted_sum undecided | reached through a member type or a range's elements
@@ -113,6 +128,7 @@ deref admitted
 deref_late admitted
 deref_sum not admitted | invalid operands
 self_pointer undecided | names the parameter it fixes
+Pick admitted
 first undecided | the standard's same_as at these arguments
 selected undecided | the standard's same_as at these arguments
 total undecided | reached through a member type or a range's elements
@@ -127,18 +143,22 @@ at_plain_through undecided | reached through a member type or a range's elements
 member_wrapped undecided | the standard's same_as at these arguments
 member_referenced undecided | the standard's same_as at these arguments
 mapped_ref undecided | the standard's same_as at these arguments
+Held admitted
 held_through undecided | reached through a member type or a range's elements
 reassigned undecided | at a parameter reached through a wrapper
 cod_bound undecided | a required call on a member type without a result type
+kept not admitted
 images_agree undecided | used late in a template the body instantiates
 zero_from undecided | named by another constraint's carrier
-tb2 undecided | a constraint of another form
 tb2 admitted
+tb2 admitted
+via_helper undecided | negated constraint
 use_via_helper undecided | negated constraint
 n_of undecided | reached through a wrapper
 count_through undecided | reached through a wrapper
 held_plain admitted
 ovl_count undecided | overloaded name with an integer parameter
+archetype admitted
 at_representative admitted
 at_domain not admitted | no matching function
 at undecided | call to 'at' is ambiguous
@@ -146,6 +166,7 @@ at undecided | call to 'at' is ambiguous
 probe not admitted | where the representative is the domain
 const_fixed undecided | the standard's same_as
 contradictory undecided | two types an equation fixes
+Applied not admitted | no type named 'Domain'
 applied_held admitted
 bound_ref not admitted | used other than to initialise a declared T
 returned_ref not admitted | used other than to initialise a declared T
@@ -153,6 +174,29 @@ c_cast admitted
 at_value_domain admitted
 at_joined_value admitted
 value_or_int undecided
+endo_twice admitted
+endo_fixes not admitted
+endo_var admitted
+undoes_first admitted
+undo_once admitted
+undo_swapped not admitted
+endo_bare undecided | without a result type
+binary_once undecided | a call of a constructed value of another form
+endo_loose undecided | not a plain carrier
+endo_count undecided | not a plain carrier
+endo_two_types undecided | called at two types
+unit_and_arrow undecided | a unit and as an arrow
+other_of admitted
+other not admitted | no type named 'type'
+forth_and_back admitted
+back_and_forth admitted
+self_twice admitted
+self_by_other admitted
+assumes_self not admitted
+other_bare undecided | without a result type
+other_unread undecided | no requirement gives an archetype
+other_ends undecided | arrows of different ends
+other_count undecided | joins with a count
 flipped admitted
 flipped_twice admitted
 negated not admitted | invalid argument type
@@ -196,6 +240,7 @@ added_by_object admitted
 subtracted_instead not admitted | invalid operands
 negated_by_object admitted
 added_at_type undecided | a call of a constructed value of another form
+associative_at admitted
 sum_of_three admitted
 sum_of_four admitted
 product_of_three admitted
@@ -203,3 +248,28 @@ product_under_plus not admitted
 added_direct admitted
 plus_to admitted
 sum_at_const undecided | a constraint of another form
+sum_type_t admitted
+product_type_t not admitted | invalid operands
+sum_closed_v admitted
+product_size_v not admitted | invalid operands
+SumHolder admitted
+ProductHolder not admitted | invalid operands
+right_unique_at admitted
+certified_function admitted
+doubled_relation not admitted | invalid operands
+Perhaps admitted
+present admitted
+twice_present not admitted | invalid operands
+has_size not admitted | no member
+Both admitted
+second_of admitted
+swapped admitted
+Twofold admitted
+primal admitted
+primal_sum not admitted | invalid operands
+doubled_only admitted
+squared_anyway not admitted | invalid operands
+never undecided | the appendix did not compile
+uncertified admitted
+unsquared admitted
+asks_callee undecided | a callee asks a negated constraint

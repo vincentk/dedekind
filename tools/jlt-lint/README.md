@@ -110,7 +110,7 @@ Each rule is one file under `rules/`, named for the rule of the paper it checks.
 | `rule1-no-escaping-reference-captures` | a lambda that captures by reference and escapes: inside a `return`, not under a call into `std`, not called on the spot (an approximation) |
 | `rule1-boxed-mutable-pointee` | a `make_shared<T>` call or `shared_ptr<T>` member (in a template too) with `T` not `const` |
 | `rule1-boxed-identity` | `get()`, `use_count()`, `owner_before()`, or `==` between two `shared_ptr`s |
-| `rule3-no-loops` | a loop whose end is not stated before it starts: a `while`, a `do`, a `for` that is not counted (Table 7), a range-`for` over anything but an array |
+| `rule3-no-loops` | a loop whose end is not stated before it starts: a `while`, a `do`, a `for` that is not counted (Table 7), a range-`for` over anything but an array; a counted `for` with an early exit, `i < N && c`, passes where its body is one assignment and `c` neither names the counter nor writes (`Sugar:early-exit`, `docs/paper/jlt/lean/Jlt/Exit.lean`) |
 | `rule3-no-self-recursion` | a function calling itself at the same instantiation: recursion on a value, which the kernel writes as a bounded fold, however visibly it descends; recursion over a type's structure (instantiation, as `cata` and a template on a smaller count) passes |
 | `rule3-no-mutual-recursion` | functions on a call cycle of length two or more (the tool's `mutual-recursion` check) |
 | `rule3-bounded-fold` | a standard fold (`std::ranges::fold_left`, `fold_right`, …) outside a function whose range parameter is `IsBoundedRange` (#1172; the tool's `bounded-fold` check), unless the range is counted where it stands (`iota(a, b)`, `repeat(x, n)`, `r \| take(n)`) |
@@ -122,7 +122,7 @@ Each rule is one file under `rules/`, named for the rule of the paper it checks.
 | `rule2-context-order` | the tool's `context-order` check, the well-formedness of resolution: an instance with a context whose head has no proper part (a bare type parameter, a concrete type) names in its context only shapes declared before the trait's primary; otherwise resolving the trait entails a shape whose requirement calls the trait, a satisfaction that depends on itself, which the compiler reads as unsatisfied and does not report. A structured head descends by its parts and is not judged |
 | `rule2-converted-result` | the tool's `converted-result` check, the conversion discipline (#1143): the result of `{ e } -> std::convertible_to<T>` is used only at `T`. A finding where it is an operand of a further operation, has a member read, or is held in an `auto`; a condition, `!`, `&&` and `\|\|` are at `bool`. A call's argument is not judged, its parameter being unknown in a template |
 | `inventory` | not a rule: the tool's `inventory` check prints, per file, every AST node kind used inside the scope (declarations, statements and expressions, type forms as written; instantiations and implicit code left out) with its count. Reported, never gated, on the listings, `category`, `sets` and `relational`, to diff by hand against the kernel's grammar (#1079); it has no fixture, since its output is a measurement rather than a finding |
-| `rule1-no-inheritance` | the tool's `inheritance` check: no subtyping. A class with a base that is not an empty class, or with a virtual function; an empty base (`: std::true_type`, `: is_x<Y>`) is a registration spelled by inheritance |
+| `rule1-no-inheritance` | the tool's `inheritance` check, undeciding: the paper's list has no clause for a base holding fields (no rule excludes one), and none for dispatch. A class with a base that is not an empty class, or with a virtual function; an empty base (`: std::true_type`, `: is_x<Y>`) is a registration spelled by inheritance |
 | `rule2-by-type` | the tool's `admit` check, the second stage: a constrained function template no deny-rule refuses whose body does **not** type-check at archetypes of its shapes (see *Admission by type*); one finding per definition refused, its reason the compiler's or the generator's |
 | `undecided-by-type` | the tool's `undecided` check: a definition the second stage cannot judge, with the requirement that stopped it (a shape the generator does not read, an `if constexpr`, a use that resolved to another overload) |
 | `admitted` | the tool's `admitted` check: a definition that type-checks at its archetypes, a certificate, not a finding |
@@ -189,6 +189,107 @@ with the reason.
   Table 6 and fails if the printed table differs; `table.py` and
   `admission.py` make Tables 11 and 12 from a build report; `pin.py` pins a
   report's counts as gates (a glob at 0, a line per file with findings).
+
+## FJlt mode (experimental)
+
+`jlt-lint --fjlt file.cpp -- -std=c++23 -resource-dir $(clang++ -print-resource-dir)`
+asks whether the file is a program of FJlt (the paper's grammar figure and its
+table of conditions).  It is a whitelist over Clang's resolved tree
+(`tool/fjlt.cpp`): every node that is no form of the grammar is refused with its
+place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
+`FJlt: refused (K findings)`, exit status 0 or 1.
+
+- Decided: the grammar, and the conditions on loops, guards, casts, exact types
+  and literals, qualified and earlier calls, the shape and result types of
+  requirements, deducible type parameters, fresh locals and closed concepts;
+  and, of two definitions of a name where one is at `int` and the other at
+  another integral atom, or one at an integral atom that widens to the
+  other's (row `coherentSq`), that the conversion between their result types
+  is injective.
+- Three readings that `docs/paper/jlt/lean/Jlt/Exit.lean` states, not yet rows
+  of the paper's table of sugar, each reported as a `reading:` line where its
+  conditions hold and refused, with the condition, where one fails.  The early
+  exit, `for (size_t i = 0; i < N && c; ++i) x = s;`, is read as the counted
+  loop with the step `x = c ? s : x` (`SExit`): `N` names neither `i` nor `x`
+  (the standard reads it at each test, the reading once) and is of `size_t` or
+  of an integral atom that widens to it; `c` is of type `bool` and does not
+  name `i`; the step is `x = s;`, and a divisor in `s` that `c` tests against
+  zero (`d != 0`) is guarded, as in the branch of a choice.  A result after the
+  loop, `B; return e;` with `e` no variable, is read as a function of its own
+  with the body `B; return x;`, called for `x` (`STail`): in a function that
+  is no template, where `x`, the variable the step assigns, is a local of `B`
+  and `e` names only `x` and the parameters.  `τ x{ē};` at an aggregate of the
+  program is read as `τ x = τ{ē};` ([dcl.init.list]/3.4), with the conditions
+  of `τ{ē}`.  Still refused: a loop whose condition is any other, `break`,
+  `continue` or `return` in its body, a block as its step (the loop over
+  several variables, sugar of Jlt the mode does not read), and `while`.
+- The implicit conversion of an integral value (Clang's `IntegralCast`) from
+  an integral atom a to an integral atom b is admitted, read as the cast
+  written, where it does not narrow: every value of a is a value of b on the
+  target, by width and signedness; `bool` widens to every integral atom and
+  nothing else widens to `bool`.  This covers an argument at a non-deduced
+  parameter, a `return`, the initialiser of a local, an element of an
+  aggregate, the step of a loop, the branches of `?:` and the operands of a
+  built-in operator; a conversion that narrows is refused, with the cast to
+  write.  Operands of two integral atoms are converted to their common type
+  by the usual arithmetic conversions, each operand from its type before any
+  promotion, and the operator table is read at the common type: `k == m` at
+  `unsigned` and `unsigned long` is admitted at `unsigned long` either way
+  round, `i == k` at `int` and `unsigned` is refused either way round, since
+  `int` converts to `unsigned`.  Operands of one atom are judged at it, as
+  the Lean's signature types `b == c` at `bool`, though the standard
+  promotes both to `int`.  Still refused: the contextual conversion of a
+  non-`bool` to `bool` (`if (k)`), a result required with `convertible_to`
+  used without its cast, conversions at non-atoms, floating types,
+  enumerations and `byte`.  Selection is Clang's: a call that is ambiguous in
+  C++ (narrowing candidates take part in overload resolution) is a compiler
+  error, and refused.
+- A call of the standard library's `std::bit_not<τ>` at a type parameter `τ`,
+  the temporary made and called in place (`std::bit_not<T>{}(x)`) or a
+  variable or parameter of that type called, is read as the code the standard
+  makes equivalent to it, `~x` at `τ` ([bitwise.operations.not]), and judged
+  as `~x` is there, its result type included; a `reading:` line reports it.
+  The entity is the one declared in namespace `std` (or libc++'s inline
+  namespace in it), not a `bit_not` of another namespace.  Still refused: an
+  argument of another type than `τ` (the call converts it to `τ`),
+  `std::bit_not<void>`, and every other function object of the library.
+- Checked in part: that a template's body uses a value of a type parameter only
+  through its constraints (by the shape of the requirement); that a
+  constraint the compiler finds satisfied holds by the rules (for the definition
+  the compiler selects, at operators of the atoms); and that two such
+  definitions agree, at each call of the file at literals that the second
+  represents, where both bodies are `return e;` and Clang's constant evaluator
+  gives both values (`Expr::EvaluateWithSubstitution`).
+- Tested, not decided: every pair that a coherence row asks about, called or
+  not, at special values of its parameter types, by the same evaluator, at the
+  instances the tree defines.  At an integral atom the values are 0, 1, the
+  largest value less one and the largest; where a literal is converted (row
+  `coherentSq`, the first at `int`, the second at an atom that `int` does not
+  widen to) the largest is also an `int` (127 at `signed char`, 2147483647
+  at `unsigned`) and none is negative; where a value widens (the first at a,
+  the second at b, a widens to b) the domain is every value of a, and the
+  least value of a signed a and the one after it are added; at the row
+  `coherent` the least value of a signed type is added.  An instance of a
+  template at a, the tree defines it, is related to a definition at b that a
+  widens to (a deduced parameter converts nothing).  Several parameters take the product, at most 256
+  tuples.  A difference refuses; a tuple the evaluator gives no value for is
+  skipped.  Not tested: a parameter that is no integral atom, a template with
+  no instance in the tree at the types the row relates (the tool does not
+  instantiate), a body that is not `return e;`, results that are not atoms.
+- Not checked: that a called template requires no more than its caller, and the
+  static typing rules beyond these conditions.
+- Listed, not decided: the pairs of definitions that the coherence conditions
+  ask about, and each pair of row `coherentSq`, with what its literal uses and
+  the special values showed (agreement there does not show it at every value).
+
+`fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
+verdict, second an expected finding; 131 files: the listings, `c-*` for
+the conditions, among them `c-bitnot-*` for the call of `std::bit_not`, `c-exit-*`, `c-tail-*` and `c-braced-local-*` for
+the three readings of `Exit.lean`, `c-widen-*` and `c-narrow-*` for the conversion of
+a value (`c-*-operand*` at the operands of an operator), `c-sq-*` for the
+square at literal uses and along a widening, `c-sv-*` for it at special
+values and `c-coh-*` for the row `coherent` there, `g-*` for the grammar, and `r-*` for a form beside its reading) and over the paper's adversarial programs.
+The `lint` target runs it, and so does CI.
 
 ## Choices the linter makes
 

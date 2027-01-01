@@ -12,7 +12,7 @@ find_package(LLVM REQUIRED CONFIG)
 find_package(Clang REQUIRED CONFIG)
 message(STATUS "jlt-lint: LLVM ${LLVM_PACKAGE_VERSION} at ${LLVM_DIR}")
 
-add_executable(jlt-lint jlt_lint.cpp)
+add_executable(jlt-lint jlt_lint.cpp fjlt.cpp)
 target_include_directories(jlt-lint SYSTEM PRIVATE ${LLVM_INCLUDE_DIRS} ${CLANG_INCLUDE_DIRS})
 target_compile_definitions(jlt-lint PRIVATE ${LLVM_DEFINITIONS})
 if(NOT LLVM_ENABLE_RTTI)

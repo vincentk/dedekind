@@ -100,13 +100,15 @@ struct Tally {
     return static_cast<N>(acc + 1);
   }
 };
-/** @brief Whether @c T is a @c Maybe: an element of a query, or none. */
+/** @brief A @c Maybe by what it offers, not by its name: a value of
+ *  @c value_type, read by @c *, where @c has_value says there is one.  An
+ *  element of a query, or none.  @tparam T the element. */
 template <typename T>
-inline constexpr bool is_maybe_v = false;
-template <typename T>
-inline constexpr bool is_maybe_v<Maybe<T>> = true;
-template <typename T>
-concept IsMaybe = is_maybe_v<T>;
+concept IsMaybe = requires(const T& m) {
+  typename T::value_type;
+  { m.has_value() } -> std::same_as<bool>;
+  { *m } -> std::same_as<const typename T::value_type&>;
+};
 /** @brief A stage that reads a query's elements: an arrow out of the type
  *  its present elements have. */
 template <typename Q, typename F>
@@ -127,9 +129,8 @@ struct Extended {
 /** @brief A query: a range whose elements are @c Maybe, each present or a
  *  hole. */
 export template <typename R>
-concept IsQuery =
-    std::ranges::input_range<R> &&
-    detail_comprehension::is_maybe_v<std::ranges::range_value_t<R>>;
+concept IsQuery = std::ranges::input_range<R> &&
+                  detail_comprehension::IsMaybe<std::ranges::range_value_t<R>>;
 
 /** @brief A fold step lifted through @c Maybe: @c Maybe's eliminator with
  *  the cases @f$[\mathit{acc}, \mathit{op}(\mathit{acc}, \cdot)]@f$, a hole

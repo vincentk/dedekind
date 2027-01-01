@@ -33,7 +33,7 @@ constexpr std::size_t narrowed_to_char(std::size_t n) {
 constexpr int written_out(std::size_t i) { return int(i); }  // sound: the conversion is written
 // The same conversion spelled static_cast: read as int(i), a derived form.
 constexpr int written_static(std::size_t i) { return static_cast<int>(i); }
-constexpr double widened_static(std::size_t i) { return static_cast<double>(i); }
+constexpr double widened_static(std::size_t i) { return static_cast<double>(i); }  // refused: to a floating type
 // Not read as T(e): a cast to a reference, and one through a conversion
 // operator.
 constexpr int cast_to_reference(int x) { return static_cast<const int&>(x); }
@@ -93,15 +93,15 @@ static_assert(converted_branches(std::nullopt) == 0);
 using Pair = std::pair<std::size_t, std::size_t>;
 constexpr std::size_t guarded_arrow(const std::optional<Pair> o) { return o ? o->first : 0uz; }  // sound
 constexpr std::size_t unguarded_arrow(const std::optional<Pair> o) { return o->first; }
-// In a template the branches' types, o->first and T{}, agree only at an
-// instance: undecided, as a choice whose branches differ as written.
+// In a template T{} asks a default value of T, which no constraint names:
+// refused (Rule 2).
 template <typename T>
 constexpr T guarded_arrow_generic(const std::optional<std::pair<T, T>> o) {
   return o ? o->first : T{};
 }
 template <typename T>
 constexpr T unguarded_arrow_generic(const std::optional<std::pair<T, T>> o) { return o->first; }
-// In a template, the branches' types known only at an instance: undecided.
+// In a template, 0 converted to T, which no constraint names: refused.
 template <typename T>
 constexpr T dependent_branches(const std::optional<T> o) { return o ? *o : 0; }
 // o->has_value() tests the inner optional, not o: the outer test decides.
@@ -119,8 +119,8 @@ template <typename T>
 constexpr T explicit_arrow_generic(const std::optional<std::pair<T, T>> o) { return o.operator->()->first; }
 template <typename T>
 constexpr T value_generic(const std::optional<T> o) { return o.value(); }
-// A bare test of an expected in a template, its branches' types differing
-// as written: undecided.
+// A bare test of an expected in a template, with T{}, which no constraint
+// names: refused.
 template <typename T>
 constexpr T expected_generic(const std::expected<T, bool> e) { return e ? *e : T{}; }
 template <typename T>
@@ -214,20 +214,28 @@ constexpr std::size_t seeded() { return std::size_t(std::rand()); }  // refused
 constexpr std::size_t declared_elsewhere(std::size_t);
 struct Forward;
 // Division and a shift by a value are not defined at every argument.
-constexpr std::size_t quotient(std::size_t a, std::size_t b) { return a / b; }   // undecided
+constexpr std::size_t quotient(std::size_t a, std::size_t b) { return a / b; }   // refused
 constexpr std::size_t halved(std::size_t a) { return a / 2; }                    // sound
-constexpr std::size_t shifted(std::size_t a, std::size_t i) { return a << i; }   // undecided
+// Behind a test of the divisor, in the branch that the test leaves, an
+// unsigned division has a value at every argument.
+constexpr unsigned rem_tested(unsigned a, unsigned b) { return b == 0u ? 0u : a % b; }    // sound
+constexpr unsigned quo_tested(unsigned a, unsigned b) { return 0u != b ? a / b : a; }     // sound
+constexpr unsigned rem_other_test(unsigned a, unsigned b) { return a == 0u ? 0u : a % b; }  // refused
+constexpr unsigned rem_wrong_branch(unsigned a, unsigned b) { return b == 0u ? a % b : 0u; }  // refused
+constexpr int rem_tested_signed(int a, int b) { return b == 0 ? 0 : a % b; }  // refused
+static_assert(rem_tested(7u, 0u) == 0u && rem_tested(7u, 4u) == 3u && quo_tested(7u, 0u) == 7u);
+constexpr std::size_t shifted(std::size_t a, std::size_t i) { return a << i; }   // refused
 constexpr std::size_t doubled(std::size_t a) { return a << 1; }                  // sound
 // A signed division or remainder by -1 overflows at the least value
 // (Copilot on #1226): by a constant, but not one defined at every argument.
-constexpr long negated_quotient(long a) { return a / -1; }   // undecided
-constexpr long negated_remainder(long a) { return a % -1; }  // undecided
-constexpr long negated_in_place(long a) {  // undecided
+constexpr long negated_quotient(long a) { return a / -1; }   // refused
+constexpr long negated_remainder(long a) { return a % -1; }  // refused
+constexpr long negated_in_place(long a) {  // refused
   long q = a;
   q /= -1;
   return q;
 }
-constexpr long remainder_in_place(long a) {  // undecided
+constexpr long remainder_in_place(long a) {  // refused
   long r = a;
   r %= -1;
   return r;
@@ -316,7 +324,8 @@ constexpr std::size_t unnamed_shape(T) {
 }
 
 // A floating value converted to an integer, written out: undefined where the
-// value does not fit (Copilot on #1219), so open as division by a value is.
+// value does not fit (Copilot on #1219), so refused, as division by a value
+// is: no row of the paper's Table 6.
 constexpr std::size_t truncated_float(double x) { return std::size_t(x); }
 constexpr int truncated_static(double x) { return static_cast<int>(x); }
 static_assert(truncated_float(2.5) == 2 && truncated_static(2.5) == 2);
@@ -439,5 +448,101 @@ struct Spanning {  // refused: an element of a span field
 };
 static_assert(Held{2}.get() == 2 && Indexed{{4, 5}}.second() == 5 && Nested{Held{6}}.inner() == 6 &&
               Shared{}.get() == 3 && Cached{7}.get() == 7);
+
+// A use at concrete types (Lemma Parameters): the instantiated body's forms
+// are the use's.  Under a concept that asks for +, the use at unsigned has a
+// clause; the use at int has none, as int + int may overflow.
+template <class T>
+concept Addable = requires(const T a, const T b) {
+  { a + b } -> std::same_as<T>;
+};
+template <Addable T>
+constexpr T twice(const T x) {
+  return x + x;
+}
+constexpr unsigned twice_unsigned(const unsigned x) { return twice(x); }  // sound
+constexpr int twice_int(const int x) { return twice(x); }                 // refused
+static_assert(twice_unsigned(2u) == 4u && twice_int(2) == 4);
+
+// Narrow operands promote to int, where a sum or a product of two of them
+// cannot overflow ([conv.prom]); a static const local is a constant, no
+// state ([stmt.dcl]).
+constexpr int narrow_sum(const unsigned char a, const unsigned char b) { return a + b; }       // sound
+constexpr int narrow_product(const unsigned char a, const unsigned char b) { return a * b; }   // sound
+constexpr unsigned offset_by_constant(const unsigned x) {
+  static const unsigned offset = 3u;
+  return x + offset;
+}  // sound
+static_assert(narrow_sum(255, 255) == 510 && narrow_product(255, 255) == 65025 && offset_by_constant(1u) == 4u);
+
+// A counted loop with an early exit, for (...; i < N && c; ++i) x = s;, read
+// as the counted loop with the step x = c ? s : x
+// (docs/paper/jlt/lean/Jlt/Exit.lean): a remainder in s by the divisor that
+// c tests, c being d != 0 alone, is behind the choice's test, as under a
+// conditional.  Any other divisor, test or body leaves it unguarded.  The
+// loop's own conditions are rule3-loops.cpp's.
+struct Remainders {
+  unsigned a;
+  unsigned b;
+};
+constexpr unsigned exit_guarded(unsigned a, unsigned b) {  // sound
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i)
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_guarded_braced(unsigned a, unsigned b) {  // sound
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && 0u != p.b; ++i) {
+    p = Remainders{p.b, p.a / p.b};
+  }
+  return p.a;
+}
+constexpr unsigned exit_scalar(unsigned n, unsigned d) {  // sound
+  unsigned x = n;
+  for (std::size_t i = 0; i < 4 && d != 0u; ++i) x = x / d;
+  return x;
+}
+constexpr unsigned exit_other_divisor(unsigned a, unsigned b, unsigned c) {  // refused: c is not tested
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i)
+    p = Remainders{p.b, p.a % c};
+  return p.a;
+}
+constexpr unsigned exit_tested_equal(unsigned a, unsigned b) {  // refused: runs where the divisor is 0
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && p.b == 0u; ++i)
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_test_in_conjunction(unsigned a, unsigned b) {  // refused: not d != 0 alone
+  Remainders p{a, b};
+  for (std::size_t i = 0; i < b && (p.a != 1u && p.b != 0u); ++i)
+    p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+constexpr unsigned exit_two_statements(unsigned a, unsigned b) {  // refused: not one assignment
+  Remainders p{a, b};
+  unsigned steps = 0u;
+  for (std::size_t i = 0; i < b && p.b != 0u; ++i) {
+    steps = steps + 1u;
+    p = Remainders{p.b, p.a % p.b};
+  }
+  return p.a + steps;
+}
+constexpr int exit_signed(int n, int d) {  // refused: INT_MIN / -1
+  int x = n;
+  for (std::size_t i = 0; i < 4 && d != 0; ++i) x = x / d;
+  return x;
+}
+constexpr unsigned while_guarded(unsigned a, unsigned b) {  // refused: a while is no early exit
+  Remainders p{a, b};
+  while (p.b != 0u) p = Remainders{p.b, p.a % p.b};
+  return p.a;
+}
+static_assert(exit_guarded(12u, 18u) == 6u && exit_guarded(5u, 0u) == 5u && exit_guarded_braced(7u, 2u) == 3u &&
+              exit_scalar(81u, 3u) == 1u && exit_scalar(5u, 0u) == 5u && exit_other_divisor(12u, 18u, 5u) == 2u &&
+              exit_tested_equal(5u, 0u) == 5u && exit_test_in_conjunction(12u, 18u) == 6u &&
+              exit_two_statements(12u, 18u) == 9u && exit_signed(81, 3) == 1 && while_guarded(12u, 18u) == 6u);
 
 }  // namespace jlt_listing
