@@ -1728,12 +1728,13 @@ abbrev Expr.udl (X : Name) (a : S.A) (c : S.V) : Expr S := .call X [.atom a] [.c
 /-! ## The listings
 
 Each listing that the grammar derives, as a program in the order the fixture
-(`tools/jlt-lint/fixtures/involution.cpp`) has it; that it is ok by the static
-rules, and that its tests hold by the dynamic rules, each item among the
-declarations before it.
+(`tools/jlt-lint/fixtures/involution.cpp`) has it, where Listings 3 and 4
+have the read declarations of `gcd` (`Jlt.Exit`) in place of the fixture's
+`Euclid` and `gcd`; that it is ok by the static rules, and that its tests
+hold by the dynamic rules, each item among the declarations before it.
 
 The terms are the resolved program.  A literal is a constant of the type the
-context asks for: `2uz` and `64uz` are constants of `size_t`, `0u` one of
+context asks for: `2uz` is a constant of `size_t`, `0u` one of
 `unsigned`, and the `1` of `(n & 1) == 1`, at `size_t`, is the constant
 `uz 1`.  `0_b` is `operator""_b(0ULL)` (`lb 0`), its literal operator
 declared first (`litD`), as in the fixture. -/
@@ -2095,7 +2096,7 @@ theorem listing2_holds : listing2.holds := by
   fe
 
 
-/-! ### Listing 3: `times`, `Pair`, `Euclid`, `gcd`
+/-! ### Listing 3: `times`, `Pair`, `gcd`
 
 ```
 template <typename F, typename T>
@@ -2108,22 +2109,39 @@ constexpr T times(const F f, T x, size_t n) {
   return x; }
 static_assert(times(bit_not<byte>{}, 0_b, 2uz) == 0_b);
 struct Pair { unsigned a; unsigned b; };
-struct Euclid {
-  constexpr Pair operator()(Pair p) const {
-    return Pair{p.b == 0u ? p.a : p.b, p.b == 0u ? 0u : p.a % p.b}; } };
 constexpr unsigned gcd(unsigned a, unsigned b) {
-  return times(Euclid{}, Pair{a, b}, 64uz).a; }
+  Pair p{a, b};
+  for (size_t i = 0uz; i < b && p.b != 0u; ++i)
+    p = Pair{p.b, p.a % p.b};
+  return p.a; }
 static_assert(gcd(12u, 18u) == 6u);
 ```
 `gcd_loop` is not derived: `while` and a body of several assignments are no
-forms of the grammar.
+forms of the grammar.  `gcd` is derived by two readings (`Jlt.Exit`): the
+loop with an early exit is read as a loop with the bound
+`size_t n = static_cast<size_t>(b);` and the step
+`p = p.b != 0u ? Pair{p.b, p.a % p.b} : p;`, and the body that goes on after
+its loop as a call of a function of its own, `gcd_steps`, declared before
+`gcd`.  `Pair p{a, b};` is written `Pair p = Pair{a, b};`.  So the read
+declarations are
 
-The program is the fixture's: the literal operator, the library (`copy_constructible`, `copyable`,
-`HasBitFlip`, `bit_not`), then `IsEndomorphism`, `times`, `Pair`, `Euclid`,
-`gcd` and the test of `gcd`.  The fixture has the test of `times` after the
-overload of Listing 4 (`listing4`); the paper prints it after `times`, where
-no overload is declared, and there it reaches the template only
-(`times_before_overload`).
+```
+constexpr Pair gcd_steps(unsigned a, unsigned b) {
+  Pair p = Pair{a, b};
+  size_t n = static_cast<size_t>(b);
+  for (size_t i = 0; i < n; ++i) p = p.b != 0u ? Pair{p.b, p.a % p.b} : p;
+  return p; }
+constexpr unsigned gcd(unsigned a, unsigned b) {
+  Pair p = gcd_steps(a, b);
+  return p.a; }
+```
+
+The program is the literal operator, the library (`copy_constructible`,
+`copyable`, `HasBitFlip`, `bit_not`), then `IsEndomorphism`, `times`,
+`Pair`, `gcd_steps`, `gcd` and the test of `gcd`.  The test of `times` is
+placed after the overload of Listing 4 (`listing4`); the paper prints it
+after `times`, where no overload is declared, and there it reaches the
+template only (`times_before_overload`).
 
 `bit_not<byte>` is the library's function object for `~`.  It is written as a
 struct template constrained by `HasBitFlip`: the library's
@@ -2155,24 +2173,32 @@ abbrev tPair : Ty S4 := .str "Pair"
 abbrev pA : Expr S4 := .mem tPair (var "p") "a"
 abbrev pB : Expr S4 := .mem tPair (var "p") "b"
 
-def euclidD : Decl S4 := .struct none "Euclid" []
-  (some ⟨tPair, [val tPair "p"],
-    .ret (.agg tPair [.cond (eq pB (u32 0)) pA pB, .cond (eq pB (u32 0)) (u32 0) (.pbin .mod pA pB)])⟩)
-abbrev tEuclid : Ty S4 := .str "Euclid"
+abbrev gcdPs : List (Param S4) := [val tUint "a", val tUint "b"]
 
-def gcdD : Decl S4 := .func none tUint "gcd" [val tUint "a", val tUint "b"]
-  (.ret (.mem tPair
-    (.call "times" [tEuclid, tPair, tSize] [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a"))
+/-- The read step, `p = p.b != 0u ? Pair{p.b, p.a % p.b} : p;`. -/
+abbrev gcdStep : Step S4 := .assign "p" (.cond (.bin .ne pB (u32 0)) (.agg tPair [pB, .pbin .mod pA pB]) (var "p"))
+
+/-- The read loop, `size_t n = static_cast<size_t>(b);` and the loop. -/
+abbrev gcdLoop : Body S4 := .decl tSize "n" (.cast tSize (var "b")) (.loop "i" "n" gcdStep "p")
+
+/-- The body of `gcd_steps`: `Pair p = Pair{a, b};` and the read loop. -/
+abbrev gcdStepsB : Body S4 := .decl tPair "p" (.agg tPair [var "a", var "b"]) gcdLoop
+
+/-- The read body of `gcd`: `Pair p = gcd_steps(a, b); return p.a;`. -/
+abbrev gcdB : Body S4 := .decl tPair "p" (.call "gcd_steps" [tUint, tUint] [var "a", var "b"]) (.ret pA)
+
+def gcdStepsD : Decl S4 := .func none tPair "gcd_steps" gcdPs gcdStepsB
+def gcdD : Decl S4 := .func none tUint "gcd" gcdPs gcdB
 
 def timesTest : Test S4 :=
   eq (.call "times" [tBitNot, tByte, tSize] [.agg tBitNot [], lb 0, uz 2]) (lb 0)
 def gcdTest : Test S4 := eq (.call "gcd" [tUint, tUint] [u32 12, u32 18]) (u32 6)
 
 abbrev decls3 : List (Decl S4) :=
-  [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+  [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD]
 abbrev listing3 : Program S4 :=
   ⟨[.decl litD, .decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD, .decl isEndoD,
-    .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest]⟩
+    .decl timesD, .decl pairD, .decl gcdStepsD, .decl gcdD, .test gcdTest]⟩
 
 /-- `~x` in the call operator of `bit_not`, by T-Req under `HasBitFlip<T>`. -/
 theorem bitNot_body_req :
@@ -2218,10 +2244,7 @@ theorem listing3_ok : listing3.ok := by
     ft
   · ft
   · ft
-  · have := times_use_typed [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
-      timesD, pairD, euclidD] (by mem) (ctx [val tUint "a", val tUint "b"]) tEuclid tPair
-      [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64] (by ft) (by ft)
-    ft
+  · ft
   · unfold TestOK; ft
 
 /-! #### Evaluation of the tests of Listing 3 -/
@@ -2266,62 +2289,78 @@ theorem times_bitNot (P : List (Decl S4)) (hT : timesD ∈ P) (hB : bitNotD ∈ 
       (.atom (.byte (complN n 0))) :=
   times_bitNot_at P hT hB η _ (lb_eval P hL η 0 (by decide)) n hn
 
-/-- One step of Euclid's algorithm, as `Euclid::operator()` computes it. -/
+/-- One step of Euclid's algorithm, as the step of `gcd` computes it. -/
 def euclid (p : BitVec 32 × BitVec 32) : BitVec 32 × BitVec 32 :=
   if p.2 = 0 then (p.1, 0) else (p.2, p.1 % p.2)
 
 abbrev pairV (p : BitVec 32 × BitVec 32) : Value S4 := .tuple [.atom (.uint p.1), .atom (.uint p.2)]
 
-/-- One step of `times` at `Euclid`, both branches of its choices. -/
-theorem euclid_step (P : List (Decl S4)) (hE : euclidD ∈ P) (hP : pairD ∈ P) (η : Env S4)
-    (i : Value S4) (p : BitVec 32 × BitVec 32) (hf : η.lookup "f" = some (.tuple [])) :
-    EStep P (("i", i) :: ("x", pairV p) :: η)
-      (timesStep.subst (TSubst.mk ["F", "T"] [tEuclid, tPair])) (pairV (euclid p)) := by
-  obtain ⟨a, b⟩ := p
-  apply EStep.E_Assign
-  apply Eval.E_Obj
-  · apply Eval.E_Var; simpa [List.lookup] using hf
-  · exact hE
-  · fe
-  · by_cases hb : b = 0
-    · subst hb
-      fe
-    · have hff : S4.ff = S4.binFn .eq (.uint b) (.uint 0) := by
-        simp only [S4, Four.binFn, Four.V.bool.injEq]; simpa using hb
-      have hmod : S4.pbinFn .mod (.uint a) (.uint b) = some (.uint (a % b)) := by
-        show (if b = 0 then none else some (Four.V.uint (a % b))) = _
-        exact ite_eq_right_of_eq_false _ _ (eq_false hb)
-      simp only [euclid, hb, ite_false]
-      fe
+/-- `static_cast<size_t>(b)` counts `b` steps. -/
+theorem count_b (b : BitVec 32) : S4.count (Four.castFn .size (.uint b)) = b.toNat := by
+  have := b.isLt
+  simp [Four.count, Four.castFn, Four.V.toInt, Four.V.toNat]
+  omega
 
-/-- `gcd(a, b)` is the first component after 64 steps. -/
-theorem gcd_eval (P : List (Decl S4)) (hG : gcdD ∈ P) (hT : timesD ∈ P) (hE : euclidD ∈ P)
-    (hP : pairD ∈ P) (η : Env S4) (a b : BitVec 32) :
+/-- One step of the read loop, `p = p.b != 0u ? Pair{p.b, p.a % p.b} : p;`,
+is a step of `euclid`, at both branches. -/
+theorem gcdEx_step (P : List (Decl S4)) (hP : pairD ∈ P) (η : Env S4) (i c : Value S4)
+    (q : BitVec 32 × BitVec 32) :
+    EStep P (("i", i) :: ("p", pairV q) :: ("n", c) :: η) gcdStep (pairV (euclid q)) := by
+  obtain ⟨a, b⟩ := q
+  apply EStep.E_Assign
+  by_cases hb : b = 0
+  · subst hb
+    have e : euclid (a, 0) = (a, 0) := rfl
+    rw [e]
+    refine .E_False (.E_Op (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl) .E_Const rfl) (.E_Var rfl)
+  · have htt : S4.tt = S4.binFn .ne (.uint b) (.uint 0) := by
+      simp only [S4, Four.binFn, Four.V.bool.injEq]; simpa using hb
+    have hmod : S4.pbinFn .mod (.uint a) (.uint b) = some (.uint (a % b)) := by
+      show (if b = 0 then none else some (Four.V.uint (a % b))) = _
+      exact ite_eq_right_of_eq_false _ _ (eq_false hb)
+    simp only [euclid, hb, ite_false]
+    exact .E_True (.E_Op (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl) .E_Const htt)
+      (.E_Agg (.cons (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl)
+        (.cons (.E_Div (.E_Mem (k := 0) (.E_Var rfl) rfl hP rfl rfl)
+          (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl) hmod) .nil)))
+
+abbrev gcdEnv (a b : BitVec 32) : Env S4 := bindParams gcdPs [.atom (.uint a), .atom (.uint b)]
+
+/-- The read loop, from `p = (a, b)`: `b` steps of `euclid`. -/
+theorem gcdEx_loop (P : List (Decl S4)) (hP : pairD ∈ P) (a b : BitVec 32) :
+    EBody P (("p", pairV (a, b)) :: gcdEnv a b) gcdLoop (pairV (Nat.repeat euclid b.toNat (a, b))) := by
+  refine .E_Decl (.E_Cast (.E_Var rfl) rfl) ?_
+  refine .E_Loop (c := Four.castFn .size (.uint b))
+    (w := fun k => pairV (Nat.repeat euclid k (a, b))) rfl rfl
+    (fun k _ => gcdEx_step P hP _ _ _ _) ?_
+  show _ = pairV (Nat.repeat euclid (S4.count (Four.castFn .size (.uint b))) (a, b))
+  rw [count_b]
+
+/-- The body of `gcd_steps`. -/
+theorem gcdSteps_body (P : List (Decl S4)) (hP : pairD ∈ P) (a b : BitVec 32) :
+    EBody P (gcdEnv a b) gcdStepsB (pairV (Nat.repeat euclid b.toNat (a, b))) :=
+  .E_Decl (.E_Agg (.cons (.E_Var rfl) (.cons (.E_Var rfl) .nil))) (gcdEx_loop P hP a b)
+
+/-- The read body of `gcd`. -/
+theorem gcdEx_body (P : List (Decl S4)) (hP : pairD ∈ P) (hS : gcdStepsD ∈ P) (a b : BitVec 32) :
+    EBody P (gcdEnv a b) gcdB (.atom (.uint (Nat.repeat euclid b.toNat (a, b)).1)) :=
+  .E_Decl (.E_Call hS rfl (.cons (.E_Var rfl) (.cons (.E_Var rfl) .nil)) (gcdSteps_body P hP a b))
+    (.E_Return (.E_Mem (k := 0) (.E_Var rfl) rfl hP rfl rfl))
+
+/-- `gcd(a, b)` is the first component after `b` steps. -/
+theorem gcdEx_eval (P : List (Decl S4)) (hP : pairD ∈ P) (hS : gcdStepsD ∈ P) (hG : gcdD ∈ P)
+    (η : Env S4) (a b : BitVec 32) :
     Eval P η (.call "gcd" [tUint, tUint] [.const (.uint a), .const (.uint b)])
-      (.atom (.uint (Nat.repeat euclid 64 (a, b)).1)) := by
-  apply Eval.E_Call hG rfl
-  · fe
-  · apply EBody.E_Return
-    refine Eval.E_Mem (k := 0) (vs := [.atom (Four.V.uint (Nat.repeat euclid 64 (a, b)).1),
-      .atom (Four.V.uint (Nat.repeat euclid 64 (a, b)).2)]) ?_ rfl hP rfl ?_
-    · apply Eval.E_Use (σs := [tEuclid, tPair]) hT rfl rfl
-      · fe
-      · apply EBody.E_Loop (c := Four.V.size 64) (w := fun k => pairV (Nat.repeat euclid k (a, b)))
-        · rfl
-        · rfl
-        · intro k _
-          exact euclid_step P hE hP _ _ _ (by rfl)
-        · rfl
-    · rfl
+      (.atom (.uint (Nat.repeat euclid b.toNat (a, b)).1)) :=
+  .E_Call hG rfl (.cons .E_Const (.cons .E_Const .nil)) (gcdEx_body P hP hS a b)
 
 /-- `gcd(12u, 18u) == 6u`, among the declarations of Listing 3. -/
 theorem gcdTest_holds : TestHolds decls3 gcdTest := by
   unfold TestHolds
-  · have := gcd_eval decls3 (by mem) (by mem) (by mem) (by mem) [] (BitVec.ofNat 32 12)
-      (BitVec.ofNat 32 18)
-    have h6 : S4.tt = S4.binFn .eq (.uint (Nat.repeat euclid 64 (BitVec.ofNat 32 12,
-        BitVec.ofNat 32 18)).1) (.uint (BitVec.ofNat 32 6)) := by decide +kernel
-    fe
+  have := gcdEx_eval decls3 (by mem) (by mem) (by mem) [] (BitVec.ofNat 32 12) (BitVec.ofNat 32 18)
+  have h6 : S4.tt = S4.binFn .eq (.uint (Nat.repeat euclid (BitVec.ofNat 32 18).toNat
+      (BitVec.ofNat 32 12, BitVec.ofNat 32 18)).1) (.uint (BitVec.ofNat 32 6)) := by decide +kernel
+  fe
 
 theorem listing3_holds : listing3.holds := by
   items; exact gcdTest_holds
@@ -2344,7 +2383,7 @@ theorem times_before_overload :
     fe
   · intro τ ps B h
     simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
-      euclidD, gcdD] at h
+      gcdStepsD, gcdD] at h
 
 
 /-! ### Listing 4: the case of `times` for `~` at a byte
@@ -2358,10 +2397,9 @@ static_assert(times(bit_not<byte>{}, 0_b, 1'000'000uz) == 0_b);
 Not derived as printed: the first parameter has no name; it is given one.
 The literal `1` is the constant `uz 1`, at the `size_t` its context asks for.
 
-The program is the fixture's: that of Listing 3, then the overload, then
-Listing 3's test of `times` (which the fixture places here, below the
-overload) and Listing 4's.  The test of `gcd`, before the overload, reaches
-the template only; the tests after it may reach either definition
+The program is that of Listing 3, then the overload, then Listing 3's test
+of `times` (placed here, below the overload) and Listing 4's.  The test of `gcd` comes before the overload;
+the tests after it may reach either definition
 (`listing4_both`). -/
 
 def timesOverD : Decl S4 := .func none tByte "times" [val tBitNot "unused", val tByte "x", val tSize "n"]
@@ -2373,7 +2411,7 @@ def listing4Test : Test S4 :=
 abbrev decls4 : List (Decl S4) := decls3 ++ [timesOverD]
 abbrev listing4 : Program S4 :=
   ⟨[.decl litD, .decl copyConstructibleD, .decl copyableD, .decl hasBitFlipD, .decl bitNotD,
-    .decl isEndoD, .decl timesD, .decl pairD, .decl euclidD, .decl gcdD, .test gcdTest,
+    .decl isEndoD, .decl timesD, .decl pairD, .decl gcdStepsD, .decl gcdD, .test gcdTest,
     .decl timesOverD, .test timesTest, .test listing4Test]⟩
 
 theorem listing4_ok : listing4.ok := by

@@ -1,8 +1,9 @@
-// expect: refused
+// expect: admitted
 // A counted loop that stops early, beside its reading (conditions (a) to (f)
 // of the paper's appendix on readings): the counted loop whose step is a
 // choice.  Once the condition is false the step changes nothing, so the two
-// agree at every argument.  Refused until the mode reads the form.
+// agree at every argument.  Admitted by the reading of the exit (Jlt/Exit.lean,
+// SExit).
 #include <cstddef>
 namespace reading {
 struct State { unsigned a; unsigned b; };

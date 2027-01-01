@@ -170,6 +170,15 @@ At one type it gives $\mathit{eq}_w : \mathit{Bits}^w \to \mathit{Bits}^w \to \m
 \end{gather*}
 
 \noindent This is Girard's recursion from iteration~\cite[Section~11.5.1]{girard1989proofs}.
+For \cppinline{times} of Listing~\ref{lst:loop} the image is
+\[
+\pi_1\,(\mathit{iter}\;(\mathit{nat}_w\,n)\;(\lambda p.\,(q.\mathit{call}\;f\;(\pi_1\,p),\ \mathit{inc}_w\,(\pi_2\,p)))\;(x, 0)) .
+\]
+Its step does not read the index, and the listing prints the term without it,
+\[
+\mathit{iter}\;(\mathit{nat}_w\,n)\;(q.\mathit{call}\;f)\;x .
+\]
+The two are $\beta\eta$-equal at closed arguments: there $\mathit{nat}_w\,n$ is a numeral (Theorem~\ref{thm:canonical}), and $\pi_1$ carries each step of the first to a step of the second, by a $\beta$-step.
 The index stays below $n$, so $\mathit{inc}_w$ never wraps and agrees with the \cppinline{size_t} the standard increments.
 
 \subsection{Uses}

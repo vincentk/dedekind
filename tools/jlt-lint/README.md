@@ -206,6 +206,23 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   another integral atom, or one at an integral atom that widens to the
   other's (row `coherentSq`), that the conversion between their result types
   is injective.
+- Three readings that `docs/paper/jlt/lean/Jlt/Exit.lean` states, not yet rows
+  of the paper's table of sugar, each reported as a `reading:` line where its
+  conditions hold and refused, with the condition, where one fails.  The early
+  exit, `for (size_t i = 0; i < N && c; ++i) x = s;`, is read as the counted
+  loop with the step `x = c ? s : x` (`SExit`): `N` names neither `i` nor `x`
+  (the standard reads it at each test, the reading once) and is of `size_t` or
+  of an integral atom that widens to it; `c` is of type `bool` and does not
+  name `i`; the step is `x = s;`, and a divisor in `s` that `c` tests against
+  zero (`d != 0`) is guarded, as in the branch of a choice.  A result after the
+  loop, `B; return e;` with `e` no variable, is read as a function of its own
+  with the body `B; return x;`, called for `x` (`STail`): in a function that
+  is no template, where `x`, the variable the step assigns, is a local of `B`
+  and `e` names only `x` and the parameters.  `τ x{ē};` at an aggregate of the
+  program is read as `τ x = τ{ē};` ([dcl.init.list]/3.4), with the conditions
+  of `τ{ē}`.  Still refused: a loop whose condition is any other, `break`,
+  `continue` or `return` in its body, a block as its step (the loop over
+  several variables, sugar of Jlt the mode does not read), and `while`.
 - The implicit conversion of an integral value (Clang's `IntegralCast`) from
   an integral atom a to an integral atom b is admitted, read as the cast
   written, where it does not narrow: every value of a is a value of b on the
@@ -257,8 +274,9 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   the special values showed (agreement there does not show it at every value).
 
 `fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
-verdict, second an expected finding; 99 files: the listings, `c-*` for
-the conditions, among them `c-widen-*` and `c-narrow-*` for the conversion of
+verdict, second an expected finding; 121 files: the listings, `c-*` for
+the conditions, among them `c-exit-*`, `c-tail-*` and `c-braced-local-*` for
+the three readings of `Exit.lean`, `c-widen-*` and `c-narrow-*` for the conversion of
 a value (`c-*-operand*` at the operands of an operator), `c-sq-*` for the
 square at literal uses and along a widening, `c-sv-*` for it at special
 values and `c-coh-*` for the row `coherent` there, `g-*` for the grammar, and `r-*` for a form beside its reading) and over the paper's adversarial programs.

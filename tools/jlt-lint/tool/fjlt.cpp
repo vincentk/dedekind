@@ -130,6 +130,14 @@ constexpr const char* kCLoop =
     "condition (3): in a loop, n is a variable of type size_t other than x and i, and i "
     "is other than x";
 constexpr const char* kCBefore = "condition (3): a definition calls only definitions before it";
+// The readings of Jlt/Exit.lean, not yet rows of tab:sugar.
+constexpr const char* kCExit =
+    "reading of the early exit (Exit.lean, SExit.Names): in 'for (size_t i = 0; i < N && c; "
+    "++i) x = s;', N names neither i nor x, c does not name i, and the step is 'x = s;'";
+constexpr const char* kCTail =
+    "reading of a result after the loop (Exit.lean, STail): in a function that is no template, "
+    "'B; return e;' after the loop of x, where x is a local of B and e names only x and the "
+    "parameters";
 constexpr const char* kCReqBefore =
     "condition (3): a required expression calls only functions declared before it, and no "
     "function of such a name is declared after it";
@@ -948,9 +956,24 @@ class Checker {
     if (v->getType()->isReferenceType())
       return refuse(v->getLocation(), "not a form of FJlt: a reference local", kAbsAddress);
     type(v->getType().getUnqualifiedType(), v->getLocation(), s, "a local");
-    if (!v->hasInit() || v->getInitStyle() != VarDecl::CInit)
-      refuse(v->getLocation(), "not a form of FJlt: a local not initialised by '= e'");
-    if (v->getInit()) expr(v->getInit(), s, {});
+    // τ x{ē}; at an aggregate of the program, read as τ x = τ{ē};
+    // ([dcl.init.list]/3.4 and [dcl.init.general]/16.6.1 initialise x the same way).
+    const auto* il = v->hasInit() && v->getInitStyle() == VarDecl::ListInit
+                         ? dyn_cast<InitListExpr>(v->getInit()->IgnoreImplicit())
+                         : nullptr;
+    const CXXRecordDecl* agg = v->getType()->isDependentType() ? nullptr : v->getType()->getAsCXXRecordDecl();
+    if (il && agg && agg->isAggregate() && program(agg) && !libraryStruct(agg)) {
+      const size_t before = findings.size();
+      aggregate(v->getType().getUnqualifiedType(), il, v->getLocation(), s, {});
+      const std::string t = v->getType().getUnqualifiedType().getAsString(), x = v->getNameAsString();
+      if (findings.size() == before)
+        readings.push_back({v->getLocation(), t + " " + x + "{...}; read as " + t + " " + x + " = " + t +
+                                                  "{...}; ([dcl.init.list]/3.4; not yet in tab:sugar)"});
+    } else {
+      if (!v->hasInit() || v->getInitStyle() != VarDecl::CInit)
+        refuse(v->getLocation(), "not a form of FJlt: a local not initialised by '= e'");
+      if (v->getInit()) expr(v->getInit(), s, {});
+    }
     fresh(v, s);
     s.vars.insert(v);
     s.assignable.insert(v);
@@ -972,17 +995,25 @@ class Checker {
   /// B ::= τ x = e; ... return e;
   ///     | τ x = e; ... if (e) return e; else return e;
   ///     | τ x = e; ... for (size_t i = 0; i < n; ++i) s return x;
+  /// where τ x{ē}; may stand for τ x = τ{ē};, and the loop may have the
+  /// exit i < N && c and be followed by return e; (the readings of loop()).
   void body(const Stmt* b, Scope& s, QualType ret) {
     const auto* cs = dyn_cast_or_null<CompoundStmt>(b);
     if (!cs) return refuse(b ? b->getBeginLoc() : SourceLocation(), "not a form of FJlt: a body that is not { B }");
     std::vector<const Stmt*> st(cs->body_begin(), cs->body_end());
     size_t i = 0;
-    while (i < st.size() && isa<DeclStmt>(st[i])) local(cast<DeclStmt>(st[i++]), s);
+    std::vector<const VarDecl*> locals;
+    while (i < st.size() && isa<DeclStmt>(st[i])) {
+      const auto* ds = cast<DeclStmt>(st[i++]);
+      local(ds, s);
+      for (const Decl* d : ds->decls())
+        if (const auto* v = dyn_cast<VarDecl>(d)) locals.push_back(v);
+    }
     const size_t rest = st.size() - i;
     if (rest == 1 && isa<ReturnStmt>(st[i])) return returned(cast<ReturnStmt>(st[i]), s, {});
     if (rest == 1 && isa<IfStmt>(st[i])) return branch(cast<IfStmt>(st[i]), s);
     if (rest == 2 && isa<ForStmt>(st[i]) && isa<ReturnStmt>(st[i + 1]))
-      return loop(cast<ForStmt>(st[i]), cast<ReturnStmt>(st[i + 1]), s);
+      return loop(cast<ForStmt>(st[i]), cast<ReturnStmt>(st[i + 1]), s, locals);
     // Not one of the three: name the first statement out of place.
     for (size_t k = i; k < st.size(); ++k) {
       const Stmt* x = st[k];
@@ -1067,9 +1098,46 @@ class Checker {
     return nullptr;
   }
 
-  void loop(const ForStmt* f, const ReturnStmt* r, Scope& s) {
-    const VarDecl* x = r->getRetValue() ? varOf(r->getRetValue()) : nullptr;
-    if (!x) return notForm(r, "after a loop that is not 'return x;'");
+  /// Whether e names the variable v.
+  static bool names(const Stmt* e, const ValueDecl* v) {
+    if (!e) return false;
+    if (const auto* d = dyn_cast<DeclRefExpr>(e); d && d->getDecl() == v) return true;
+    for (const Stmt* c : e->children())
+      if (names(c, v)) return true;
+    return false;
+  }
+
+  /// A break, continue or return in the body of a loop.
+  static const Stmt* jump(const Stmt* st) {
+    if (!st) return nullptr;
+    if (isa<BreakStmt>(st) || isa<ContinueStmt>(st) || isa<ReturnStmt>(st)) return st;
+    for (const Stmt* c : st->children())
+      if (const Stmt* j = jump(c)) return j;
+    return nullptr;
+  }
+
+  /// The variable a step x = e; or if (e) x = e; else x = e; assigns.
+  const VarDecl* target(const Stmt* st) {
+    if (const auto* ifs = dyn_cast_or_null<IfStmt>(st)) st = single(ifs->getThen());
+    const auto* e = dyn_cast_or_null<Expr>(st);
+    if (!e) return nullptr;
+    e = e->IgnoreImplicit();
+    const Expr* lhs = nullptr;
+    if (const auto* b = dyn_cast<BinaryOperator>(e); b && b->getOpcode() == BO_Assign) lhs = b->getLHS();
+    else if (const auto* o = dyn_cast<CXXOperatorCallExpr>(e); o && o->getOperator() == OO_Equal && o->getNumArgs() == 2)
+      lhs = o->getArg(0);
+    const auto* d = lhs ? dyn_cast<DeclRefExpr>(lhs->IgnoreParens()) : nullptr;
+    return d ? dyn_cast<VarDecl>(d->getDecl()) : nullptr;
+  }
+
+  /// for (size_t i = 0; i < n; ++i) s return x;
+  /// with two readings (Jlt/Exit.lean): the early exit, i < N && c, read as
+  /// the counted loop with the step x = c ? s : x (SExit); and a result after
+  /// the loop, return e;, read as a function of its own holding the locals
+  /// and the loop, called for x (STail).
+  void loop(const ForStmt* f, const ReturnStmt* r, Scope& s, const std::vector<const VarDecl*>& locals) {
+    if (!r->getRetValue()) return notForm(r, "after a loop that is not 'return x;'");
+    const VarDecl* ret = varOf(r->getRetValue());
     // for (size_t i = 0; ...)
     const auto* init = dyn_cast_or_null<DeclStmt>(f->getInit());
     const VarDecl* i = init && init->isSingleDecl() ? dyn_cast<VarDecl>(init->getSingleDecl()) : nullptr;
@@ -1079,20 +1147,53 @@ class Checker {
     const auto* zero = dyn_cast<IntegerLiteral>(i->getInit()->IgnoreParenImpCasts());
     if (!zero || zero->getValue() != 0) return notForm(f, "whose init is not 'size_t i = 0'", kNySugar);
     if (f->getConditionVariable()) return notForm(f, "with a condition variable", kNySugar);
-    // i < n
-    const auto* lt = dyn_cast_or_null<BinaryOperator>(f->getCond());
-    const VarDecl* n = lt ? varOf(lt->getRHS()) : nullptr;
-    if (!lt || lt->getOpcode() != BO_LT || varOf(lt->getLHS()) != i || !n)
-      return notForm(f, "whose condition is not 'i < n'", kNySugar);
+    // i < n, or i < N && c
+    const auto* cb = dyn_cast_or_null<BinaryOperator>(f->getCond());
+    const BinaryOperator* lt = cb;
+    const Expr* exit = nullptr;
+    if (cb && cb->getOpcode() == BO_LAnd) {
+      lt = dyn_cast<BinaryOperator>(cb->getLHS()->IgnoreParens());
+      exit = cb->getRHS();
+    }
+    const VarDecl* n = lt && !exit ? varOf(lt->getRHS()) : nullptr;
+    if (!lt || lt->getOpcode() != BO_LT || varOf(lt->getLHS()) != i || (!exit && !n))
+      return notForm(f, "whose condition is not 'i < n' or 'i < N && c'", kNySugar);
     // ++i
     const auto* inc = dyn_cast_or_null<UnaryOperator>(f->getInc());
     if (!inc || inc->getOpcode() != UO_PreInc || varOf(inc->getSubExpr()) != i)
       return notForm(f, "whose increment is not '++i'", kNySugar);
-    if (n->getType().getCanonicalType().getUnqualifiedType() != size.getCanonicalType())
+    // The loop ends only by its condition.
+    if (const Stmt* j = jump(f->getBody()))
+      return notForm(j, "in the body of a loop (the loop ends only by its condition, i < n or i < N && c)", kNyIf);
+    // s ::= x = e; | if (e) x = e; else x = e;
+    const Stmt* step = single(f->getBody());
+    if (!step) {
+      if (const auto* blk = dyn_cast_or_null<CompoundStmt>(f->getBody()); blk && blk->size() > 1)
+        return notForm(blk, "as the step of a loop: a block over several variables is sugar of Jlt "
+                            "that the mode does not read", kNyLoops);
+      return notForm(f->getBody(), "as the step of a loop (one statement)", kNyLoops);
+    }
+    // x: the variable of the return; where the return is no variable, the
+    // variable the step assigns, and the return is read after the loop.
+    const VarDecl* x = ret;
+    const bool tail = !ret;
+    if (tail) x = target(step);
+    if (!x) return notForm(r, "after a loop that is not 'return x;'");
+    const size_t before = findings.size();  // a reading is reported where its conditions hold
+    if (exit) {
+      const Expr* bound = lt->getRHS();
+      if (names(bound, i)) refuse(bound->getBeginLoc(), "the bound names i", kCExit);
+      if (names(bound, x))
+        refuse(bound->getBeginLoc(), "the bound names " + x->getNameAsString() +
+                                         ", the variable of the loop (the standard reads the bound at "
+                                         "each test, the reading once)", kCExit);
+      if (names(exit, i)) refuse(exit->getBeginLoc(), "the exit condition names i", kCExit);
+    } else if (n->getType().getCanonicalType().getUnqualifiedType() != size.getCanonicalType()) {
       refuse(n->getLocation(), "n is not of type size_t", kCLoop);
-    if (n == x) refuse(n->getLocation(), "n is x", kCLoop);
+    }
+    if (n && n == x) refuse(n->getLocation(), "n is x", kCLoop);
     if (i == x) refuse(i->getLocation(), "i is x", kCLoop);
-    if (!s.vars.count(n)) refuse(n->getLocation(), "n is not a variable of the body", kCLoop);
+    if (n && !s.vars.count(n)) refuse(n->getLocation(), "n is not a variable of the body", kCLoop);
     if (!s.vars.count(x)) refuse(x->getLocation(), "x is not a variable of the body", kCLoop);
     // i is fresh but may hide a parameter (a-fjlt.tex, T-Loop paragraph).
     Scope inner = s;
@@ -1101,10 +1202,19 @@ class Checker {
         if (p->getName() == i->getName()) inner.inScope.erase(p->getName().str());
     fresh(i, inner);
     inner.vars.insert(i);
-    // s ::= x = e; | if (e) x = e; else x = e;
-    const Stmt* step = single(f->getBody());
-    if (!step) return notForm(f->getBody(), "as the step of a loop (one statement)", kNyLoops);
-    if (const auto* ifs = dyn_cast<IfStmt>(step)) {
+    if (exit) {
+      // i < N, with N of size_t or an integral atom that widens to it; c of
+      // type bool; the step x = s, guarded as the branch of c ? s : x.
+      expr(lt, inner, {});
+      condition(exit, inner);
+      if (isa<IfStmt>(step))
+        return notForm(step, "as the step of a loop with an exit (x = s; only)", kCExit);
+      assignment(step, x, inner, guards(exit).first);
+      if (findings.size() == before)
+        readings.push_back({f->getBeginLoc(), "the loop with the exit i < N && c read as size_t n = N; "
+                                            "and the counted loop with the step x = c ? s : x "
+                                            "(Exit.lean, SExit; not yet in tab:sugar)"});
+    } else if (const auto* ifs = dyn_cast<IfStmt>(step)) {
       if (ifs->isConstexpr() || ifs->getInit() || ifs->getConditionVariable() || !ifs->getElse())
         return notForm(ifs, "as a step (if (e) x = e; else x = e;)", kNyIf);
       const Stmt* a = single(ifs->getThen());
@@ -1116,8 +1226,28 @@ class Checker {
     } else {
       assignment(step, x, inner, {});
     }
-    // return x;
-    expr(r->getRetValue(), s, {});
+    if (!tail) return expr(r->getRetValue(), s, {});  // return x;
+    // return e; after the loop: e names only x and the parameters.
+    const Expr* e = r->getRetValue();
+    if (s.record)
+      refuse(r->getBeginLoc(), "a result after the loop in a call operator (the reading is stated for "
+                               "functions)", kCTail);
+    if (s.inTemplate)
+      refuse(r->getBeginLoc(), "a result after the loop in a template (the reading is stated for "
+                               "functions that are no template)", kCTail);
+    if (std::find(locals.begin(), locals.end(), x) == locals.end())
+      refuse(r->getBeginLoc(), "a result after the loop of " + x->getNameAsString() +
+                                   ", which is no local of the body (the reading declares it)", kCTail);
+    for (const VarDecl* y : locals)
+      if (y != x && names(e, y))
+        refuse(e->getBeginLoc(), "the result after the loop names the local " + y->getNameAsString() +
+                                     ", neither the variable of the loop nor a parameter", kCTail);
+    expr(e, s, {});
+    if (findings.size() == before)
+      readings.push_back({r->getBeginLoc(), "the body B; return e; after the loop of " + x->getNameAsString() +
+                                              " read as a function of its own with the body B; return " +
+                                              x->getNameAsString() + ";, called for " + x->getNameAsString() +
+                                              " (Exit.lean, STail; not yet in tab:sugar)"});
   }
 
   /// x = e; with x the variable of the return.

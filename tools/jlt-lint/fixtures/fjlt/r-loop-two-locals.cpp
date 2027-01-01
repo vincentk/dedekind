@@ -1,9 +1,11 @@
 // expect: refused
+// finding: a block over several variables is sugar of Jlt that the mode does not read
 // A loop over two locals, beside its reading (conditions (a) to (f) of the
 // paper's appendix on readings): the loop over one struct of them, whose one
 // assignment is the sequence of the body's assignments composed.  The struct
-// is the reading's, and its name is fresh.  Refused until the mode reads the
-// form.
+// is the reading's, and its name is fresh.  steps_exit is admitted by the
+// reading of the exit (Jlt/Exit.lean, SExit); gcd_locals is refused, at its
+// block only, until the mode reads the form over two locals.
 #include <cstddef>
 namespace reading {
 constexpr unsigned gcd_locals(unsigned a, unsigned b) {

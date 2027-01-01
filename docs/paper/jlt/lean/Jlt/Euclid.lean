@@ -3,25 +3,20 @@ import Jlt.Agreement
 /-!
 # Listing 3: `gcd` gives the greatest common divisor
 
-`gcd` of Listing 3, in the calculus of `Jlt.Featherweight` (`gcdD` among
-`decls3`), at every pair of `unsigned` arguments of 32 bits: its value is the
-greatest common divisor, and the image of the call, under any target, is the
-constant of that value.  `Listings.gcd_eval` gives the value as 64 steps of
-`euclid` from `(a, b)`; the arithmetic below, at `BitVec 32`, shows that two
-steps at least halve the second component, so that 64 steps bring it to zero, and that each step keeps the
-greatest common divisor.
+`gcd` of Listing 3, in the calculus of `Jlt.Featherweight` (`gcdD`, with
+the declaration `gcdStepsD` its reading adds, among `decls3`), at every pair
+of `unsigned` arguments of 32 bits: its value is the greatest common divisor,
+and the image of the call, under any target, is the constant of that value.
+`Listings.gcdEx_eval` gives the value as `b` steps of `euclid` from `(a, b)`;
+the arithmetic below, at `BitVec 32`, shows that each step keeps the greatest
+common divisor, and that while the second component is not zero a step makes
+it smaller, so that `b` steps bring it to zero.  The body as written, before
+its readings, is in `Jlt.Exit` (`gcd_written`).
 -/
 
 set_option autoImplicit false
 
 namespace Jlt.Featherweight.Listings
-
-theorem repeat_add {α : Type} (f : α → α) (x : α) (m : Nat) :
-    ∀ n, Nat.repeat f (m + n) x = Nat.repeat f n (Nat.repeat f m x)
-  | 0 => rfl
-  | n + 1 => by
-    show f (Nat.repeat f (m + n) x) = f (Nat.repeat f n (Nat.repeat f m x))
-    rw [repeat_add f x m n]
 
 theorem toNat_zero_iff (x : BitVec 32) : x = 0 ↔ x.toNat = 0 := by
   constructor
@@ -55,48 +50,6 @@ theorem euclid_gcd (p : BitVec 32 × BitVec 32) :
   · simp only [h, ite_false]
     rw [Nat.gcd_comm p.1.toNat, Nat.gcd_rec p.2.toNat p.1.toNat, Nat.gcd_comm]
 
-/-- Two steps at least halve the second component. -/
-theorem halves (p : BitVec 32 × BitVec 32) : 2 * (euclid (euclid p)).2.toNat ≤ p.2.toNat := by
-  rw [euclid_b, euclid_b, euclid_a]
-  by_cases hb : p.2.toNat = 0
-  · simp [hb]
-  · simp only [hb, ite_false]
-    by_cases hr : p.1.toNat % p.2.toNat = 0
-    · simp [hr]
-    · simp only [hr, ite_false]
-      have hrb : p.1.toNat % p.2.toNat < p.2.toNat := Nat.mod_lt _ (Nat.pos_of_ne_zero hb)
-      have hlt := Nat.mod_lt p.2.toNat (Nat.pos_of_ne_zero hr)
-      have hdiv := Nat.mod_add_div p.2.toNat (p.1.toNat % p.2.toNat)
-      have hq : 1 ≤ p.2.toNat / (p.1.toNat % p.2.toNat) :=
-        (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero hr)).mpr (by omega)
-      have hmul : p.1.toNat % p.2.toNat ≤
-          p.1.toNat % p.2.toNat * (p.2.toNat / (p.1.toNat % p.2.toNat)) :=
-        Nat.le_mul_of_pos_right _ hq
-      omega
-
-theorem halves_n (p : BitVec 32 × BitVec 32) (n : Nat) :
-    2 ^ n * (Nat.repeat euclid (2 * n) p).2.toNat ≤ p.2.toNat := by
-  induction n with
-  | zero => simp [Nat.repeat]
-  | succ n ih =>
-    rw [show 2 * (n + 1) = 2 * n + 2 by omega, repeat_add]
-    have := halves (Nat.repeat euclid (2 * n) p)
-    rw [Nat.pow_succ]
-    calc 2 ^ n * 2 * (Nat.repeat euclid 2 (Nat.repeat euclid (2 * n) p)).2.toNat
-        = 2 ^ n * (2 * (euclid (euclid (Nat.repeat euclid (2 * n) p))).2.toNat) := by
-          rw [Nat.mul_assoc]; rfl
-      _ ≤ 2 ^ n * (Nat.repeat euclid (2 * n) p).2.toNat := Nat.mul_le_mul_left _ this
-      _ ≤ p.2.toNat := ih
-
-/-- After 64 steps the second component is zero. -/
-theorem b_zero (p : BitVec 32 × BitVec 32) : (Nat.repeat euclid 64 p).2.toNat = 0 := by
-  have h := halves_n p 32
-  have hlt : p.2.toNat < 2 ^ 32 := p.2.isLt
-  rcases Nat.eq_zero_or_pos (Nat.repeat euclid (2 * 32) p).2.toNat with h0 | hpos
-  · exact h0
-  · have : 2 ^ 32 ≤ 2 ^ 32 * (Nat.repeat euclid (2 * 32) p).2.toNat := Nat.le_mul_of_pos_right _ hpos
-    omega
-
 theorem gcd_n (p : BitVec 32 × BitVec 32) : ∀ n,
     Nat.gcd (Nat.repeat euclid n p).1.toNat (Nat.repeat euclid n p).2.toNat = Nat.gcd p.1.toNat p.2.toNat
   | 0 => rfl
@@ -104,10 +57,33 @@ theorem gcd_n (p : BitVec 32 × BitVec 32) : ∀ n,
     show Nat.gcd (euclid (Nat.repeat euclid n p)).1.toNat (euclid (Nat.repeat euclid n p)).2.toNat = _
     rw [euclid_gcd, gcd_n p n]
 
-/-- 64 steps of `Euclid` give the greatest common divisor. -/
-theorem euclid64 (a b : BitVec 32) : (Nat.repeat euclid 64 (a, b)).1.toNat = Nat.gcd a.toNat b.toNat := by
-  have h := gcd_n (a, b) 64
-  rw [b_zero, Nat.gcd_zero_right] at h
+/-- While the second component is not zero, a step makes it smaller: after
+`k` steps it is zero or at least `k` below where it started. -/
+theorem euclid_b_drop (p : BitVec 32 × BitVec 32) :
+    ∀ k, (Nat.repeat euclid k p).2.toNat = 0 ∨ (Nat.repeat euclid k p).2.toNat + k ≤ p.2.toNat
+  | 0 => .inr (Nat.le_refl _)
+  | k + 1 => by
+    show (euclid (Nat.repeat euclid k p)).2.toNat = 0 ∨
+      (euclid (Nat.repeat euclid k p)).2.toNat + (k + 1) ≤ p.2.toNat
+    rw [euclid_b]
+    by_cases h0 : (Nat.repeat euclid k p).2.toNat = 0
+    · simp [h0]
+    · simp only [h0, ite_false]
+      have hlt := Nat.mod_lt (Nat.repeat euclid k p).1.toNat (Nat.pos_of_ne_zero h0)
+      rcases euclid_b_drop p k with h | h
+      · exact absurd h h0
+      · right; omega
+
+/-- **After `b` steps from `(a, b)` the first component is the greatest
+common divisor.** -/
+theorem euclid_b_steps (a b : BitVec 32) :
+    (Nat.repeat euclid b.toNat (a, b)).1.toNat = Nat.gcd a.toNat b.toNat := by
+  have h := gcd_n (a, b) b.toNat
+  have h0 : (Nat.repeat euclid b.toNat (a, b)).2.toNat = 0 := by
+    rcases euclid_b_drop (a, b) b.toNat with h | h
+    · exact h
+    · simp only at h; omega
+  rw [h0, Nat.gcd_zero_right] at h
   exact h
 
 /-- **`gcd(a, b)` of Listing 3 is the greatest common divisor**, at every
@@ -116,29 +92,7 @@ values of the variables in scope, which the call does not read). -/
 theorem gcd_eq (η : Env S4) (a b : BitVec 32) :
     ∃ g : BitVec 32, g.toNat = Nat.gcd a.toNat b.toNat ∧
       Eval decls3 η (.call "gcd" [tUint, tUint] [.const (.uint a), .const (.uint b)]) (.atom (.uint g)) :=
-  ⟨_, euclid64 a b, gcd_eval decls3 (by mem) (by mem) (by mem) (by mem) η a b⟩
-
-/-- The body of `gcd` at the values `a`, `b` of its parameters. -/
-theorem gcd_body (a b : BitVec 32) :
-    EBody decls3 (bindParams [val tUint "a", val tUint "b"] [.atom (.uint a), .atom (.uint b)])
-      (.ret (.mem tPair (.call "times" [tEuclid, tPair, tSize]
-        [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a"))
-      (.atom (.uint (Nat.repeat euclid 64 (a, b)).1)) := by
-  have hT : timesD ∈ decls3 := by mem
-  have hP : pairD ∈ decls3 := by mem
-  have hE : euclidD ∈ decls3 := by mem
-  apply EBody.E_Return
-  refine Eval.E_Mem (k := 0) (vs := [.atom (Four.V.uint (Nat.repeat euclid 64 (a, b)).1),
-    .atom (Four.V.uint (Nat.repeat euclid 64 (a, b)).2)]) ?_ rfl hP rfl ?_
-  · apply Eval.E_Use (σs := [tEuclid, tPair]) hT rfl rfl
-    · fe
-    · apply EBody.E_Loop (c := Four.V.size 64) (w := fun k => pairV (Nat.repeat euclid k (a, b)))
-      · rfl
-      · rfl
-      · intro k _
-        exact euclid_step decls3 hE hP _ _ _ (by rfl)
-      · rfl
-  · rfl
+  ⟨_, euclid_b_steps a b, gcdEx_eval decls3 (by mem) (by mem) (by mem) η a b⟩
 
 /-- **The image of `gcd(a, b)` is the constant of the greatest common
 divisor**, under any target: `gcd`'s place applied to the constants of `a`
@@ -147,12 +101,12 @@ theorem gcd_image (T : Target S4) {tds : List (Tm S4)} (hD : DTrs listing3.decls
     ∃ g : BitVec 32, g.toNat = Nat.gcd a.toNat b.toNat ∧
       ∀ w, T.ev (genv tds) (.app (.var (.glob 9)) [.const (.uint a), .const (.uint b)]) w ↔
         w = .const (.uint g) := by
-  have hvs : VTys listing3.decls [.atom (.uint a), .atom (.uint b)] ([val tUint "a", val tUint "b"].map Param.ty) :=
+  have hvs : VTys listing3.decls [.atom (.uint a), .atom (.uint b)] (gcdPs.map Param.ty) :=
     .cons (.atom rfl) (.cons (.atom rfl) .nil)
   obtain ⟨v, _, hu, hev, _⟩ := call_agreement T listing3 listing3_admitted hD
     (i := 9) rfl hvs
-  have e := hu _ (gcd_body a b)
+  have e := hu _ (gcdEx_body decls3 (by mem) (by mem) a b)
   subst e
-  exact ⟨_, euclid64 a b, hev⟩
+  exact ⟨_, euclid_b_steps a b, hev⟩
 
 end Jlt.Featherweight.Listings

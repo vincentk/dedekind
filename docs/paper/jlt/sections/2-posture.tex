@@ -171,8 +171,7 @@ IsEndomorphism F T =
 
 times = ΛF. ΛT. λq : IsEndomorphism F T.
   λf : F. λx : T. λn : Bitsʷ.
-  π₁ (iter (nat n) (λp. (q.call f (π₁ p),
-                        inc (π₂ p))) (x, 0))
+  iter (nat n) (q.call f) x
 \end{sysf}
 \end{minipage}
 
@@ -190,19 +189,17 @@ constexpr unsigned gcd_loop(
 \begin{minipage}[t]{0.48\linewidth}
 \begin{cpp}
 struct Pair { unsigned a; unsigned b; };
-struct Euclid {
-  constexpr Pair operator()(Pair p) const {
-    return Pair{
-      p.b == 0u ? p.a : p.b,
-      p.b == 0u ? 0u : p.a % p.b}; } };
 constexpr unsigned gcd(
     unsigned a, unsigned b) {
-  return times(
-    Euclid{}, Pair{a, b}, 64uz).a; }
+  Pair p{a, b};
+  for (size_t i = 0;
+       i < b && p.b != 0u; ++i)
+    p = Pair{p.b, p.a % p.b};
+  return p.a; }
 static_assert(gcd(12u, 18u) == 6u);
 \end{cpp}
 \end{minipage}
-\caption{Top: a function applied $n$ times, and its $\mathit{meaning}$ in System~F, with $\mathit{nat}$, $\mathit{inc}$ and $0$ at the width $w$ of \texttt{size\_t} (Appendix~\ref{app:clause:fold}).
+\caption{Top: a function applied $n$ times, and its $\mathit{meaning}$ in System~F without the loop's counter, which the step does not read, with $\mathit{nat}$ at the width $w$ of \texttt{size\_t} (Appendix~\ref{app:clause:fold}).
 Bottom: Euclid's algorithm without a stated bound, which has no $\mathit{meaning}$ (left), and with one (right).}
 \label{lst:loop}
 \end{listing}
@@ -213,6 +210,7 @@ So Jlt gives a loop or recursion a $\mathit{meaning}$ only where it can be read 
 
 In Listing~\ref{lst:loop}, \cppinline{times} takes its bound as an argument, and its assertion applies \cppinline{bit_not<byte>}, the standard's function object for \cppinline{~}, twice.
 \cppinline{gcd_loop} ends at every argument, but that takes a proof, and it states no bound, so it has no $\mathit{meaning}$.
-\cppinline{gcd} states one: two steps of \cppinline{Euclid} at least halve \cppinline{b}, so where \cppinline{unsigned} has $32$ bits, $64$ steps bring it to $0$, where a further step changes nothing, and \cppinline{gcd} gives the greatest common divisor at every argument (\texttt{Euclid.gcd\_eq}, checked in Lean for a transcription of the listing~\cite{Krautler_dedekind_2026}).
+\cppinline{gcd} states one, its argument \cppinline{b}: each step makes \cppinline{p.b} smaller while it is not zero, so \cppinline{b} steps bring it to $0$, where the loop stops, and \cppinline{gcd} gives the greatest common divisor at every argument (\texttt{Euclid.gcd\_eq}, checked in Lean for a transcription of the listing~\cite{Krautler_dedekind_2026}).
+The exit and the result read after the loop are sugar (Table~\ref{tab:sugar}).
 A call of the library's \cppinline{std::gcd} is a form of its own (Definition~\ref{def:form}), and a translation may give it the image of this \cppinline{gcd}.
 \Cpp{} accepts all three listings, and three of their definitions have no $\mathit{meaning}$.

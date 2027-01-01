@@ -15,7 +15,7 @@
 \subsection{Examples of sugar}
 \label{app:jlt:forms}
 
-Table~\ref{tab:sugar} gives seven forms outside the grammar of FJlt, each with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
+Table~\ref{tab:sugar} gives ten forms outside the grammar of FJlt, each with its reading and the condition under which the reading keeps every value, and Table~\ref{tab:derived} its derived clause.
 A form is added as sugar by conditions (a) to (f) above, with a fixture that sets it beside its reading.
 
 \begin{table}[!htb]
@@ -32,6 +32,9 @@ a type-constraint, \texttt{template <C T>} & \texttt{template <typename T> requi
 template arguments written at a call, \texttt{flip<byte>(x)} & \texttt{flip(x)} & they are the ones that deduction gives~\cite[{\texttt{temp.arg.explicit}/4}]{cpp23standard} \\
 a parameter without a name & the parameter with a name of its own & none: the name is optional~\cite[{\texttt{dcl.fct}/19}]{cpp23standard} \\
 a namespace alias, \texttt{namespace a = b::c;} & \texttt{b::c} & none: the alias denotes that namespace~\cite[{\texttt{namespace.alias}/2}]{cpp23standard} \\
+a counted loop with an exit, \texttt{for (size\_t i = 0; i < n \&\& c; ++i) x = s;} & \texttt{for (size\_t i = 0; i < n; ++i) x = c ?\ s :\ x;} & \texttt{n} names neither \texttt{i} nor \texttt{x}, and \texttt{c} does not name \texttt{i}; the condition is tested before each step and its second operand only where the first holds~\cite[{\texttt{stmt.for}/1}, {\texttt{stmt.while}/1}, {\texttt{expr.log.and}/1}]{cpp23standard}, and once \texttt{c} is false \texttt{x} no longer changes \\
+a result read after a loop, \texttt{return e;} & a function of its own that holds the locals and the loop, and the body \texttt{T x = f(a); return e;} & the name of the function is fresh \\
+a loop over several locals & the loop over one struct of them, its one assignment the assignments of the body composed & the name of the struct is fresh \\
 \bottomrule
 \end{tabularx}
 \caption{Examples of sugar, each form with the program it is read as and the condition for that reading to keep every value.}
@@ -52,6 +55,9 @@ a type-constraint, \texttt{template <C T>} & an abstraction over a record of $\l
 template arguments written at a call & the clause of the call, at the same types & none \\
 a parameter without a name & an abstraction over a variable that the body does not name & none \\
 a namespace alias & the clause of the name it denotes & none \\
+a counted loop with an exit & the clause of the counted loop, its step the choice & none \\
+a result read after a loop & the clause of the call of the function the reading adds & none \\
+a loop over several locals & the clause of the loop over the struct & none \\
 \bottomrule
 \end{tabularx}
 \caption{The derived clauses of the sugar of Table~\ref{tab:sugar}, up to $\beta$-equality and the unfolding of the definitions a reading adds, and the types of \Cpp{} that a reading changes.
@@ -64,7 +70,8 @@ Of the types that a reading changes, only the closure type of a lambda can reach
 The condition of that row excludes that a constraint tells the closure type from the class, so no later call chooses another function for it, which is condition~(e) above.
 
 \paragraph{Gaps.}
-That a reading is typed and has its form's value is mechanised for the user-defined literal, where its operator is a cast (\texttt{Readings.udl\_iff}), for template arguments written at a call (\texttt{Readings.explicit\_eval}), for the lambda (\texttt{Lambda.lambda\_call\_eval}, \texttt{Lambda.lambda\_call\_inv}) and for \texttt{fold\_left} over the counts, which Table~\ref{tab:sugar} does not list (\texttt{Fold.fold\_eval}, \texttt{Fold.fold\_unroll})~\cite{Krautler_dedekind_2026}.
+That a reading is typed and has its form's value is mechanised for the user-defined literal, where its operator is a cast (\texttt{Readings.udl\_iff}), for template arguments written at a call (\texttt{Readings.explicit\_eval}), for the lambda (\texttt{Lambda.lambda\_call\_eval}, \texttt{Lambda.lambda\_call\_inv}) for \texttt{fold\_left} over the counts, which Table~\ref{tab:sugar} does not list (\texttt{Fold.fold\_eval}, \texttt{Fold.fold\_unroll}), and for the counted loop with an exit and the result read after a loop (\texttt{Exit.exit\_iff}, \texttt{Exit.tail\_eval}, \texttt{Exit.gcd\_written})~\cite{Krautler_dedekind_2026}.
+A local \texttt{T x\{e\};} of an aggregate is initialised as \texttt{T x = T\{e\};} is~\cite[{\texttt{dcl.init.list}/3.4}]{cpp23standard}.
 For the others it is stated with its condition and tested.
 
 \paragraph{A trait is taken at its word.}

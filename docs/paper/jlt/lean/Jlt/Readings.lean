@@ -239,12 +239,12 @@ theorem lb_iff4 (η : Env S4) (n : Nat) (hn : n < 2 ^ 64) (v : Value S4) :
   lb_iff (by mem)
     (fun τ ps B h => by
       simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
-        euclidD, gcdD, timesOverD] at h
+        gcdStepsD, gcdD, timesOverD] at h
       rcases h with ⟨rfl, rfl, rfl⟩
       rfl)
     (fun h τ ps B hm => by
       simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
-        euclidD, gcdD, timesOverD] at hm)
+        gcdStepsD, gcdD, timesOverD] at hm)
     η n hn v
 
 /-- The same for Listing 2. -/

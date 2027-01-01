@@ -65,10 +65,12 @@ declaration, as the reading of a lambda does (`Jlt.Lambda`).
 * `tail_eval`: every value the standard gives the body is a value of its
   reading, where `e` names only `x` and parameters no local of `B` shadows.
 
-`Listings`: `gcd` with the early exit, its bound `b` (below), read through
-both readings; the read program is admitted, and the body as written has
-exactly one value at each pair of arguments of 32 bits, their greatest
-common divisor.
+`Listings`: `gcd` of Listing 3, with the early exit and its bound `b`, read
+through both readings into the declarations `gcdStepsD` and `gcdD` of
+Listing 3 (`Jlt.Featherweight`; the program is admitted,
+`listing3_admitted`, and `gcd` gives the greatest common divisor,
+`Jlt.Euclid`); the body as written has exactly one value at each pair of
+arguments of 32 bits, their greatest common divisor (`gcd_written`).
 -/
 
 set_option autoImplicit false
@@ -513,7 +515,7 @@ theorem tail_typed {P : List (Decl S)} (t : STail S) {f : Name} {ps : List (Para
     TBody P [] (ctx ps) (t.read f ps) τ :=
   .T_Decl (.T_Call hd rfl (targs_vars (ctx_lookup_mem hnd))) (.T_Return he)
 
-/-! ## Listing: `gcd` with an early exit and the bound `b`
+/-! ## Listing 3: `gcd` with an early exit and the bound `b`
 
 ```
 struct Pair { unsigned a; unsigned b; };
@@ -532,19 +534,8 @@ usual arithmetic conversions convert `b` to the type of greater rank
 which the grammar does not have: both aggregate-initialise `p` from `a` and
 `b` ([dcl.init.list]/3.4; [expr.type.conv]/2 with [dcl.init.general]/16.6.1),
 so the resolved programs are one.  The body is read by both readings, into
-
-```
-struct Pair { unsigned a; unsigned b; };
-constexpr Pair gcd_steps(unsigned a, unsigned b) {
-  Pair p = Pair{a, b};
-  size_t n = static_cast<size_t>(b);
-  for (size_t i = 0; i < n; ++i) p = p.b != 0u ? Pair{p.b, p.a % p.b} : p;
-  return p; }
-constexpr unsigned gcd(unsigned a, unsigned b) {
-  Pair p = gcd_steps(a, b);
-  return p.a; }
-static_assert(gcd(12u, 18u) == 6u);
-```
+the declarations `gcd_steps` and `gcd` of Listing 3 (`gcdStepsD`, `gcdD`:
+`gcdTail_helper`, `gcdTail_read`).
 
 The bound `b` suffices: while the second component is not zero, a step
 makes it smaller (`euclid_b_drop`), so after `b` steps it is zero
@@ -553,8 +544,6 @@ makes it smaller (`euclid_b_drop`), so after `b` steps it is zero
 namespace Listings
 open Four
 
-abbrev gcdPs : List (Param S4) := [val tUint "a", val tUint "b"]
-
 /-- The loop as written: `i < b && p.b != 0u`, `p = Pair{p.b, p.a % p.b}`. -/
 def gcdExit : SExit S4 :=
   ⟨"i", .cast tSize (var "b"), .bin .ne pB (u32 0), "p", .agg tPair [pB, .pbin .mod pA pB]⟩
@@ -562,209 +551,14 @@ def gcdExit : SExit S4 :=
 /-- The body as written: `Pair p = Pair{a, b};`, the loop, `return p.a;`. -/
 def gcdTail : STail S4 := ⟨[(tPair, "p", .agg tPair [var "a", var "b"])], gcdExit.read "n", "p", tPair, pA⟩
 
-def gcdStepsD : Decl S4 := gcdTail.helper "gcd_steps" gcdPs
-def gcdExD : Decl S4 := .func none tUint "gcd" gcdPs (gcdTail.read "gcd_steps" gcdPs)
+/-- The declaration the reading of the body adds is `gcd_steps` of Listing 3. -/
+theorem gcdTail_helper : gcdTail.helper "gcd_steps" gcdPs = gcdStepsD := rfl
 
-abbrev declsEx : List (Decl S4) := [pairD, gcdStepsD, gcdExD]
-abbrev listingEx : Program S4 := ⟨[.decl pairD, .decl gcdStepsD, .decl gcdExD, .test gcdTest]⟩
+/-- The reading of the body is the body of `gcd` of Listing 3. -/
+theorem gcdTail_read : gcdTail.read "gcd_steps" gcdPs = gcdB := rfl
 
 theorem gcdExit_names : gcdExit.Names "n" := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
-
-theorem listingEx_ok : listingEx.ok := by
-  items
-  · ft
-  · refine .D_Fun (by ft) (by ft) (.T_Decl (by ft) ?_)
-    exact exit_typed gcdExit (.T_Widen (.T_Var rfl) widen_convs.1) rfl (by decide) (by decide)
-      (by ft) (by ft)
-  · refine .D_Fun (by ft) (by ft) ?_
-    exact tail_typed gcdTail (List.Mem.tail _ (List.Mem.head _)) (by decide) (by ft)
-  · unfold TestOK; ft
-
-theorem ex_mem {d : Decl S4} (h : d ∈ declsEx) : d = pairD ∨ d = gcdStepsD ∨ d = gcdExD := by
-  simpa using h
-
-theorem ex_unique : Unique3 declsEx :=
-  ⟨fun h1 h2 => by
-    simp [pairD, gcdStepsD, gcdExD, STail.helper] at h1 h2
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := h1
-    obtain ⟨rfl, -, rfl, rfl⟩ := h2
-    exact ⟨rfl, rfl, rfl⟩,
-   fun h1 _ => by simp [pairD, gcdStepsD, gcdExD, STail.helper] at h1⟩
-
-theorem ex_coherent : Coherent declsEx := by
-  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
-  rcases h1 with ⟨_, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
-    rcases h2 with ⟨_, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
-    simp [pairD, gcdStepsD, gcdExD, STail.helper] at hm1 hm2
-  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
-    rcases hm2 with ⟨_, h, rfl, rfl⟩ | ⟨_, h, rfl, rfl⟩ <;>
-    first | exact absurd rfl hne | simp at h
-
-theorem ex_oneType : OneType declsEx := by
-  intro f ts τ₁ τ₂ h1 h2
-  rcases h1 with ⟨_, _, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
-    rcases h2 with ⟨_, _, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
-    simp [pairD, gcdStepsD, gcdExD, STail.helper] at hm1 hm2
-  rcases hm1 with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;>
-    rcases hm2 with ⟨rfl, h, -⟩ | ⟨rfl, h, -⟩ <;> first | rfl | simp at h
-
-theorem ex_oneBest : OneBest (funFirst declsEx) :=
-  oneBest_of_subsingleton _ fun {f ts c c'} h1 h2 => by
-    obtain ⟨d, σs⟩ := c
-    obtain ⟨d', σs'⟩ := c'
-    obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, _⟩⟩ := h1 <;>
-      obtain ⟨hm', ⟨τ', ps', B', rfl, rfl, hts'⟩ | ⟨hd', τ', ps', B', rfl, _⟩⟩ := h2 <;>
-      simp [pairD, gcdStepsD, gcdExD, STail.helper] at hm hm'
-    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
-      rcases hm' with ⟨rfl, h, rfl, rfl⟩ | ⟨rfl, h, rfl, rfl⟩ <;>
-      first | rfl | simp at h
-
-theorem ex_oneReq :
-    ∀ d ∈ listingEx.decls, ∀ h, d.header = some h → OneReq listingEx.decls h.reqs := by
-  intro d hd h hh
-  simp [Program.decls, Item.decls] at hd
-  rcases hd with rfl | rfl | rfl <;> simp [Decl.header, pairD, gcdStepsD, gcdExD, STail.helper] at hh
-
-/-- **The read program is admitted**, at the ranking `funFirst`: the
-conditions of Table `tab:kernel-conditions` hold, the guard of `%` by the
-choice included. -/
-theorem listingEx_admitted : listingEx.admitted (funFirst listingEx.decls) := by
-  refine ⟨listingEx_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, ex_unique,
-    ex_oneBest, ex_oneType, ex_oneReq, ex_coherent,
-    coherentSq_of_shape (oneShape_of_check rfl)⟩
-  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded,
-      Expr.GuardedL, guards, readOnly, pairD, gcdStepsD, gcdExD, STail.helper, STail.read,
-      declChain, gcdTail, gcdExit, SExit.read, SExit.stepRead, S4, Four.zeroTest]
-  · simp [Item.tests, Expr.Guarded, Expr.GuardedL, gcdTest]
-  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, pairD, gcdStepsD, gcdExD,
-      STail.helper, STail.read, declChain, gcdTail, gcdExit, SExit.read]
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, pairD, gcdStepsD, gcdExD,
-      STail.helper, STail.read, declChain, gcdTail, gcdExit, SExit.read, SExit.stepRead, gcdTest]
-  · simp [Program.decls, Item.decls, Decl.Deducible, pairD, gcdStepsD, gcdExD, STail.helper]
-  · simp [ItemsReq, Decl.reqCalls, Decl.fname, pairD, gcdStepsD, gcdExD, STail.helper]
-
-/-! ### The bound `b` suffices -/
-
-/-- While the second component is not zero, a step makes it smaller: after
-`k` steps it is zero or at least `k` below where it started. -/
-theorem euclid_b_drop (p : BitVec 32 × BitVec 32) :
-    ∀ k, (Nat.repeat euclid k p).2.toNat = 0 ∨ (Nat.repeat euclid k p).2.toNat + k ≤ p.2.toNat
-  | 0 => .inr (Nat.le_refl _)
-  | k + 1 => by
-    show (euclid (Nat.repeat euclid k p)).2.toNat = 0 ∨
-      (euclid (Nat.repeat euclid k p)).2.toNat + (k + 1) ≤ p.2.toNat
-    rw [euclid_b]
-    by_cases h0 : (Nat.repeat euclid k p).2.toNat = 0
-    · simp [h0]
-    · simp only [h0, ite_false]
-      have hlt := Nat.mod_lt (Nat.repeat euclid k p).1.toNat (Nat.pos_of_ne_zero h0)
-      rcases euclid_b_drop p k with h | h
-      · exact absurd h h0
-      · right; omega
-
-/-- **After `b` steps from `(a, b)` the first component is the greatest
-common divisor.** -/
-theorem euclid_b_steps (a b : BitVec 32) :
-    (Nat.repeat euclid b.toNat (a, b)).1.toNat = Nat.gcd a.toNat b.toNat := by
-  have h := gcd_n (a, b) b.toNat
-  have h0 : (Nat.repeat euclid b.toNat (a, b)).2.toNat = 0 := by
-    rcases euclid_b_drop (a, b) b.toNat with h | h
-    · exact h
-    · simp only at h; omega
-  rw [h0, Nat.gcd_zero_right] at h
-  exact h
-
-/-! ### Evaluation -/
-
-/-- `static_cast<size_t>(b)` counts `b` steps. -/
-theorem count_b (b : BitVec 32) : S4.count (Four.castFn .size (.uint b)) = b.toNat := by
-  have := b.isLt
-  simp [Four.count, Four.castFn, Four.V.toInt, Four.V.toNat]
-  omega
-
-/-- One step of the reading's loop, `p = p.b != 0u ? Pair{p.b, p.a % p.b} : p;`,
-is a step of `euclid`, at both branches. -/
-theorem gcdEx_step (P : List (Decl S4)) (hP : pairD ∈ P) (η : Env S4) (i c : Value S4)
-    (q : BitVec 32 × BitVec 32) :
-    EStep P (("i", i) :: ("p", pairV q) :: ("n", c) :: η) gcdExit.stepRead (pairV (euclid q)) := by
-  obtain ⟨a, b⟩ := q
-  apply EStep.E_Assign
-  by_cases hb : b = 0
-  · subst hb
-    have e : euclid (a, 0) = (a, 0) := rfl
-    rw [e]
-    refine .E_False (.E_Op (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl) .E_Const rfl) (.E_Var rfl)
-  · have htt : S4.tt = S4.binFn .ne (.uint b) (.uint 0) := by
-      simp only [S4, Four.binFn, Four.V.bool.injEq]; simpa using hb
-    have hmod : S4.pbinFn .mod (.uint a) (.uint b) = some (.uint (a % b)) := by
-      show (if b = 0 then none else some (Four.V.uint (a % b))) = _
-      exact ite_eq_right_of_eq_false _ _ (eq_false hb)
-    simp only [euclid, hb, ite_false]
-    exact .E_True (.E_Op (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl) .E_Const htt)
-      (.E_Agg (.cons (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl)
-        (.cons (.E_Div (.E_Mem (k := 0) (.E_Var rfl) rfl hP rfl rfl)
-          (.E_Mem (k := 1) (.E_Var rfl) rfl hP rfl rfl) hmod) .nil)))
-
-abbrev gcdEnv (a b : BitVec 32) : Env S4 := bindParams gcdPs [.atom (.uint a), .atom (.uint b)]
-
-/-- The reading's loop, from `p = (a, b)`: `b` steps of `euclid`. -/
-theorem gcdEx_loop (P : List (Decl S4)) (hP : pairD ∈ P) (a b : BitVec 32) :
-    EBody P (("p", pairV (a, b)) :: gcdEnv a b) (gcdExit.read "n")
-      (pairV (Nat.repeat euclid b.toNat (a, b))) := by
-  refine .E_Decl (.E_Cast (.E_Var rfl) rfl) ?_
-  refine .E_Loop (c := Four.castFn .size (.uint b))
-    (w := fun k => pairV (Nat.repeat euclid k (a, b))) rfl rfl
-    (fun k _ => gcdEx_step P hP _ _ _ _) ?_
-  show _ = pairV (Nat.repeat euclid (S4.count (Four.castFn .size (.uint b))) (a, b))
-  rw [count_b]
-
-/-- The body of `gcd_steps`. -/
-theorem gcdSteps_body (P : List (Decl S4)) (hP : pairD ∈ P) (a b : BitVec 32) :
-    EBody P (gcdEnv a b) (declChain gcdTail.locals gcdTail.loop)
-      (pairV (Nat.repeat euclid b.toNat (a, b))) :=
-  .E_Decl (.E_Agg (.cons (.E_Var rfl) (.cons (.E_Var rfl) .nil))) (gcdEx_loop P hP a b)
-
-/-- The read body of `gcd`. -/
-theorem gcdEx_body (P : List (Decl S4)) (hP : pairD ∈ P) (hS : gcdStepsD ∈ P) (a b : BitVec 32) :
-    EBody P (gcdEnv a b) (gcdTail.read "gcd_steps" gcdPs)
-      (.atom (.uint (Nat.repeat euclid b.toNat (a, b)).1)) :=
-  .E_Decl (.E_Call hS rfl (.cons (.E_Var rfl) (.cons (.E_Var rfl) .nil)) (gcdSteps_body P hP a b))
-    (.E_Return (.E_Mem (k := 0) (.E_Var rfl) rfl hP rfl rfl))
-
-theorem gcdEx_eval (P : List (Decl S4)) (hP : pairD ∈ P) (hS : gcdStepsD ∈ P) (hG : gcdExD ∈ P)
-    (η : Env S4) (a b : BitVec 32) :
-    Eval P η (.call "gcd" [tUint, tUint] [.const (.uint a), .const (.uint b)])
-      (.atom (.uint (Nat.repeat euclid b.toNat (a, b)).1)) :=
-  .E_Call hG rfl (.cons .E_Const (.cons .E_Const .nil)) (gcdEx_body P hP hS a b)
-
-/-- **`gcd(a, b)` is the greatest common divisor**, at every pair of
-arguments of 32 bits, among the read declarations. -/
-theorem gcdEx_eq (η : Env S4) (a b : BitVec 32) :
-    ∃ g : BitVec 32, g.toNat = Nat.gcd a.toNat b.toNat ∧
-      Eval declsEx η (.call "gcd" [tUint, tUint] [.const (.uint a), .const (.uint b)]) (.atom (.uint g)) :=
-  ⟨_, euclid_b_steps a b, gcdEx_eval declsEx (by mem) (by mem) (by mem) η a b⟩
-
-theorem listingEx_holds : listingEx.holds := by
-  items
-  unfold TestHolds
-  have := gcdEx_eval declsEx (by mem) (by mem) (by mem) [] (BitVec.ofNat 32 12) (BitVec.ofNat 32 18)
-  have h6 : S4.tt = S4.binFn .eq (.uint (Nat.repeat euclid (BitVec.ofNat 32 18).toNat
-      (BitVec.ofNat 32 12, BitVec.ofNat 32 18)).1) (.uint (BitVec.ofNat 32 6)) := by decide +kernel
-  fe
-
-/-- **The image of `gcd(a, b)` is the constant of the greatest common
-divisor**, under any target. -/
-theorem gcdEx_image (T : Target S4) {tds : List (Tm S4)} (hD : DTrs listingEx.decls tds) (a b : BitVec 32) :
-    ∃ g : BitVec 32, g.toNat = Nat.gcd a.toNat b.toNat ∧
-      ∀ w, T.ev (genv tds) (.app (.var (.glob 2)) [.const (.uint a), .const (.uint b)]) w ↔
-        w = .const (.uint g) := by
-  have hvs : VTys listingEx.decls [.atom (.uint a), .atom (.uint b)] (gcdPs.map Param.ty) :=
-    .cons (.atom rfl) (.cons (.atom rfl) .nil)
-  obtain ⟨v, _, hu, hev, _⟩ := call_agreement T listingEx listingEx_admitted hD (i := 2) rfl hvs
-  have e := hu _ (gcdEx_body declsEx (by mem) (by mem) a b)
-  subst e
-  exact ⟨_, euclid_b_steps a b, hev⟩
 
 /-! ### The body as written -/
 
@@ -782,7 +576,7 @@ theorem gcdExit_bound_det {P : List (Decl S4)} {η : Env S4} {u u' : Value S4}
           rw [hl] at hl'; cases hl'; subst hw hw'; rfl
 
 /-- `p.b` has at most one value, `Pair` being the only struct of its name. -/
-theorem pB_det {η : Env S4} {u u' : Value S4} (h : Eval declsEx η pB u) (h' : Eval declsEx η pB u') :
+theorem pB_det {η : Env S4} {u u' : Value S4} (h : Eval decls3 η pB u) (h' : Eval decls3 η pB u') :
     u = u' := by
   cases h with
   | E_Mem he hh hm hk hv =>
@@ -795,13 +589,13 @@ theorem pB_det {η : Env S4} {u u' : Value S4} (h : Eval declsEx η pB u) (h' : 
           rw [hl] at hl'; cases hl'
           simp only [Ty.head, Option.some.injEq] at hh hh'
           subst hh hh'
-          obtain ⟨-, rfl, -⟩ := ex_unique.struct hm hm'
+          obtain ⟨-, rfl, -⟩ := unique3.struct hm hm'
           rw [hk] at hk'; cases hk'
           rw [hv] at hv'; cases hv'; rfl
 
 /-- `p.b != 0u` has at most one value. -/
-theorem gcdExit_cond_det {η : Env S4} {u u' : Value S4} (h : Eval declsEx η gcdExit.cond u)
-    (h' : Eval declsEx η gcdExit.cond u') : u = u' := by
+theorem gcdExit_cond_det {η : Env S4} {u u' : Value S4} (h : Eval decls3 η gcdExit.cond u)
+    (h' : Eval decls3 η gcdExit.cond u') : u = u' := by
   cases h with
   | E_Op h₁ h₂ e =>
     cases h' with
@@ -817,26 +611,27 @@ theorem gcdTail_fv : ∀ z ∈ gcdTail.res.fv, z = gcdTail.var ∨ z ∉ gcdTail
 /-- **The body of `gcd` as written has exactly one value at each pair of
 arguments of 32 bits, their greatest common divisor**: the standard's
 evaluation of the early exit (`SExit.Run`) and of the body after it
-(`STail.Run`), at the values of the parameters, among the read
-declarations (where `gcd_steps` is the reading's).  By `exit_eval` and
+(`STail.Run`), at the values of the parameters, among the declarations of
+Listing 3 (where `gcd_steps` is the reading's).  By `exit_eval` and
 `tail_eval` a value as written is one of the read body, which has one
 (`functions_total`); by `exit_eval_inv`, that one is a value as written. -/
-theorem gcdEx_written (a b : BitVec 32) :
+theorem gcd_written (a b : BitVec 32) :
     ∃ g : BitVec 32, g.toNat = Nat.gcd a.toNat b.toNat ∧
-      ∀ v, gcdTail.Val declsEx (gcdExit.Val declsEx) (gcdEnv a b) v ↔ v = .atom (.uint g) := by
+      ∀ v, gcdTail.Val decls3 (gcdExit.Val decls3) (gcdEnv a b) v ↔ v = .atom (.uint g) := by
   refine ⟨_, euclid_b_steps a b, fun v => ⟨fun h => ?_, fun h => ?_⟩⟩
   · have h' := STail.Run.mono (fun η w hw => exit_eval gcdExit gcdExit_names
       (fun _ _ h1 h2 => gcdExit_bound_det h1 h2) hw) h
-    have hr := tail_eval gcdTail (P := declsEx) (hd := by mem) (by decide) rfl gcdTail_fv h'
-    have hvs : VTys listingEx.decls [.atom (.uint a), .atom (.uint b)] (gcdPs.map Param.ty) :=
+    have hr := tail_eval gcdTail (P := decls3) (f := "gcd_steps") (ps := gcdPs)
+      (hd := by rw [gcdTail_helper]; mem) (by decide) rfl gcdTail_fv h'
+    have hvs : VTys listing3.decls [.atom (.uint a), .atom (.uint b)] (gcdPs.map Param.ty) :=
       .cons (.atom rfl) (.cons (.atom rfl) .nil)
-    obtain ⟨v₀, _, _, hu⟩ := functions_total listingEx listingEx_admitted
-      (τ := tUint) (f := "gcd") (ps := gcdPs) (B := gcdTail.read "gcd_steps" gcdPs) (by mem) _ hvs
-    rw [hu _ hr, hu _ (gcdEx_body declsEx (by mem) (by mem) a b)]
+    obtain ⟨v₀, _, _, hu⟩ := functions_total listing3 listing3_admitted
+      (τ := tUint) (f := "gcd") (ps := gcdPs) (B := gcdB) (by mem) _ hvs
+    rw [hu _ hr, hu _ (gcdEx_body decls3 (by mem) (by mem) a b)]
   · subst h
     refine .decl (.E_Agg (.cons (.E_Var rfl) (.cons (.E_Var rfl) .nil))) (.ret (w := pairV (Nat.repeat euclid b.toNat (a, b))) ?_ ?_)
     · exact exit_eval_inv gcdExit gcdExit_names (fun _ _ _ _ h1 h2 => gcdExit_cond_det h1 h2)
-        (gcdEx_loop declsEx (by mem) a b)
+        (gcdEx_loop decls3 (by mem) a b)
     · exact .E_Mem (k := 0) (.E_Var rfl) rfl (by mem) rfl rfl
 
 end Listings

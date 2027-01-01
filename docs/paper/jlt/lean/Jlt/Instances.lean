@@ -20,8 +20,8 @@ templates, concepts and struct templates.
   exactly one value, of the type it returns.  The proof is by induction over
   the declarations in order (`decls_total3`); a template is total at its own
   position for every `σ̄` at which its constraints hold by their meaning
-  (`Sem`), and a use entails them (`sem_ent`), so the instance of `times` at
-  `Euclid`, declared after `times`, is reached.  Uniqueness: the definition
+  (`Sem`), and a use entails them (`sem_ent`), so an instance at a type
+  declared after the template is reached.  Uniqueness: the definition
   a typing picks is total; any other that applies agrees with it by 2b.
 * `tests_boolean`: each test has exactly one value, `true` or `false`.
 * `instance_typed`, `call_instance_typed`: the substitution lemma, an
@@ -2729,7 +2729,7 @@ theorem decl_total3 {Pf P : List (Decl S)} (H : Hyp Pf P) {d : Decl S} (hd : Dec
 /-- By induction over the declarations: each is total.  A template is total
 at every `σ̄` at which its constraints hold by their meaning, proved at its
 own place, from the declarations before it; the declarations its required
-expressions reach at `σ̄` (which may come after it, `Euclid` for `times`)
+expressions reach at `σ̄` (which may come after it)
 enter only through that meaning. -/
 theorem decls_total3 {Pf : List (Decl S)} (hU : Unique3 Pf) (hC : Coherent Pf) (hW : WF Pf) :
     ∀ (ds pre : List (Decl S)), (∀ d, d ∈ pre ++ ds → d ∈ Pf) → DeclsOK pre ds →
@@ -3358,29 +3358,32 @@ theorem oneBest_funFirst {P : List (Decl S4)}
     exact hT hc' hc0 (fun h => hex ⟨c', hc', h⟩) (fun h => hex ⟨c0, hc0, h⟩)
 
 /-- The viable candidates among the declarations of Listing 4: the literal
-operator, `gcd`, the overload `times` at `bit_not<byte>, byte, size_t`, and
+operator, `gcd_steps`, `gcd`, the overload `times` at `bit_not<byte>, byte, size_t`, and
 the template `times` at `F, T`, its arguments read off `ts`. -/
 theorem viable4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) {f : Name}
     {ts : List (Ty S4)} {c : Cand S4} (h : Viable P f ts c) :
-    (c = (litD, []) ∧ f = "operator\"\"_b") ∨ (c = (gcdD, []) ∧ f = "gcd") ∨
+    (c = (litD, []) ∧ f = "operator\"\"_b") ∨ (c = (gcdStepsD, []) ∧ f = "gcd_steps") ∨
+    (c = (gcdD, []) ∧ f = "gcd") ∨
     (c = (timesOverD, []) ∧ f = "times" ∧ ts = [tBitNot, tByte, tSize]) ∨
     (∃ F T, c = (timesD, [F, T]) ∧ f = "times" ∧ ts = [F, T, tSize]) := by
   obtain ⟨d, σs⟩ := c
   obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, hl, -, hts⟩⟩ := h
   · have := hsub _ hm
     simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
-      euclidD, gcdD, timesOverD] at this
-    rcases this with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+      gcdStepsD, gcdD, timesOverD] at this
+    rcases this with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+      ⟨rfl, rfl, rfl, rfl⟩
     · exact .inl ⟨rfl, rfl⟩
     · exact .inr (.inl ⟨rfl, rfl⟩)
-    · exact .inr (.inr (.inl ⟨rfl, rfl, hts⟩))
+    · exact .inr (.inr (.inl ⟨rfl, rfl⟩))
+    · exact .inr (.inr (.inr (.inl ⟨rfl, rfl, hts⟩)))
   · have := hsub _ hm
     simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD,
-      euclidD, gcdD, timesOverD] at this
+      gcdStepsD, gcdD, timesOverD] at this
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := this
     match σs, hl with
     | [F, T], _ =>
-      refine .inr (.inr (.inr ⟨F, T, rfl, rfl, ?_⟩))
+      refine .inr (.inr (.inr (.inr ⟨F, T, rfl, rfl, ?_⟩)))
       subst hts; simp [Ty.subst, TSubst.mk, List.lookup, Param.subst]
 
 /-- **The better-function row of Listings 3 and 4**, at the ranking that puts
@@ -3391,18 +3394,22 @@ theorem oneBest4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
   intro f ts ⟨c0, hc0⟩
   by_cases hO : Viable P f ts (timesOverD, [])
   · refine ⟨_, hO, fun c' hc' hne => ?_⟩
-    rcases viable4 hsub hO with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨_, rfl, rfl⟩ | ⟨_, _, h1, _⟩
+    rcases viable4 hsub hO with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨_, rfl, rfl⟩ | ⟨_, _, h1, _⟩
     · simp [timesOverD, litD, litOp] at h1
+    · simp [timesOverD, gcdStepsD] at h1
     · simp [timesOverD, gcdD] at h1
-    · rcases viable4 hsub hc' with ⟨_, he⟩ | ⟨_, he⟩ | ⟨rfl, _, _⟩ | ⟨_, _, rfl, _, _⟩
+    · rcases viable4 hsub hc' with ⟨_, he⟩ | ⟨_, he⟩ | ⟨_, he⟩ | ⟨rfl, _, _⟩ | ⟨_, _, rfl, _, _⟩
+      · exact absurd he (by decide)
       · exact absurd he (by decide)
       · exact absurd he (by decide)
       · exact absurd rfl hne
       · exact ⟨⟨_, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩⟩
     · simp [timesOverD, timesD] at h1
   · refine ⟨c0, hc0, fun c' hc' hne => absurd ?_ hne⟩
-    rcases viable4 hsub hc0 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl⟩ <;>
-      rcases viable4 hsub hc' with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he, hts⟩ | ⟨F', T', rfl, he, hts⟩
+    rcases viable4 hsub hc0 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
+        ⟨F, T, rfl, rfl, rfl⟩ <;>
+      rcases viable4 hsub hc' with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he, hts⟩ |
+        ⟨F', T', rfl, he, hts⟩
     all_goals first
       | rfl
       | exact absurd hc0 hO
@@ -3415,25 +3422,26 @@ theorem oneBest4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4) :
 /-! ## Listings 3 and 4 -/
 
 /-- The result types in the declarations of Listing 4: the literal operator
-gives `byte`, `gcd` gives `unsigned`, the overload `times` gives `byte` at
+gives `byte`, `gcd_steps` gives `Pair`, `gcd` gives `unsigned`, the overload `times` gives `byte` at
 `bit_not<byte>, byte, size_t`, and the template `times` at `F, T` gives `T`. -/
 theorem returns4 {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns decls4 f ts τ) :
-    (f = "operator\"\"_b" ∧ τ = tByte) ∨ (f = "gcd" ∧ τ = tUint) ∨
+    (f = "operator\"\"_b" ∧ τ = tByte) ∨ (f = "gcd_steps" ∧ τ = tPair) ∨ (f = "gcd" ∧ τ = tUint) ∨
     (f = "times" ∧ ts = [tBitNot, tByte, tSize] ∧ τ = tByte) ∨
     (∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧ τ = T) := by
   rcases h with ⟨ps, B, hm, hts⟩ | ⟨αs, Qs, τ₀, ps, B, σs, hm, hl, hts, hτ⟩
-  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
       gcdD, timesOverD] at hm
-    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
     · exact .inl ⟨rfl, rfl⟩
     · exact .inr (.inl ⟨rfl, rfl⟩)
-    · exact .inr (.inr (.inl ⟨rfl, hts, rfl⟩))
-  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    · exact .inr (.inr (.inl ⟨rfl, rfl⟩))
+    · exact .inr (.inr (.inr (.inl ⟨rfl, hts, rfl⟩)))
+  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
       gcdD, timesOverD] at hm
     obtain ⟨⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := hm
     match σs, hl with
     | [F, T], _ =>
-      refine .inr (.inr (.inr ⟨F, T, rfl, ?_, ?_⟩))
+      refine .inr (.inr (.inr (.inr ⟨F, T, rfl, ?_, ?_⟩)))
       · subst hts; simp [Ty.subst, TSubst.mk, List.lookup]
       · subst hτ; rfl
 
@@ -3441,8 +3449,8 @@ theorem returns4 {f : Name} {ts : List (Ty S4)} {τ : Ty S4} (h : Returns decls4
 `times` at `bit_not<byte>, byte` both give `byte`. -/
 theorem oneType4 : OneType decls4 := by
   intro f ts τ₁ τ₂ h1 h2
-  rcases returns4 h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl⟩ <;>
-    rcases returns4 h2 with ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, hts, rfl⟩ | ⟨F', T', he, hts, rfl⟩
+  rcases returns4 h1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨F, T, rfl, rfl, rfl⟩ <;>
+    rcases returns4 h2 with ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, rfl⟩ | ⟨he, hts, rfl⟩ | ⟨F', T', he, hts, rfl⟩
   all_goals first
     | rfl
     | exact absurd he (by decide)
@@ -3476,7 +3484,7 @@ theorem names_bitFlip {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decl
   refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
   intro C σs αs Qs Q hL hc hq
   have hc4 := hsub _ hc
-  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
     gcdD, timesOverD] at hc4 hL
   rcases hc4 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
     simp at hL <;> subst hL <;> simp at hq ⊢
@@ -3491,7 +3499,7 @@ theorem names_endo {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ decls4)
   refine names_closed (fun Q hQ => by simp at hQ; simp [hQ]) ?_ h
   intro C σs αs Qs Q hL hc hq
   have hc4 := hsub _ hc
-  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
     gcdD, timesOverD] at hc4 hL
   rcases hc4 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
     simp at hL <;> subst hL <;> simp at hq ⊢
@@ -3566,7 +3574,7 @@ theorem oneReq_headers4 {P : List (Decl S4)} (hsub : ∀ d, d ∈ P → d ∈ de
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at this
   rcases this with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | rfl
   all_goals simp [Decl.header, litD, litOp, copyConstructibleD, copyableD, hasBitFlipD, bitNotD,
-    isEndoD, timesD, pairD, euclidD, gcdD, timesOverD] at hh
+    isEndoD, timesD, pairD, gcdStepsD, gcdD, timesOverD] at hh
   all_goals (subst hh; first | exact oneReq_bitNot hsub | exact oneReq_times hsub)
 
 theorem viable1 {f : Name} {ts : List (Ty S4)} {c : Cand S4} (h : Viable listing1.decls f ts c) :
@@ -3689,13 +3697,13 @@ theorem oneReq_headers2 :
 theorem unique4 : Unique3 decls4 := by
   constructor
   · intro h h' O fs fs' c c' h1 h2
-    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
       gcdD, timesOverD] at h1 h2
-    rcases h1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
-      rcases h2 with ⟨rfl, h2, rfl, rfl⟩ | ⟨rfl, h2, rfl, rfl⟩ | ⟨rfl, h2, rfl, rfl⟩ <;>
+    rcases h1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+      rcases h2 with ⟨rfl, h2, rfl, rfl⟩ | ⟨rfl, h2, rfl, rfl⟩ <;>
       first | exact ⟨rfl, rfl, rfl⟩ | simp_all
   · intro αs αs' C Qs Qs' h1 h2
-    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+    simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
       gcdD, timesOverD] at h1 h2
     rcases h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
       rcases h2 with ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ | ⟨rfl, h2, rfl⟩ <;>
@@ -3714,7 +3722,7 @@ theorem tmpl4 {f : Name} {ts : List (Ty S4)} {ps : List (Param S4)} {B : Body S4
     ∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧
       ps = timesPs.map (Param.subst (TSubst.mk ["F", "T"] [F, T])) ∧
       B = (Body.loop "i" "n" timesStep "x").subst (TSubst.mk ["F", "T"] [F, T]) := by
-  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
       gcdD, timesOverD] at hm
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hm
   simp only [Decl.inst] at hi
@@ -3803,7 +3811,7 @@ theorem bitNot_step_inv {η : Env S4} {i : Value S4} {u v : Value S4}
   | E_Assign he =>
     cases he with
     | E_ObjUse hf hm hi ha hb =>
-      simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+      simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
         gcdD, timesOverD] at hm
       obtain ⟨rfl, rfl, rfl⟩ := hm
       simp [Decl.inst, Decl.subst, CallOp.subst, Option.map] at hi
@@ -3850,9 +3858,6 @@ theorem inst_value (a : Value S4) (x : BitVec 8) (n : BitVec 64) {v : Value S4}
     exact key _ (by simp [Four.count])
 
 
-abbrev gcdB : Body S4 := .ret (.mem tPair
-    (.call "times" [tEuclid, tPair, tSize] [.agg tEuclid [], .agg tPair [var "a", var "b"], uz 64]) "a")
-
 abbrev litPs : List (Param S4) := [⟨.val, .atom .ull, "n"⟩]
 abbrev litB : Body S4 := .ret (.cast (.atom .byte) (.var "n"))
 
@@ -3860,19 +3865,21 @@ abbrev litB : Body S4 := .ret (.cast (.atom .byte) (.var "n"))
 theorem picks4 {f : Name} {ts : List (Ty S4)} {ps : List (Param S4)} {B : Body S4}
     (h : Picks decls4 f ts ps B) :
     (f = "operator\"\"_b" ∧ ps = litPs ∧ B = litB) ∨
-    (f = "gcd" ∧ ps = [val tUint "a", val tUint "b"] ∧ B = gcdB) ∨
+    (f = "gcd_steps" ∧ ps = gcdPs ∧ B = gcdStepsB) ∨
+    (f = "gcd" ∧ ps = gcdPs ∧ B = gcdB) ∨
     (f = "times" ∧ ts = [tBitNot, tByte, tSize] ∧ ps = overPs ∧ B = overB) ∨
     (∃ F T, f = "times" ∧ ts = [F, T, tSize] ∧
       ps = timesPs.map (Param.subst (TSubst.mk ["F", "T"] [F, T])) ∧
       B = (Body.loop "i" "n" timesStep "x").subst (TSubst.mk ["F", "T"] [F, T])) := by
   rcases h with ⟨τ, hm, hts⟩ | ⟨h, τ₀, ps₀, B₀, σs, τ, hm, hi, hts⟩
-  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD,
+  · simp [litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD,
       gcdD, timesOverD] at hm
-    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
     · exact .inl ⟨rfl, rfl, rfl⟩
     · exact .inr (.inl ⟨rfl, rfl, rfl⟩)
-    · exact .inr (.inr (.inl ⟨rfl, hts, rfl, rfl⟩))
-  · exact .inr (.inr (.inr (tmpl4 hm hi hts)))
+    · exact .inr (.inr (.inl ⟨rfl, rfl, rfl⟩))
+    · exact .inr (.inr (.inr (.inl ⟨rfl, hts, rfl, rfl⟩)))
+  · exact .inr (.inr (.inr (.inr (tmpl4 hm hi hts))))
 
 /-- The values of the types of the parameters of the overload. -/
 theorem vtys_over {P : List (Decl S4)} {vs : List (Value S4)} (h : VTys P vs [tBitNot, tByte, tSize]) :
@@ -3902,9 +3909,9 @@ template `times` at `bit_not<byte>` give the same value at all argument
 values; no other two definitions apply at one use. -/
 theorem coherent4 : Coherent decls4 := by
   intro f ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne hvs hb1 hb2
-  rcases picks4 h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
+  rcases picks4 h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ |
       ⟨F, T, rfl, rfl, rfl, rfl⟩ <;>
-    rcases picks4 h2 with ⟨he, rfl, rfl⟩ | ⟨he, rfl, rfl⟩ | ⟨he, hts, rfl, rfl⟩ |
+    rcases picks4 h2 with ⟨he, rfl, rfl⟩ | ⟨he, rfl, rfl⟩ | ⟨he, rfl, rfl⟩ | ⟨he, hts, rfl, rfl⟩ |
       ⟨F', T', he, hts, rfl, rfl⟩
   all_goals first
     | exact absurd rfl hne
@@ -3998,18 +4005,19 @@ theorem listing2_admitted : listing2.admitted (funFirst listing2.decls) := by
     | simp [Decl.Cond, Body.Cond, Expr.Guarded, litD, copyConstructibleD, hasBitFlipD, flipTD, S4]
 
 /-- **Listing 3 is admitted**, at the ranking `funFirst`: the conditions of
-Table `tab:kernel-conditions` hold, the guard of `%` in `Euclid` included. -/
+Table `tab:kernel-conditions` hold, the guard of `%` in `gcd_steps` by the
+choice included. -/
 theorem listing3_admitted : listing3.admitted (funFirst listing3.decls) := by
   have hD : ∀ d ∈ listing3.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD]
   have hR : ItemsReq [] listing3.items := by
-    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD]
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD]
   refine ⟨listing3_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
     unique3, oneBest4 (fun _ h => List.mem_append_left _ h), oneType3,
     oneReq_headers4 (fun _ h => List.mem_append_left _ h), coherent3,
     coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD,
       gcdTest]
   rotate_left 2
   · simp only [Program.decls, Item.decls]
@@ -4017,7 +4025,7 @@ theorem listing3_admitted : listing3.admitted (funFirst listing3.decls) := by
     all_goals first
       | exact fa_nil
       | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
-          timesD, pairD, euclidD, gcdD]
+          timesD, pairD, gcdStepsD, gcdD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_
@@ -4029,21 +4037,21 @@ theorem listing3_admitted : listing3.admitted (funFirst listing3.decls) := by
   all_goals first
     | exact fa_nil
     | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
-        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD,
         S4, Four.zeroTest]
 
 /-- **Listing 4 is admitted**, at the ranking `funFirst`. -/
 theorem listing4_admitted : listing4.admitted (funFirst listing4.decls) := by
   have hD : ∀ d ∈ listing4.decls, d.Deducible := by
-    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
+    simp [Program.decls, Item.decls, Decl.Deducible, Ty.Occurs, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD, timesOverD]
   have hR : ItemsReq [] listing4.items := by
-    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD, timesOverD]
+    simp [ItemsReq, Decl.reqCalls, Constr.reqCalls, Decl.fname, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD, timesOverD]
   refine ⟨listing4_ok, ?_, ?_, ?_, ?_, hD, hR, noSelf_of_check rfl,
     unique4, oneBest4 (fun _ h => h), oneType4, oneReq_headers4 (fun _ h => h),
     coherent4,
     coherentSq_of_shape (oneShape_of_check rfl)⟩
   rotate_left 3
-  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Step.Sat, Expr.Sat, Expr.SatL, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD,
       gcdTest, timesOverD, timesTest, listing4Test]
   rotate_left 2
   · simp only [Program.decls, Item.decls]
@@ -4051,7 +4059,7 @@ theorem listing4_admitted : listing4.admitted (funFirst listing4.decls) := by
     all_goals first
       | exact fa_nil
       | simp [Decl.Fresh, Body.Fresh, litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD,
-          timesD, pairD, euclidD, gcdD, timesOverD]
+          timesD, pairD, gcdStepsD, gcdD, timesOverD]
   rotate_left
   · simp only [Item.tests]
     repeat' refine fa_cons ?_ ?_
@@ -4063,7 +4071,7 @@ theorem listing4_admitted : listing4.admitted (funFirst listing4.decls) := by
   all_goals first
     | exact fa_nil
     | simp [Decl.Cond, Body.Cond, Step.Guarded, Expr.Guarded, Expr.GuardedL, guards, readOnly,
-        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, euclidD, gcdD,
+        litD, copyConstructibleD, copyableD, hasBitFlipD, bitNotD, isEndoD, timesD, pairD, gcdStepsD, gcdD,
         timesOverD, S4, Four.zeroTest]
 
 /-- **Listing 2**: the instance of `flip` at `byte` is total. -/
@@ -4084,16 +4092,6 @@ theorem times_bitNot_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tBitNot
         (.loop "i" "n" (.assign "x" (.ocall tBitNot (var "f") [var "x"])) "x") v' → v' = v :=
   templates_total listing4 listing4_admitted (hd := (by mem : timesD ∈ decls4))
     (σs := [tBitNot, tByte]) rfl (by ft) vs hvs
-
-/-- **Listing 4**: the instance of `times` at `Euclid` and `Pair` is total. -/
-theorem times_euclid_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tEuclid, tPair, tSize]) :
-    ∃ v, EBody decls4 (bindParams [cst tEuclid "f", val tPair "x", val tSize "n"] vs)
-        (.loop "i" "n" (.assign "x" (.ocall tEuclid (var "f") [var "x"])) "x") v ∧
-      VTy decls4 v tPair ∧
-      ∀ v', EBody decls4 (bindParams [cst tEuclid "f", val tPair "x", val tSize "n"] vs)
-        (.loop "i" "n" (.assign "x" (.ocall tEuclid (var "f") [var "x"])) "x") v' → v' = v :=
-  templates_total listing4 listing4_admitted (hd := (by mem : timesD ∈ decls4))
-    (σs := [tEuclid, tPair]) rfl (by ft) vs hvs
 
 /-- **Listing 4**: `gcd` is total. -/
 theorem gcd_total (vs : List (Value S4)) (hvs : VTys decls4 vs [tUint, tUint]) :
