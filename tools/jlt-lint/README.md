@@ -244,6 +244,15 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   enumerations and `byte`.  Selection is Clang's: a call that is ambiguous in
   C++ (narrowing candidates take part in overload resolution) is a compiler
   error, and refused.
+- A call of the standard library's `std::bit_not<τ>` at a type parameter `τ`,
+  the temporary made and called in place (`std::bit_not<T>{}(x)`) or a
+  variable or parameter of that type called, is read as the code the standard
+  makes equivalent to it, `~x` at `τ` ([bitwise.operations.not]), and judged
+  as `~x` is there, its result type included; a `reading:` line reports it.
+  The entity is the one declared in namespace `std` (or libc++'s inline
+  namespace in it), not a `bit_not` of another namespace.  Still refused: an
+  argument of another type than `τ` (the call converts it to `τ`),
+  `std::bit_not<void>`, and every other function object of the library.
 - Checked in part: that a template's body uses a value of a type parameter only
   through its constraints (by the shape of the requirement); that a
   constraint the compiler finds satisfied holds by the rules (for the definition
@@ -274,8 +283,8 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   the special values showed (agreement there does not show it at every value).
 
 `fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
-verdict, second an expected finding; 121 files: the listings, `c-*` for
-the conditions, among them `c-exit-*`, `c-tail-*` and `c-braced-local-*` for
+verdict, second an expected finding; 131 files: the listings, `c-*` for
+the conditions, among them `c-bitnot-*` for the call of `std::bit_not`, `c-exit-*`, `c-tail-*` and `c-braced-local-*` for
 the three readings of `Exit.lean`, `c-widen-*` and `c-narrow-*` for the conversion of
 a value (`c-*-operand*` at the operands of an operator), `c-sq-*` for the
 square at literal uses and along a widening, `c-sv-*` for it at special

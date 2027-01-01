@@ -1324,10 +1324,57 @@ class Checker {
     return true;
   }
 
+  /// A call of the standard library's function object bit_not at a type
+  /// parameter: `std::bit_not<τ>{}(e)`, the temporary made and called in
+  /// place, or `f(e)` with f a variable or a parameter of type
+  /// std::bit_not<τ>, where τ is dependent.  `exact`: e is of type τ.
+  struct BitNot {
+    QualType tau;
+    const Expr* arg;
+    bool exact;
+  };
+  std::optional<BitNot> bitNotCall(const Expr* e) const {
+    const auto* c = dyn_cast<CallExpr>(e->IgnoreParens());
+    if (!c || isa<CXXOperatorCallExpr>(c) || isa<CXXMemberCallExpr>(c) || c->getNumArgs() != 1)
+      return std::nullopt;
+    const Expr* cal = c->getCallee()->IgnoreParens();
+    QualType ft;
+    if (const auto* uc = dyn_cast<CXXUnresolvedConstructExpr>(cal)) {
+      if (!uc->isListInitialization()) return std::nullopt;
+      const auto* il = uc->getNumArgs() == 1 ? dyn_cast<InitListExpr>(uc->getArg(0)) : nullptr;
+      if (uc->getNumArgs() > 1 || (uc->getNumArgs() == 1 && (!il || il->getNumInits() != 0)))
+        return std::nullopt;
+      ft = uc->getTypeAsWritten();
+    } else if (const auto* dr = dyn_cast<DeclRefExpr>(cal->IgnoreParenImpCasts())) {
+      const auto* v = dyn_cast<VarDecl>(dr->getDecl());
+      if (!v) return std::nullopt;
+      ft = v->getType().getNonReferenceType().getUnqualifiedType();
+    } else {
+      return std::nullopt;
+    }
+    const auto* ts = ft->getAs<TemplateSpecializationType>();
+    if (!ts || !libraryStructTemplate(ts->getTemplateName().getAsTemplateDecl()) ||
+        ts->template_arguments().size() != 1 ||
+        ts->template_arguments()[0].getKind() != TemplateArgument::Type)
+      return std::nullopt;
+    const QualType tau = ts->template_arguments()[0].getAsType();
+    if (!tau->isDependentType() || tau.hasQualifiers() || tau->isReferenceType()) return std::nullopt;
+    const Expr* a = c->getArg(0);
+    const QualType at = a->getType().getNonReferenceType().getCanonicalType().getUnqualifiedType();
+    return BitNot{tau, a, at == tau.getCanonicalType()};
+  }
+
+  /// The key of a use at an abstract type: a call of bit_not at τ is read as
+  /// ~e at τ ([bitwise.operations.not]: operator()(x) returns ~x).
+  std::optional<std::string> useKey(const Expr* e) {
+    if (const auto b = bitNotCall(e->IgnoreParenImpCasts()); b && b->exact) return "un:~";
+    return shapeKey(e);
+  }
+
   /// A use at an abstract type: an operator or a call that the constraints
   /// name (T-Req, T-Conv), with convertible_to only under its cast.
   void abstractUse(const Expr* e, Scope& s, bool underCast) {
-    const std::optional<std::string> key = shapeKey(e);
+    const std::optional<std::string> key = useKey(e);
     bool found = false, foundSame = false;
     if (key)
       for (const Named& n : s.named)
@@ -1335,6 +1382,12 @@ class Checker {
           found = true;
           foundSame = foundSame || n.same;
         }
+    if (!found && bitNotCall(e))
+      return refuse(e->getBeginLoc(),
+                    "the code equivalent to this call of std::bit_not<" +
+                        bitNotCall(e)->tau.getAsString() +
+                        "> ([bitwise.operations.not]), ~e at " + bitNotCall(e)->tau.getAsString() +
+                        ", uses ~ at a type whose constraints do not name it (un:~)", kAbs2a);
     if (!found)
       return refuse(e->getBeginLoc(),
                     "a use at an abstract type that no constraint names (" +
@@ -1509,7 +1562,7 @@ class Checker {
   /// The type T-Req gives a use at an abstract type where its requirement
   /// states a closed type with same_as (`{ a < b } -> same_as<bool>`).
   std::optional<QualType> requiredType(const Expr* e, const Scope& s) {
-    const std::optional<std::string> key = shapeKey(e->IgnoreParenImpCasts());
+    const std::optional<std::string> key = useKey(e->IgnoreParenImpCasts());
     if (!key) return std::nullopt;
     for (const Named& n : s.named)
       if (n.key == *key && n.same && !n.qt.isNull() && !n.qt->isDependentType()) return n.qt;
@@ -1822,7 +1875,7 @@ class Checker {
       if (to->isDependentType() || from->isTypeDependent()) {
         const Expr* inner = from->IgnoreParens();
         bool ok = false;
-        if (auto key = shapeKey(inner))
+        if (auto key = useKey(inner))
           for (const Named& n : s.named)
             ok = ok || (n.key == *key && !n.same &&
                         n.type == to.getAsString());
@@ -1937,6 +1990,25 @@ class Checker {
 
     // f(ē), e(ē)
     if (const auto* c = dyn_cast<CallExpr>(e)) {
+      // std::bit_not<τ>{}(e) at a type parameter τ: sugar, parametric at
+      // the use; the code equivalent to it is ~e at τ ([bitwise.operations.not]),
+      // judged as ~e is there (T-Req), its result included.
+      if (const std::optional<BitNot> b = bitNotCall(c)) {
+        if (!b->exact)
+          refuse(e->getBeginLoc(), "a call of std::bit_not<" + b->tau.getAsString() +
+                                       "> at an argument of type " + b->arg->getType().getAsString() +
+                                       ": its conversion to " + b->tau.getAsString() +
+                                       " is no use that a constraint names", kAbs2a);
+        else {
+          readings.push_back({e->getBeginLoc(), "a call of std::bit_not<" + b->tau.getAsString() +
+                                                    "> at e read as ~e at " + b->tau.getAsString() +
+                                                    ", the code the standard makes equivalent to "
+                                                    "the call ([bitwise.operations.not])"});
+          abstractUse(c, s, underCast);
+        }
+        expr(c->getCallee(), s, g);
+        return args(c, s, g);
+      }
       if (isa<CXXMemberCallExpr>(c)) return notForm(e, "(a member function call)", kNyMembers);
       const Expr* cal = c->getCallee()->IgnoreParens();
       if (const auto* ic = dyn_cast<ImplicitCastExpr>(cal); ic && ic->getCastKind() == CK_FunctionToPointerDecay)
