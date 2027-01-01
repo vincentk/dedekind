@@ -18,6 +18,7 @@ Writing through a parameter: a reference not to \texttt{const}, an rvalue refere
 A function returning \texttt{void} & 1b & All it does is an effect. \\
 Input and output, an exception thrown & 1b & An effect that the result carries, as in \texttt{std::expected}, breaks none: a monadic computation is a value of its own type~\cite{moggi1991notions}, so a function may return one, and \RuleOne{} refuses only an \emph{unstructured} effect, one that the result does not show. \\
 A template whose body uses what its constraints do not name & 2a & Passing a value on, copying or moving it and returning it write no name, so there is none to find anew at each type. A copy that equals its original is what \texttt{std::copy\_constructible} requires of a type~\cite[{\texttt{concept.copyconstructible}}]{cpp23standard}, whether or not a constraint includes it (Appendix~\ref{app:clause:copy}). \\
+Two functions of a name that differ only in a parameter by value against one by reference to \texttt{const} & & They have one meaning, and the standard refuses a call of the two. It deletes a top-level \texttt{const} of a parameter from the function's type but counts the reference as another type~\cite[{\texttt{dcl.fct}/5}]{cpp23standard}, and ranks no call of the one above the other~\cite[{\texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3}]{cpp23standard}. So a call of the two is ill-formed~\cite[{\texttt{over.match.best.general}/3}]{cpp23standard}, and a required expression that makes it is not satisfied~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}. \\
 Two definitions of a name that differ where both apply & 2b & Two templates with the same parameter types are two overloads, and their instances are distinct functions, of any types~\cite[{\texttt{temp.over.link}/2}]{cpp23standard}. \\
 A loop on a condition, a recursion without a bound & 3 & \\
 \bottomrule
@@ -26,5 +27,3 @@ A loop on a condition, a recursion without a bound & 3 & \\
 
 A call reaches its function by overload resolution, which selects one by the arguments~\cite[{\texttt{over.match.general}/1}]{cpp23standard}, and the result is a value at a type.
 Two functions of a name with the same parameter types are one entity, of one type~\cite[{\texttt{basic.link}/8, /11.1}]{cpp23standard}.
-The standard counts a parameter by reference to \cppinline{const} as another type than one by value~\cite[{\texttt{dcl.fct}/5}]{cpp23standard}, and ranks no call of the one above the other~\cite[{\texttt{over.ics.ref}/1, \texttt{over.ics.rank}/3}]{cpp23standard}.
-So a call of two functions that differ only so is ill-formed~\cite[{\texttt{over.match.best.general}/3}]{cpp23standard}, and a required expression that makes it is not satisfied~\cite[{\texttt{expr.prim.req.general}/5}]{cpp23standard}.

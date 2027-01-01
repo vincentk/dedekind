@@ -63,6 +63,7 @@ The \Cpp{} Core Guidelines recommend this and note that it cannot be enforced in
 A function may assign to its own locals: state that a call encloses is no effect~\cite{launchbury1994lazy}, and the standard's constant evaluation treats it so~\cite[{\texttt{expr.const}}]{cpp23standard}.
 Table~\ref{tab:posture-excludes} lists what each clause excludes.
 \RuleOne{} aims at substitution: a call may be replaced by its value, anywhere (Theorem~\ref{thm:replacement}), also with only some arguments known, which is partial evaluation~\cite[Definition~4.1]{jones1993partial}\cite[{\texttt{basic.start.static}/3}]{cpp23standard}.
+A parameter by value and one by reference to \cppinline{const} then have the same $\mathit{meaning}$, and either may be written for the other (Appendix~\ref{app:posture}).
 A pure function can often be declared \cppinline{constexpr}~\cite[{\texttt{dcl.constexpr}}]{cpp23standard}, and tested using a \cppinline{static_assert}.
 
 The first \cppinline{flip} of Listing~\ref{lst:flip} writes to its argument and returns nothing: all it does is an effect, and the effect lands in a variable that only the call site names.
