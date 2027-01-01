@@ -257,11 +257,11 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   the special values showed (agreement there does not show it at every value).
 
 `fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
-verdict, second an expected finding; 96 files: the listings, `c-*` for
+verdict, second an expected finding; 99 files: the listings, `c-*` for
 the conditions, among them `c-widen-*` and `c-narrow-*` for the conversion of
 a value (`c-*-operand*` at the operands of an operator), `c-sq-*` for the
 square at literal uses and along a widening, `c-sv-*` for it at special
-values and `c-coh-*` for the row `coherent` there, and `g-*` for the grammar) and over the paper's adversarial programs.
+values and `c-coh-*` for the row `coherent` there, `g-*` for the grammar, and `r-*` for a form beside its reading) and over the paper's adversarial programs.
 It is not part of CI.
 
 ## Choices the linter makes
