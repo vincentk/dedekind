@@ -5,9 +5,8 @@
 #include <climits>
 #include <concepts>
 namespace n {
-using std::same_as;
 template <typename T>
-concept Ring = requires(T a, T b) { { a + b } -> same_as<T>; { a - b } -> same_as<T>; };
+concept Ring = requires(T a, T b) { { a + b } -> std::same_as<T>; { a - b } -> std::same_as<T>; };
 template <typename T> requires Ring<T>
 constexpr T id(T x) { T y = x + x; return y - x; }
 template <typename T>

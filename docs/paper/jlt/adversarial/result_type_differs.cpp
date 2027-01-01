@@ -7,11 +7,10 @@
 #include <concepts>
 #include <cstddef>
 namespace n {
-using std::same_as;
 struct P { unsigned a; unsigned b; };
 struct Q { unsigned b; unsigned a; };
-template <typename T> concept A = requires(T a) { { ~a } -> same_as<T>; };
-template <typename T> concept B = A<T> && requires(T a, T b) { { a + b } -> same_as<T>; };
+template <typename T> concept A = requires(T a) { { ~a } -> std::same_as<T>; };
+template <typename T> concept B = A<T> && requires(T a, T b) { { a + b } -> std::same_as<T>; };
 template <typename T> requires A<T> constexpr P g(T x) { return P{1u, 2u}; }
 template <typename T> requires B<T> constexpr Q g(T x) { return Q{1u, 2u}; }
 template <typename T> requires A<T> constexpr unsigned h(T x) { return n::g(x).a; }

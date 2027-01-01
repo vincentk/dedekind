@@ -5,9 +5,8 @@
 #include <concepts>
 #include <cstddef>
 namespace n {
-using std::same_as;
 template <typename T, typename U>
-concept Two = requires(T a) { { ~a } -> same_as<T>; { ~a } -> same_as<U>; };
+concept Two = requires(T a) { { ~a } -> std::same_as<T>; { ~a } -> std::same_as<U>; };
 template <typename T, typename U> requires Two<T, U>
 constexpr U f(T x, U y) { return ~x; }
 static_assert(Two<unsigned, unsigned>);

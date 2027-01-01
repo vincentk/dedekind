@@ -23,7 +23,7 @@ The two concepts ask of a type that it can be copied, as every type of FJlt can,
 \begin{figure}[htbp]
 \centering\fitwidth{$\displaystyle
 \begin{array}{lcl@{\hspace{0.6em}}l}
-P &::=& \overline{N} & \text{program} \\
+P &::=& \overline{D \mid t \mid N} & \text{program} \\
 N &::=& \texttt{namespace } n \texttt{ \{ } \overline{D \mid t \mid N} \texttt{ \}} & \text{namespace} \\[3pt]
 D &::=& \texttt{template <typename }\overline{\alpha}\texttt{> concept } C \texttt{ = } \overline{Q}\texttt{;} & \text{concept} \\
   & \mid & [\,\texttt{template <typename }\overline{\alpha}\texttt{>}\ [\,\texttt{requires } \overline{Q}\,]\,] & \text{function, template} \\

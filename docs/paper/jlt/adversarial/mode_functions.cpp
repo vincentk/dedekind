@@ -7,9 +7,8 @@
 // Refused by: of two definitions of a name that accept the same argument types, one is the better function.
 #include <concepts>
 namespace n {
-using std::same_as;
 constexpr unsigned f(unsigned x) { return x; }
 constexpr unsigned f(const unsigned& x) { return x; }
-template <typename T> concept C = requires(T a) { { n::f(a) } -> same_as<T>; };
+template <typename T> concept C = requires(T a) { { n::f(a) } -> std::same_as<T>; };
 static_assert(!C<unsigned>);
 }

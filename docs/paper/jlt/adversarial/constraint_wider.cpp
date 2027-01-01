@@ -5,9 +5,8 @@
 // Refused by: a constraint that the standard says is satisfied holds by the rules.
 #include <concepts>
 namespace n {
-using std::same_as;
 template <typename T>
-concept Sub = requires(T a, T b) { { a - b } -> same_as<T>; { a < b } -> same_as<bool>; };
+concept Sub = requires(T a, T b) { { a - b } -> std::same_as<T>; { a < b } -> std::same_as<bool>; };
 template <typename T> requires Sub<T>
 constexpr bool nonneg(T y) { T z = y - y; return !((z - y) < z); }
 template <typename T>

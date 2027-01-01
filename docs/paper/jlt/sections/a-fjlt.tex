@@ -42,9 +42,9 @@ Taking an address that is not observed: indexing a sequence, a view & \\
 Assignment to a field & \\
 A loop over several variables, nested loops & Written today with a struct and helper functions. \\
 Recursion with a bound & \\
-Division and remainder by a constant without a guard, a shift by a constant & \\
+Division and remainder by a constant without a guard, a shift by a constant & Table~\ref{tab:bits} lists them as forms of Jlt. \\
 \texttt{if} without \texttt{else}, an early return & \\
-Implicit conversions other than of a literal, casts at floating types and from \texttt{byte} & \\
+Implicit conversions other than of a literal and those in the signature of an operator, casts at floating types and from \texttt{byte} & \\
 Disjunction and negation of constraints & A disjunction has an image, a choice between two records. \\
 Type members of a struct & Its image is one more type variable. \\
 A struct template named without its arguments & The standard deduces them at an initialisation, and inside the template supplies its own~\cite[{\texttt{dcl.type.class.deduct}/1, \texttt{temp.local}/1}]{cpp23standard}. \\
@@ -91,9 +91,9 @@ A required expression calls only functions declared before it, and no function o
 \multicolumn{3}{@{}l}{\emph{What the rules need to be the standard's}} \\
 An initialiser, an assignment, an argument and a returned value have exactly the type asked for. &  & \texttt{ok} \\
 An integer literal of type \texttt{int} may stand where the standard converts it to another integral type, if its value fits there. &  & in the source \\
-A local has a name that is not in scope where it is declared. &  & \texttt{fresh} \\
+A local that a body declares, other than the index of a loop, has a name that is not in scope where it is declared. &  & \texttt{fresh} \\
 Every type parameter of a function template can be deduced from the types of its parameters~\cite[{\texttt{temp.deduct.type}}]{cpp23standard}. &  & \texttt{deducible} \\
-An operator that has no value at a zero divisor occurs only in the branch of a choice that tests that divisor against zero. &  & \texttt{cond}, \texttt{guarded} \\
+An operator that has no value at a zero divisor \texttt{d} occurs only in the branch of a choice or of an \texttt{if} with the condition \texttt{d == 0} or \texttt{d != 0} where \texttt{d} is not zero. &  & \texttt{cond}, \texttt{guarded} \\
 A cast is from a type to itself, from an integral atom to an integral atom or to \texttt{byte}, or of an expression required with \texttt{convertible\_to}, to the type required. &  & \texttt{ok} \\
 A concept that stands as an expression has closed types as its arguments. &  & \texttt{sat} \\
 There, and at each use of a name for the constraints of every template of that name that accepts the arguments by number and by type, a constraint that the standard says is satisfied holds by the rules of Section~\ref{sec:fjlt}. &  & \texttt{sat} \\
@@ -128,7 +128,7 @@ The functions that Loop programs compute are precisely the primitive recursive f
 \toprule
 Loop program & function of FJlt, with registers \texttt{x}, \texttt{y}, \texttt{z} \\
 \midrule
-$X = X + 1$, and likewise $X = Y$ and $X = 0$ & \texttt{constexpr S p(S s) \{ return S\{s.x + size\_t\{1\}, s.y, s.z\}; \}} \\
+$X = X + 1$, and likewise $X = Y$ and $X = 0$ & \texttt{constexpr S p(S s) \{ return S\{s.x + 1, s.y, s.z\}; \}} \\
 $P$ then $Q$ & \texttt{constexpr S r(S s) \{ return q(p(s)); \}} \\
 a loop on $Y$ of $P$ & \texttt{constexpr S l(S s) \{ size\_t n = s.y; S t = s; for (size\_t i = 0; i < n; ++i) t = p(t); return t; \}} \\
 \bottomrule
