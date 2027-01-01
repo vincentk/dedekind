@@ -203,8 +203,24 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   and literals, qualified and earlier calls, the shape and result types of
   requirements, deducible type parameters, fresh locals and closed concepts;
   and, of two definitions of a name where one is at `int` and the other at
-  another integral atom (row `coherentSq`), that the conversion between their
-  result types is injective.
+  another integral atom, or one at an integral atom that widens to the
+  other's (row `coherentSq`), that the conversion between their result types
+  is injective.
+- The implicit conversion of an integral value (Clang's `IntegralCast`) from
+  an integral atom a to an integral atom b is admitted, read as the cast
+  written, where it does not narrow: every value of a is a value of b on the
+  target, by width and signedness; `bool` widens to every integral atom and
+  nothing else widens to `bool`.  This covers an argument at a non-deduced
+  parameter, a `return`, the initialiser of a local, an element of an
+  aggregate, the step of a loop and the branches of `?:`; a conversion that
+  narrows is refused, with the cast to write.  Still refused: the contextual
+  conversion of a non-`bool` to `bool` (`if (k)`), a result required with
+  `convertible_to` used without its cast, conversions at non-atoms, floating
+  types, enumerations and `byte`.  Operands of a built-in operator are judged
+  by the operator table at their types before the usual arithmetic
+  conversions, as before.  Selection is Clang's: a call that is ambiguous in
+  C++ (narrowing candidates take part in overload resolution) is a compiler
+  error, and refused.
 - Checked in part: that a template's body uses a value of a type parameter only
   through its constraints (by the shape of the requirement); that a
   constraint the compiler finds satisfied holds by the rules (for the definition
@@ -216,9 +232,14 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   not, at special values of its parameter types, by the same evaluator, at the
   instances the tree defines.  At an integral atom the values are 0, 1, the
   largest value less one and the largest; where a literal is converted (row
-  `coherentSq`) the largest is also an `int` (127 at `signed char`, 2147483647
-  at `unsigned`) and none is negative; at the row `coherent` the least value of
-  a signed type is added.  Several parameters take the product, at most 256
+  `coherentSq`, the first at `int`, the second at an atom that `int` does not
+  widen to) the largest is also an `int` (127 at `signed char`, 2147483647
+  at `unsigned`) and none is negative; where a value widens (the first at a,
+  the second at b, a widens to b) the domain is every value of a, and the
+  least value of a signed a and the one after it are added; at the row
+  `coherent` the least value of a signed type is added.  An instance of a
+  template at a, the tree defines it, is related to a definition at b that a
+  widens to (a deduced parameter converts nothing).  Several parameters take the product, at most 256
   tuples.  A difference refuses; a tuple the evaluator gives no value for is
   skipped.  Not tested: a parameter that is no integral atom, a template with
   no instance in the tree at the types the row relates (the tool does not
@@ -230,10 +251,11 @@ place.  The verdict is `FJlt: admitted up to coherence (N obligations)` or
   the special values showed (agreement there does not show it at every value).
 
 `fjlt_check.py <binary>` runs it over `fixtures/fjlt/` (first line the expected
-verdict, second an expected finding; 74 files: the listings, `c-*` for
-the conditions, among them `c-sq-*` for the square at literal uses, `c-sv-*`
-for it at special values and `c-coh-*` for the row `coherent` there, and `g-*`
-for the grammar) and over the paper's adversarial programs.
+verdict, second an expected finding; 88 files: the listings, `c-*` for
+the conditions, among them `c-widen-*` and `c-narrow-*` for the conversion of
+a value, `c-sq-*` for the square at literal uses and along a widening,
+`c-sv-*` for it at special values and `c-coh-*` for the row `coherent` there,
+and `g-*` for the grammar) and over the paper's adversarial programs.
 It is not part of CI.
 
 ## Choices the linter makes

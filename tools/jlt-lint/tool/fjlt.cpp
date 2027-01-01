@@ -6,13 +6,14 @@
 // (docs/paper/jlt/sections/a-fjlt.tex) that are read off the tree?  The third
 // group of that table, coherence (clause 2b), is not decided: its pairs of
 // definitions are listed as obligations.  Of its row coherentSq (two
-// definitions related by the conversion of a literal) the result types are
-// decided, and the square at the calls of the file at literals, by Clang's
-// constant evaluator; every other value is listed.  Each pair of either row
-// is also tested, by the same evaluator, at special values of its parameter
-// types (0, 1, the largest value less one, the largest, and for the row
-// coherent the least value of a signed type): a difference refuses, an
-// agreement is a test, not a decision, and the pair stays an obligation.
+// definitions related by the conversion of a literal, or of a value that
+// widens) the result types are decided, and the square at the calls of the
+// file at literals, by Clang's constant evaluator; every other value is
+// listed.  Each pair of either row is also tested, by the same evaluator, at
+// special values of its parameter types (0, 1, the largest value less one,
+// the largest, and for the row coherent and at a widened value the least
+// value of a signed type): a difference refuses, an agreement is a test, not
+// a decision, and the pair stays an obligation.
 //
 // The check is a whitelist.  It walks the declarations written in the main
 // file, form by form, and every node that is not a form of the grammar, or
@@ -135,6 +136,10 @@ constexpr const char* kCReqBefore =
 constexpr const char* kCExact =
     "condition: an initialiser, an assignment, an argument and a returned value have "
     "exactly the type asked for";
+constexpr const char* kCWiden =
+    "condition: an integral value may stand where the standard converts it implicitly to "
+    "another integral atom, if that atom represents every value of its type (the conversion "
+    "does not narrow); otherwise a cast is written";
 constexpr const char* kCLiteral =
     "condition: an integer literal of type int may stand where the standard converts it "
     "to another integral type, if its value fits there";
@@ -157,8 +162,8 @@ constexpr const char* kCClosed =
     "condition: a concept that stands as an expression has closed types as its arguments";
 constexpr const char* kCSquare =
     "condition (2b): two definitions of a name that apply at one argument, one of them by the "
-    "conversion of a literal, agree there, and the conversion between their result types is "
-    "injective";
+    "conversion of a literal or of a value that widens, agree there, and the conversion between "
+    "their result types is injective";
 constexpr const char* kCCoherent =
     "condition (2b): two definitions of a name give the same result at any arguments that both "
     "accept by number and by type, whether or not their constraints hold there";
@@ -1437,6 +1442,18 @@ class Checker {
               refuse(lit->getBeginLoc(), "the literal does not fit " + ic->getType().getAsString(), kCLiteral);
             return;
           }
+          // The conversion of a value between integral atoms, read as the
+          // cast written: admitted where it does not narrow.
+          if (ic->getCastKind() == CK_IntegralCast && sqIntegral(stripped(ic->getSubExpr()->getType())) &&
+              sqIntegral(stripped(ic->getType()))) {
+            if (widens(ic->getSubExpr()->getType(), ic->getType())) return expr(ic->getSubExpr(), s, g);
+            refuse(ic->getBeginLoc(), "an implicit conversion from " +
+                                          ic->getSubExpr()->getType().getAsString() + " to " +
+                                          ic->getType().getAsString() + " narrows: write static_cast<" +
+                                          ic->getType().getAsString() + ">",
+                   kCWiden);
+            return expr(ic->getSubExpr(), s, g);
+          }
           refuse(ic->getBeginLoc(), "an implicit conversion from " +
                                         ic->getSubExpr()->getType().getAsString() + " to " +
                                         ic->getType().getAsString(), kCExact);
@@ -1928,7 +1945,7 @@ class Checker {
                                  where(b);
         // Row coherent, tested at the special values of the types both accept.
         const Tested t = atSpecials(a, b, std::vector<bool>(a->getNumParams(), false),
-                                    /*lowest=*/true);
+                                    std::vector<QualType>(a->getNumParams()), /*lowest=*/true);
         if (t.differ > 0) {
           refuse(a->getLocation(), pair + ": " + t.first, kCCoherent);
           continue;
@@ -1947,16 +1964,17 @@ class Checker {
     return r;
   }
 
-  // ----- clause 2b at a converted literal (row coherentSq) -------------------
+  // ----- clause 2b at a converted argument (row coherentSq) ------------------
   //
   // As the Lean's `CoherentSq` (Jlt/Instances.lean) asks it: two definitions
   // f and g of one name, as many parameters, related by `SqRel` (at each
-  // position the same type, or f at int and g declared at another integral
-  // atom, at one position at least); then `ResConv` (the result types equal,
-  // or integral atoms with g's at least as wide), decided here; and the
-  // square, g at the converted arguments gives f's result converted, decided
-  // at the calls of f written in the file at literals that g represents, and
-  // listed as an obligation for every other value.
+  // position the same type, or `ConvAdm`: f at int and g declared at another
+  // integral atom, or f at an integral atom that widens to g's, at one
+  // position at least); then `ResConv` (the result types equal, or integral
+  // atoms with g's at least as wide), decided here; and the square, g at the
+  // converted arguments gives f's result converted, decided at the calls of
+  // f written in the file at literals that g represents, and listed as an
+  // obligation for every other value.
 
   /// The Lean's `integral`: bool, the character and the integer types; not
   /// byte, not a floating type.
@@ -1971,6 +1989,30 @@ class Checker {
     return t.getNonReferenceType().getCanonicalType().getUnqualifiedType();
   }
   bool isInt(QualType t) const { return ctx.hasSameType(stripped(t), ctx.IntTy); }
+  /// The Lean's `Atoms.Widens`: a and b are integral atoms and every value of
+  /// a is a value of b on the target, so the conversion from a to b does not
+  /// narrow ([dcl.init.list]/7.4).  bool is an integer type with the values
+  /// 0 and 1 ([basic.fundamental]/11): it widens to every integral atom, and
+  /// nothing but bool widens to bool.
+  bool widens(QualType a, QualType b) const {
+    a = stripped(a);
+    b = stripped(b);
+    if (!sqIntegral(a) || !sqIntegral(b)) return false;
+    if (ctx.hasSameType(a, b) || a->isBooleanType()) return true;
+    if (b->isBooleanType()) return false;
+    const unsigned wa = width(a), wb = width(b);
+    const bool ua = a->isUnsignedIntegerType(), ub = b->isUnsignedIntegerType();
+    if (ua == ub) return wa <= wb;
+    return ua && wa < wb;
+  }
+  /// The Lean's `Atoms.ConvAdm`: a converted literal (a is int, b another
+  /// integral atom), or a value that widens.
+  bool convAdm(QualType a, QualType b) const {
+    a = stripped(a);
+    b = stripped(b);
+    if (ctx.hasSameType(a, b)) return false;
+    return (isInt(a) && sqIntegral(b)) || widens(a, b);
+  }
   /// The type t represents the integer v.
   bool represents(QualType t, const llvm::APSInt& v) const {
     if (t->isBooleanType()) return v == 0 || v == 1;
@@ -1980,40 +2022,81 @@ class Checker {
            llvm::APSInt::compareValues(v, llvm::APSInt::getMaxValue(w, u)) <= 0;
   }
 
-  /// f (the one at int) and g, related at the positions conv, with the
-  /// substitution s of their type parameters ("a" f's, "b" g's).
+  /// f and g, related at the positions conv, with the substitution s of
+  /// their type parameters ("a" f's, "b" g's); at a position of conv, from
+  /// is f's type there (int where a type parameter of f stands at int).
   struct Square {
     const FunctionDecl* f;
     const FunctionDecl* g;
     std::vector<bool> conv;
     Subst s;
+    std::vector<QualType> from;
   };
 
-  /// The ways `SqRel` relates f to g: a type parameter of f stands at int
-  /// where it converts (its instance at int); one of g converts nothing.
+  /// The ways `SqRel` relates f to g, at each position of conv by
+  /// `ConvAdm`: f at int and g declared at another integral atom (a
+  /// literal), or f at an integral atom that widens to g's.  A type
+  /// parameter of f stands at int where it converts (its instance at int),
+  /// and each instance of f in the tree at an atom that widens is related
+  /// too (a deduced parameter converts nothing: the instance is at the
+  /// argument's type); one of g converts nothing.
   std::vector<Square> related(const FunctionDecl* f, const FunctionDecl* g) {
+    std::vector<Square> out = relatedAs(f, g, nullptr);
+    if (const FunctionTemplateDecl* ft = f->getDescribedFunctionTemplate())
+      for (const FunctionDecl* fi : ft->specializations())
+        for (Square& q : relatedAs(fi, g, f)) out.push_back(std::move(q));
+    return out;
+  }
+  /// The squares of f (a definition, or with pattern an instance of the
+  /// template pattern) and g.  Of an instance only those where a position at
+  /// which the pattern has a type parameter converts from another type than
+  /// int: the others are the pattern's own squares.
+  std::vector<Square> relatedAs(const FunctionDecl* f, const FunctionDecl* g,
+                                const FunctionDecl* pattern) {
     std::vector<Square> out;
     const unsigned n = f->getNumParams();
+    if (pattern && pattern->getNumParams() != n) return out;
     std::vector<unsigned> cand;
     std::vector<Term> tf, tg;
+    std::vector<QualType> from(n);
     for (unsigned k = 0; k < n; ++k) {
       const QualType pf = f->getParamDecl(k)->getType(), pg = g->getParamDecl(k)->getType();
       tf.push_back(term(pf, "a"));
       tg.push_back(term(pg, "b"));
-      if (tg[k].k == Term::Con && sqIntegral(stripped(pg)) && !isInt(pg) &&
-          (tf[k].k == Term::Var || isInt(pf)))
-        cand.push_back(k);
+      if (tg[k].k != Term::Con || !sqIntegral(stripped(pg))) continue;
+      if (tf[k].k == Term::Var) {
+        if (isInt(pg)) continue;
+        from[k] = ctx.IntTy;
+      } else if (tf[k].k == Term::Con && sqIntegral(stripped(pf)) && convAdm(pf, pg)) {
+        from[k] = stripped(pf);
+      } else {
+        continue;
+      }
+      cand.push_back(k);
     }
     if (cand.empty() || cand.size() > 12) return out;
-    const Term intT{Term::Con, QualType(ctx.IntTy).getAsString(ctx.getPrintingPolicy()), {}, ctx.IntTy};
     for (unsigned m = 1; m < (1u << cand.size()); ++m) {
       std::vector<bool> conv(n, false);
+      bool fresh = !pattern;
       for (unsigned i = 0; i < cand.size(); ++i)
-        if (m & (1u << i)) conv[cand[i]] = true;
+        if (m & (1u << i)) {
+          conv[cand[i]] = true;
+          fresh = fresh || (term(pattern->getParamDecl(cand[i])->getType(), "a").k == Term::Var &&
+                            !isInt(from[cand[i]]));
+        }
+      if (!fresh) continue;
       Subst s;
       bool ok = true;
-      for (unsigned k = 0; ok && k < n; ++k) ok = unify(tf[k], conv[k] ? intT : tg[k], s);
-      if (ok) out.push_back({f, g, conv, s});
+      std::vector<QualType> fr(n);
+      for (unsigned k = 0; ok && k < n; ++k) {
+        if (!conv[k]) {
+          ok = unify(tf[k], tg[k], s);
+          continue;
+        }
+        fr[k] = from[k];
+        ok = unify(tf[k], Term{Term::Con, from[k].getAsString(ctx.getPrintingPolicy()), {}, from[k]}, s);
+      }
+      if (ok) out.push_back({f, g, conv, s, fr});
     }
     return out;
   }
@@ -2085,7 +2168,7 @@ class Checker {
   };
 
   /// The square at the call c, if c is a call of the square's f at
-  /// literals that g represents.
+  /// literals (of f's type at each converted position) that g represents.
   std::optional<Use> squareAt(const Square& q, const CallExpr* c) {
     const FunctionDecl* cf = c->getDirectCallee();
     if (const FunctionTemplateDecl* ft = q.f->getDescribedFunctionTemplate()) {
@@ -2104,7 +2187,7 @@ class Checker {
     for (unsigned k = 0; k < n; ++k) {
       const QualType pc = cf->getParamDecl(k)->getType();
       if (q.conv[k]) {
-        if (!isInt(pc)) return std::nullopt;  // another instance of f
+        if (!ctx.hasSameType(stripped(pc), q.from[k])) return std::nullopt;  // another instance of f
         const Expr* lit = literalShaped(c->getArg(k));
         if (!lit) return std::nullopt;  // no literal there: not a literal use
         Expr::EvalResult res;
@@ -2213,12 +2296,16 @@ class Checker {
   //
   // Each pair of definitions that a row of coherence asks about is evaluated
   // at special values of its parameter types, whether or not the file calls
-  // it: at an integral atom 0, 1, the largest value less one and the largest;
-  // at a converted position (row coherentSq) the largest is also an int, as a
+  // it: at an integral atom 0, 1, the largest value less one and the largest.
+  // At a position where a literal is converted (row coherentSq, f at int, g
+  // at an atom that int does not widen to) the largest is also an int, as a
   // literal is (127 at signed char, 2147483647 at unsigned), and no value is
-  // negative.  At the row coherent the least value of a signed type is added:
-  // the argument is a constant of the tree, not program text.  The instances
-  // compared are those the tree defines.
+  // negative.  At a position where a value widens (f at a, g at b, every
+  // value of a a value of b) the domain is every value of a: its special
+  // values, and the least value of a signed a and the one after it.  At the
+  // row coherent the least value of a signed type is added.  The argument is
+  // a constant of the tree, not program text.  The instances compared are
+  // those the tree defines.
 
   static constexpr size_t kMaxTuples = 256;
 
@@ -2226,7 +2313,7 @@ class Checker {
   /// at most `cap` where one is given; with `lowest`, the least value of a
   /// signed type.
   std::vector<llvm::APSInt> specials(QualType t, const std::optional<llvm::APSInt>& cap,
-                                     bool lowest) const {
+                                     bool lowest, bool lowestPlusOne = false) const {
     if (t->isBooleanType())
       return {llvm::APSInt(llvm::APInt(1, 0), true), llvm::APSInt(llvm::APInt(1, 1), true)};
     const unsigned w = width(t);
@@ -2239,6 +2326,7 @@ class Checker {
     const llvm::APSInt one(llvm::APInt(w, 1), u);
     std::vector<llvm::APSInt> out;
     if (lowest && !u) out.push_back(llvm::APSInt::getMinValue(w, false));
+    if (lowestPlusOne && !u) out.push_back(llvm::APSInt::getMinValue(w, false) + one);
     for (const llvm::APSInt& v : {llvm::APSInt(llvm::APInt(w, 0), u), one, max - one, max}) {
       bool seen = false;
       for (const llvm::APSInt& x : out) seen = seen || llvm::APSInt::isSameValue(x, v);
@@ -2248,11 +2336,11 @@ class Checker {
   }
 
   /// The instances of f and g that the tree defines and that the row asks
-  /// about: at the positions conv f's at int and g's declared at another
-  /// integral atom, elsewhere both at the same types.
+  /// about: at the positions conv f's at the type from and g's declared at
+  /// another integral atom, elsewhere both at the same types.
   std::vector<std::pair<const FunctionDecl*, const FunctionDecl*>> instances(
       const FunctionDecl* f, const FunctionDecl* g, const std::vector<bool>& conv,
-      std::string& why) {
+      const std::vector<QualType>& from, std::string& why) {
     std::vector<std::pair<const FunctionDecl*, const FunctionDecl*>> out;
     std::vector<const FunctionDecl*> fs;
     if (const FunctionTemplateDecl* ft = f->getDescribedFunctionTemplate()) {
@@ -2268,7 +2356,7 @@ class Checker {
       bool ok = true;
       for (unsigned k = 0; ok && k < n; ++k) {
         const QualType pf = fi->getParamDecl(k)->getType();
-        ok = conv[k] ? isInt(pf)
+        ok = conv[k] ? ctx.hasSameType(stripped(pf), from[k])
                      : unify(term(pf, "c"), term(g->getParamDecl(k)->getType(), "b"), sg);
       }
       if (!ok) continue;  // an instance of f that the row does not relate to g
@@ -2320,15 +2408,15 @@ class Checker {
   };
 
   /// The pair f and g at the special values of each position: at the
-  /// positions conv f at int and g at the converted argument (the square),
-  /// elsewhere both at the same value.
+  /// positions conv f at its type there and g at the converted argument (the
+  /// square), elsewhere both at the same value.
   Tested atSpecials(const FunctionDecl* f, const FunctionDecl* g, const std::vector<bool>& conv,
-                    bool lowest) {
+                    const std::vector<QualType>& from, bool lowest) {
     Tested t;
     const unsigned n = f->getNumParams();
     const bool anyConv = std::find(conv.begin(), conv.end(), true) != conv.end();
     const llvm::APSInt intMax = llvm::APSInt::getMaxValue(ctx.getIntWidth(ctx.IntTy), false);
-    for (const auto& [fi, gi] : instances(f, g, conv, t.why)) {
+    for (const auto& [fi, gi] : instances(f, g, conv, from, t.why)) {
       if (!anyConv && !ctx.hasSameType(stripped(fi->getReturnType()), stripped(gi->getReturnType()))) {
         t.why = "the result types differ";
         continue;
@@ -2337,15 +2425,21 @@ class Checker {
       std::string set;
       bool ok = true;
       for (unsigned k = 0; ok && k < n; ++k) {
-        const QualType pt = stripped((conv[k] ? gi : fi)->getParamDecl(k)->getType());
+        // At a widened position every value of f's type is in the domain;
+        // at a converted literal the literals of int that g's type represents.
+        const bool wide = conv[k] && widens(from[k], gi->getParamDecl(k)->getType());
+        const QualType pt = stripped((conv[k] && !wide ? gi : fi)->getParamDecl(k)->getType());
         if (!sqIntegral(pt)) {
           t.why = "a parameter at " + pt.getAsString(ctx.getPrintingPolicy()) +
                   ", which is no integral atom";
           ok = false;
           break;
         }
-        at[k] = specials(pt, conv[k] ? std::optional<llvm::APSInt>(intMax) : std::nullopt,
-                         lowest && !conv[k]);
+        if (wide)
+          at[k] = specials(pt, std::nullopt, /*lowest=*/true, /*lowestPlusOne=*/true);
+        else
+          at[k] = specials(pt, conv[k] ? std::optional<llvm::APSInt>(intMax) : std::nullopt,
+                           lowest && !conv[k]);
         set += std::string(k ? ", " : "") + paramName(fi, k) + " in {";
         for (size_t i = 0; i < at[k].size(); ++i) set += (i ? ", " : "") + llvm::toString(at[k][i], 10);
         set += "}";
@@ -2409,9 +2503,9 @@ class Checker {
           continue;
         for (const Square& q : related(f, g)) {
           const std::string name = f->getQualifiedNameAsString();
-          const std::string pair = name + " at " + where(f) + " and at " + where(g) + ", at (" +
-                                   paramsShown(f, q.s, "a") + ") and at (" +
-                                   paramsShown(g, q.s, "b") + ")";
+          const std::string pair = name + " at " + where(q.f) + " and at " + where(q.g) + ", at (" +
+                                   paramsShown(q.f, q.s, "a") + ") and at (" +
+                                   paramsShown(q.g, q.s, "b") + ")";
           std::string why;
           if (!resConv(q, why)) {
             refuse(f->getLocation(), pair + ": " + why, kCSquare);
@@ -2433,7 +2527,7 @@ class Checker {
             }
           }
           if (differs) continue;
-          const Tested t = atSpecials(q.f, q.g, q.conv, /*lowest=*/false);
+          const Tested t = atSpecials(q.f, q.g, q.conv, q.from, /*lowest=*/false);
           if (t.differ > 0) {
             refuse(f->getLocation(), pair + ": " + t.first, kCSquare);
             continue;
