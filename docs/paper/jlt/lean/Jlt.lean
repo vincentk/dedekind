@@ -24,6 +24,7 @@ import Jlt.OneType
 import Jlt.Admitted
 import Jlt.Tree
 import Jlt.Loop
+import Jlt.Exit
 
 /-!
 # The Jlt paper in Lean
