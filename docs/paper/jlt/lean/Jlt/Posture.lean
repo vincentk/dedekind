@@ -228,7 +228,9 @@ give the same result", is not a theorem of FJlt: it is the rows `coherent`
 and `coherentSq` of `Program.admitted`, obligations on the program that the
 rules do not check (Table `tab:kernel-conditions`); from the two it follows
 for every two definitions whose parameter types are the same or differ by
-`int` against another integral atom, at the values both represent
+an atom against another integral atom that its arguments convert to (a
+literal of type `int`, or a value where the conversion does not narrow), at
+the values both represent
 (`Program.admitted.clause2b`, in `Jlt.Admitted`).  What is
 proved is that it holds of each admitted program of the listings: Listings 1
 to 4, `sum_below`, the predicate `holds` and the conversions of `int`

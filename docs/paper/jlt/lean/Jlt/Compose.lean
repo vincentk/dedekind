@@ -197,8 +197,8 @@ types among themselves and with those of `p` (`OneTypeAcross`, which a
 definition of `q` of a name of `p` must meet); the rows that read the union
 are asked of the union: `oneReq`, `oneBest` at a ranking `R'`, and
 coherence, of each part and across the parts, with values and bodies read
-among the union (`CoherentIn`, `CoherentAcross`), and at a converted literal
-in the union (`CoherentSq`).  Then `p.cat q` is
+among the union (`CoherentIn`, `CoherentAcross`), and at a converted
+argument in the union (`CoherentSq`).  Then `p.cat q` is
 admitted. -/
 theorem admitted_cat (p q : Program S) {R : Ranking p.decls} (hp : p.admitted R)
     (R' : Ranking (p.cat q).decls)

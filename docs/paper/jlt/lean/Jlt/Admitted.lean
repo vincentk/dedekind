@@ -19,10 +19,12 @@ proves what two of its rows give:
   an expression has at most one type, under the constraints of a template
   and under none (`Program.admitted.typed_unique`);
 * the rows of clause 2b on values (`coherent`, `coherentSq`): two
-  definitions of a name whose parameter types are the same, or differ by
-  `int` against another integral atom, give the same value, converted, at
-  the values both represent (`Program.admitted.clause2b`); two with
-  different parameter types are never taken at one call (`Picks.same_tys`).
+  definitions of a name whose parameter types are the same, or differ by an
+  atom against another integral atom that its arguments convert to (a literal
+  of type `int`, or a value where the conversion does not narrow), give the
+  same value, converted, at the values both represent
+  (`Program.admitted.clause2b`); two with different parameter types are never
+  taken at one call (`Picks.same_tys`).
 -/
 
 set_option autoImplicit false
@@ -185,7 +187,7 @@ theorem best_call {p : Program S} {R : Ranking p.decls} (H : p.admitted R) {Γ :
   · have := H.coherent hc.1.picks hP heq hV hw hv
     subst this; exact hw
 
-/-! ## Clause 2b at a converted literal -/
+/-! ## Clause 2b at a converted argument -/
 
 /-- The converted arguments are of the parameter types of the definition
 converted to. -/
@@ -197,19 +199,14 @@ theorem SqRel.vtys {Pf : List (Decl S)} {θ₁ θ₂ : TSubst S} :
     refine .cons ?_ (hs.vtys hvs)
     change VTy Pf (v.conv (q.ty.subst θ₂)) (q.ty.subst θ₂)
     change VTy Pf v (p.ty.subst θ₁) at hv
-    rcases h with h | h
+    rcases h with h | ⟨a, b, ha, hb, hc⟩
     · rw [← h, Value.conv_vty hv]; exact hv
-    · unfold Param.convTo at h
-      split at h
-      · rename_i a b ha hb
-        rw [ha] at hv
-        have hq : q.ty.subst θ₂ = .atom b := by rw [hb]; rfl
-        rw [hq]
-        obtain ⟨c, rfl, hc⟩ := vty_atom hv
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-        exact .atom (S.cast_ok _ _ (by
-          rw [hc, h.1.1]; exact S.castable_integral _ _ S.lit_integral h.2))
-      · cases h
+    · rw [ha] at hv
+      have hq : q.ty.subst θ₂ = .atom b := by rw [hb]; rfl
+      rw [hq]
+      obtain ⟨c, rfl, hc'⟩ := vty_atom hv
+      exact .atom (S.cast_ok _ _ (by
+        rw [hc']; exact S.castable_integral _ _ hc.integral.1 hc.integral.2))
 
 /-- A definition is one the rules can pick at its own parameter types. -/
 theorem Defines.picks {P : List (Decl S)} {f : Name} {θ : TSubst S} {ps : List (Param S)}
@@ -250,14 +247,15 @@ variable {p : Program S} {R : Ranking p.decls}
 /-- **Clause 2b**, "At a use where two definitions of a name both apply, they
 give the same result."  In an admitted program, where two definitions of a
 name differ, and their parameter types are, position by position, the same,
-or `int` in the first and another integral atom in the second, then at any
+or an atom in the first whose argument converts to another integral atom in
+the second (`Param.ConvTo`), then at any
 values `vs` of the first's parameter types that the second's represent: at
 the same parameter types both give the same value (by `coherent`), and
 otherwise the result type of the first converts injectively to that of the
 second, and the second at the converted arguments gives the value of the
 first, converted (by `coherentSq`); whether or not their constraints hold
-there.  So the two definitions that apply at a call with a literal converted
-give one result up to the conversion. -/
+there.  So the two definitions that apply at a call with a literal, or a
+value, converted give one result up to the conversion. -/
 theorem clause2b (H : p.admitted R) {f : Name} {θ₁ θ₂ : TSubst S} {ps₁ ps₂ : List (Param S)}
     {τ₁ τ₂ : Ty S} {B₁ B₂ : Body S} {vs : List (Value S)} {v₁ v₂ : Value S}
     (h1 : Defines p.decls f θ₁ ps₁ τ₁ B₁) (h2 : Defines p.decls f θ₂ ps₂ τ₂ B₂)

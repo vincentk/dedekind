@@ -123,7 +123,8 @@ structure Atoms where
   converts it to another integral type, if its value fits there (Table
   `tab:transcription`); the resolved program writes the constant at that
   type, and `CoherentSq` compares the definitions both apply at (added for
-  clause 2b at a converted literal). -/
+  clause 2b at a converted literal).  A value converts where it does not
+  narrow (`Atoms.Widens`). -/
   lit : A
   lit_integral : integral lit = true
   /-- The integer an integral value denotes. -/
@@ -147,6 +148,25 @@ def Atoms.Rep (S : Atoms) (c : S.V) (b : S.A) : Prop :=
 /-- The conversion to `b` is injective on the values of `a`. -/
 def Atoms.ConvInj (S : Atoms) (a b : S.A) : Prop :=
   ∀ x y, S.atomOf x = a → S.atomOf y = a → S.castFn b x = S.castFn b y → x = y
+
+/-- **The admitted implicit conversion of a value**: from the integral atom `a`
+to the integral atom `b`, where `b` represents every value of `a`.  That is a
+conversion that does not narrow: "from an integer type … to an integer type
+that cannot represent all the values of the original type" is narrowing
+([dcl.init.list]/7.4), and an integer type is an integral type, `bool`
+among them ([basic.fundamental]/11).  Such an expression may stand where the
+standard converts it to `b` (Table `tab:transcription`), as a converted
+literal does; the resolved program writes the conversion as the cast
+`static_cast<b>(e)` (`Typed.T_Widen`), whose value is that of `e`
+(`Eval.widen`), and `CoherentSq` compares the definitions both apply at.
+
+C++ also converts a value that narrows, in copy-initialisation
+([dcl.init.general]/16.9), and counts such a conversion in overload resolution
+([over.best.ics]/1, [over.ics.scs]/3).  FJlt does not admit it: an implicit
+narrowing conversion of a value has no reading, and is written as a cast or
+not at all.  That is the posture's restriction, not the standard's. -/
+def Atoms.Widens (S : Atoms) (a b : S.A) : Prop :=
+  S.integral a = true ∧ S.integral b = true ∧ ∀ x, S.atomOf x = a → S.Rep x b
 
 /-- **A represented value converts to its integer**: where the integral atom
 `b` represents the integer of the integral value `c`, the conversion of `c`
@@ -512,6 +532,13 @@ theorem Casts.eq_of_not_atom {τ' τ : Ty S} (h : Casts τ' τ) (hτ : ∀ b, τ
   | atom => exact absurd rfl (hτ _)
   | _ => rfl
 
+/-- **The admitted implicit conversions are among those `convertible_to`
+accepts** (Q-Conv, `ReqsOK.conv`): where `b` widens `a`, `a` converts to
+`b`.  Not the other way: `Converts` holds between any two integral atoms,
+narrowing ones too, as [concept.convertible] does. -/
+theorem Converts.of_widens {a b : S.A} (hw : S.Widens a b) : Converts (S := S) (.atom a) (.atom b) :=
+  .integral hw.1 hw.2.1
+
 /-- Converting is kept by putting types for type parameters. -/
 theorem Converts.subst (θ : TSubst S) {τ' τ : Ty S} : Converts τ' τ → Converts (τ'.subst θ) (τ.subst θ)
   | .refl τ => .refl _
@@ -709,6 +736,18 @@ inductive ReqsOK (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → List (Re
       Typed P Δ Γ r τ' → Converts τ' τ → ReqsOK P Δ Γ rs →
       ReqsOK P Δ Γ (⟨r, .convertibleTo, τ⟩ :: rs)
 end
+
+/-- **The implicit conversion of a value, a derived rule** (not in the
+figures): where `e` is of the integral atom `a` and `b` represents every value
+of `a` (`Atoms.Widens`), the conversion to `b` that the standard makes where
+`b` is asked for (an argument, an initialiser, a returned value, an element
+of an aggregate, an assigned value, an operand under the usual arithmetic
+conversions) is written in the resolved program as `static_cast<b>(e)`, typed
+by T-Cast at `b`.  Each rule then sees the type it asks for, exactly. -/
+theorem Typed.T_Widen {P : List (Decl S)} {Δ : List (Constr S)} {Γ : Ctx S} {e : Expr S}
+    {a b : S.A} (h : Typed P Δ Γ e (.atom a)) (hw : S.Widens a b) :
+    Typed P Δ Γ (.cast (.atom b) e) (.atom b) :=
+  .T_Cast h (.atom (S.castable_integral a b hw.1 hw.2.1))
 
 /-- `Δ;Γ ⊢ s : τ`, the step of a loop that assigns `x`. -/
 inductive TStep (P : List (Decl S)) (Δ : List (Constr S)) : Ctx S → Name → Step S → Ty S → Prop
@@ -1186,6 +1225,17 @@ def Req.out (r : Req S) (v : Value S) : Value S :=
   | .sameAs => v
   | .convertibleTo => v.conv r.ty
 
+/-- **Where the required expression's atom widens to the required type**, the
+value of a `convertible_to<b>` requirement where its result is used, the
+conversion `conv_b`, denotes the integer of the expression's value, of atom
+`b` ([conv.integral]/3). -/
+theorem Req.out_widen (r : Req S) {c : S.V} {b : S.A} (hr : r.res = .convertibleTo)
+    (hτ : r.ty = .atom b) (hw : S.Widens (S.atomOf c) b) :
+    r.out (.atom c) = .atom (S.castFn b c) ∧ S.atomOf (S.castFn b c) = b ∧
+      S.toInt (S.castFn b c) = S.toInt c := by
+  refine ⟨?_, S.castFn_rep hw.1 hw.2.1 (hw.2.2 c rfl)⟩
+  simp only [Req.out, hr, hτ, Value.conv]
+
 /-- `η`, the values of the variables in scope. -/
 abbrev Env (S : Atoms) := List (Name × Value S)
 
@@ -1321,6 +1371,17 @@ inductive EBody (P : List (Decl S)) : Env S → Body S → Value S → Prop
       (∀ k, k < S.count c → EStep P ((i, .atom (S.index k)) :: (x, w k) :: η) s (w (k + 1))) →
       v = w (S.count c) → EBody P η (.loop i n s x) v
 end
+
+/-- **The value of an implicit conversion that does not narrow** (with
+`Typed.T_Widen`): the cast `static_cast<b>(e)` of a value `c` of an atom that
+`b` widens has a value, of atom `b`, that denotes the integer of `c`, as
+[conv.integral]/3 says ("if the value can be represented by the destination
+type, it is unchanged"). -/
+theorem Eval.widen {P : List (Decl S)} {η : Env S} {e : Expr S} {c : S.V} {b : S.A}
+    (hw : S.Widens (S.atomOf c) b) (he : Eval P η e (.atom c)) :
+    Eval P η (.cast (.atom b) e) (.atom (S.castFn b c)) ∧ S.atomOf (S.castFn b c) = b ∧
+      S.toInt (S.castFn b c) = S.toInt c :=
+  ⟨.E_Cast he rfl, S.castFn_rep hw.1 hw.2.1 (hw.2.2 c rfl)⟩
 
 /-- A test holds (the row "a test" of Table `tab:transcription`):
 `∅ ⊢ e ⇓ true`, in the declarations `P` before it. -/

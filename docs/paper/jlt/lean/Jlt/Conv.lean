@@ -5,12 +5,14 @@ import Jlt.Featherweight
 
 The integral conversion `castFn` of `S4` ([conv.integral], [conv.bool]),
 against the integers the values denote (`V.toInt`) and against the
-operators of the signature.  Clause 2b at a converted literal
+operators of the signature.  Clause 2b at a converted argument
 (`CoherentSq`, in `Jlt.Instances`) asks that the conversion of the results be
 injective, and that the two bodies commute with the conversion at the values
 both parameter types represent; these are the facts of the atoms it draws
 on.
 
+* `widens_iff`: which conversions do not narrow (`Atoms.Widens`, the
+  implicit conversions of a value that FJlt admits).
 * `convInj_iff`: the conversion from one integral atom to another is
   injective exactly when the target is at least as wide; `castFn_castFn`:
   between two of one width it is a bijection, its own inverse.
@@ -116,6 +118,55 @@ abbrev Shared (b : A) (x : V) : Prop := (castFn b x).toInt = x.toInt
 theorem rep_iff {b : A} {x : V} (hx : integral x.atom = true) (hb : integral b = true) :
     S4.Rep x b ↔ Shared b x :=
   ⟨fun h => (S4.castFn_rep hx hb h).2, fun h => ⟨castFn b x, castFn_atom b x, h⟩⟩
+
+/-! ## Which conversions do not narrow -/
+
+/-- The conversions between the atoms of `S4` that do not narrow: `bool` to
+every integral atom, `unsigned` to `size_t` and `unsigned long long`, those
+two to each other, and each integral atom to itself. -/
+def A.widensTo : A → A → Bool
+  | .bool, b => integral b
+  | .uint, b => b == .uint || b == .size || b == .ull
+  | .size, b => b == .size || b == .ull
+  | .ull, b => b == .size || b == .ull
+  | .int, b => b == .int
+  | .byte, _ => false
+
+/-- **`Atoms.Widens` at the atoms of `S4`**, decided: `A.widensTo`.  Each
+conversion it leaves out loses a value: `2` at `bool`, `2^31` of `unsigned`
+at `int`, `2^32` of `size_t` and `unsigned long long` at `unsigned`, `2^31`
+at `int`, `-1` of `int` at the unsigned atoms. -/
+theorem widens_iff {a b : A} : S4.Widens a b ↔ A.widensTo a b = true := by
+  constructor
+  · rintro ⟨ha, hb, h⟩
+    have nr : ∀ x : V, x.atom = a → ¬ Shared b x → False := fun x hx hn =>
+      hn ((rep_iff (hx ▸ ha) hb).1 (h x hx))
+    cases a <;> cases b <;> simp [integral, A.widensTo] at ha hb ⊢
+    all_goals first
+      | exact nr (.uint 2) rfl (by decide)
+      | exact nr (.size 2) rfl (by decide)
+      | exact nr (.ull 2) rfl (by decide)
+      | exact nr (.int 2) rfl (by decide)
+      | exact nr (.uint 2147483648) rfl (by decide)
+      | exact nr (.size 4294967296) rfl (by decide)
+      | exact nr (.ull 4294967296) rfl (by decide)
+      | exact nr (.int (-1)) rfl (by decide)
+  · intro hw
+    cases a <;> cases b <;> simp [A.widensTo, integral] at hw <;>
+      refine ⟨rfl, rfl, fun x hx => (rep_iff (by change x.atom = _ at hx; rw [hx]; rfl) rfl).2 ?_⟩ <;>
+      cases x <;> simp [V.atom] at hx
+    all_goals first
+      | (rename_i c; cases c <;> decide)
+      | (simp [Shared, castFn, V.toInt, V.toNat] <;> omega)
+
+/-- **Two atoms that one atom widens to are related**: one widens to the
+other, or one is `int`, the type of a literal, whose values that both
+represent the other takes by the literal's conversion.  So in `S4`, two
+definitions that both apply at a widened argument are related by `SqRel` in
+one direction at least (`Atoms.ConvAdm`, in `Jlt.Instances`). -/
+theorem widen_span : ∀ a b₁ b₂ : A, a.widensTo b₁ = true → a.widensTo b₂ = true →
+    b₁.widensTo b₂ = true ∨ b₂.widensTo b₁ = true ∨ b₁ = .int ∨ b₂ = .int := by
+  intro a b₁ b₂; cases a <;> cases b₁ <;> cases b₂ <;> decide
 
 /-! ### `~`, unary `-`, `+`, `-`, `&` at the unsigned atoms -/
 

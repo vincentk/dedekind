@@ -929,10 +929,10 @@ theorem ovl_defines {f : Name} {θ : TSubst S4} {ps : List (Param S4)} {τ : Ty 
       exact .inr ⟨σ, rfl, rfl, by simp [Ty.subst, TSubst.mk],
         by simp [Body.subst, Expr.subst, Expr.substL, Ty.subst, Ty.substL, TSubst.mk]⟩
 
-/-- The instance of the template `f` at `int` has no value: `h` is declared
-at `unsigned` only. -/
-theorem ovl_int_none {η : Env S4} {v : Value S4} :
-    ¬ EBody ovlDecls η (.ret (.call "h" [tInt] [var "x"])) v := by
+/-- The instance of the template `f` at a type other than `unsigned` has no
+value: `h` is declared at `unsigned` only. -/
+theorem ovl_none {σ : Ty S4} (hσ : σ ≠ tUint) {η : Env S4} {v : Value S4} :
+    ¬ EBody ovlDecls η (.ret (.call "h" [σ] [var "x"])) v := by
   intro hb
   cases hb with
   | E_Return he =>
@@ -941,11 +941,13 @@ theorem ovl_int_none {η : Env S4} {v : Value S4} :
       simp [ovlHD, ovlFD, ovlGD] at hm
       obtain ⟨-, rfl, -⟩ := hm
       simp at hts
+      exact hσ hts
     | E_Use hm _ _ _ _ => simp [ovlHD, ovlFD, ovlGD] at hm
 
-/-- The instance of the template `f` at `int` takes a literal at `int`, where
-the function `f` takes it at `unsigned`; the instance has no value there, so
-the square asks nothing of values. -/
+/-- The instance of the template `f` at an atom whose argument converts to
+`unsigned` (`int`, whose literal does, and `bool`, whose value does) is
+related to the function `f` at `unsigned`; the instance has no value there
+(`ovl_none`), so the square asks nothing of values. -/
 theorem ovl_sq : CoherentSq ovlDecls := by
   intro f θ₁ ps₁ τ₁ B₁ θ₂ ps₂ τ₂ B₂ h1 h2 hr hne
   rcases ovl_defines h1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨σ, rfl, rfl, rfl, rfl⟩ <;>
@@ -953,17 +955,20 @@ theorem ovl_sq : CoherentSq ovlDecls := by
     cases hr with
     | cons h hs =>
       cases hs
-      rcases h with h | h
+      rcases h with h | ⟨a, b, ha, hb, hc⟩
       · exact absurd (by simp only [List.map, h]) hne
-      · simp [Param.convTo, Ty.subst, TSubst.mk] at h
-        all_goals
-          split at h
-          · rename_i a b _
-            simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-            obtain ⟨⟨rfl, -⟩, -⟩ := h
-            exact ⟨.inr ⟨.int, .uint, rfl, rfl, rfl, rfl, Four.inj_of_width rfl rfl (by decide)⟩,
-              fun _ _ hb _ => (ovl_int_none hb).elim⟩
-          · cases h
+      · simp only [tv, Ty.subst, TSubst.mk, List.zip, List.zipWith, List.lookup,
+          beq_self_eq_true, Option.getD_some, Ty.atom.injEq, reduceCtorEq] at ha hb
+        all_goals first
+          | exact absurd rfl hne
+          | (subst ha hb
+             by_cases e : a = .uint
+             · subst e; exact absurd rfl hne
+             · refine ⟨.inr ⟨a, .uint, rfl, rfl, hc.integral.1, hc.integral.2, ?_⟩,
+                 fun _ _ hb _ => (ovl_none (fun h => e (Ty.atom.inj h)) hb).elim⟩
+               rcases hc with ⟨rfl, -, -⟩ | hw
+               · exact Four.inj_of_width rfl rfl (by decide)
+               · exact S4.convInj_of_rep hw.1 hw.2.1 hw.2.2)
 
 /-- `ovlProg` is admitted, at the ranking `funFirst`, which picks the function `f`. -/
 theorem ovl_admitted : ovlProg.admitted (funFirst ovlProg.decls) := by

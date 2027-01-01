@@ -526,22 +526,29 @@ theorem Returns.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) {f 
 theorem OneType.mono {P Q : List (Decl S)} (hs : ∀ d, d ∈ P → d ∈ Q) (hO : OneType Q) :
     OneType P := fun h1 h2 => hO (h1.mono hs) (h2.mono hs)
 
-/-! ## Clause 2b at a converted literal
+/-! ## Clause 2b at a converted argument
 
 An integer literal of type `int` may stand where the standard converts it to
-another integral type, if its value fits there (Table `tab:transcription`):
+another integral type, if its value fits there, and an expression of an
+integral atom where the standard converts it to an integral atom that
+represents each of its values (`Atoms.Widens`, Table `tab:transcription`):
 there a function declared at that type is viable ([over.best.ics]/6).  The
-resolved program writes the constant at the type of the definition the rules
-pick, the literal's `int` where there is one ([over.ics.rank]/3), so
-`Coherent`, which compares definitions at equal argument types, compares the
-one at `int` with one at another integral atom nowhere.  `CoherentSq` compares
+resolved program writes the literal as the constant at the type of the
+definition the standard selects, the expression as the cast to it
+(`Typed.T_Widen`), and an argument that needs no conversion as it is, so that
+the annotation of the call is the parameter types of the definition selected
+([over.ics.rank]/3.2.2, /4: an exact match is better than a promotion, which
+is better than a conversion).  `Coherent`, which compares
+definitions at equal argument types, therefore compares one at `int`, or at
+an atom, with one at another integral atom nowhere.  `CoherentSq` compares
 them at the values both represent: the results commute with the conversion
-(the square), and the conversion of the results is injective, so that it
-does not make two results one.  A parameter whose type names a type
-parameter converts nothing, the argument deduces the type there
-([temp.deduct.call]/1): the instance of a template at `int` is compared with
-a definition declared at another atom, not the other way.  `Jlt.Admitted`
-states clause 2b from it and `Coherent` (`Program.admitted.clause2b`). -/
+(the square), and the conversion of the results is injective, so that it does
+not make two results one.  At a converted value both represent every value of
+the first.  A parameter whose type names a type parameter converts nothing,
+the argument deduces the type there ([temp.deduct.call]/1): the instance of a
+template at an atom is compared with a definition declared at another atom,
+not the other way.  `Jlt.Admitted` states clause 2b from it and `Coherent`
+(`Program.admitted.clause2b`). -/
 
 /-- A definition of `f` with the declared parameters `ps`: a function of
 result type `τ` and body `B` (`θ` empty), or a template whose instance at some
@@ -558,20 +565,32 @@ def Defines (P : List (Decl S)) (f : Name) (θ : TSubst S) (ps : List (Param S))
 /-- The parameter types of the declared parameters `ps` at `θ`. -/
 abbrev instTys (θ : TSubst S) (ps : List (Param S)) : List (Ty S) := ps.map fun p => p.ty.subst θ
 
-/-- The parameter `p` at `θ₁` is of the literal's type `int`, and `q` is
-declared at another integral atom: a literal may stand at both. -/
-def Param.convTo (θ₁ : TSubst S) (p q : Param S) : Bool :=
-  match p.ty.subst θ₁, q.ty with
-  | .atom a, .atom b => decide (a = S.lit) && !decide (b = S.lit) && S.integral b
-  | _, _ => false
+/-- An argument of the atom `a` may stand at a parameter of the atom `b` by a
+conversion that FJlt admits: a literal of the literal's type `int` whose value
+the other integral atom `b` represents, or any value of `a` where `b`
+represents every value of `a` (`Atoms.Widens`). -/
+def Atoms.ConvAdm (S : Atoms) (a b : S.A) : Prop :=
+  (a = S.lit ∧ b ≠ S.lit ∧ S.integral b = true) ∨ S.Widens a b
+
+theorem Atoms.ConvAdm.integral {a b : S.A} (h : S.ConvAdm a b) :
+    S.integral a = true ∧ S.integral b = true := by
+  rcases h with ⟨rfl, -, hb⟩ | ⟨ha, hb, -⟩
+  · exact ⟨S.lit_integral, hb⟩
+  · exact ⟨ha, hb⟩
+
+/-- The parameter `p` at `θ₁` is of an atom `a`, `q` is declared at an atom
+`b`, and an argument of `a` may stand at `b` (`Atoms.ConvAdm`): a converted
+argument may stand at both. -/
+def Param.ConvTo (θ₁ : TSubst S) (p q : Param S) : Prop :=
+  ∃ a b, p.ty.subst θ₁ = .atom a ∧ q.ty = .atom b ∧ S.ConvAdm a b
 
 /-- The parameters `ps₁` (at `θ₁`) and `ps₂` (at `θ₂`), as many, are at each
-position at the same type, or the first at `int` and the second declared at
-another integral atom. -/
+position at the same type, or the first at an atom whose argument converts to
+the atom the second is declared at (`Param.ConvTo`). -/
 inductive SqRel (θ₁ θ₂ : TSubst S) : List (Param S) → List (Param S) → Prop
   | nil : SqRel θ₁ θ₂ [] []
   | cons {p q : Param S} {ps qs : List (Param S)} :
-      (p.ty.subst θ₁ = q.ty.subst θ₂ ∨ Param.convTo θ₁ p q = true) → SqRel θ₁ θ₂ ps qs →
+      (p.ty.subst θ₁ = q.ty.subst θ₂ ∨ Param.ConvTo θ₁ p q) → SqRel θ₁ θ₂ ps qs →
       SqRel θ₁ θ₂ (p :: ps) (q :: qs)
 
 /-- The values `vs`, each converted to its type in `ts`: at the type of the
@@ -596,12 +615,14 @@ def ResConv (τ₁ τ₂ : Ty S) : Prop :=
   τ₁ = τ₂ ∨ ∃ a b, τ₁ = .atom a ∧ τ₂ = .atom b ∧ S.integral a = true ∧ S.integral b = true ∧
     S.ConvInj a b
 
-/-- **Clause 2b at a converted literal** (Table `tab:kernel-conditions`):
-"Where one definition of a name takes `int` at some positions and another
-takes another integral atom there, and the two agree elsewhere, the result
-type of the one converts injectively to that of the other, and at arguments
-the other represents, the other at the converted arguments gives the result
-of the one, converted, whether or not their constraints hold there." -/
+/-- **Clause 2b at a converted argument** (Table `tab:kernel-conditions`):
+"Where one definition of a name takes an atom at some positions, whose
+arguments convert to another integral atom that another definition takes
+there (a literal of type `int` whose value fits, or any value, where the
+conversion does not narrow), and the two agree elsewhere, the result type of
+the one converts injectively to that of the other, and at arguments the other
+represents, the other at the converted arguments gives the result of the one,
+converted, whether or not their constraints hold there." -/
 def CoherentSq (P : List (Decl S)) : Prop :=
   ∀ {f : Name} {θ₁ : TSubst S} {ps₁ : List (Param S)} {τ₁ : Ty S} {B₁ : Body S}
     {θ₂ : TSubst S} {ps₂ : List (Param S)} {τ₂ : Ty S} {B₂ : Body S},
@@ -612,21 +633,36 @@ def CoherentSq (P : List (Decl S)) : Prop :=
       Value.Reps vs (instTys θ₂ ps₂) → EBody P (bindParams ps₁ vs) B₁ v₁ →
       EBody P (bindParams ps₂ (convs vs (instTys θ₂ ps₂))) B₂ v₂ → v₂ = v₁.conv τ₂
 
-/-- A position at which `p` is declared at `int` or at a type parameter, and
-`q` at another integral atom. -/
+/-- A position at which `p` is declared at an integral atom, or at a type
+parameter, and `q` at another integral atom: where `Param.ConvTo` may hold at
+some `θ₁`.  `Atoms.Widens` is not decided for an abstract signature, so any
+two integral atoms are counted. -/
 def Param.mayConv (p q : Param S) : Bool :=
   match p.ty, q.ty with
-  | .atom a, .atom b => decide (a = S.lit) && !decide (b = S.lit) && S.integral b
-  | .var _, .atom b => !decide (b = S.lit) && S.integral b
+  | .atom a, .atom b => !decide (a = b) && S.integral a && S.integral b
+  | .var _, .atom b => S.integral b
   | _, _ => false
 
-theorem Param.mayConv_of_convTo {θ₁ : TSubst S} {p q : Param S}
-    (h : Param.convTo θ₁ p q = true) : Param.mayConv p q = true := by
-  unfold Param.convTo at h
-  unfold Param.mayConv
+/-- Where the position may not convert (`Param.mayConv`), a conversion from
+`p` to `q` is at one type. -/
+theorem Param.ConvTo.eq {θ₁ θ₂ : TSubst S} {p q : Param S} (h : Param.ConvTo θ₁ p q)
+    (hm : Param.mayConv p q = false) : p.ty.subst θ₁ = q.ty.subst θ₂ := by
+  obtain ⟨a, b, ha, hb, hc⟩ := h
+  obtain ⟨hia, hib⟩ := hc.integral
   rcases p with ⟨_, ty, _⟩
   rcases q with ⟨_, qt, _⟩
-  cases qt <;> cases ty <;> simp_all [Ty.subst] <;> split at h <;> simp_all
+  simp only at ha hb hm ⊢
+  subst hb
+  cases ty with
+  | atom a' =>
+    simp only [Ty.subst, Ty.atom.injEq] at ha
+    subst ha
+    simp only [Param.mayConv, hia, hib, Bool.and_true, Bool.not_eq_false',
+      decide_eq_true_eq] at hm
+    subst hm; rfl
+  | var _ => simp [Param.mayConv, hib] at hm
+  | str _ => simp [Ty.subst] at ha
+  | app _ _ => simp [Ty.subst] at ha
 
 /-- Some position that `Param.mayConv`. -/
 def Param.anyConv : List (Param S) → List (Param S) → Bool
@@ -642,9 +678,7 @@ theorem SqRel.tys {θ₁ θ₂ : TSubst S} :
   | _, _, .cons h hs, ha => by
     simp only [Param.anyConv, Bool.or_eq_false_iff] at ha
     simp only [List.map, List.cons.injEq]
-    refine ⟨h.resolve_right fun hc => ?_, hs.tys ha.2⟩
-    have := Param.mayConv_of_convTo hc
-    simp [ha.1] at this
+    exact ⟨h.elim id fun hc => hc.eq ha.1, hs.tys ha.2⟩
 
 theorem Defines.mem {P : List (Decl S)} {f : Name} {θ : TSubst S} {ps : List (Param S)}
     {τ : Ty S} {B : Body S} : Defines P f θ ps τ B →
@@ -653,8 +687,8 @@ theorem Defines.mem {P : List (Decl S)} {f : Name} {θ : TSubst S} {ps : List (P
   | .inr ⟨_, _, _, _, _, hm, _⟩ => ⟨_, _, _, hm⟩
 
 /-- **A sufficient condition for `CoherentSq`**: no two definitions of a
-name differ at a parameter by `int`, or a type parameter, against another
-integral atom. -/
+name differ at a parameter by an integral atom, or a type parameter, against
+another integral atom. -/
 def OneShape (P : List (Decl S)) : Prop :=
   ∀ {h h' : Option (Header S)} {τ τ' : Ty S} {f : Name} {ps ps' : List (Param S)} {B B' : Body S},
     Decl.func h τ f ps B ∈ P → Decl.func h' τ' f ps' B' ∈ P → Param.anyConv ps ps' = false
@@ -926,19 +960,21 @@ the table names one:
 * `coherent`: two definitions of a name give the same result at any arguments
   that both accept by number and by type, whether or not their constraints
   hold there (2b, `Coherent`).
-* `coherentSq`: where one definition of a name takes `int` at a position and
-  another takes another integral atom there, the results commute with the
-  conversion at the values both represent, and the conversion of the results
-  is injective, whether or not their constraints hold there (2b,
-  `CoherentSq`).
+* `coherentSq`: where one definition of a name takes an atom at a position,
+  another takes another integral atom there, and an argument of the first
+  converts to the second (a literal of type `int` that fits, or any value where
+  the conversion does not narrow), the results commute with the conversion at
+  the values both represent, and the conversion of the results is injective,
+  whether or not their constraints hold there (2b, `CoherentSq`).
 
 The first group of the table holds the rows of `cond`, `ok`, `noSelf`,
 `oneReq` and `req` that name a clause; the second the rows that the rules
 need to be the standard's; the third, coherence, those of `oneBest`,
 `oneType`, `coherent` and `coherentSq`.
 
-The integer-literal row and the qualified-call row are readings of the
-source and of the resolution, not conditions on the tree.  That a struct
+The integer-literal row, the row of an implicit conversion of a value
+(`Atoms.Widens`, `Typed.T_Widen`) and the qualified-call row are readings of
+the source and of the resolution, not conditions on the tree.  That a struct
 template is written with its type arguments, which the table does not list,
 follows from `ok`, `sat`, `deducible` and `unique`
 (`Program.admitted.written_applied`). -/
@@ -4517,7 +4553,7 @@ theorem litConv_oneReq :
 theorem litConv_not_sq : ¬ CoherentSq litConvProg.decls := by
   intro hC
   have := (hC (f := "f") (θ₁ := []) (θ₂ := []) (.inl ⟨List.Mem.tail _ (List.Mem.head _), rfl⟩)
-    (.inl ⟨List.Mem.head _, rfl⟩) (.cons (.inr rfl) .nil)
+    (.inl ⟨List.Mem.head _, rfl⟩) (.cons (.inr ⟨.int, .uint, rfl, rfl, .inl ⟨rfl, by decide, rfl⟩⟩) .nil)
     (by simp [Ty.subst])).2 (vs := [.atom (.int 0)]) (.cons (.atom rfl) .nil)
     ⟨⟨.uint 0, rfl, rfl⟩, trivial⟩ (.E_Return .E_Const) (.E_Return .E_Const)
   simp [Value.conv, S4, Four.castFn, Four.V.toInt] at this
@@ -4548,7 +4584,7 @@ abbrev promDiffProg : Program S4 :=
 theorem promDiff_not_sq : ¬ CoherentSq promDiffProg.decls := by
   intro hC
   have := (hC (f := "h") (θ₁ := []) (θ₂ := []) (.inl ⟨List.Mem.tail _ (List.Mem.head _), rfl⟩)
-    (.inl ⟨List.Mem.head _, rfl⟩) (.cons (.inr rfl) .nil)
+    (.inl ⟨List.Mem.head _, rfl⟩) (.cons (.inr ⟨.int, .bool, rfl, rfl, .inl ⟨rfl, by decide, rfl⟩⟩) .nil)
     (by simp [Ty.subst])).2 (vs := [.atom (.int 1)]) (.cons (.atom rfl) .nil)
     ⟨⟨.bool true, rfl, by decide⟩, trivial⟩ (.E_Return .E_Const) (.E_Return .E_Const)
   simp [Value.conv, S4, Four.castFn, Four.V.toInt] at this
@@ -4658,7 +4694,14 @@ theorem clamp_sq : CoherentSq clampProg.decls := by
     rcases hm2 with ⟨rfl, -, rfl, rfl⟩ | ⟨rfl, -, rfl, rfl⟩
   · exact absurd rfl hne
   · cases hr with
-    | cons h _ => simp [Ty.subst, Param.convTo, S4] at h
+    | cons h _ =>
+      rcases h with h | ⟨a, b, ha, hb, hc⟩
+      · simp [Ty.subst] at h
+      · simp only [Ty.subst, Ty.atom.injEq] at ha hb
+        subst ha hb
+        rcases hc with ⟨h, -, -⟩ | hw
+        · simp [S4] at h
+        · simp [Four.widens_iff, Four.A.widensTo] at hw
   · refine ⟨.inr ⟨.int, .uint, rfl, rfl, rfl, rfl, Four.inj_of_width rfl rfl (by decide)⟩,
       fun {vs v₁ v₂} hv hrep e1 e2 => ?_⟩
     cases hv with
@@ -4710,6 +4753,359 @@ theorem clamp_admitted : clampProg.admitted (funFirst clampProg.decls) := by
   · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, clampUD, clampID]
   · simp [Program.decls, Item.decls, Decl.Deducible, clampUD, clampID]
   · simp [ItemsReq, Decl.reqCalls, Decl.fname, clampUD, clampID]
+
+/-! ### Not admitted: two definitions that differ along a widened value
+
+`conversion_variable_differs.cpp`, with `size_t` for `unsigned long` (both
+of 64 bits here):
+```
+constexpr unsigned twice(unsigned x) { return x + x; }
+constexpr size_t twice(size_t x) { return x + x; }
+constexpr size_t g(unsigned x) { return twice(x); }
+static_assert(g(3u) == 6uz);
+```
+`size_t` represents every value of `unsigned` (`Four.widens_iff`), so a value
+of `unsigned` may stand at `twice(size_t)` ([dcl.init.list]/7.4), and the
+two definitions are related by the square at every value of `unsigned`.  At
+`g(x)` the standard selects `twice(unsigned)`, an exact match, and converts
+its result to `size_t` at the `return` (`static_cast`, `Typed.T_Widen`).
+At `4294967295` the one gives `4294967294`, wrapped modulo `2^32`, and the
+other `8589934590` (`Four.add_widen_no` for `+` itself): `coherentSq`
+refuses the program (`twice_not_admitted`), while the static rules and
+`Coherent`, at equal argument types, hold (`twice_ok`, `twice_coherent`). -/
+
+def twiceUD : Decl S4 :=
+  .func none tUint "twice" [val tUint "x"] (.ret (.bin .add (var "x") (var "x")))
+def twiceSD : Decl S4 :=
+  .func none tSize "twice" [val tSize "x"] (.ret (.bin .add (var "x") (var "x")))
+def twiceGD : Decl S4 :=
+  .func none tSize "g" [val tUint "x"] (.ret (.cast tSize (.call "twice" [tUint] [var "x"])))
+abbrev twiceProg : Program S4 :=
+  ⟨[.decl twiceUD, .decl twiceSD, .decl twiceGD,
+    .test (eq (.call "g" [tUint] [u32 3]) (uz 6))]⟩
+
+theorem twice_ok : twiceProg.ok := by
+  items
+  · ft
+  · ft
+  · refine .D_Fun (fun p hp => by simp at hp; subst hp; exact .atom) .atom ?_
+    exact .T_Return (.T_Widen (.T_Call (ps := [val tUint "x"])
+      (B := .ret (.bin .add (var "x") (var "x"))) (List.Mem.head _) rfl
+      (.cons (.T_Var rfl) .nil)) (Four.widens_iff.2 rfl))
+  · unfold TestOK
+    exact .T_Op rfl (.T_Call (ps := [val tUint "x"])
+      (B := .ret (.cast tSize (.call "twice" [tUint] [var "x"])))
+      (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl (.cons (.T_Const rfl) .nil))
+      (.T_Const rfl)
+
+theorem twice_coherent : Coherent twiceProg.decls := by
+  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  rcases h1 with ⟨_, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, twiceUD, twiceSD, twiceGD] at hm1 hm2
+  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨_, hf, rfl, rfl⟩ | ⟨_, hf, rfl, rfl⟩ | ⟨_, hf, rfl, rfl⟩ <;>
+    first | exact absurd rfl hne | exact absurd hf (by decide) | (subst h1; simp at h2)
+
+theorem twice_not_sq : ¬ CoherentSq twiceProg.decls := by
+  intro hC
+  have := (hC (f := "twice") (θ₁ := []) (θ₂ := []) (.inl ⟨List.Mem.head _, rfl⟩)
+    (.inl ⟨List.Mem.tail _ (List.Mem.head _), rfl⟩)
+    (.cons (.inr ⟨.uint, .size, rfl, rfl, .inr (Four.widens_iff.2 rfl)⟩) .nil)
+    (by simp [Ty.subst])).2 (vs := [.atom (.uint 4294967295)]) (.cons (.atom rfl) .nil)
+    ⟨(Four.rep_iff rfl rfl).2 (by decide), trivial⟩
+    (.E_Return (.E_Op (.E_Var rfl) (.E_Var rfl) rfl))
+    (.E_Return (.E_Op (.E_Var rfl) (.E_Var rfl) rfl))
+  simp [Value.conv, S4, Four.castFn, Four.binFn, Four.V.toInt, Four.V.toNat] at this
+
+/-- **The condition refuses it**, at every ranking. -/
+theorem twice_not_admitted (R : Ranking twiceProg.decls) : ¬ twiceProg.admitted R :=
+  fun h => twice_not_sq h.coherentSq
+
+/-! ### A narrowing conversion of a value has no reading
+
+`conversion_variable_narrows.cpp`: `g(int x) { return id(x); }` with
+`id(unsigned)`.  The standard converts `x` modulo `2^32`
+([dcl.init.general]/16.9, [conv.integral]/3); the conversion narrows, since
+`unsigned` represents no value of `int` below zero ([dcl.init.list]/7.4).
+FJlt writes such a conversion only as a cast; `Typed.T_Widen` does not apply
+(`narrow_int_uint`). -/
+
+theorem narrow_int_uint : ¬ S4.Widens .int .uint := fun h => by
+  simp [Four.widens_iff, Four.A.widensTo] at h
+
+/-! ### Admitted: two definitions that agree along every widened value
+
+`conversion_variable_agrees.cpp`, with `size_t` for `unsigned long`:
+```
+constexpr unsigned low(unsigned x) { return x & 255u; }
+constexpr size_t low(size_t x) { return x & 255uz; }
+constexpr size_t g(unsigned x) { return low(x); }
+static_assert(g(511u) == 255uz);
+static_assert(g(4294967295u) == 255uz);
+```
+`&` commutes with widening at all values (`Four.band_all`), and the
+conversion of the results, `unsigned` to `size_t`, is injective: the square
+commutes (`low_sq`) and the program is admitted (`low_admitted`).  The
+reverse, `size_t` to `unsigned`, narrows, and is compared nowhere.  A call
+`low(b)` at a `bool` would be ill-formed, two conversions of one rank
+([over.ics.rank]/4, [over.match.best.general]/3). -/
+
+def lowUD : Decl S4 := .func none tUint "low" [val tUint "x"] (.ret (.bin .band (var "x") (u32 255)))
+def lowSD : Decl S4 := .func none tSize "low" [val tSize "x"] (.ret (.bin .band (var "x") (uz 255)))
+def lowGD : Decl S4 :=
+  .func none tSize "g" [val tUint "x"] (.ret (.cast tSize (.call "low" [tUint] [var "x"])))
+abbrev lowTest (n m : Nat) : Test S4 := eq (.call "g" [tUint] [u32 n]) (uz m)
+abbrev lowProg : Program S4 :=
+  ⟨[.decl lowUD, .decl lowSD, .decl lowGD, .test (lowTest 511 255),
+    .test (lowTest 4294967295 255)]⟩
+
+theorem low_ok : lowProg.ok := by
+  items
+  · ft
+  · ft
+  · refine .D_Fun (fun p hp => by simp at hp; subst hp; exact .atom) .atom ?_
+    exact .T_Return (.T_Widen (.T_Call (ps := [val tUint "x"])
+      (B := .ret (.bin .band (var "x") (u32 255))) (List.Mem.head _) rfl
+      (.cons (.T_Var rfl) .nil)) (Four.widens_iff.2 rfl))
+  all_goals
+    unfold TestOK
+    exact .T_Op rfl (.T_Call (ps := [val tUint "x"])
+      (B := .ret (.cast tSize (.call "low" [tUint] [var "x"])))
+      (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl (.cons (.T_Const rfl) .nil))
+      (.T_Const rfl)
+
+theorem low_holds : lowProg.holds := by
+  items
+  all_goals
+    unfold TestHolds
+    exact .E_Op (.E_Call (τ := tSize) (ps := [val tUint "x"])
+      (B := .ret (.cast tSize (.call "low" [tUint] [var "x"])))
+      (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl (.cons .E_Const .nil)
+      (.E_Return (.E_Cast (.E_Call (τ := tUint) (ps := [val tUint "x"])
+        (B := .ret (.bin .band (var "x") (u32 255))) (List.Mem.head _) rfl
+        (.cons (.E_Var rfl) .nil) (.E_Return (.E_Op (.E_Var rfl) .E_Const rfl))) rfl)))
+      .E_Const (by decide)
+
+theorem low_unique : Unique3 lowProg.decls :=
+  ⟨fun h1 _ => by simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at h1,
+   fun h1 _ => by simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at h1⟩
+
+theorem low_coherent : Coherent lowProg.decls := by
+  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  rcases h1 with ⟨_, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at hm1 hm2
+  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨_, hf, rfl, rfl⟩ | ⟨_, hf, rfl, rfl⟩ | ⟨_, hf, rfl, rfl⟩ <;>
+    first | exact absurd rfl hne | exact absurd hf (by decide) | (subst h1; simp at h2)
+
+theorem low_oneType : OneType lowProg.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, _, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at hm1 hm2
+  rcases hm1 with ⟨rfl, rfl, rfl, -⟩ | ⟨rfl, rfl, rfl, -⟩ | ⟨rfl, rfl, rfl, -⟩ <;>
+    rcases hm2 with ⟨rfl, hf, rfl, -⟩ | ⟨rfl, hf, rfl, -⟩ | ⟨rfl, hf, rfl, -⟩ <;>
+    first | rfl | exact absurd hf (by decide) | (subst h1; simp at h2)
+
+theorem low_viable {f : Name} {ts : List (Ty S4)} {c : Cand S4}
+    (h : Viable lowProg.decls f ts c) :
+    (c = (lowUD, []) ∧ f = "low" ∧ ts = [tUint]) ∨ (c = (lowSD, []) ∧ f = "low" ∧ ts = [tSize]) ∨
+      (c = (lowGD, []) ∧ f = "g") := by
+  obtain ⟨d, σs⟩ := c
+  obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, _⟩⟩ := h
+  · simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at hm
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
+    · exact .inl ⟨rfl, rfl, hts⟩
+    · exact .inr (.inl ⟨rfl, rfl, hts⟩)
+    · exact .inr (.inr ⟨rfl, rfl⟩)
+  · simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at hm
+
+theorem low_oneBest : OneBest (funFirst lowProg.decls) :=
+  oneBest_of_subsingleton _ fun h1 h2 => by
+    rcases low_viable h1 with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases low_viable h2 with ⟨rfl, hf, h⟩ | ⟨rfl, hf, h⟩ | ⟨rfl, hf⟩ <;>
+      first | rfl | exact absurd hf (by decide) | simp at h
+
+theorem low_oneReq :
+    ∀ d ∈ lowProg.decls, ∀ h, d.header = some h → OneReq lowProg.decls h.reqs := by
+  intro d hd h hh
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl | rfl <;> simp [Decl.header, lowUD, lowSD, lowGD] at hh
+
+/-- **The square commutes at every value of `unsigned`**: `low(unsigned)`
+converted to `size_t` is `low(size_t)` at the argument widened. -/
+theorem low_sq : CoherentSq lowProg.decls := by
+  intro f θ₁ ps₁ τ₁ B₁ θ₂ ps₂ τ₂ B₂ h1 h2 hr hne
+  rcases h1 with ⟨hm1, rfl⟩ | ⟨_, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨hm2, rfl⟩ | ⟨_, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, lowUD, lowSD, lowGD] at hm1 hm2
+  rcases hm1 with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨rfl, hf, rfl, rfl⟩ | ⟨rfl, hf, rfl, rfl⟩ | ⟨rfl, hf, rfl, rfl⟩ <;>
+    try simp at hf
+  · exact absurd rfl hne
+  · refine ⟨.inr ⟨.uint, .size, rfl, rfl, rfl, rfl, Four.inj_of_width rfl rfl (by decide)⟩,
+      fun {vs v₁ v₂} hv _ e1 e2 => ?_⟩
+    cases hv with
+    | cons hv hn =>
+      cases hn
+      obtain ⟨c, rfl, hc⟩ := vty_atom hv
+      cases e1 with
+      | E_Return he =>
+        cases he with
+        | E_Op h1 h2 hw =>
+          cases h1 with
+          | E_Var hl =>
+            cases h2
+            simp [bindParams] at hl
+            subst hl hw
+            cases e2 with
+            | E_Return he' =>
+              cases he' with
+              | E_Op h1' h2' hw' =>
+                cases h1' with
+                | E_Var hl' =>
+                  cases h2'
+                  simp [bindParams, convs, Ty.subst, Value.conv] at hl'
+                  subst hl' hw'
+                  obtain ⟨r, hr, he⟩ := Four.band_all (a := .uint) (b := .size) rfl rfl
+                    c (.uint 255) hc rfl
+                  simp [Four.binTy] at hr
+                  subst hr
+                  simp only [Value.conv]
+                  exact congrArg Value.atom he.symm
+  · cases hr with
+    | cons h _ =>
+      rcases h with h | ⟨a, b, ha, hb, hc⟩
+      · simp [Ty.subst] at h
+      · simp only [Ty.subst, Ty.atom.injEq] at ha hb
+        subst ha hb
+        rcases hc with ⟨h, -, -⟩ | hw
+        · simp [S4] at h
+        · simp [Four.widens_iff, Four.A.widensTo] at hw
+  · exact absurd rfl hne
+  · exact absurd rfl hne
+
+theorem low_admitted : lowProg.admitted (funFirst lowProg.decls) := by
+  refine ⟨low_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, low_unique,
+    low_oneBest, low_oneType, low_oneReq, low_coherent, low_sq⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, lowUD,
+      lowSD, lowGD]
+  · simp [Item.tests, Expr.Guarded, Expr.GuardedL]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, lowUD, lowSD, lowGD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, lowUD, lowSD, lowGD]
+  · simp [Program.decls, Item.decls, Decl.Deducible, lowUD, lowSD, lowGD]
+  · simp [ItemsReq, Decl.reqCalls, Decl.fname, lowUD, lowSD, lowGD]
+
+/-! ### Admitted: a value passed, initialised and returned at a wider atom
+
+`conversion_variable_widens.cpp` passes a value of `unsigned` to a parameter
+of `unsigned long`; here the same with `size_t`, and the other places a
+converted value stands:
+```
+constexpr size_t wide(size_t x) { return x; }
+constexpr size_t up(unsigned k) { size_t m = k; return wide(k) + m; }
+constexpr size_t fromBool(bool b) { return b; }
+static_assert(up(7u) == 14uz);
+static_assert(fromBool(true) == 1uz);
+```
+Each name has one definition.  The resolved program writes each implicit
+conversion, of the argument `k` of `wide`, of the initialiser of `m` and of
+the returned `b`, as the cast to `size_t` (`Typed.T_Widen`), at atoms that
+widen (`widen_convs`). -/
+
+def wideD : Decl S4 := .func none tSize "wide" [val tSize "x"] (.ret (var "x"))
+def upD : Decl S4 := .func none tSize "up" [val tUint "k"]
+  (.decl tSize "m" (.cast tSize (var "k"))
+    (.ret (.bin .add (.call "wide" [tSize] [.cast tSize (var "k")]) (var "m"))))
+def fromBoolD : Decl S4 := .func none tSize "fromBool" [val tBool "b"] (.ret (.cast tSize (var "b")))
+abbrev widenProg : Program S4 :=
+  ⟨[.decl wideD, .decl upD, .decl fromBoolD, .test (eq (.call "up" [tUint] [u32 7]) (uz 14)),
+    .test (eq (.call "fromBool" [tBool] [.const (.bool true)]) (uz 1))]⟩
+
+/-- The conversions of `widenProg` do not narrow. -/
+theorem widen_convs : S4.Widens .uint .size ∧ S4.Widens .bool .size :=
+  ⟨Four.widens_iff.2 rfl, Four.widens_iff.2 rfl⟩
+
+theorem widen_ok : widenProg.ok := by
+  items
+  · ft
+  · refine .D_Fun (fun p hp => by simp at hp; subst hp; exact .atom) .atom ?_
+    refine .T_Decl (.T_Widen (.T_Var rfl) widen_convs.1) (.T_Return (.T_Op (b₁ := Four.A.size) (b₂ := Four.A.size) rfl ?_ (.T_Var rfl)))
+    exact .T_Call (ps := [val tSize "x"]) (B := .ret (var "x")) (List.Mem.head _) rfl
+      (.cons (.T_Widen (.T_Var rfl) widen_convs.1) .nil)
+  · refine .D_Fun (fun p hp => by simp at hp; subst hp; exact .atom) .atom ?_
+    exact .T_Return (.T_Widen (.T_Var rfl) widen_convs.2)
+  · unfold TestOK; ft
+  · unfold TestOK; ft
+
+theorem widen_holds : widenProg.holds := by
+  items
+  · unfold TestHolds
+    exact .E_Op (.E_Call (τ := tSize) (ps := [val tUint "k"])
+      (B := .decl tSize "m" (.cast tSize (var "k"))
+        (.ret (.bin .add (.call "wide" [tSize] [.cast tSize (var "k")]) (var "m"))))
+      (List.Mem.tail _ (List.Mem.head _)) rfl (.cons .E_Const .nil)
+      (.E_Decl (.E_Cast (.E_Var rfl) rfl) (.E_Return (.E_Op
+        (.E_Call (τ := tSize) (ps := [val tSize "x"]) (B := .ret (var "x")) (List.Mem.head _) rfl
+          (.cons (.E_Cast (.E_Var rfl) rfl) .nil) (.E_Return (.E_Var rfl)))
+        (.E_Var rfl) rfl))))
+      .E_Const (by decide)
+  · unfold TestHolds
+    exact .E_Op (.E_Call (τ := tSize) (ps := [val tBool "b"]) (B := .ret (.cast tSize (var "b")))
+      (List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _))) rfl (.cons .E_Const .nil)
+      (.E_Return (.E_Cast (.E_Var rfl) rfl))) .E_Const (by decide)
+
+theorem widen_unique : Unique3 widenProg.decls :=
+  ⟨fun h1 _ => by simp [Program.decls, Item.decls, wideD, upD, fromBoolD] at h1,
+   fun h1 _ => by simp [Program.decls, Item.decls, wideD, upD, fromBoolD] at h1⟩
+
+theorem widen_coherent : Coherent widenProg.decls := by
+  intro f' ts ps₁ B₁ ps₂ B₂ vs v₁ v₂ h1 h2 hne _ _ _
+  rcases h1 with ⟨_, hm1, h1⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, hm2, h2⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, wideD, upD, fromBoolD] at hm1 hm2
+  rcases hm1 with ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ | ⟨_, rfl, rfl, rfl⟩ <;>
+    rcases hm2 with ⟨_, h, rfl, rfl⟩ | ⟨_, h, rfl, rfl⟩ | ⟨_, h, rfl, rfl⟩ <;>
+    first | exact absurd rfl hne | simp at h
+
+theorem widen_oneType : OneType widenProg.decls := by
+  intro f ts τ₁ τ₂ h1 h2
+  rcases h1 with ⟨_, _, hm1, _⟩ | ⟨_, _, _, _, _, _, hm1, _⟩ <;>
+    rcases h2 with ⟨_, _, hm2, _⟩ | ⟨_, _, _, _, _, _, hm2, _⟩ <;>
+    simp [Program.decls, Item.decls, wideD, upD, fromBoolD] at hm1 hm2
+  rcases hm1 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+    rcases hm2 with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> rfl
+
+theorem widen_oneBest : OneBest (funFirst widenProg.decls) :=
+  oneBest_of_subsingleton _ fun {f ts c c'} h1 h2 => by
+    obtain ⟨d, σs⟩ := c
+    obtain ⟨d', σs'⟩ := c'
+    obtain ⟨hm, ⟨τ, ps, B, rfl, rfl, hts⟩ | ⟨hd, τ, ps, B, rfl, _⟩⟩ := h1 <;>
+      obtain ⟨hm', ⟨τ', ps', B', rfl, rfl, hts'⟩ | ⟨hd', τ', ps', B', rfl, _⟩⟩ := h2 <;>
+      simp [Program.decls, Item.decls, wideD, upD, fromBoolD] at hm hm'
+    rcases hm with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+      rcases hm' with ⟨rfl, h, rfl, rfl⟩ | ⟨rfl, h, rfl, rfl⟩ | ⟨rfl, h, rfl, rfl⟩ <;>
+      first | rfl | simp at h
+
+theorem widen_oneReq :
+    ∀ d ∈ widenProg.decls, ∀ h, d.header = some h → OneReq widenProg.decls h.reqs := by
+  intro d hd h hh
+  simp [Program.decls, Item.decls] at hd
+  rcases hd with rfl | rfl | rfl <;> simp [Decl.header, wideD, upD, fromBoolD] at hh
+
+theorem widen_admitted : widenProg.admitted (funFirst widenProg.decls) := by
+  refine ⟨widen_ok, ?_, ?_, ?_, ?_, ?_, ?_, noSelf_of_check rfl, widen_unique,
+    widen_oneBest, widen_oneType, widen_oneReq, widen_coherent,
+    coherentSq_of_shape (oneShape_of_check rfl)⟩
+  · simp [Program.decls, Item.decls, Decl.Cond, Body.Cond, Expr.Guarded, Expr.GuardedL, wideD,
+      upD, fromBoolD]
+  · simp [Item.tests, Expr.Guarded, Expr.GuardedL]
+  · simp [Program.decls, Item.decls, Decl.Fresh, Body.Fresh, wideD, upD, fromBoolD]
+  · simp [ItemsSat, Decl.Sat, Body.Sat, Expr.Sat, Expr.SatL, wideD, upD, fromBoolD]
+  · simp [Program.decls, Item.decls, Decl.Deducible, wideD, upD, fromBoolD]
+  · simp [ItemsReq, Decl.reqCalls, Decl.fname, wideD, upD, fromBoolD]
 
 /-! ### `conversion_bits.cpp`: not written
 
