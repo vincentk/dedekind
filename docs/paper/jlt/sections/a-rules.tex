@@ -53,6 +53,8 @@ This is the rule of inference for equations which, with the substitution of term
 
 \noindent Clause~(1a) asks Equation~\eqref{eq:replacement} of a function.
 Together the two clauses give \emph{substitution}, or referential transparency~\cite[Section~3.2.1]{strachey2000fundamental}: a call may be replaced by its value, and a value by its equal, anywhere.
+With some arguments fixed, the call is a residual program of the function, which exists in general by the s-m-n theorem~\cite[Definition~4.1 and Section~4.2.2]{jones1993partial}.
+The standard lets an implementation initialise a variable early on the two conditions of \RuleOne{}, that no other object changes and that the value is the same~\cite[{\texttt{basic.start.static}/3}]{cpp23standard}, and in general lets it do anything that the observable behaviour does not show~\cite[{\texttt{intro.abstract}/1}]{cpp23standard}.
 Which values count as equal is a question of its own~\cite[p.~236]{leibniz1890schriften}\cite[Section~1]{mazur2008equal}\cite{stepanov2009elements}.
 A compiler relies on the same principle when it folds a constant or eliminates a common subexpression~\cite[Section~9.1]{aho2006compilers}.
 In System~F, $\beta$-equality is closed under contexts, a $\beta$-step being taken anywhere in a term (Appendix~\ref{app:fiter}).
